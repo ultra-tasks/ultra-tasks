@@ -513,6 +513,7 @@ describe('AndroidFocusModeEffects: adjusted session time reaches the notificatio
           SyncTriggerService,
           DataInitStateService,
           OperationWriteFlushService,
+          AndroidNotificationActionService,
         ].map((provide) => ({ provide, useValue: {} })),
       ],
     });

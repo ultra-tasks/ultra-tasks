@@ -84,7 +84,7 @@ internal fun cancelReminderById(context: Context, reminderId: String) {
  */
 fun scheduleReminderFromSync(context: Context, reminder: ReminderToSchedule, useAlarmStyle: Boolean) {
     try {
-        val reminderId = if (reminder.isDeadline) reminder.taskId + DEADLINE_SUFFIX else reminder.taskId
+        val reminderId = reminderIdOf(reminder)
         val notificationId = SuperSyncBackgroundProvider.generateNotificationId(reminderId)
         val reminderType = if (reminder.isDeadline) "DEADLINE" else "TASK"
         ReminderNotificationHelper.scheduleReminder(
@@ -142,8 +142,8 @@ data class ReminderChangeResult(
  * Interface for background sync providers that can detect reminder-relevant changes.
  *
  * Currently implemented for SuperSync (lightweight operation-based API).
- * Could be extended to Dropbox/WebDAV in the future, though those would require
- * downloading the full sync file which is heavier.
+ * WebDAV/Nextcloud have no op API and read the whole sync file instead, so they
+ * diff reminder state rather than ops ([runFileSyncReminderCheck]).
  */
 interface BackgroundSyncProvider {
     /**
