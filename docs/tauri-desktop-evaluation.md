@@ -1,6 +1,6 @@
 # Tauri v2 desktop evaluation
 
-This branch adds a separate desktop host for the existing Angular app. Its name is **Ultra Tasks Tauri** and its application identifier is `app.ultratasks.tauri`. It has a fresh WebView profile. Use a disposable data set or import a backup exported from Electron to evaluate the app.
+This branch adds a separate desktop host for the existing Angular app. Its name is **Ultra Tasks Tauri** and its application identifier is `app.ultratasks.tauri`. The trial uses its own WebView profile and runs with account and provider sync disabled.
 
 ## Build and test
 
@@ -20,15 +20,42 @@ The host provides a native window, a single app instance, a tray menu with task 
 
 The Windows x64 gauntlet produced a standalone executable and an unsigned NSIS installer. The actual packaged WebView2 smoke covers startup, confirmation cancellation, rejected native requests, task creation, clean exit, and task persistence after relaunch. The Angular and Rust suites cover the desktop close handshake and local write ordering, the notification adapter, platform detection, URL and path validation, and atomic file writes. Chromium and Linux-hosted Playwright WebKit exercised the shared renderer in desktop and phone layouts.
 
+With the release build in place, run the Windows profile migration smoke from the same checkout. Point `ULTRA_ELECTRON_EXECUTABLE` to the matching unpackaged Electron runtime, such as `node_modules/electron/dist/electron.exe` after `npm ci`.
+
+```text
+npm run quiet -- electron:build
+npm run quiet -- tauri:smoke:migration
+```
+
+The smoke uses disposable Electron and Tauri profiles. It exercises the encrypted file handoff, wrong-password refusal, archive and task persistence after restart, refusal to overwrite the populated destination, and rollback to the original Electron profile with its OS-encrypted test credential still intact.
+
+## Try an existing Electron profile
+
+1. Finish any pending edits in Electron. In **Settings → Import & export**, choose **Export migration file** and set a separate transfer passphrase. Keep the `.utprofile` file and its passphrase somewhere you control, then quit Electron normally.
+2. Launch Ultra Tasks Tauri with a fresh profile. On the welcome screen, select **Restore backup**, then **Continue**, to open **Settings → Import & export** without adding the example task. Choose **Import migration file**, open the file from Electron, and enter its passphrase. Review the task counts and choose **Import profile**. Import checks the encrypted file and rechecks that the destination is unused inside the import lock.
+3. Compare active tasks, projects, recent and old archives, and a sample of notes and settings against Electron. Quit and relaunch Tauri, then check the imported content again.
+
+The transfer carries the restorable application model, including both archive tiers and plugin user data already included in the model. Older issue credentials embedded in connection settings can be present in the encrypted file, so handle it as a sensitive backup. The destination starts with issue connections disabled and receives no active sync settings or assistant capture key. The file omits the source operation log and sync identity, device-local provider or plugin credentials, native account sessions and device trust, attachments stored as files by Electron, and desktop service tokens or permissions.
+
+## Roll back the trial
+
+Quit Tauri and reopen Electron with the original profile. The export leaves the source data and credential stores in place. Keep the original profile and installed app available during evaluation.
+
+Tauri changes made after export stay in the trial profile. Create an ordinary encrypted backup in Tauri if you need to preserve them before switching back. Reconcile those changes in Electron before syncing. A full backup restore replaces the receiving app's dataset and can propagate that replacement to other devices when sync is active.
+
+## Adoption sequence
+
+Start with an opt-in local trial before broad desktop adoption. Make Tauri the default for new desktop installations after the target-platform and signing checks pass. Schedule existing-profile cutover after testing live account reauthentication, provider and issue-connection setup, attachment handling, and rollback with edits made after cutover. Test the live migration with a second synced device and with an interruption during the upgrade. Keep an Electron download available during that rollout.
+
 ## Desktop release gates
 
-| Area                   | What needs to be proved before replacing Electron                                                                                                                                                                                                                                                                                                                                                                  |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Existing user data     | Build a verified transfer for the Electron profile, including IndexedDB or SQLite, archives, preferences, and plugin data. Prove rollback and compare task and archive counts before and after. Cover native keychain or encrypted file stores with explicit reauthentication or a secure transfer. A manual backup is useful for evaluation and should be checked for coverage before treating it as a migration. |
-| Accounts and providers | Verify passkeys, system-browser OAuth including cold and warm callbacks, origin allowlists, credential persistence, local-file sync, OneDrive, WebDAV, and issue integrations. Electron rewrites request headers and handles some preflights in `electron/main-window.ts`. Tauri currently relies on WebView networking.                                                                                           |
-| Desktop integrations   | Port and exercise the local REST and MCP services, Node-backed plugins, idle and suspend handling, global shortcuts, taskbar or Dock badges, native attachment paths, automatic backups, and existing tray and window settings. The Angular feature gates still distinguish these Electron services.                                                                                                               |
-| Packaging              | Exercise a signed update from the last shipped Electron build on every distribution channel. Include installer identity and rollback, Windows Store, Apple signing and notarization, and the Linux package formats already published. The evaluation bundles have a separate identity.                                                                                                                             |
-| Plugin isolation       | Review what each renderer script or frame can invoke before broadening the native capability list. The current plugin UI still uses dynamic inline code. Native commands are limited to the main local WebView and individually allowed.                                                                                                                                                                           |
+| Area                   | What needs to be proved before replacing Electron                                                                                                                                                                                                                                                                        |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Existing user data     | Extend the encrypted local trial to cover attachments and remaining device-local data. Verify active tasks, archives, settings, and plugin data against a disposable Electron profile. Prove rollback with edits entered in Tauri and reauthenticate securely for live use on the new host.                              |
+| Accounts and providers | Verify passkeys, system-browser OAuth including cold and warm callbacks, origin allowlists, credential persistence, local-file sync, OneDrive, WebDAV, and issue integrations. Electron rewrites request headers and handles some preflights in `electron/main-window.ts`. Tauri currently relies on WebView networking. |
+| Desktop integrations   | Port and exercise the local REST and MCP services, Node-backed plugins, idle and suspend handling, global shortcuts, taskbar or Dock badges, native attachment paths, automatic backups, and existing tray and window settings. The Angular feature gates still distinguish these Electron services.                     |
+| Packaging              | Exercise a signed update from the last shipped Electron build on every distribution channel. Include installer identity and rollback, Windows Store, Apple signing and notarization, and the Linux package formats already published. The evaluation bundles have a separate identity.                                   |
+| Plugin isolation       | Review what each renderer script or frame can invoke before broadening the native capability list. The current plugin UI still uses dynamic inline code. Native commands are limited to the main local WebView and individually allowed.                                                                                 |
 
 ## Platform gauntlet
 

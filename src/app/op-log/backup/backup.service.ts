@@ -33,6 +33,9 @@ import { OperationWriteFlushService } from '../sync/operation-write-flush.servic
 import { LockService } from '../sync/lock.service';
 import { LOCK_NAMES } from '../core/operation-log.const';
 import { TaskTimeSyncService } from '../../features/tasks/task-time-sync.service';
+import { hasAnyUserData } from '../validation/has-meaningful-state-data.util';
+
+export class ProfileMigrationDestinationNotEmptyError extends Error {}
 
 /**
  * Service for handling backup import and export operations.
@@ -90,6 +93,14 @@ export class BackupService {
   }
 
   /**
+   * Restores an offline migration into a fresh destination using the same atomic
+   * transaction and recovery point as a regular backup restore.
+   */
+  async importProfileMigration(data: AppDataComplete): Promise<void> {
+    await this._importCompleteBackup(data, { requireUnusedProfile: true });
+  }
+
+  /**
    * Imports a complete backup, validating and repairing if needed.
    * Persists to operation log and updates NgRx store.
    *
@@ -112,6 +123,30 @@ export class BackupService {
     isSkipPreImportBackup: boolean = false,
     requiredImportBackupId?: string,
     isOwnStateRestore: boolean = false,
+  ): Promise<void> {
+    await this._importCompleteBackup(data, {
+      reloadOnSuccess: !isSkipReload && isForceConflict,
+      isSkipPreImportBackup,
+      requiredImportBackupId,
+      isOwnStateRestore,
+    });
+  }
+
+  private async _importCompleteBackup(
+    data: AppDataComplete | CompleteBackup<AllModelConfig>,
+    {
+      reloadOnSuccess = false,
+      isSkipPreImportBackup = false,
+      requiredImportBackupId,
+      isOwnStateRestore = false,
+      requireUnusedProfile = false,
+    }: {
+      reloadOnSuccess?: boolean;
+      isSkipPreImportBackup?: boolean;
+      requiredImportBackupId?: string;
+      isOwnStateRestore?: boolean;
+      requireUnusedProfile?: boolean;
+    },
   ): Promise<void> {
     if (isSkipPreImportBackup !== (requiredImportBackupId !== undefined)) {
       throw new Error(
@@ -224,6 +259,17 @@ export class BackupService {
       // 4. Persist to operation log
       await this._operationWriteFlushService.flushPendingWrites();
       await this._lockService.request(LOCK_NAMES.OPERATION_LOG, async () => {
+        if (requireUnusedProfile) {
+          const current = await this._stateSnapshotService.getStateSnapshotAsync();
+          if (
+            hasRecoverableData(current) ||
+            hasAnyUserData(current) ||
+            (await this._opLogStore.getLastSeq()) !== 0 ||
+            ((await this._opLogStore.loadStateCache())?.lastAppliedOpSeq ?? 0) !== 0
+          ) {
+            throw new ProfileMigrationDestinationNotEmptyError();
+          }
+        }
         await this._persistImportToOperationLog(
           validatedData,
           isSkipPreImportBackup,
@@ -249,7 +295,7 @@ export class BackupService {
       this._imexViewService.setDataImportInProgress(false);
 
       // Only reload if explicitly requested (legacy behavior fallback)
-      if (!isSkipReload && isForceConflict) {
+      if (reloadOnSuccess) {
         window.location.reload();
       }
     } catch (e) {

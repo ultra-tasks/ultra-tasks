@@ -5,8 +5,8 @@ import { IS_MAC } from './util/is-mac';
 import { IS_TAURI } from './core/platform/tauri-desktop';
 import { environment } from '../environments/environment';
 
-/** False in the standalone web build: no sync UI, routes or provider engine. */
-export const IS_SYNC_AVAILABLE = environment.syncAvailable;
+/** Tauri profiles are local evaluation copies until live cutover is supported. */
+export const IS_SYNC_AVAILABLE = environment.syncAvailable && !IS_TAURI;
 
 // Other Electron apps can embed the web app without our preload bridge.
 export const IS_ELECTRON =

@@ -1,6 +1,9 @@
 import { TestBed } from '@angular/core/testing';
 import { Store } from '@ngrx/store';
-import { BackupService } from './backup.service';
+import {
+  BackupService,
+  ProfileMigrationDestinationNotEmptyError,
+} from './backup.service';
 import { OpLog } from '../../core/log';
 import { ImexViewService } from '../../imex/imex-meta/imex-view.service';
 import { StateSnapshotService } from './state-snapshot.service';
@@ -18,6 +21,7 @@ import { BackupRepairFailedError } from '../core/errors/sync-errors';
 import legacyV10Backup from './test-fixtures/legacy-v10-backup.json';
 import legacyPfV13Partial from '../validation/test-fixtures/legacy-pf-v13-partial-models.json';
 import frozenV18State from '../validation/test-fixtures/frozen-state-v18.15.json';
+import { AppDataComplete } from '../model/model-config';
 
 describe('BackupService', () => {
   let service: BackupService;
@@ -137,6 +141,8 @@ describe('BackupService', () => {
       'loadImportBackupById',
       'clearImportBackup',
       'runDestructiveStateReplacement',
+      'getLastSeq',
+      'loadStateCache',
     ]);
     mockOperationWriteFlushService = jasmine.createSpyObj('OperationWriteFlushService', [
       'flushPendingWrites',
@@ -152,6 +158,8 @@ describe('BackupService', () => {
     mockOpLogStore.loadImportBackup.and.resolveTo(null);
     mockOpLogStore.clearImportBackup.and.resolveTo();
     mockOpLogStore.runDestructiveStateReplacement.and.resolveTo();
+    mockOpLogStore.getLastSeq.and.resolveTo(0);
+    mockOpLogStore.loadStateCache.and.resolveTo(null);
     mockOperationWriteFlushService.flushPendingWrites.and.resolveTo();
     mockLockService.request.and.callFake(async (_lockName, fn) => fn());
 
@@ -233,6 +241,54 @@ describe('BackupService', () => {
     await service.importCompleteBackup(createMinimalValidBackup() as any, true, true);
 
     expect(mockTaskTimeSyncService.clear).toHaveBeenCalledBefore(mockStore.dispatch);
+  });
+
+  describe('desktop profile migration', () => {
+    const source = (): AppDataComplete =>
+      createMinimalValidBackup() as unknown as AppDataComplete;
+
+    it('uses the atomic backup restore on an unused destination', async () => {
+      await service.importProfileMigration(source());
+
+      expect(mockLockService.request).toHaveBeenCalledWith(
+        LOCK_NAMES.OPERATION_LOG,
+        jasmine.any(Function),
+      );
+      expect(mockOpLogStore.saveImportBackup).toHaveBeenCalledBefore(
+        mockOpLogStore.runDestructiveStateReplacement,
+      );
+    });
+
+    it('refuses to replace a destination with prior history or archived data', async () => {
+      mockOpLogStore.getLastSeq.and.resolveTo(1);
+      await expectAsync(service.importProfileMigration(source())).toBeRejectedWithError(
+        ProfileMigrationDestinationNotEmptyError,
+      );
+
+      mockOpLogStore.getLastSeq.and.resolveTo(0);
+      mockOpLogStore.loadStateCache.and.resolveTo({
+        state: source(),
+        lastAppliedOpSeq: 7,
+        vectorClock: {},
+        compactedAt: 0,
+      });
+      await expectAsync(service.importProfileMigration(source())).toBeRejectedWithError(
+        ProfileMigrationDestinationNotEmptyError,
+      );
+
+      mockOpLogStore.loadStateCache.and.resolveTo(null);
+      mockStateSnapshotService.getStateSnapshotAsync.and.resolveTo({
+        ...(await mockStateSnapshotService.getStateSnapshotAsync()),
+        archiveOld: createArchiveModel('archived', 'Existing Tauri archive'),
+      });
+      await expectAsync(service.importProfileMigration(source())).toBeRejectedWithError(
+        ProfileMigrationDestinationNotEmptyError,
+      );
+
+      expect(mockOpLogStore.saveImportBackup).not.toHaveBeenCalled();
+      expect(mockOpLogStore.runDestructiveStateReplacement).not.toHaveBeenCalled();
+      expect(mockStore.dispatch).not.toHaveBeenCalled();
+    });
   });
 
   // Real backups from older app versions, run through the real legacy

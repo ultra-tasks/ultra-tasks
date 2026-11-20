@@ -170,6 +170,16 @@
     <mat-icon>download</mat-icon>{{ T.PS.REFINEMENT.NATIVE | translate }}
   </button>
 </section>
+@if (hasProfileMigration) {
+  <section>
+    <div class="setting-row">
+      <h3 class="setting-control">
+        {{ T.FILE_IMEX.PROFILE_MIGRATION.TITLE | translate }}
+      </h3>
+    </div>
+    <profile-migration />
+  </section>
+}
 <section class="recovery-section">
   <div class="setting-row">
     <h3 class="setting-control">{{ T.PS.REFINEMENT.RECOVERY | translate }}</h3>
