@@ -24,6 +24,7 @@ import { DEFAULT_TAG } from '../../tag/tag.const';
 import { selectAllTaskRepeatCfgs } from '../../task-repeat-cfg/store/task-repeat-cfg.selectors';
 import { DEFAULT_TASK_REPEAT_CFG } from '../../task-repeat-cfg/task-repeat-cfg.model';
 import { WorkContextType } from '../../work-context/work-context.model';
+import { doneTaskOrderBetween, doneTaskOrderKey } from '../done-task-order';
 import { RecentlyDeletedStoreService } from '../recently-deleted/recently-deleted-store.service';
 import {
   selectAllTasksInActiveProjects,
@@ -554,6 +555,71 @@ describe('LocalRestApiAssistantTaskRoutesService', () => {
       await send({ path: '/assistant/sections', query: { projectId: INBOX_PROJECT.id } }),
       'NOT_PERMITTED',
     );
+  });
+
+  it('reorders completed project tasks by rank without changing completion or accepting a stale order', async () => {
+    const task = { ...inboxTask, subTaskIds: [], isDone: true, doneOn: 4000 };
+    const anchor = { ...task, id: 'anchor-done', doneOn: 3000 };
+    const next = { ...task, id: 'next-done', doneOn: 2000 };
+    const open = { ...task, id: 'open-task', isDone: false, doneOn: undefined };
+    const hidden = { ...privateTask, isDone: true, doneOn: 1000 };
+    const others = [anchor, next, open, hidden];
+    setTasks([task, ...others]);
+    store.overrideSelector(selectUnarchivedProjects, [
+      { ...INBOX_PROJECT, taskIds: [next.id, task.id, open.id, hidden.id, anchor.id] },
+    ]);
+    store.refreshState();
+    const { revision } = await readTask(task.id, advancedAccess);
+    const dispatch = spyOn(store, 'dispatch');
+    const move = (
+      afterTaskId: string | null,
+      expectedRevision = revision,
+      list = 'active',
+    ): ReturnType<typeof advancedWrite> =>
+      advancedWrite({
+        action: 'move_task_in_project',
+        id: task.id,
+        expectedRevision,
+        args: { list, afterTaskId },
+      });
+
+    expectCode(await move(hidden.id), 'INVALID_INPUT');
+    expectCode(await move(open.id), 'INVALID_INPUT');
+    expectCode(await move(null, revision, 'backlog'), 'UNSUPPORTED_TASK');
+    expect((await move(null))?.body).toEqual({
+      ok: true,
+      data: { id: task.id, status: 'unchanged' },
+    });
+    expect(dispatch).not.toHaveBeenCalled();
+
+    const doneOrder = {
+      projectId: task.projectId,
+      doneOn: task.doneOn,
+      key: doneTaskOrderBetween(
+        doneTaskOrderKey(anchor),
+        doneTaskOrderKey(next),
+        task.id,
+      ),
+    };
+    expect((await move(anchor.id))?.body).toEqual({
+      ok: true,
+      data: { id: task.id, status: 'updated' },
+    });
+    expect(dispatch).toHaveBeenCalledOnceWith(
+      TaskSharedActions.updateTask({
+        task: { id: task.id, changes: { doneOrder } },
+        isIgnoreShortSyntax: true,
+      }),
+    );
+
+    setTasks([{ ...task, doneOrder }, ...others]);
+    expectCode(await move(null), 'TASK_CHANGED');
+    const fresh = await readTask(task.id, advancedAccess);
+    expect((await move(anchor.id, fresh.revision))?.body).toEqual({
+      ok: true,
+      data: { id: task.id, status: 'unchanged' },
+    });
+    expect(dispatch).toHaveBeenCalledTimes(1);
   });
 
   it('converts tasks only between an authorized top-level parent and its project', async () => {

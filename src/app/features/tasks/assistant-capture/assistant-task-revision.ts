@@ -12,6 +12,7 @@ export const getAssistantTaskRevisionBasis = (
     assistantTaskRevisionBasis(task, access.scopes.includes('tasks:read_notes')),
     task.priority,
     task.repeatCfgId,
+    access.scopes.includes('tasks:organize') ? task.doneOrder : undefined,
     access.scopes.includes('tasks:time') ? task.timeSpentOnDay : undefined,
     access.scopes.includes('tasks:attachments') ? task.attachments : undefined,
   ]);

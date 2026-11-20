@@ -250,7 +250,7 @@ export const ADVANCED_TASK_TOOLS: ToolSpec[] = [
     action: 'move_task_in_project',
     task: 'write',
     description:
-      'Place an open task in its project task list or backlog after a task, or first when afterTaskId is null.',
+      'Place an open task in its project task list or backlog. Use active to reorder a completed task among completed tasks. Pass a task in the destination list as afterTaskId, or null to place it first.',
     fields: {
       list: { type: 'string', enum: ['active', 'backlog'] },
       afterTaskId: idOrNull,

@@ -12,6 +12,11 @@ import {
 import { moveTaskInTodayList } from '../../work-context/store/work-context-meta.actions';
 import { WorkContextType } from '../../work-context/work-context.model';
 import { TaskSharedActions } from '../../../root-store/meta/task-shared.actions';
+import {
+  doneTaskOrderBetween,
+  doneTaskOrderKey,
+  sortDoneTasksByProjectOrder,
+} from '../done-task-order';
 import { moveSubTask } from '../store/task.actions';
 import { Task } from '../task.model';
 import { canApplyConvertToSubTask } from '../util/can-convert-task-to-sub-task';
@@ -49,6 +54,48 @@ const isAtPosition = (
   return (
     index >= 0 && (index === 0 ? afterTaskId === null : ids[index - 1] === afterTaskId)
   );
+};
+
+const prepareCompletedPlacement = (
+  context: PlacementContext,
+  afterTaskId: string | null,
+): AssistantTaskActionResult => {
+  const { task, project, findTask } = context;
+  const completed = sortDoneTasksByProjectOrder(
+    [...new Set(project.taskIds)]
+      .map(findTask)
+      .filter(
+        (candidate): candidate is Task =>
+          !!candidate?.isDone &&
+          !candidate.parentId &&
+          candidate.projectId === project.id,
+      ),
+  );
+  const currentIndex = completed.findIndex(({ id }) => id === task.id);
+  if (currentIndex < 0) return { error: 'UNSUPPORTED_TASK' };
+  const remaining = completed.filter(({ id }) => id !== task.id);
+  const anchorIndex =
+    afterTaskId === null ? -1 : remaining.findIndex(({ id }) => id === afterTaskId);
+  if (afterTaskId !== null && anchorIndex < 0) return { error: 'INVALID_INPUT' };
+  const destination = anchorIndex + 1;
+  if (destination === currentIndex) return {};
+  const lower = destination ? doneTaskOrderKey(remaining[destination - 1]) : null;
+  const upper = remaining[destination] ? doneTaskOrderKey(remaining[destination]) : null;
+  return {
+    action: TaskSharedActions.updateTask({
+      task: {
+        id: task.id,
+        changes: {
+          doneOrder: {
+            projectId: project.id,
+            doneOn: task.doneOn ?? null,
+            key: doneTaskOrderBetween(lower, upper, task.id),
+          },
+        },
+      },
+      isIgnoreShortSyntax: true,
+    }),
+  };
 };
 
 export const prepareAssistantTaskPlacement = (
@@ -175,9 +222,12 @@ export const prepareAssistantTaskPlacement = (
     };
   }
 
-  // Completed-task order is a separate rank model. The open-list actions
-  // must not change completion state as a side effect of an MCP move.
-  if (task.isDone) return { error: 'UNSUPPORTED_TASK' };
+  // The project Done list uses ranks rather than the open list's task IDs.
+  if (task.isDone) {
+    return command.action === 'move_task_in_project' && command.args.list === 'active'
+      ? prepareCompletedPlacement(context, command.args.afterTaskId)
+      : { error: 'UNSUPPORTED_TASK' };
+  }
   const { afterTaskId } = command.args;
   const isTopLevelAnchor = (anchor: string): boolean => {
     const candidate = findTask(anchor);
