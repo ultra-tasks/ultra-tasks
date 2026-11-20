@@ -12,7 +12,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { Clipboard } from '@angular/cdk/clipboard';
 import { MatButton } from '@angular/material/button';
 import { MatCheckbox } from '@angular/material/checkbox';
@@ -62,6 +62,13 @@ const PRESETS = {
 >;
 type Preset = keyof typeof PRESETS;
 const PRESET_NAMES = Object.keys(PRESETS) as Preset[];
+const HOSTED_DEVICE_CONFIG = [
+  'ULTRA_TASKS_RELAY_URL=https://<YOUR_RELAY_HOST>',
+  'ULTRA_TASKS_RELAY_DEVICE_KEY=<RELAY_DEVICE_KEY>',
+  'ULTRA_TASKS_LOCAL_ASSISTANT_KEY=<LOCAL_ASSISTANT_KEY>',
+].join('\n');
+const HOSTED_DEVICE_COMMAND =
+  'node --env-file="<PATH_TO_PRIVATE_ENV_FILE>" tools/hosted-mcp/device/index.cjs';
 
 type ConnectionDraft = Omit<AssistantAccessConnectionInput, 'client'> & {
   client: AssistantAccessClient;
@@ -82,7 +89,7 @@ type ConnectionDraft = Omit<AssistantAccessConnectionInput, 'client'> & {
   templateUrl: './formly-assistant-access-settings.component.html',
   styleUrl: './formly-assistant-access-settings.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, MatButton, MatCheckbox, TranslatePipe],
+  imports: [DatePipe, MatButton, MatCheckbox, NgTemplateOutlet, TranslatePipe],
 })
 export class AssistantAccessSettingsComponent implements OnInit {
   readonly focusWhenReady = input(false);
@@ -100,6 +107,12 @@ export class AssistantAccessSettingsComponent implements OnInit {
     client: AssistantAccessClient;
     key: string;
   } | null>(null);
+  readonly hostedConnection = signal<AssistantAccessConnection | null>(null);
+  readonly isPanelOpen = computed(
+    () => !!(this.draft() || this.issued() || this.hostedConnection()),
+  );
+  readonly hostedDeviceConfig = HOSTED_DEVICE_CONFIG;
+  readonly hostedDeviceCommand = HOSTED_DEVICE_COMMAND;
   readonly clientOptions = ASSISTANT_ACCESS_CLIENTS;
   readonly clientLabels = ASSISTANT_CLIENT_LABELS;
   readonly presets = PRESETS;
@@ -119,6 +132,12 @@ export class AssistantAccessSettingsComponent implements OnInit {
     { value: 'tasks:create', label: LABELS.CREATE },
     { value: 'tasks:edit', label: LABELS.EDIT, requiresRead: true },
     { value: 'tasks:complete', label: LABELS.COMPLETE, requiresRead: true },
+    { value: 'tasks:organize', label: LABELS.ORGANIZE, requiresRead: true },
+    { value: 'tasks:time', label: LABELS.TIME, requiresRead: true },
+    { value: 'tasks:recurrence', label: LABELS.RECURRENCE, requiresRead: true },
+    { value: 'tasks:attachments', label: LABELS.ATTACHMENTS, requiresRead: true },
+    { value: 'tasks:lifecycle', label: LABELS.LIFECYCLE, requiresRead: true },
+    { value: 'tasks:delete', label: LABELS.DELETE, requiresRead: true },
   ];
   private readonly _projectAccess = inject(ASSISTANT_ACCESS_PROJECTS);
   readonly projects = this._projectAccess.projects;
@@ -177,6 +196,8 @@ export class AssistantAccessSettingsComponent implements OnInit {
   private readonly _addButton = viewChild('addButton', { read: ElementRef });
   private readonly _setupHeading =
     viewChild<ElementRef<HTMLHeadingElement>>('setupHeading');
+  private readonly _hostedHeading =
+    viewChild<ElementRef<HTMLHeadingElement>>('hostedHeading');
   private _returnFocus?: HTMLButtonElement;
 
   /** Selects a read-only field's text on focus, so it can be copied at once. */
@@ -208,6 +229,7 @@ export class AssistantAccessSettingsComponent implements OnInit {
     if (!this.isEnabled()) {
       this.draft.set(null);
       this.issued.set(null);
+      this.hostedConnection.set(null);
       this.newKey.set(null);
     }
     // After a failed save `[checked]` is unchanged, so it never re-renders and
@@ -390,6 +412,20 @@ export class AssistantAccessSettingsComponent implements OnInit {
 
   closeSetup(): void {
     this.issued.set(null);
+    this._restoreFocus();
+  }
+
+  openHostedSetup(
+    connection: AssistantAccessConnection,
+    trigger?: HTMLButtonElement,
+  ): void {
+    this.hostedConnection.set(connection);
+    this._returnFocus = trigger;
+    this._focus(() => this._hostedHeading()?.nativeElement);
+  }
+
+  closeHostedSetup(): void {
+    this.hostedConnection.set(null);
     this._restoreFocus();
   }
 

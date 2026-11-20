@@ -3,7 +3,11 @@ import {
   LocalRestApiRequestPayload,
   LocalRestApiResponsePayload,
 } from '../../../../../electron/shared-with-frontend/local-rest-api.model';
-import { ASSISTANT_CAPTURE_PATH } from '../../../../../electron/shared-with-frontend/assistant-access.model';
+import {
+  ASSISTANT_CAPTURE_PATH,
+  ASSISTANT_BATCH_TASK_PATH,
+  ASSISTANT_EXTRA_TASK_PATH,
+} from '../../../../../electron/shared-with-frontend/assistant-access.model';
 import { LocalRestApiFeatureRoutes } from '../../../core/electron/local-rest-api-feature-routes';
 import {
   createErrorResponse,
@@ -31,6 +35,18 @@ export class LocalRestApiAssistantCaptureRoutesService implements LocalRestApiFe
     }
     if (request.path !== ASSISTANT_CAPTURE_PATH || request.method !== 'POST') {
       if (!request.assistantAccess) return undefined;
+      if (request.path === ASSISTANT_BATCH_TASK_PATH && request.method === 'POST') {
+        const { AssistantTaskBatchService } =
+          await import('./assistant-task-batch.service');
+        return this._injector.get(AssistantTaskBatchService).handle(request);
+      }
+      if (request.path === ASSISTANT_EXTRA_TASK_PATH && request.method === 'POST') {
+        const { LocalRestApiAssistantTaskExtraRoutesService } =
+          await import('./local-rest-api-assistant-task-extra-routes.service');
+        return this._injector
+          .get(LocalRestApiAssistantTaskExtraRoutesService)
+          .handle(request);
+      }
       const { LocalRestApiAssistantTaskRoutesService } =
         await import('./local-rest-api-assistant-task-routes.service');
       return this._injector.get(LocalRestApiAssistantTaskRoutesService).handle(request);

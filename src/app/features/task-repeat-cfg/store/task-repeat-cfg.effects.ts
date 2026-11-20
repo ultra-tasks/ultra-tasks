@@ -1,5 +1,10 @@
 import { inject, Injectable } from '@angular/core';
 import { createEffect, ofType } from '@ngrx/effects';
+import { Action } from '@ngrx/store';
+import {
+  isAssistantTaskAction,
+  markAssistantTaskAction,
+} from '../../../util/assistant-task-origin';
 import { LOCAL_ACTIONS } from '../../../util/local-actions.token';
 import {
   concatMap,
@@ -30,6 +35,7 @@ import { getDbDateStr } from '../../../util/get-db-date-str';
 import { TaskArchiveService } from '../../archive/task-archive.service';
 import { AddTasksForTomorrowService } from '../../add-tasks-for-tomorrow/add-tasks-for-tomorrow.service';
 import { DateService } from '../../../core/date/date.service';
+import { LocalExternalSyncSuppressionService } from '../../integrations/local-external-sync-suppression.service';
 import {
   addSubTask,
   moveSubTask,
@@ -59,6 +65,7 @@ export class TaskRepeatCfgEffects {
   private _taskArchiveService = inject(TaskArchiveService);
   private _addTasksForTomorrowService = inject(AddTasksForTomorrowService);
   private _dateService = inject(DateService);
+  private _externalSync = inject(LocalExternalSyncSuppressionService);
 
   addRepeatCfgToTaskUpdateTask$ = createEffect(() =>
     this._localActions$.pipe(
@@ -683,20 +690,24 @@ export class TaskRepeatCfgEffects {
     this._localActions$.pipe(
       ofType(TaskSharedActions.updateTask),
       filter((a) => a.task.changes.isDone === true),
-      switchMap(({ task }) =>
-        this._taskService.getByIdOnce$(task.id as string).pipe(
+      switchMap((action) =>
+        this._taskService.getByIdOnce$(action.task.id as string).pipe(
           switchMap((fullTask) => {
             if (fullTask) {
               return rxOf(fullTask);
             }
             return from(this._taskArchiveService.load()).pipe(
-              map((archive) => archive.entities[task.id as string]),
+              map((archive) => archive.entities[action.task.id as string]),
             );
           }),
+          map((task) => ({ task, fromAssistant: isAssistantTaskAction(action) })),
         ),
       ),
-      filter((task): task is Task => !!task?.repeatCfgId),
-      switchMap((task) =>
+      filter(
+        (value): value is { task: Task; fromAssistant: boolean } =>
+          !!value.task?.repeatCfgId,
+      ),
+      switchMap(({ task, fromAssistant }) =>
         // Use the non-throwing lookup: a completed instance can reference a
         // repeat config that was already deleted (e.g. via cross-client sync).
         // The throwing selector would crash the whole app here (#8715).
@@ -704,15 +715,24 @@ export class TaskRepeatCfgEffects {
           .getTaskRepeatCfgByIdAllowUndefined$(task.repeatCfgId as string)
           .pipe(
             take(1),
-            map((cfg) => ({ task, cfg })),
+            map((cfg) => ({ task, cfg, fromAssistant })),
           ),
       ),
       filter(
-        (v): v is { task: Task; cfg: TaskRepeatCfg } =>
+        (v): v is { task: Task; cfg: TaskRepeatCfg; fromAssistant: boolean } =>
           !!v.cfg &&
           (v.cfg.repeatFromCompletionDate === true || v.cfg.waitForCompletion === true),
       ),
-      concatMap(({ task, cfg }) => {
+      concatMap(({ task, cfg, fromAssistant }) => {
+        const forwardOrigin = <T extends Action>(actions: T[]): T[] => {
+          if (fromAssistant) {
+            for (const action of actions) {
+              this._externalSync.suppress(action);
+              markAssistantTaskAction(action);
+            }
+          }
+          return actions;
+        };
         const today = this._dateService.todayStr();
         const isLatestInstance = this._isLatestInstance(task, cfg);
 
@@ -720,17 +740,19 @@ export class TaskRepeatCfgEffects {
         // because getEffectiveRepeatStartDate() prioritizes lastTaskCreationDay when set.
         // Without updating lastTaskCreationDay, the recurrence stays anchored to the old date.
         if (cfg.repeatFromCompletionDate && isLatestInstance) {
-          return rxOf([
-            updateTaskRepeatCfg({
-              taskRepeatCfg: {
-                id: cfg.id as string,
-                changes: {
-                  startDate: today,
-                  lastTaskCreationDay: today,
+          return rxOf(
+            forwardOrigin([
+              updateTaskRepeatCfg({
+                taskRepeatCfg: {
+                  id: cfg.id as string,
+                  changes: {
+                    startDate: today,
+                    lastTaskCreationDay: today,
+                  },
                 },
-              },
-            }),
-          ]);
+              }),
+            ]),
+          );
         }
 
         // For waitForCompletion, probe creation after any repeat instance is
@@ -740,7 +762,7 @@ export class TaskRepeatCfgEffects {
         if (cfg.waitForCompletion) {
           return from(
             this._taskRepeatCfgService._getActionsForTaskRepeatCfg(cfg, Date.now()),
-          ).pipe(map((nextTaskActions) => nextTaskActions));
+          ).pipe(map(forwardOrigin));
         }
 
         return rxOf([]);

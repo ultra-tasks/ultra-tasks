@@ -101,6 +101,16 @@
   margin-top: var(--s);
 }
 
+.hosted-instructions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s2);
+  margin-top: var(--s2);
+  min-width: 0;
+  width: 100%;
+}
+
 .key-value,
 .snippet {
   width: 100%;

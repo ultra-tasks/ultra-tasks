@@ -2,7 +2,10 @@ import { Injectable, inject } from '@angular/core';
 import { Action, Store } from '@ngrx/store';
 import typia from 'typia';
 import {
+  ASSISTANT_ADVANCED_TASK_PATH,
+  ASSISTANT_REVISION_SCOPES,
   ASSISTANT_TASK_COMMAND_PATH,
+  ASSISTANT_TASK_TOOLS,
   AssistantProjectAccess,
   AssistantTaskCommand,
 } from '../../../../../electron/shared-with-frontend/assistant-access.model';
@@ -27,28 +30,47 @@ import { GlobalConfigService } from '../../config/global-config.service';
 import { LocalExternalSyncSuppressionService } from '../../integrations/local-external-sync-suppression.service';
 import { INBOX_PROJECT } from '../../project/project.const';
 import { selectUnarchivedProjects } from '../../project/store/project.selectors';
+import { Section } from '../../section/section.model';
+import { selectSectionsByContextIdMap } from '../../section/store/section.selectors';
 import { selectAllTags, selectTodayTagTaskIds } from '../../tag/store/tag.reducer';
 import { TODAY_TAG } from '../../tag/tag.const';
+import { selectAllTaskRepeatCfgs } from '../../task-repeat-cfg/store/task-repeat-cfg.selectors';
 import { WorkContextType } from '../../work-context/work-context.model';
 import { RecentlyDeletedStoreService } from '../recently-deleted/recently-deleted-store.service';
-import { addSubTask } from '../store/task.actions';
+import { addSubTask, setCurrentTask, unsetCurrentTask } from '../store/task.actions';
 import {
   selectAllTasksInActiveProjects,
   selectCurrentTaskId,
   selectTaskEntities,
   selectTaskEntitiesInActiveProjects,
 } from '../store/task.selectors';
-import { Task } from '../task.model';
+import { Task, TaskArchive } from '../task.model';
+import { getTaskPriority } from '../task-priority.const';
 import { TaskService } from '../task.service';
+import { TaskTimeSyncService } from '../task-time-sync.service';
+import { isWontDoTask } from '../util/is-wont-do-task';
 import {
   getDeadlineAutoPlanDecision,
   getDeadlineAutoPlanFields,
 } from '../util/get-deadline-auto-plan-fields';
 import {
   areAssistantTaskFieldsValid,
-  assistantTaskRevisionBasis,
   getAssistantTaskChanges,
 } from './assistant-task-fields';
+import {
+  AssistantTaskAdvancedCommand,
+  isTaskPlacement,
+  prepareAssistantTaskSetting,
+} from './assistant-task-advanced-actions';
+import { prepareAssistantTaskPlacement } from './assistant-task-placement';
+import {
+  isAssistantSeriesInProject,
+  isPersonalAssistantTask,
+} from './assistant-task-series';
+import {
+  getAssistantTaskRevisionBasis,
+  hashAssistantTaskBasis,
+} from './assistant-task-revision';
 
 const scopesForCommand = {
   create: 'tasks:create',
@@ -64,7 +86,7 @@ const allowsProject = (
   !!projectId && (access.projectIds === null || access.projectIds.includes(projectId));
 
 const hasLinkedOrRecurringBehavior = (task: Task): boolean =>
-  !!(task.issueId || task.issueType || task.integration || task.repeatCfgId);
+  !isPersonalAssistantTask(task) || !!task.repeatCfgId;
 
 const unchangedField = (current: unknown, next: unknown): boolean =>
   current === next ||
@@ -117,6 +139,7 @@ export class LocalRestApiAssistantTaskRoutesService {
   private readonly _flush = inject(OperationWriteFlushService);
   private readonly _config = inject(GlobalConfigService);
   private readonly _externalSync = inject(LocalExternalSyncSuppressionService);
+  private readonly _taskTimeSync = inject(TaskTimeSyncService);
   private readonly _tasks = this._store.selectSignal(selectAllTasksInActiveProjects);
   private readonly _allEntities = this._store.selectSignal(selectTaskEntities);
   private readonly _currentTaskId = this._store.selectSignal(selectCurrentTaskId);
@@ -124,9 +147,12 @@ export class LocalRestApiAssistantTaskRoutesService {
     selectTaskEntitiesInActiveProjects,
   );
   private readonly _projects = this._store.selectSignal(selectUnarchivedProjects);
+  private readonly _sectionsByProject = this._store.selectSignal(
+    selectSectionsByContextIdMap,
+  );
   private readonly _tags = this._store.selectSignal(selectAllTags);
   private readonly _todayOrder = this._store.selectSignal(selectTodayTagTaskIds);
-  private readonly _revisionSalt = crypto.randomUUID();
+  private readonly _repeatConfigs = this._store.selectSignal(selectAllTaskRepeatCfgs);
   private readonly _recentCreates = new Set<string>();
 
   async handle(
@@ -136,6 +162,9 @@ export class LocalRestApiAssistantTaskRoutesService {
     if (!access || request.source !== 'mcp') return undefined;
     if (method === 'POST' && path === ASSISTANT_TASK_COMMAND_PATH) {
       return this._write(requestId, access, request.body);
+    }
+    if (method === 'POST' && path === ASSISTANT_ADVANCED_TASK_PATH) {
+      return this._advancedWrite(requestId, access, request.body);
     }
     if (method !== 'GET' || !path.startsWith('/assistant/')) return undefined;
     if (!access.scopes.includes('tasks:read'))
@@ -188,6 +217,25 @@ export class LocalRestApiAssistantTaskRoutesService {
       );
     }
 
+    if (path === '/assistant/sections') {
+      if (!access.scopes.includes(ASSISTANT_TASK_TOOLS.list_task_sections)) {
+        return this._err(requestId, 'NOT_PERMITTED', 403);
+      }
+      const projectId = typeof query.projectId === 'string' ? query.projectId : undefined;
+      if (
+        !projectId ||
+        !allowsProject(access, projectId) ||
+        !this._projects().some(({ id }) => id === projectId)
+      ) {
+        return this._err(requestId, 'PROJECT_NOT_FOUND', 404);
+      }
+      return createSuccessResponse(
+        requestId,
+        200,
+        this._projectSections(projectId).map(({ id, title }) => ({ id, title })),
+      );
+    }
+
     const match = /^\/assistant\/tasks\/([^/]+)$/.exec(path);
     if (!match) return undefined;
     const task = this._visibleTask(match[1], access);
@@ -196,13 +244,14 @@ export class LocalRestApiAssistantTaskRoutesService {
     if (query.includeNotes === 'true' && !mayReadNotes) {
       return this._err(requestId, 'NOT_PERMITTED', 403);
     }
-    const canRequestWrites =
-      access.scopes.includes('tasks:edit') || access.scopes.includes('tasks:complete');
-    const basis = assistantTaskRevisionBasis(task, mayReadNotes);
-    const revision = canRequestWrites ? await this._revision(basis) : undefined;
+    const canRequestWrites = ASSISTANT_REVISION_SCOPES.some((scope) =>
+      access.scopes.includes(scope),
+    );
+    const basis = getAssistantTaskRevisionBasis(task, access);
+    const revision = canRequestWrites ? await hashAssistantTaskBasis(basis) : undefined;
     const current = this._visibleTask(task.id, access);
     if (!current) return this._err(requestId, 'TASK_NOT_FOUND', 404);
-    if (assistantTaskRevisionBasis(current, mayReadNotes) !== basis) {
+    if (getAssistantTaskRevisionBasis(current, access) !== basis) {
       return this._err(requestId, 'TASK_CHANGED', 409);
     }
     return createSuccessResponse(requestId, 200, {
@@ -210,6 +259,27 @@ export class LocalRestApiAssistantTaskRoutesService {
       subTaskIds: current.subTaskIds.filter((id) => !!this._visibleTask(id, access)),
       ...(query.includeNotes === 'true' && { notes: current.notes }),
       ...(revision && { revision }),
+      isWontDo: isWontDoTask(current),
+      priority: getTaskPriority(current.priority),
+      remindAt: current.remindAt ?? null,
+      deadlineRemindAt: current.deadlineRemindAt ?? null,
+      ...(access.scopes.includes('tasks:organize') && {
+        sectionId:
+          this._projectSections(current.projectId).find((section) =>
+            section.taskIds.includes(current.id),
+          )?.id ?? null,
+        projectList: current.parentId
+          ? null
+          : this._projects()
+                .find(({ id }) => id === current.projectId)
+                ?.backlogTaskIds.includes(current.id)
+            ? 'backlog'
+            : 'active',
+      }),
+      ...(access.scopes.includes('tasks:time') && {
+        timeSpentOnDay: current.timeSpentOnDay,
+        isTimerRunning: current.id === this._currentTaskId(),
+      }),
     });
   }
 
@@ -230,21 +300,30 @@ export class LocalRestApiAssistantTaskRoutesService {
 
     const task = this._visibleTask(body.id, access);
     if (!task) return this._err(requestId, 'TASK_NOT_FOUND', 404);
-    if (!this._canWrite(task, access))
+    const recurringCompletion =
+      body.command === 'set_completed' &&
+      this._canConsiderRecurringCompletion(task, access);
+    if (!this._canWrite(task, access) && !recurringCompletion)
       return this._err(requestId, 'UNSUPPORTED_TASK', 409);
     const mayReadNotes = access.scopes.includes('tasks:read_notes');
-    const basis = assistantTaskRevisionBasis(task, mayReadNotes);
-    const revision = await this._revision(basis);
+    const basis = getAssistantTaskRevisionBasis(task, access);
+    const [revision, archive] = await Promise.all([
+      hashAssistantTaskBasis(basis),
+      recurringCompletion ? this._archive.load() : undefined,
+    ]);
     const current = this._visibleTask(body.id, access);
     if (!current) return this._err(requestId, 'TASK_NOT_FOUND', 404);
-    if (!this._canWrite(current, access))
+    if (
+      !this._canWrite(current, access) &&
+      !(archive && this._canCompleteRecurrence(current, access, archive))
+    )
       return this._err(requestId, 'UNSUPPORTED_TASK', 409);
     if (body.command === 'set_completed' && current.isDone === body.isDone) {
       return this._receipt(requestId, current.id, 'unchanged');
     }
     if (
       revision !== body.expectedRevision ||
-      assistantTaskRevisionBasis(current, mayReadNotes) !== basis
+      getAssistantTaskRevisionBasis(current, access) !== basis
     ) {
       return this._err(requestId, 'TASK_CHANGED', 409);
     }
@@ -322,6 +401,149 @@ export class LocalRestApiAssistantTaskRoutesService {
         isIgnoreShortSyntax: true,
       }),
     );
+  }
+
+  private async _advancedWrite(
+    requestId: string,
+    access: AssistantProjectAccess,
+    body: unknown,
+  ): Promise<LocalRestApiResponsePayload> {
+    if (
+      !typia.equals<AssistantTaskAdvancedCommand>(body) ||
+      !/^[a-f0-9]{64}$/.test(body.expectedRevision)
+    ) {
+      return this._err(requestId, 'INVALID_INPUT', 400);
+    }
+    if (
+      !access.scopes.includes('tasks:read') ||
+      !access.scopes.includes(ASSISTANT_TASK_TOOLS[body.action])
+    ) {
+      return this._err(requestId, 'NOT_PERMITTED', 403);
+    }
+    const blocked = this._blockedWrite(requestId);
+    if (blocked) return blocked;
+    const task = this._visibleTask(body.id, access);
+    if (!task) return this._err(requestId, 'TASK_NOT_FOUND', 404);
+    const recurringCompletion =
+      body.action === 'mark_task_wont_do' &&
+      this._canConsiderRecurringCompletion(task, access);
+    if (!this._canWrite(task, access) && !recurringCompletion)
+      return this._err(requestId, 'UNSUPPORTED_TASK', 409);
+
+    // A matching timer can be stopped even after more time accrued after reading it.
+    if (body.action === 'set_task_timer' && !body.args.running) {
+      if (this._currentTaskId() !== task.id)
+        return this._receipt(requestId, task.id, 'unchanged');
+      this._taskTimeSync.flushOne(task.id);
+      return this._persist(requestId, task.id, 'updated', unsetCurrentTask());
+    }
+
+    const basis = getAssistantTaskRevisionBasis(task, access);
+    const [revision, archive] = await Promise.all([
+      hashAssistantTaskBasis(basis),
+      recurringCompletion ? this._archive.load() : undefined,
+    ]);
+    const current = this._visibleTask(task.id, access);
+    if (!current) return this._err(requestId, 'TASK_NOT_FOUND', 404);
+    if (
+      !this._canWrite(current, access) &&
+      !(archive && this._canCompleteRecurrence(current, access, archive))
+    )
+      return this._err(requestId, 'UNSUPPORTED_TASK', 409);
+    if (
+      revision !== body.expectedRevision ||
+      getAssistantTaskRevisionBasis(current, access) !== basis
+    ) {
+      return this._err(requestId, 'TASK_CHANGED', 409);
+    }
+
+    if (body.action === 'set_task_timer') {
+      if (this._currentTaskId() === current.id)
+        return this._receipt(requestId, current.id, 'unchanged');
+      if (this._currentTaskId()) return this._err(requestId, 'TIMER_BUSY', 409);
+      if (current.isDone || this._movableChildren(current, access)?.length !== 0) {
+        return this._err(requestId, 'UNSUPPORTED_TASK', 409);
+      }
+      return this._persist(
+        requestId,
+        current.id,
+        'updated',
+        setCurrentTask({ id: current.id }),
+      );
+    }
+
+    if (body.action === 'set_task_time' && this._currentTaskId() === current.id) {
+      return this._err(requestId, 'TIMER_BUSY', 409);
+    }
+    if (
+      body.action === 'set_task_time' &&
+      this._movableChildren(current, access)?.length !== 0
+    ) {
+      return this._err(requestId, 'UNSUPPORTED_TASK', 409);
+    }
+    const project = this._projects().find(({ id }) => id === current.projectId);
+    if (!project) return this._err(requestId, 'PROJECT_NOT_FOUND', 404);
+    const result = isTaskPlacement(body)
+      ? prepareAssistantTaskPlacement(body, {
+          task: current,
+          project,
+          sections: this._projectSections(current.projectId),
+          findProject: (id) =>
+            allowsProject(access, id)
+              ? this._projects().find((item) => item.id === id)
+              : undefined,
+          findTask: (id) => this._visibleTask(id, access),
+          canWrite: (item) => this._canWrite(item, access),
+          getChildren: (item) => this._movableChildren(item, access),
+          today: this._dates.todayStr(),
+        })
+      : prepareAssistantTaskSetting(current, body, this._dates.todayStr());
+    if ('error' in result) {
+      const status =
+        result.error === 'INVALID_INPUT'
+          ? 400
+          : result.error === 'UNSUPPORTED_TASK'
+            ? 409
+            : 404;
+      return this._err(requestId, result.error, status);
+    }
+    if (!result.action) return this._receipt(requestId, current.id, 'unchanged');
+    if (body.action === 'set_task_time') {
+      const nowBlocked = this._blockedWrite(requestId);
+      if (nowBlocked) return nowBlocked;
+      this._taskTimeSync.flushOne(current.id);
+    }
+    return this._persist(requestId, current.id, 'updated', result.action);
+  }
+
+  private _projectSections(projectId: string): Section[] {
+    return (this._sectionsByProject().get(projectId) ?? []).filter(
+      (section) => section.contextType === WorkContextType.PROJECT,
+    );
+  }
+
+  private _movableChildren(
+    task: Task,
+    access: AssistantProjectAccess,
+  ): Task[] | undefined {
+    const ids = new Set(task.subTaskIds);
+    for (const candidate of Object.values(this._allEntities())) {
+      if (candidate?.parentId === task.id) ids.add(candidate.id);
+    }
+    const children: Task[] = [];
+    for (const id of ids) {
+      const child = this._visibleTask(id, access);
+      if (
+        !child ||
+        child.projectId !== task.projectId ||
+        child.parentId !== task.id ||
+        child.subTaskIds.length ||
+        !this._canWrite(child, access)
+      )
+        return undefined;
+      children.push(child);
+    }
+    return children;
   }
 
   private async _create(
@@ -482,17 +704,36 @@ export class LocalRestApiAssistantTaskRoutesService {
     );
   }
 
+  private _canConsiderRecurringCompletion(
+    task: Task,
+    access: AssistantProjectAccess,
+  ): boolean {
+    return (
+      !!task.repeatCfgId &&
+      !task.parentId &&
+      isPersonalAssistantTask(task) &&
+      access.scopes.includes('tasks:recurrence')
+    );
+  }
+
+  private _canCompleteRecurrence(
+    task: Task,
+    access: AssistantProjectAccess,
+    archive: TaskArchive,
+  ): boolean {
+    const id = task.repeatCfgId;
+    if (!id || !this._canConsiderRecurringCompletion(task, access)) return false;
+    const config = this._repeatConfigs().find((item) => item.id === id);
+    return (
+      config?.projectId === task.projectId &&
+      isAssistantSeriesInProject(this._allEntities(), id, task.projectId) &&
+      isAssistantSeriesInProject(archive.entities, id, task.projectId)
+    );
+  }
+
   private _summary(task: Task, access: AssistantProjectAccess): Partial<Task> {
     const parent = task.parentId && this._visibleTask(task.parentId, access);
     return taskSummary(task, parent ? parent.id : undefined);
-  }
-
-  private async _revision(basis: string): Promise<string> {
-    const bytes = new TextEncoder().encode(this._revisionSalt + basis);
-    const digest = await crypto.subtle.digest('SHA-256', bytes);
-    return Array.from(new Uint8Array(digest), (byte) =>
-      byte.toString(16).padStart(2, '0'),
-    ).join('');
   }
 
   private _blockedWrite(requestId: string): LocalRestApiResponsePayload | undefined {

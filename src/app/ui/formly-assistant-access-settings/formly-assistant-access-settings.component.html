@@ -57,7 +57,7 @@
                 #editButton
                 mat-button
                 type="button"
-                [disabled]="isBusy() || !!draft() || !!issued()"
+                [disabled]="isBusy() || isPanelOpen()"
                 (click)="startConnection(row.connection, editButton)"
               >
                 {{ T.G.EDIT | translate }}
@@ -66,7 +66,7 @@
                 #replaceButton
                 mat-button
                 type="button"
-                [disabled]="isBusy() || !!draft() || !!issued()"
+                [disabled]="isBusy() || isPanelOpen()"
                 (click)="replaceKey(row.connection, replaceButton)"
               >
                 {{ labels.REPLACE_KEY | translate }}
@@ -74,16 +74,25 @@
               <button
                 mat-button
                 type="button"
-                [disabled]="isBusy() || !!draft() || !!issued()"
+                [disabled]="isBusy() || isPanelOpen()"
                 (click)="revoke(row.connection)"
               >
                 {{ labels.REVOKE | translate }}
+              </button>
+              <button
+                #hostedButton
+                mat-button
+                type="button"
+                [disabled]="isBusy() || isPanelOpen()"
+                (click)="openHostedSetup(row.connection, hostedButton)"
+              >
+                {{ labels.HOSTED_SETUP | translate }}
               </button>
             </div>
           </li>
         }
       </ul>
-    } @else if (!draft() && !issued()) {
+    } @else if (!isPanelOpen()) {
       <p class="hint">{{ labels.EMPTY | translate }}</p>
     }
 
@@ -267,6 +276,10 @@
             </a>
           }
           <p class="hint">{{ labels.SETUP_VERIFY | translate }}</p>
+          <details class="options">
+            <summary class="focus-ring">{{ labels.HOSTED_SETUP | translate }}</summary>
+            <ng-container [ngTemplateOutlet]="hostedInstructions" />
+          </details>
           <div class="actions">
             <button
               mat-button
@@ -286,6 +299,29 @@
           </div>
         </section>
       }
+    } @else if (hostedConnection(); as connection) {
+      <section
+        class="connection-panel"
+        aria-labelledby="assistant-access-hosted-label"
+      >
+        <h3
+          #hostedHeading
+          id="assistant-access-hosted-label"
+          tabindex="-1"
+        >
+          {{ labels.HOSTED_SETUP | translate }}
+        </h3>
+        <p>{{ connection.name }}</p>
+        <p class="hint">{{ labels.HOSTED_EXISTING_KEY | translate }}</p>
+        <ng-container [ngTemplateOutlet]="hostedInstructions" />
+        <button
+          mat-button
+          type="button"
+          (click)="closeHostedSetup()"
+        >
+          {{ T.G.CLOSE | translate }}
+        </button>
+      </section>
     } @else {
       <div class="actions">
         <button
@@ -403,3 +439,35 @@
     }
   }
 </div>
+
+<ng-template #hostedInstructions>
+  <div class="hosted-instructions">
+    <p>{{ labels.HOSTED_DISCLOSURE | translate }}</p>
+    <p>{{ labels.HOSTED_START | translate }}</p>
+    <pre class="snippet"><code>{{ hostedDeviceConfig }}</code></pre>
+    <button
+      mat-stroked-button
+      type="button"
+      (click)="copy(hostedDeviceConfig)"
+    >
+      {{ labels.HOSTED_COPY_CONFIG | translate }}
+    </button>
+    <p>{{ labels.HOSTED_RUN | translate }}</p>
+    <pre class="snippet"><code>{{ hostedDeviceCommand }}</code></pre>
+    <button
+      mat-stroked-button
+      type="button"
+      (click)="copy(hostedDeviceCommand)"
+    >
+      {{ labels.HOSTED_COPY_COMMAND | translate }}
+    </button>
+    <p>{{ labels.HOSTED_CONNECT | translate }}</p>
+    <a
+      href="https://github.com/ultra-tasks/ultra-tasks/tree/main/tools/hosted-mcp/device"
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      {{ labels.HOSTED_DOCS | translate }}
+    </a>
+  </div>
+</ng-template>

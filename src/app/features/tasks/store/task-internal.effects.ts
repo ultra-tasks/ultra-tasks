@@ -199,6 +199,7 @@ export class TaskInternalEffects {
   planStartedTaskForToday$ = createEffect(() =>
     this._actions$.pipe(
       ofType(setCurrentTask),
+      filter((action) => !isAssistantTaskAction(action)),
       withLatestFrom(
         this._store$.pipe(select(selectTaskFeatureState)),
         this._store$.pipe(select(selectTodayTaskIds)),

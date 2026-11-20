@@ -288,17 +288,61 @@ describe('AssistantAccessSettingsComponent', () => {
     expect(status.textContent).toContain(T.GCF.MISC.ASSISTANT_ACCESS.LAST_USED);
   });
 
-  it('requires Read for notes, edits and completion while allowing creation on its own', async () => {
+  it('requires Read for notes, edits and advanced grants while allowing creation on its own', async () => {
     setEa({});
     fixture.detectChanges();
     await settle();
 
     component.startConnection();
     component.setPreset('manage');
+    expect(component.draft()?.scopes).toEqual([
+      'tasks:read',
+      'tasks:create',
+      'tasks:edit',
+      'tasks:complete',
+    ]);
     component.setDraftScope('tasks:read_notes', true);
+    component.setDraftScope('tasks:recurrence', true);
+    component.setDraftScope('tasks:delete', true);
     component.setDraftScope('tasks:read', false);
 
     expect(component.draft()?.scopes).toEqual(['tasks:create']);
+  });
+
+  it('shows hosted setup for an existing connection using only credential placeholders', async () => {
+    const connection: AssistantAccessConnection = {
+      id: 'hosted',
+      name: 'Remote assistant',
+      scopes: ['tasks:read'],
+      projectIds: null,
+    };
+    setEa({
+      getAssistantAccessState: jasmine
+        .createSpy()
+        .and.resolveTo(state({ connections: [connection] })),
+    });
+    fixture.detectChanges();
+    await settle();
+
+    component.openHostedSetup(connection);
+    fixture.detectChanges();
+    await settle();
+
+    const setup = fixture.nativeElement.querySelector('.connection-panel');
+    expect(document.activeElement).toBe(setup.querySelector('h3'));
+    expect(setup.textContent).toContain(T.GCF.MISC.ASSISTANT_ACCESS.HOSTED_DISCLOSURE);
+    expect(setup.textContent).toContain(
+      'ULTRA_TASKS_RELAY_DEVICE_KEY=<RELAY_DEVICE_KEY>',
+    );
+    expect(setup.textContent).toContain(
+      'ULTRA_TASKS_LOCAL_ASSISTANT_KEY=<LOCAL_ASSISTANT_KEY>',
+    );
+    expect(setup.textContent).toContain('tools/hosted-mcp/device/index.cjs');
+    expect(component.issued()).toBeNull();
+
+    component.closeHostedSetup();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.connection-panel')).toBeNull();
   });
 
   it('revokes only the selected connection after confirmation', async () => {

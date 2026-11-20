@@ -40,6 +40,7 @@ export type JsonRpcResponseBody = JsonRpcErrorBody | JsonRpcResultBody;
 export interface McpToolDefinition {
   name: string;
   description: string;
+  annotations?: { readOnlyHint: boolean; destructiveHint?: boolean };
   inputSchema: {
     type: 'object';
     properties: Record<string, unknown>;

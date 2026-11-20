@@ -94,12 +94,7 @@ const normalizeScopes = (
   const requested = allowedScopes.filter((scope) => input.includes(scope));
   return requested.includes('tasks:read')
     ? requested
-    : requested.filter(
-        (scope) =>
-          scope !== 'tasks:read_notes' &&
-          scope !== 'tasks:edit' &&
-          scope !== 'tasks:complete',
-      );
+    : requested.filter((scope) => scope === 'tasks:capture' || scope === 'tasks:create');
 };
 
 const toPersisted = (): PersistedSettings => ({ isEnabled, scopes: [...scopes] });

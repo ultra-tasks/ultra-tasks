@@ -6,6 +6,7 @@ import {
 } from '../shared-with-frontend/assistant-access.model';
 import { McpToolDefinition, McpToolResult } from './mcp-protocol';
 import { TASK_WRITE_TOOLS } from './mcp-task-write-tools';
+import { ADVANCED_TASK_TOOLS } from './mcp-task-advanced-tools';
 import {
   DUE_DATE_PATTERN,
   DUE_TIME_PATTERN,
@@ -269,6 +270,25 @@ const getTask: ToolSpec = {
     ) {
       task.revision = source.revision;
     }
+    if (connectionId) {
+      if (typeof source.isWontDo === 'boolean') task.isWontDo = source.isWontDo;
+      for (const field of ['priority', 'remindAt', 'deadlineRemindAt'] as const) {
+        if (source[field] === null || typeof source[field] === 'number')
+          task[field] = source[field];
+      }
+      if (getScopes().includes('tasks:organize')) {
+        const { sectionId, projectList } = source;
+        if (sectionId === null || typeof sectionId === 'string')
+          task.sectionId = sectionId;
+        if (projectList === null || projectList === 'backlog' || projectList === 'active')
+          task.projectList = projectList;
+      }
+      if (getScopes().includes('tasks:time')) {
+        if (typeof source.isTimerRunning === 'boolean')
+          task.isTimerRunning = source.isTimerRunning;
+        if (isRecord(source.timeSpentOnDay)) task.timeSpentOnDay = source.timeSpentOnDay;
+      }
+    }
     if (includeNotes && !getScopes().includes('tasks:read_notes')) {
       // Revoked while the task was being fetched.
       return fail(
@@ -468,6 +488,7 @@ const ALL_TOOLS: ToolSpec[] = [
   listTags,
   createTask,
   ...TASK_WRITE_TOOLS,
+  ...ADVANCED_TASK_TOOLS,
 ];
 
 const isGranted = (tool: ToolSpec, scopes: readonly AssistantAccessScope[]): boolean =>
@@ -476,7 +497,12 @@ const isGranted = (tool: ToolSpec, scopes: readonly AssistantAccessScope[]): boo
 export const listGrantedTools = (
   scopes: readonly AssistantAccessScope[],
 ): McpToolDefinition[] =>
-  ALL_TOOLS.filter((tool) => isGranted(tool, scopes)).map((tool) => tool.definition);
+  ALL_TOOLS.filter((tool) => isGranted(tool, scopes)).map(
+    ({ definition, isMutation }) => ({
+      ...definition,
+      annotations: definition.annotations ?? { readOnlyHint: !isMutation },
+    }),
+  );
 
 export const isToolGranted = (
   name: string,

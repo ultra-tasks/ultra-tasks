@@ -200,6 +200,12 @@ const RENDERER_ERRORS: Record<string, string> = {
   PROJECT_NOT_FOUND: 'No active project has this id.',
   TAG_NOT_FOUND: 'No available tag has this id.',
   TASK_NOT_FOUND: 'No active task has this id.',
+  ATTACHMENT_NOT_FOUND: 'This task has no attachment with that id.',
+  REPEAT_CFG_NOT_FOUND: 'No recurrence configuration is attached to this task.',
+  TIMER_BUSY: 'Stop the running task timer in Ultra Tasks before performing this action.',
+  APPROVAL_REQUIRED:
+    'Open Ultra Tasks and finish any existing approval before requesting this task change.',
+  APPROVAL_DECLINED: 'The desktop user did not approve this task change.',
 };
 
 /**

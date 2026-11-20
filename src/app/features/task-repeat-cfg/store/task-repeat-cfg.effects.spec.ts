@@ -8,6 +8,12 @@ import { TaskRepeatCfgService } from '../task-repeat-cfg.service';
 import { DateService } from '../../../core/date/date.service';
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { TaskArchiveService } from '../../archive/task-archive.service';
+import { LocalExternalSyncSuppressionService } from '../../integrations/local-external-sync-suppression.service';
+import { WorkContextType } from '../../work-context/work-context.model';
+import {
+  isAssistantTaskAction,
+  markAssistantTaskAction,
+} from '../../../util/assistant-task-origin';
 import { AddTasksForTomorrowService } from '../../add-tasks-for-tomorrow/add-tasks-for-tomorrow.service';
 import { addTaskRepeatCfgToTask, updateTaskRepeatCfg } from './task-repeat-cfg.actions';
 import {
@@ -1276,6 +1282,38 @@ describe('TaskRepeatCfgEffects - Repeatable Subtasks', () => {
         },
         error: done.fail,
       });
+    });
+
+    it('keeps assistant origin and external-sync suppression on an asynchronously generated occurrence', async () => {
+      actions$ = of(
+        markAssistantTaskAction(
+          TaskSharedActions.updateTask({
+            task: { id: mockTask.id, changes: { isDone: true } },
+          }),
+        ),
+      );
+      const generated = TaskSharedActions.addTask({
+        task: { ...mockTask, id: 'new-occurrence' },
+        workContextId: mockTask.projectId,
+        workContextType: WorkContextType.PROJECT,
+        isAddToBacklog: false,
+        isAddToBottom: false,
+      });
+      taskService.getByIdOnce$.and.returnValue(of(mockTask));
+      taskRepeatCfgService.getTaskRepeatCfgByIdAllowUndefined$.and.returnValue(
+        of({
+          ...mockRepeatCfg,
+          repeatFromCompletionDate: false,
+          waitForCompletion: true,
+        }),
+      );
+      taskRepeatCfgService._getActionsForTaskRepeatCfg.and.resolveTo([generated]);
+      const action = await firstValueFrom(effects.updateStartDateOnComplete$);
+      expect(action).toBe(generated);
+      expect(isAssistantTaskAction(action)).toBeTrue();
+      expect(
+        TestBed.inject(LocalExternalSyncSuppressionService).isSuppressed(action),
+      ).toBeTrue();
     });
 
     // #8715: a completed instance can reference a repeat config that was

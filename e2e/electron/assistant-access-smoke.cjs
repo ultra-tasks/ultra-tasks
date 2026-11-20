@@ -117,8 +117,14 @@ async function exerciseNamedConnections(page) {
   await projectDialog.locator('input[type="text"]').first().fill(projectTitle);
   await projectDialog.getByRole('button', { name: 'Save' }).click();
   await expect(projectDialog).toBeHidden();
-  const { projects } = (await call('list_projects')).structuredContent;
-  const projectId = projects.find(({ title }) => title === projectTitle)?.id;
+  let projectId;
+  await expect
+    .poll(async () => {
+      const projects = (await call('list_projects')).structuredContent?.projects ?? [];
+      projectId = projects.find(({ title }) => title === projectTitle)?.id;
+      return typeof projectId;
+    })
+    .toBe('string');
   assert.ok(projectId, 'The project created in the UI should be available to MCP');
 
   const manager = await page.evaluate(
@@ -133,6 +139,12 @@ async function exerciseNamedConnections(page) {
           'tasks:create',
           'tasks:edit',
           'tasks:complete',
+          'tasks:organize',
+          'tasks:time',
+          'tasks:recurrence',
+          'tasks:attachments',
+          'tasks:lifecycle',
+          'tasks:delete',
         ],
       }),
     projectId,
@@ -258,6 +270,7 @@ async function exerciseNamedConnections(page) {
     401,
   );
   assert.equal((await readTask()).id, taskId);
+  await exerciseAdvancedTools(page, manage, taskId, projectId);
   await page.evaluate(() => {
     location.hash = '/integrations';
   });
@@ -270,6 +283,110 @@ async function exerciseNamedConnections(page) {
     0,
   );
   return { credential: manager.credential, taskId };
+}
+
+async function exerciseAdvancedTools(page, manage, taskId, projectId) {
+  const succeed = async (name, args = {}) => {
+    const response = await manage(name, args);
+    assert.notEqual(response.isError, true, `${name}: ${response.content[0]?.text}`);
+    return response.structuredContent;
+  };
+  const getTask = async (id = taskId) => (await succeed('get_task', { id })).task;
+  const write = async (name, fields, id = taskId) =>
+    succeed(name, { id, expectedRevision: (await getTask(id)).revision, ...fields });
+
+  assert.deepEqual((await succeed('list_task_sections', { projectId })).sections, []);
+  await write('set_task_priority', { priority: 3 });
+  assert.equal((await getTask()).priority, 3);
+  await write('mark_task_wont_do', {});
+  assert.equal((await getTask()).isWontDo, true);
+  await write('set_task_completed', { isDone: false });
+  await write('set_task_time', { date: '2020-01-02', duration: 60000 });
+  assert.equal((await getTask()).timeSpentOnDay['2020-01-02'], 60000);
+  const link = await write('add_task_link', { url: 'https://example.test/attachment' });
+  assert.equal(
+    (await succeed('list_task_attachments', { id: taskId })).attachments[0].url,
+    'https://example.test/attachment',
+  );
+  await write('remove_task_attachment', { attachmentId: link.attachmentId });
+
+  const initialRecurrence = await succeed('get_task_recurrence', { id: taskId });
+  assert.equal(initialRecurrence.recurrence, null);
+  await succeed('set_task_recurrence', {
+    id: taskId,
+    expectedRevision: initialRecurrence.revision,
+    schedule: {
+      quickSetting: 'DAILY',
+      startDate: '2099-05-04',
+      isPaused: true,
+      repeatUntilDay: '2099-05-30',
+    },
+  });
+  const recurrence = await succeed('get_task_recurrence', { id: taskId });
+  assert.equal(recurrence.recurrence.repeatUntilDay, '2099-05-30');
+  await succeed('set_task_recurrence', {
+    id: taskId,
+    expectedRevision: recurrence.revision,
+    schedule: null,
+  });
+  assert.equal((await succeed('get_task_recurrence', { id: taskId })).recurrence, null);
+
+  await write('move_task_to_project', { projectId });
+  assert.equal((await getTask()).projectId, projectId);
+  await write('archive_task', {});
+  const archive = (await succeed('list_archived_tasks', { projectId })).tasks.find(
+    ({ id }) => id === taskId,
+  );
+  assert.ok(archive, 'The archived task can be found in the authorized project');
+  await succeed('restore_archived_task', {
+    id: taskId,
+    expectedRevision: archive.revision,
+  });
+  assert.equal((await getTask()).title, 'Edited MCP task');
+
+  const scratch = await succeed('add_task', {
+    requestId: 'hosted-delete-smoke',
+    title: 'Delete approved in Ultra Tasks',
+    projectId,
+  });
+  const args = {
+    tasks: [{ id: scratch.id, expectedRevision: (await getTask(scratch.id)).revision }],
+  };
+  const first = manage('delete_tasks', args);
+  const dialog = page.getByRole('dialog', { name: 'Delete' });
+  await expect(dialog.getByText(/Delete approved in Ultra Tasks/)).toBeVisible();
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  assert.match((await first).content[0].text, /^APPROVAL_DECLINED:/);
+  assert.equal((await getTask(scratch.id)).id, scratch.id);
+  const pending = succeed('delete_tasks', args);
+  await dialog.getByRole('button', { name: 'Delete', exact: true }).click();
+  assert.deepEqual((await pending).ids, [scratch.id]);
+  const trash = (await succeed('list_deleted_tasks', { projectId })).tasks.find(
+    ({ id }) => id === scratch.id,
+  );
+  assert.ok(trash, 'The deleted task is recoverable through the authorized project');
+  await succeed('restore_deleted_task', {
+    id: scratch.id,
+    expectedRevision: trash.revision,
+  });
+  assert.equal((await getTask(scratch.id)).title, 'Delete approved in Ultra Tasks');
+  const bulk = succeed('bulk_edit_tasks', {
+    tasks: await Promise.all(
+      [taskId, scratch.id].map(async (id) => ({
+        id,
+        expectedRevision: (await getTask(id)).revision,
+      })),
+    ),
+    changes: { priority: 2, timeEstimate: 120000 },
+  });
+  const editDialog = page.getByRole('dialog', { name: 'Edit' });
+  await expect(
+    editDialog.getByText(/Edited MCP task.*Delete approved in Ultra Tasks/),
+  ).toBeVisible();
+  await editDialog.getByRole('button', { name: 'Save' }).click();
+  assert.deepEqual(new Set((await bulk).updatedIds), new Set([taskId, scratch.id]));
+  assert.equal((await getTask()).priority, 2);
+  assert.equal((await getTask(scratch.id)).timeEstimate, 120000);
 }
 
 (async () => {
@@ -367,7 +484,7 @@ async function exerciseNamedConnections(page) {
     await page.evaluate(() => window.ea.rotateAssistantAccessCredential());
     assert.equal((await rpc('ping', {})).status, 401);
     console.log(
-      'PASS: real Electron capture, named task editing, scoped grants, revocation, restart, reload and rotation',
+      'PASS: real Electron editing, recurrence, archive/trash, approved batch, scoped grants, revocation and restart',
     );
   } finally {
     if (app) await app.close();

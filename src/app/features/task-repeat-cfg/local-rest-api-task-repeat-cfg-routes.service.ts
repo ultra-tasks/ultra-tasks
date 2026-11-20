@@ -61,6 +61,13 @@ interface CfgFlagFields {
   skipOverdue?: boolean;
 }
 
+interface AssistantRepeatOptions {
+  startTime?: string | null;
+  repeatUntilDay?: string | null;
+  repeatFromCompletionDate?: boolean;
+  waitForCompletion?: boolean;
+}
+
 type UpdateRepeatCfgFields = ScheduleFields & CfgFlagFields;
 
 interface CreateRepeatCfgFields extends UpdateRepeatCfgFields {
@@ -86,6 +93,20 @@ const UPDATE_KEYS: ReadonlySet<string> = new Set([
   'skipOverdue',
 ]);
 const CREATE_KEYS: ReadonlySet<string> = new Set([...UPDATE_KEYS, 'taskId']);
+const ASSISTANT_REPEAT_KEYS = [
+  'startTime',
+  'repeatUntilDay',
+  'repeatFromCompletionDate',
+  'waitForCompletion',
+];
+const ASSISTANT_CREATE_KEYS: ReadonlySet<string> = new Set([
+  ...CREATE_KEYS,
+  ...ASSISTANT_REPEAT_KEYS,
+]);
+const ASSISTANT_UPDATE_KEYS: ReadonlySet<string> = new Set([
+  ...UPDATE_KEYS,
+  ...ASSISTANT_REPEAT_KEYS,
+]);
 
 /** The repeat dialog's limits for "repeat every". */
 const MAX_REPEAT_EVERY = 1000;
@@ -96,6 +117,9 @@ const MAX_REPEAT_EVERY = 1000;
  * with a four-digit year.
  */
 const MIN_START_DATE = '1000-01-01';
+type BeforeRepeatWrite = (
+  current?: TaskRepeatCfg,
+) => LocalRestApiResponsePayload | undefined;
 
 const getQueryParam = (
   query: Record<string, string | string[]>,
@@ -115,6 +139,7 @@ export class LocalRestApiTaskRepeatCfgRoutesService implements LocalRestApiFeatu
 
   async handle(
     request: LocalRestApiRequestPayload,
+    beforeWrite?: BeforeRepeatWrite,
   ): Promise<LocalRestApiResponsePayload | undefined> {
     const { method, requestId, query, body } = request;
     const segments = request.path.split('/').filter(Boolean);
@@ -127,7 +152,7 @@ export class LocalRestApiTaskRepeatCfgRoutesService implements LocalRestApiFeatu
         return this._handleList(requestId, query);
       }
       if (method === 'POST') {
-        return this._handleCreate(requestId, body);
+        return this._handleCreate(requestId, body, beforeWrite);
       }
       return undefined;
     }
@@ -138,10 +163,10 @@ export class LocalRestApiTaskRepeatCfgRoutesService implements LocalRestApiFeatu
         return this._handleGet(requestId, cfgId);
       }
       if (method === 'PATCH') {
-        return this._handleUpdate(requestId, cfgId, body);
+        return this._handleUpdate(requestId, cfgId, body, beforeWrite);
       }
       if (method === 'DELETE') {
-        return this._handleDelete(requestId, cfgId);
+        return this._handleDelete(requestId, cfgId, beforeWrite);
       }
     }
 
@@ -177,18 +202,28 @@ export class LocalRestApiTaskRepeatCfgRoutesService implements LocalRestApiFeatu
   private async _handleCreate(
     requestId: string,
     body: unknown,
+    beforeWrite?: BeforeRepeatWrite,
   ): Promise<LocalRestApiResponsePayload> {
     const parsed = parseLocalRestApiBody(
       requestId,
       body,
-      CREATE_KEYS,
-      (b) => typia.validate<CreateRepeatCfgFields>(b),
+      beforeWrite ? ASSISTANT_CREATE_KEYS : CREATE_KEYS,
+      (b) => typia.validate<CreateRepeatCfgFields & AssistantRepeatOptions>(b),
       'repeat config',
     );
     if (!parsed.ok) {
       return parsed.response;
     }
-    const { taskId, isPaused, skipOverdue, ...schedule } = parsed.value;
+    const {
+      taskId,
+      isPaused,
+      skipOverdue,
+      startTime: requestedTime,
+      repeatUntilDay,
+      repeatFromCompletionDate,
+      waitForCompletion,
+      ...schedule
+    } = parsed.value;
 
     const task = await this._getTask(taskId);
     if (!task) {
@@ -257,14 +292,23 @@ export class LocalRestApiTaskRepeatCfgRoutesService implements LocalRestApiFeatu
     if (!built.ok) {
       return built.response;
     }
+    const configured = this._applyAssistantOptions(requestId, built.value, {
+      startTime: requestedTime,
+      repeatUntilDay,
+      repeatFromCompletionDate,
+      waitForCompletion,
+    });
+    if (!configured.ok) return configured.response;
     const cfg: Omit<TaskRepeatCfgCopy, 'id'> = {
-      ...built.value,
+      ...configured.value,
       ...(isPaused !== undefined ? { isPaused } : {}),
       // Seeded from the final schedule, as the dialog does unless the
       // checkbox was set explicitly.
       skipOverdue: skipOverdue ?? getDefaultSkipOverdue(built.value),
     };
 
+    const blocked = beforeWrite?.();
+    if (blocked) return blocked;
     const cfgId = this._taskRepeatCfgService.addTaskRepeatCfgToTask(
       task.id,
       task.projectId || null,
@@ -278,18 +322,27 @@ export class LocalRestApiTaskRepeatCfgRoutesService implements LocalRestApiFeatu
     requestId: string,
     cfgId: string,
     body: unknown,
+    beforeWrite?: BeforeRepeatWrite,
   ): Promise<LocalRestApiResponsePayload> {
     const parsed = parseLocalRestApiBody(
       requestId,
       body,
-      UPDATE_KEYS,
-      (b) => typia.validate<UpdateRepeatCfgFields>(b),
+      beforeWrite ? ASSISTANT_UPDATE_KEYS : UPDATE_KEYS,
+      (b) => typia.validate<UpdateRepeatCfgFields & AssistantRepeatOptions>(b),
       'repeat config',
     );
     if (!parsed.ok) {
       return parsed.response;
     }
-    const { isPaused, skipOverdue, ...schedule } = parsed.value;
+    const {
+      isPaused,
+      skipOverdue,
+      startTime,
+      repeatUntilDay,
+      repeatFromCompletionDate,
+      waitForCompletion,
+      ...schedule
+    } = parsed.value;
 
     const cfg = await this._getCfg(cfgId);
     if (!cfg) {
@@ -313,8 +366,15 @@ export class LocalRestApiTaskRepeatCfgRoutesService implements LocalRestApiFeatu
       }
       final = built.value;
     }
+    const configured = this._applyAssistantOptions(requestId, final, {
+      startTime,
+      repeatUntilDay,
+      repeatFromCompletionDate,
+      waitForCompletion,
+    });
+    if (!configured.ok) return configured.response;
     final = {
-      ...final,
+      ...configured.value,
       ...(isPaused !== undefined ? { isPaused } : {}),
       ...(skipOverdue !== undefined ? { skipOverdue } : {}),
     };
@@ -329,6 +389,8 @@ export class LocalRestApiTaskRepeatCfgRoutesService implements LocalRestApiFeatu
       // the dialog
       ...getResumeCursorChanges(cfg, final, getDbDateStr(logicalYesterday)),
     };
+    const blocked = beforeWrite?.(cfg);
+    if (blocked) return blocked;
     if (Object.keys(changes).length > 0) {
       // `false`, as the dialog passes for these fields: it only asks to
       // update all instances (in a confirmation dialog) when title, notes,
@@ -343,16 +405,62 @@ export class LocalRestApiTaskRepeatCfgRoutesService implements LocalRestApiFeatu
   private async _handleDelete(
     requestId: string,
     cfgId: string,
+    beforeWrite?: BeforeRepeatWrite,
   ): Promise<LocalRestApiResponsePayload> {
     const cfg = await this._getCfg(cfgId);
     if (!cfg) {
       return this._cfgNotFound(requestId);
     }
 
+    const blocked = beforeWrite?.(cfg);
+    if (blocked) return blocked;
     // Also unlinks the config from its tasks, active and archived.
     this._taskRepeatCfgService.deleteTaskRepeatCfg(cfgId);
 
     return createSuccessResponse(requestId, 200, { deleted: true, id: cfgId });
+  }
+
+  private _applyAssistantOptions(
+    requestId: string,
+    cfg: Omit<TaskRepeatCfgCopy, 'id'>,
+    options: AssistantRepeatOptions,
+  ): LocalRestApiResult<Omit<TaskRepeatCfgCopy, 'id'>> {
+    const { startTime, repeatUntilDay, repeatFromCompletionDate, waitForCompletion } =
+      options;
+    if (startTime != null && !/^([01]\d|2[0-3]):[0-5]\d$/.test(startTime)) {
+      return { ok: false, response: this._invalid(requestId, 'startTime must be HH:mm') };
+    }
+    if (
+      repeatUntilDay != null &&
+      (!isValidDBDateStr(repeatUntilDay) ||
+        repeatUntilDay < (cfg.startDate ?? MIN_START_DATE))
+    ) {
+      return {
+        ok: false,
+        response: this._invalid(
+          requestId,
+          'repeatUntilDay must be a valid date on or after the start date',
+        ),
+      };
+    }
+    const defaultReminder =
+      this._globalConfigService.cfg()?.reminder.defaultTaskRemindOption ??
+      DEFAULT_GLOBAL_CONFIG.reminder.defaultTaskRemindOption;
+    return {
+      ok: true,
+      value: {
+        ...cfg,
+        ...(startTime !== undefined && {
+          startTime: startTime ?? undefined,
+          remindAt: startTime ? (cfg.remindAt ?? defaultReminder) : undefined,
+        }),
+        ...(repeatUntilDay !== undefined && {
+          repeatUntilDay: repeatUntilDay ?? undefined,
+        }),
+        ...(repeatFromCompletionDate !== undefined && { repeatFromCompletionDate }),
+        ...(waitForCompletion !== undefined && { waitForCompletion }),
+      },
+    };
   }
 
   /**
