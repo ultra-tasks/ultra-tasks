@@ -56,12 +56,11 @@ const isAtPosition = (
   );
 };
 
-const prepareCompletedPlacement = (
-  context: PlacementContext,
-  afterTaskId: string | null,
-): AssistantTaskActionResult => {
-  const { task, project, findTask } = context;
-  const completed = sortDoneTasksByProjectOrder(
+export const getAssistantProjectDoneTasks = (
+  project: Project,
+  findTask: PlacementContext['findTask'],
+): Task[] =>
+  sortDoneTasksByProjectOrder(
     [...new Set(project.taskIds)]
       .map(findTask)
       .filter(
@@ -71,6 +70,13 @@ const prepareCompletedPlacement = (
           candidate.projectId === project.id,
       ),
   );
+
+const prepareCompletedPlacement = (
+  context: PlacementContext,
+  afterTaskId: string | null,
+): AssistantTaskActionResult => {
+  const { task, project, findTask } = context;
+  const completed = getAssistantProjectDoneTasks(project, findTask);
   const currentIndex = completed.findIndex(({ id }) => id === task.id);
   if (currentIndex < 0) return { error: 'UNSUPPORTED_TASK' };
   const remaining = completed.filter(({ id }) => id !== task.id);

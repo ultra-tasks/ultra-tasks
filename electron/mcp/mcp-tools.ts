@@ -86,6 +86,7 @@ const listTasks: ToolSpec = {
     description:
       'Lists active (not archived) tasks as summaries, open tasks only unless includeDone is set. ' +
       'Filter by a title search, a project id or a tag id (use tagId "TODAY" for today\'s tasks). ' +
+      'Pass order "project_done" and a projectId to read that project’s Done list in display order. ' +
       'If the result contains nextCursor, pass it back with the same filters to continue. ' +
       `Returns at most ${MAX_LIST_LIMIT} tasks; "truncated" means there are more, so narrow the filter. ` +
       UNTRUSTED_NOTE,
@@ -100,6 +101,11 @@ const listTasks: ToolSpec = {
         projectId: { type: 'string', description: 'Only tasks of this project.' },
         tagId: { type: 'string', description: 'Only tasks with this tag, or "TODAY".' },
         includeDone: { type: 'boolean', description: 'Also include completed tasks.' },
+        order: {
+          type: 'string',
+          enum: ['project_done'],
+          description: 'Only completed top-level tasks, ordered as in their project.',
+        },
         cursor: {
           type: 'string',
           description: 'Pagination token from the previous page.',
@@ -120,6 +126,7 @@ const listTasks: ToolSpec = {
       'projectId',
       'tagId',
       'includeDone',
+      'order',
       'cursor',
       'limit',
     ]);
@@ -138,6 +145,13 @@ const listTasks: ToolSpec = {
     }
     if (cursor !== undefined && !connectionId) {
       return invalid('Pagination requires a named connection');
+    }
+    const order = args.order;
+    if (
+      order !== undefined &&
+      (order !== 'project_done' || !connectionId || typeof projectId !== 'string')
+    ) {
+      return invalid('project_done order requires a named connection and projectId');
     }
     const rawLimit = args.limit;
     if (
@@ -158,6 +172,7 @@ const listTasks: ToolSpec = {
     if (typeof query === 'string' && query) routeQuery.query = query;
     if (typeof projectId === 'string') routeQuery.projectId = projectId;
     if (typeof tagId === 'string') routeQuery.tagId = tagId;
+    if (order === 'project_done') routeQuery.order = order;
 
     const reply = await forwardSafely(forward, {
       method: 'GET',
@@ -172,13 +187,23 @@ const listTasks: ToolSpec = {
     }
     const all = reply.body.data.filter(isRecord);
     if (connectionId) {
-      const candidates = all
-        .filter(
-          (task): task is Record<string, unknown> & { id: string } =>
-            typeof task.id === 'string' &&
-            (typeof cursor !== 'string' || task.id > cursor),
-        )
-        .sort((a, b) => (a.id === b.id ? 0 : a.id < b.id ? -1 : 1));
+      const namedTasks = all.filter(
+        (task): task is Record<string, unknown> & { id: string } =>
+          typeof task.id === 'string',
+      );
+      let candidates = namedTasks;
+      if (order === 'project_done') {
+        if (typeof cursor === 'string') {
+          const anchor = namedTasks.findIndex(({ id }) => id === cursor);
+          if (anchor < 0)
+            return invalid('The Done list changed. Start from its first page.');
+          candidates = namedTasks.slice(anchor + 1);
+        }
+      } else {
+        candidates = namedTasks
+          .filter(({ id }) => typeof cursor !== 'string' || id > cursor)
+          .sort((a, b) => (a.id === b.id ? 0 : a.id < b.id ? -1 : 1));
+      }
       const page = candidates.slice(0, limit).map(toTaskSummary);
       const wrap = (tasks: typeof page): Record<string, unknown> => {
         const truncated = candidates.length > tasks.length;
@@ -272,7 +297,13 @@ const getTask: ToolSpec = {
     }
     if (connectionId) {
       if (typeof source.isWontDo === 'boolean') task.isWontDo = source.isWontDo;
-      for (const field of ['priority', 'remindAt', 'deadlineRemindAt'] as const) {
+      for (const field of [
+        'priority',
+        'remindAt',
+        'deadlineRemindAt',
+        'created',
+        'doneOn',
+      ] as const) {
         if (source[field] === null || typeof source[field] === 'number')
           task[field] = source[field];
       }

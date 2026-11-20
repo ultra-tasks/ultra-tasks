@@ -43,6 +43,7 @@ import {
   updateTaskAttachment,
 } from '../task-attachment/task-attachment.actions';
 import { Task, TaskWithSubTasks } from '../task.model';
+import { getTaskPriority } from '../task-priority.const';
 import { TaskService } from '../task.service';
 import { nanoid } from 'nanoid';
 import {
@@ -669,10 +670,7 @@ export class LocalRestApiAssistantTaskExtraRoutesService {
     if (task.repeatCfgId && (!cfg || cfg.projectId !== task.projectId))
       return error(requestId, 'UNSUPPORTED_TASK');
     const schedule = cfg ? this._publicSchedule(cfg) : null;
-    const recurrenceBasis = JSON.stringify([
-      getAssistantTaskRevisionBasis(task, grant),
-      schedule,
-    ]);
+    const recurrenceBasis = this._recurrenceBasis(task, cfg, grant);
     const revision = await hashAssistantTaskBasis(recurrenceBasis);
 
     if (command.action === 'get_task_recurrence') {
@@ -680,16 +678,42 @@ export class LocalRestApiAssistantTaskExtraRoutesService {
       return createSuccessResponse(requestId, 200, {
         id: task.id,
         recurrence: schedule,
+        template: cfg ? this._publicTemplate(cfg, grant) : null,
         revision,
       });
     }
 
-    const next = command.args.schedule;
+    const { schedule: next, template } = command.args;
     if (
-      !hasOnlyAssistantKeys(command.args, ['schedule']) ||
-      (next !== null && !isAssistantRecord(next))
+      !hasOnlyAssistantKeys(command.args, ['schedule', 'template']) ||
+      (next === undefined) === (template === undefined) ||
+      (next !== undefined &&
+        next !== null &&
+        (!isAssistantRecord(next) || Object.hasOwn(next, 'template'))) ||
+      (template !== undefined &&
+        (!isAssistantRecord(template) ||
+          !Object.keys(template).length ||
+          !hasOnlyAssistantKeys(template, [
+            'title',
+            'notes',
+            'defaultEstimate',
+            'priority',
+          ])))
     )
       return error(requestId, 'INVALID_INPUT', 400);
+    if (isAssistantRecord(template)) {
+      if (!cfg) return error(requestId, 'UNSUPPORTED_TASK');
+      if (
+        ((Object.hasOwn(template, 'title') ||
+          Object.hasOwn(template, 'defaultEstimate')) &&
+          !grant.scopes.includes('tasks:edit')) ||
+        (Object.hasOwn(template, 'notes') &&
+          (!grant.scopes.includes('tasks:edit') ||
+            !grant.scopes.includes('tasks:read_notes'))) ||
+        (Object.hasOwn(template, 'priority') && !grant.scopes.includes('tasks:organize'))
+      )
+        return error(requestId, 'NOT_PERMITTED', 403);
+    }
     if (command.expectedRevision !== revision) return error(requestId, 'TASK_CHANGED');
     if (!cfg && next === null)
       return createSuccessResponse(requestId, 200, { id: task.id, status: 'unchanged' });
@@ -708,7 +732,6 @@ export class LocalRestApiAssistantTaskExtraRoutesService {
     }
     const blocked = this._blocked(requestId);
     if (blocked) return blocked;
-    const before = getAssistantTaskRevisionBasis(task, grant);
     const result = await this._repeatRoutes.handle(
       {
         requestId,
@@ -716,7 +739,12 @@ export class LocalRestApiAssistantTaskExtraRoutesService {
         query: {},
         method: next === null ? 'DELETE' : cfg ? 'PATCH' : 'POST',
         path: cfg ? `/task-repeat-cfgs/${cfg.id}` : '/task-repeat-cfgs',
-        body: cfg || next === null ? next : { ...next, taskId: task.id },
+        body:
+          template !== undefined
+            ? { template }
+            : cfg || next === null
+              ? next
+              : { ...(isAssistantRecord(next) ? next : {}), taskId: task.id },
       },
       (latest) => {
         const current = this._activeTask(task.id, grant);
@@ -727,9 +755,11 @@ export class LocalRestApiAssistantTaskExtraRoutesService {
           !currentFamily ||
           this._familyBasis(currentFamily, grant) !== this._familyBasis(family, grant) ||
           !this._writable(current, grant) ||
-          getAssistantTaskRevisionBasis(current, grant) !== before ||
-          JSON.stringify(latest ? this._publicSchedule(latest) : null) !==
-            JSON.stringify(schedule)
+          current.repeatCfgId !== task.repeatCfgId ||
+          (latest &&
+            (latest.projectId !== current.projectId ||
+              !isAssistantSeriesInProject(this._all(), latest.id, current.projectId))) ||
+          this._recurrenceBasis(current, latest, grant) !== recurrenceBasis
             ? error(requestId, 'TASK_CHANGED')
             : undefined)
         );
@@ -750,6 +780,36 @@ export class LocalRestApiAssistantTaskExtraRoutesService {
       )
         throw new Error('Recurrence change was not verified');
     });
+  }
+
+  private _recurrenceBasis(
+    task: Task,
+    cfg: TaskRepeatCfg | undefined,
+    grant: Grant,
+  ): string {
+    return JSON.stringify([
+      getAssistantTaskRevisionBasis(task, grant),
+      cfg?.id,
+      cfg?.projectId,
+      cfg && this._publicSchedule(cfg),
+      cfg?.title,
+      cfg?.defaultEstimate,
+      cfg?.priority,
+      // Use the whole authorized value for concurrency even if the response is bounded.
+      grant.scopes.includes('tasks:read_notes') ? cfg?.notes : undefined,
+    ]);
+  }
+
+  private _publicTemplate(cfg: TaskRepeatCfg, grant: Grant): object {
+    return {
+      title: cfg.title?.slice(0, 500) ?? null,
+      defaultEstimate: cfg.defaultEstimate ?? 0,
+      priority: getTaskPriority(cfg.priority),
+      ...(grant.scopes.includes('tasks:read_notes') && {
+        notes: cfg.notes?.slice(0, 8192) ?? '',
+        ...((cfg.notes?.length ?? 0) > 8192 && { notesTruncated: true }),
+      }),
+    };
   }
 
   private _publicSchedule(cfg: TaskRepeatCfg): object {

@@ -299,7 +299,10 @@ async function exerciseAdvancedTools(page, manage, taskId, projectId) {
   await write('set_task_priority', { priority: 3 });
   assert.equal((await getTask()).priority, 3);
   await write('mark_task_wont_do', {});
-  assert.equal((await getTask()).isWontDo, true);
+  const beforeDates = await getTask();
+  assert.equal(beforeDates.isWontDo, true);
+  assert.equal(typeof beforeDates.created, 'number');
+  assert.equal(typeof beforeDates.doneOn, 'number');
   await write('set_task_completed', { isDone: false });
   await write('set_task_time', { date: '2020-01-02', duration: 60000 });
   assert.equal((await getTask()).timeSpentOnDay['2020-01-02'], 60000);
@@ -322,14 +325,25 @@ async function exerciseAdvancedTools(page, manage, taskId, projectId) {
       repeatUntilDay: '2099-05-30',
     },
   });
-  const recurrence = await succeed('get_task_recurrence', { id: taskId });
+  let recurrence = await succeed('get_task_recurrence', { id: taskId });
   assert.equal(recurrence.recurrence.repeatUntilDay, '2099-05-30');
+  await succeed('set_task_recurrence', {
+    id: taskId,
+    expectedRevision: recurrence.revision,
+    template: { title: 'Future copy', priority: 1 },
+  });
+  await write('update_task', { changes: { title: 'Edited MCP task occurrence' } });
+  assert.equal((await getTask()).title, 'Edited MCP task occurrence');
+  recurrence = await succeed('get_task_recurrence', { id: taskId });
+  assert.equal(recurrence.template.title, 'Future copy');
+  assert.equal(recurrence.template.priority, 1);
   await succeed('set_task_recurrence', {
     id: taskId,
     expectedRevision: recurrence.revision,
     schedule: null,
   });
   assert.equal((await succeed('get_task_recurrence', { id: taskId })).recurrence, null);
+  await write('update_task', { changes: { title: 'Edited MCP task' } });
 
   await write('move_task_to_project', { projectId });
   assert.equal((await getTask()).projectId, projectId);
@@ -387,6 +401,16 @@ async function exerciseAdvancedTools(page, manage, taskId, projectId) {
   assert.deepEqual(new Set((await bulk).updatedIds), new Set([taskId, scratch.id]));
   assert.equal((await getTask()).priority, 2);
   assert.equal((await getTask(scratch.id)).timeEstimate, 120000);
+
+  await write('set_task_completed', { isDone: true });
+  await write('set_task_completed', { isDone: true }, scratch.id);
+  await write('move_task_in_project', { list: 'active', afterTaskId: null });
+  assert.deepEqual(
+    (await succeed('list_tasks', { projectId, order: 'project_done' })).tasks.map(
+      ({ id }) => id,
+    ),
+    [taskId, scratch.id],
+  );
 }
 
 (async () => {
@@ -484,7 +508,7 @@ async function exerciseAdvancedTools(page, manage, taskId, projectId) {
     await page.evaluate(() => window.ea.rotateAssistantAccessCredential());
     assert.equal((await rpc('ping', {})).status, 401);
     console.log(
-      'PASS: real Electron editing, recurrence, archive/trash, approved batch, scoped grants, revocation and restart',
+      'PASS: real Electron editing, dates, Done order, recurrence template and occurrence, archive/trash, approved batch, scoped grants, revocation and restart',
     );
   } finally {
     if (app) await app.close();

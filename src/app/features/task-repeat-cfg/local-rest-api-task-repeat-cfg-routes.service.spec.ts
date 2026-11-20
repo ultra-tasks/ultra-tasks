@@ -520,6 +520,43 @@ describe('LocalRestApiTaskRepeatCfgRoutesService', () => {
   });
 
   describe('PATCH /task-repeat-cfgs/:id', () => {
+    it('updates an assistant series template without modifying existing occurrences', async () => {
+      const req = request('PATCH', '/task-repeat-cfgs/daily', {
+        template: {
+          title: ' Next occurrence ',
+          notes: '',
+          defaultEstimate: 60_000,
+          priority: null,
+        },
+      });
+      expect((await handle(req)).status).toBe(400);
+      expectNoDispatch();
+
+      const response = await service.handle({ ...req, source: 'mcp' }, () => undefined);
+      expect(response?.status).toBe(200);
+      expect(repeatCfgServiceMock.updateTaskRepeatCfg).toHaveBeenCalledOnceWith(
+        'daily',
+        { title: 'Next occurrence', notes: '', defaultEstimate: 60_000, priority: null },
+        false,
+      );
+    });
+
+    it('rejects unknown and invalid assistant template fields before dispatch', async () => {
+      for (const template of [
+        {},
+        { projectId: 'other' },
+        { title: ' ' },
+        { priority: 4 },
+        { defaultEstimate: 2.5 },
+        { notes: 'n'.repeat(8193) },
+      ]) {
+        const req = request('PATCH', '/task-repeat-cfgs/daily', { template });
+        const response = await service.handle({ ...req, source: 'mcp' }, () => undefined);
+        expect(response?.status).toBe(400);
+      }
+      expectNoDispatch();
+    });
+
     it('pauses without asking to update all instances', async () => {
       const response = await handle(
         request('PATCH', '/task-repeat-cfgs/daily', { isPaused: true }),

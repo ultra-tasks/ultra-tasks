@@ -222,6 +222,44 @@ describe('LocalRestApiAssistantTaskRoutesService', () => {
     expect(detail).not.toEqual(jasmine.objectContaining({ notes: jasmine.any(String) }));
   });
 
+  it('lists completed project tasks in display order and excludes subtasks and other projects', async () => {
+    const recent = { ...inboxTask, id: 'recent', isDone: true, doneOn: 300 };
+    const older = { ...inboxTask, id: 'older', isDone: true, doneOn: 100 };
+    const pinned = {
+      ...older,
+      doneOrder: {
+        projectId: older.projectId,
+        doneOn: older.doneOn,
+        key: doneTaskOrderBetween(null, doneTaskOrderKey(recent), older.id),
+      },
+    };
+    const sub = { ...recent, id: 'sub', parentId: recent.id };
+    setTasks([recent, pinned, inboxTask, sub, { ...privateTask, isDone: true }]);
+    store.overrideSelector(selectUnarchivedProjects, [
+      {
+        ...INBOX_PROJECT,
+        taskIds: [recent.id, sub.id, inboxTask.id, pinned.id, privateTask.id],
+      },
+      { ...DEFAULT_PROJECT, id: 'private' },
+    ]);
+    store.refreshState();
+
+    const response = await send({
+      query: { order: 'project_done', projectId: INBOX_PROJECT.id },
+    });
+    expect(response?.body).toEqual({
+      ok: true,
+      data: [
+        jasmine.objectContaining({ id: pinned.id }),
+        jasmine.objectContaining({ id: recent.id }),
+      ],
+    });
+    expectCode(
+      await send({ query: { order: 'project_done', projectId: 'private' } }),
+      'PROJECT_NOT_FOUND',
+    );
+  });
+
   it('requires a fresh revision after a deadline change even when the modified timestamp is unchanged', async () => {
     const { revision } = await readTask();
     setTasks([{ ...inboxTask, deadlineDay: '2026-11-21' }, privateTask]);
@@ -234,6 +272,30 @@ describe('LocalRestApiAssistantTaskRoutesService', () => {
         changes: { title: 'Rename' },
       }),
       'TASK_CHANGED',
+    );
+    expect(dispatch).not.toHaveBeenCalled();
+  });
+
+  it('returns creation and completion dates in named task details', async () => {
+    const created = 1_800_000_000_000;
+    const doneOn = created + 60_000;
+    setTasks([{ ...inboxTask, created, doneOn, wontDoOn: doneOn, isDone: true }]);
+    const detail = await readTask(inboxTask.id, advancedAccess);
+    expect(detail).toEqual(jasmine.objectContaining({ created, doneOn, isWontDo: true }));
+  });
+
+  it('rejects chronology fields in a task update', async () => {
+    setTasks([{ ...inboxTask, isDone: true, doneOn: 1_800_000_000_000 }]);
+    const { revision } = await readTask();
+    const command = { command: 'update', id: inboxTask.id, expectedRevision: revision };
+    const dispatch = spyOn(store, 'dispatch');
+    expectCode(
+      await write({ ...command, changes: { created: 1_800_000_000_000 } }),
+      'INVALID_INPUT',
+    );
+    expectCode(
+      await write({ ...command, changes: { doneOn: 1_800_000_060_000 } }),
+      'INVALID_INPUT',
     );
     expect(dispatch).not.toHaveBeenCalled();
   });
@@ -446,6 +508,56 @@ describe('LocalRestApiAssistantTaskRoutesService', () => {
     expect(dispatch).toHaveBeenCalledOnceWith(
       TaskSharedActions.updateTask({
         task: { id: task.id, changes: { isDone: true } },
+        isIgnoreShortSyntax: true,
+      }),
+    );
+  });
+
+  it('edits only the title and estimate of an authorized repeating copy', async () => {
+    const recurringAccess: AssistantProjectAccess = {
+      ...access,
+      scopes: [...access.scopes, 'tasks:recurrence'],
+    };
+    const task = { ...inboxTask, subTaskIds: [], repeatCfgId: 'series' };
+    const cfg = {
+      ...DEFAULT_TASK_REPEAT_CFG,
+      id: task.repeatCfgId,
+      projectId: task.projectId,
+    };
+    setTasks([task]);
+    store.overrideSelector(selectAllTaskRepeatCfgs, [cfg]);
+    store.refreshState();
+    const { revision } = await readTask(task.id, recurringAccess);
+    const update = {
+      command: 'update',
+      id: task.id,
+      expectedRevision: revision,
+      changes: { title: 'Rename this occurrence', timeEstimate: 60_000 },
+    };
+    const dispatch = spyOn(store, 'dispatch');
+    expectCode(await write(update), 'UNSUPPORTED_TASK');
+    expectCode(
+      await write({ ...update, changes: { notes: 'A new note' } }, recurringAccess),
+      'NOT_PERMITTED',
+    );
+    expectCode(
+      await write({ ...update, changes: { dueDay: '2026-12-01' } }, recurringAccess),
+      'UNSUPPORTED_TASK',
+    );
+    expectCode(
+      await write({ ...update, expectedRevision: 'a'.repeat(64) }, recurringAccess),
+      'TASK_CHANGED',
+    );
+    store.overrideSelector(selectAllTaskRepeatCfgs, [{ ...cfg, projectId: 'private' }]);
+    store.refreshState();
+    expectCode(await write(update, recurringAccess), 'UNSUPPORTED_TASK');
+    expect(dispatch).not.toHaveBeenCalled();
+    store.overrideSelector(selectAllTaskRepeatCfgs, [cfg]);
+    store.refreshState();
+    expect((await write(update, recurringAccess))?.status).toBe(200);
+    expect(dispatch).toHaveBeenCalledOnceWith(
+      TaskSharedActions.updateTask({
+        task: { id: task.id, changes: update.changes },
         isIgnoreShortSyntax: true,
       }),
     );

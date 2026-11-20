@@ -21,7 +21,8 @@ import { getDbDateStr, isValidDBDateStr } from '../../util/get-db-date-str';
 import { unique } from '../../util/unique';
 import { DEFAULT_GLOBAL_CONFIG } from '../config/default-global-config.const';
 import { GlobalConfigService } from '../config/global-config.service';
-import { Task } from '../tasks/task.model';
+import { areAssistantTaskFieldsValid } from '../tasks/assistant-capture/assistant-task-fields';
+import { Task, TaskPriority } from '../tasks/task.model';
 import { TaskService } from '../tasks/task.service';
 import { getTaskPriority } from '../tasks/task-priority.const';
 import { getDefaultSkipOverdue } from './dialog-edit-task-repeat-cfg/get-default-skip-overdue';
@@ -68,6 +69,13 @@ interface AssistantRepeatOptions {
   waitForCompletion?: boolean;
 }
 
+interface AssistantRepeatTemplate {
+  title?: string;
+  notes?: string;
+  defaultEstimate?: number;
+  priority?: TaskPriority | null;
+}
+
 type UpdateRepeatCfgFields = ScheduleFields & CfgFlagFields;
 
 interface CreateRepeatCfgFields extends UpdateRepeatCfgFields {
@@ -106,6 +114,7 @@ const ASSISTANT_CREATE_KEYS: ReadonlySet<string> = new Set([
 const ASSISTANT_UPDATE_KEYS: ReadonlySet<string> = new Set([
   ...UPDATE_KEYS,
   ...ASSISTANT_REPEAT_KEYS,
+  'template',
 ]);
 
 /** The repeat dialog's limits for "repeat every". */
@@ -328,7 +337,13 @@ export class LocalRestApiTaskRepeatCfgRoutesService implements LocalRestApiFeatu
       requestId,
       body,
       beforeWrite ? ASSISTANT_UPDATE_KEYS : UPDATE_KEYS,
-      (b) => typia.validate<UpdateRepeatCfgFields & AssistantRepeatOptions>(b),
+      (b) =>
+        typia.validate<
+          UpdateRepeatCfgFields &
+            AssistantRepeatOptions & {
+              template?: AssistantRepeatTemplate;
+            }
+        >(b),
       'repeat config',
     );
     if (!parsed.ok) {
@@ -341,12 +356,39 @@ export class LocalRestApiTaskRepeatCfgRoutesService implements LocalRestApiFeatu
       repeatUntilDay,
       repeatFromCompletionDate,
       waitForCompletion,
+      template,
       ...schedule
     } = parsed.value;
 
     const cfg = await this._getCfg(cfgId);
     if (!cfg) {
       return this._cfgNotFound(requestId);
+    }
+
+    if (template) {
+      const { title, notes, defaultEstimate, priority } = template;
+      if (
+        !typia.equals<AssistantRepeatTemplate>(template) ||
+        !Object.keys(template).length ||
+        !areAssistantTaskFieldsValid({ title, notes, timeEstimate: defaultEstimate }) ||
+        (notes !== undefined && (cfg.notes?.length ?? 0) > 8192)
+      )
+        return this._invalid(requestId, 'Invalid or oversized repeat template fields');
+      const changes = getTaskRepeatCfgChanges(cfg, {
+        ...cfg,
+        ...(title !== undefined && { title: title.trim() }),
+        ...(notes !== undefined && { notes }),
+        ...(defaultEstimate !== undefined && { defaultEstimate }),
+        ...(priority !== undefined && { priority }),
+      });
+      const blocked = beforeWrite?.(cfg);
+      if (blocked) return blocked;
+      if (Object.keys(changes).length > 0) {
+        // This is the template for future copies. The dialog's separate
+        // update-all flow may rewrite live and archived occurrences.
+        this._taskRepeatCfgService.updateTaskRepeatCfg(cfgId, changes, false);
+      }
+      return createSuccessResponse(requestId, 200, await this._getCfg(cfgId));
     }
 
     let final: Omit<TaskRepeatCfgCopy, 'id'> = cfg;
@@ -392,10 +434,8 @@ export class LocalRestApiTaskRepeatCfgRoutesService implements LocalRestApiFeatu
     const blocked = beforeWrite?.(cfg);
     if (blocked) return blocked;
     if (Object.keys(changes).length > 0) {
-      // `false`, as the dialog passes for these fields: it only asks to
-      // update all instances (in a confirmation dialog) when title, notes,
-      // tags, priority, estimate, time or reminder change, which this route
-      // does not accept.
+      // Schedule changes use the normal repeat effects, without asking to
+      // copy template fields onto all existing instances.
       this._taskRepeatCfgService.updateTaskRepeatCfg(cfgId, changes, false);
     }
 

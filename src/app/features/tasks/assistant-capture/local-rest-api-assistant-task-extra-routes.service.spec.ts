@@ -1,13 +1,16 @@
 import { TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { MockStore, provideMockStore } from '@ngrx/store/testing';
-import { firstValueFrom, of, Subject } from 'rxjs';
+import { BehaviorSubject, firstValueFrom, of, Subject } from 'rxjs';
 import {
   ASSISTANT_ADVANCED_TASK_PATH,
   AssistantAdvancedTaskRequest,
   AssistantProjectAccess,
 } from '../../../../../electron/shared-with-frontend/assistant-access.model';
-import { LocalRestApiResponsePayload } from '../../../../../electron/shared-with-frontend/local-rest-api.model';
+import {
+  LocalRestApiRequestPayload,
+  LocalRestApiResponsePayload,
+} from '../../../../../electron/shared-with-frontend/local-rest-api.model';
 import { LOCAL_REST_API_FEATURE_ROUTES } from '../../../core/electron/local-rest-api-feature-routes';
 import { ArchiveOperationHandler } from '../../../op-log/apply/archive-operation-handler.service';
 import { HydrationStateService } from '../../../op-log/apply/hydration-state.service';
@@ -18,6 +21,11 @@ import { TaskArchiveService } from '../../archive/task-archive.service';
 import { LocalExternalSyncSuppressionService } from '../../integrations/local-external-sync-suppression.service';
 import { DEFAULT_PROJECT, INBOX_PROJECT } from '../../project/project.const';
 import { selectUnarchivedProjects } from '../../project/store/project.selectors';
+import { LocalRestApiTaskRepeatCfgRoutesService } from '../../task-repeat-cfg/local-rest-api-task-repeat-cfg-routes.service';
+import {
+  DEFAULT_TASK_REPEAT_CFG,
+  TaskRepeatCfg,
+} from '../../task-repeat-cfg/task-repeat-cfg.model';
 import { TaskRepeatCfgService } from '../../task-repeat-cfg/task-repeat-cfg.service';
 import { RecentlyDeletedService } from '../recently-deleted/recently-deleted.service';
 import { RecentlyDeletedEntry } from '../recently-deleted/recently-deleted.util';
@@ -63,6 +71,8 @@ describe('LocalRestApiAssistantTaskExtraRoutesService', () => {
   let closeDialog: jasmine.Spy;
   let dialogOpened: Subject<void>;
   let approval: Subject<boolean>;
+  let repeatCfgs: BehaviorSubject<TaskRepeatCfg[]>;
+  let repeatHandle: jasmine.Spy<LocalRestApiTaskRepeatCfgRoutesService['handle']>;
 
   const entities = (tasks: Task[]): Record<string, Task> =>
     Object.fromEntries(tasks.map((task) => [task.id, task]));
@@ -155,6 +165,12 @@ describe('LocalRestApiAssistantTaskExtraRoutesService', () => {
       dialogOpened.next();
       return { afterClosed: () => approval, close: closeDialog };
     });
+    repeatCfgs = new BehaviorSubject<TaskRepeatCfg[]>([]);
+    repeatHandle = jasmine.createSpy('handle');
+    const repeatRoutes = Object.assign(
+      Object.create(LocalRestApiTaskRepeatCfgRoutesService.prototype),
+      { handle: repeatHandle },
+    );
 
     TestBed.configureTestingModule({
       providers: [
@@ -186,9 +202,9 @@ describe('LocalRestApiAssistantTaskExtraRoutesService', () => {
           provide: LocalExternalSyncSuppressionService,
           useValue: { suppress: () => undefined },
         },
-        { provide: TaskRepeatCfgService, useValue: {} },
+        { provide: TaskRepeatCfgService, useValue: { taskRepeatCfgs$: repeatCfgs } },
         { provide: MatDialog, useValue: { open: openDialog } },
-        { provide: LOCAL_REST_API_FEATURE_ROUTES, useValue: [] },
+        { provide: LOCAL_REST_API_FEATURE_ROUTES, useValue: [repeatRoutes] },
       ],
     });
     store = TestBed.inject(MockStore);
@@ -431,5 +447,125 @@ describe('LocalRestApiAssistantTaskExtraRoutesService', () => {
     }
     expect(dispatch).not.toHaveBeenCalled();
     expect(flush).not.toHaveBeenCalled();
+  });
+
+  describe('recurrence templates', () => {
+    const occurrence = makeTask('repeat', { repeatCfgId: 'series' });
+    const series: TaskRepeatCfg = {
+      ...DEFAULT_TASK_REPEAT_CFG,
+      id: 'series',
+      projectId: INBOX_PROJECT.id,
+      title: 'Future title',
+      notes: 'Private series notes',
+      defaultEstimate: 15_000,
+      priority: 'high',
+    };
+    const recurrenceAccess: AssistantProjectAccess = {
+      ...scoped,
+      scopes: ['tasks:read', 'tasks:recurrence'],
+    };
+    const templateAccess: AssistantProjectAccess = {
+      ...recurrenceAccess,
+      scopes: [...recurrenceAccess.scopes, 'tasks:edit', 'tasks:read_notes'],
+    };
+    const read = async (grant: AssistantProjectAccess): Promise<{ revision: string }> =>
+      data(await send('get_task_recurrence', { id: occurrence.id, args: {} }, grant)) as {
+        revision: string;
+      };
+
+    beforeEach(() => {
+      active([occurrence]);
+      repeatCfgs.next([series]);
+    });
+
+    it('returns future defaults and discloses notes only with note access', async () => {
+      const readOnly = await read(recurrenceAccess);
+      expect(readOnly).toEqual(
+        jasmine.objectContaining({
+          template: { title: 'Future title', defaultEstimate: 15_000, priority: 3 },
+        }),
+      );
+      expect(await read(templateAccess)).toEqual(
+        jasmine.objectContaining({
+          template: {
+            title: 'Future title',
+            defaultEstimate: 15_000,
+            priority: 3,
+            notes: 'Private series notes',
+          },
+        }),
+      );
+    });
+
+    it('requires an existing series, field-specific grants and a single change target', async () => {
+      const { revision } = await read(recurrenceAccess);
+      const write = (
+        args: Record<string, unknown>,
+      ): Promise<LocalRestApiResponsePayload> =>
+        send(
+          'set_task_recurrence',
+          { id: occurrence.id, expectedRevision: revision, args },
+          recurrenceAccess,
+        );
+      for (const template of [
+        { title: 'Blocked' },
+        { priority: 1 },
+        { notes: 'Blocked' },
+      ]) {
+        expectError(await write({ template }), 'NOT_PERMITTED', 403);
+      }
+      expectError(
+        await write({ template: { title: 'Both' }, schedule: {} }),
+        'INVALID_INPUT',
+        400,
+      );
+      expectError(
+        await write({ schedule: { template: { notes: 'Blocked' } } }),
+        'INVALID_INPUT',
+        400,
+      );
+      active([{ ...occurrence, repeatCfgId: undefined }]);
+      expectError(await write({ template: { title: 'No series' } }), 'UNSUPPORTED_TASK');
+      expect(repeatHandle).not.toHaveBeenCalled();
+    });
+
+    it('uses the same recurrence revision for template changes and rechecks the latest config scope', async () => {
+      const { revision } = await read(templateAccess);
+      const args = { template: { title: 'Tomorrow' } };
+      const request = { id: occurrence.id, expectedRevision: revision, args };
+      repeatCfgs.next([{ ...series, notes: 'Changed in the app' }]);
+      expectError(
+        await send('set_task_recurrence', request, templateAccess),
+        'TASK_CHANGED',
+      );
+      expect(repeatHandle).not.toHaveBeenCalled();
+
+      repeatCfgs.next([series]);
+      repeatHandle.and.callFake(async (_request, beforeWrite) =>
+        beforeWrite?.({ ...series, projectId: privateProject.id }),
+      );
+      expectError(
+        await send('set_task_recurrence', request, templateAccess),
+        'TASK_CHANGED',
+      );
+
+      repeatHandle.calls.reset();
+      repeatHandle.and.callFake(
+        async (payload, beforeWrite) =>
+          beforeWrite?.(series) ?? {
+            requestId: payload.requestId,
+            status: 200,
+            body: { ok: true, data: {} },
+          },
+      );
+      const response = await send('set_task_recurrence', request, templateAccess);
+      expect(response.status).toBe(200);
+      const forwarded: LocalRestApiRequestPayload =
+        repeatHandle.calls.mostRecent().args[0];
+      expect(forwarded.method).toBe('PATCH');
+      expect(forwarded.path).toBe('/task-repeat-cfgs/series');
+      expect(forwarded.body).toEqual(args);
+      expect(flush).toHaveBeenCalledTimes(1);
+    });
   });
 });

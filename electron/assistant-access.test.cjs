@@ -171,6 +171,8 @@ const TASKS = [
   { id: 't2', title: 'Sub', notes: '', isDone: true, parentId: 't1', tagIds: [] },
 ];
 const TASK_REVISION = 'a'.repeat(64);
+const CREATED_AT = 1_800_000_000_000;
+const COMPLETED_AT = CREATED_AT + 60_000;
 
 const fakeForward = (overrides = {}) => {
   const calls = [];
@@ -243,6 +245,32 @@ test('list_tasks returns summaries only and forwards filters', async () => {
     query: 'report',
     tagId: 'TODAY',
   });
+});
+
+test('project Done pagination preserves display order and requires a scoped project', async () => {
+  const { forward, calls } = fakeForward({
+    '/tasks': () => ({
+      status: 200,
+      body: {
+        ok: true,
+        data: ['z-first', 'a-middle', 'm-last'].map((id) => ({ id, title: id })),
+      },
+    }),
+  });
+  const args = { projectId: 'p1', order: 'project_done', limit: 1 };
+  const list = (changes, connection = 'named') =>
+    tools.runTool('list_tasks', { ...args, ...changes }, () => READ, forward, connection);
+
+  const first = await list({});
+  assert.equal(first.structuredContent.tasks[0].id, 'z-first');
+  assert.equal(first.structuredContent.nextCursor, 'z-first');
+  assert.equal(calls[0].query.order, 'project_done');
+  const next = await list({ cursor: 'z-first' });
+  assert.equal(next.structuredContent.tasks[0].id, 'a-middle');
+  assert.equal((await list({ cursor: 'vanished' })).isError, true);
+  assert.equal((await list({ projectId: undefined })).isError, true);
+  assert.equal((await list({}, null)).isError, true);
+  assert.equal(calls.length, 3);
 });
 
 test('arguments are validated strictly', async () => {
@@ -466,7 +494,13 @@ const win = {
         const dataByPath = {
           '/tasks': TASKS,
           '/assistant/tasks': TASKS,
-          '/assistant/tasks/t1': { ...TASKS[0], revision: TASK_REVISION },
+          '/assistant/tasks/t1': {
+            ...TASKS[0],
+            revision: TASK_REVISION,
+            isDone: true,
+            created: CREATED_AT,
+            doneOn: COMPLETED_AT,
+          },
           '/assistant/capture': { status: 'created', id: 'new1' },
         };
         const data =
@@ -876,6 +910,8 @@ test('named reads paginate, pass project grants to private routes and stop after
   const task = await callNamed(key, 'get_task', { id: 't1', includeNotes: true });
   assert.equal(task.body.result.structuredContent.task.notes, 'SECRET NOTES');
   assert.equal(task.body.result.structuredContent.task.revision, TASK_REVISION);
+  assert.equal(task.body.result.structuredContent.task.created, CREATED_AT);
+  assert.equal(task.body.result.structuredContent.task.doneOn, COMPLETED_AT);
   assert.equal(rendererCalls.at(-1).path, '/assistant/tasks/t1');
   assert.equal(rendererCalls.at(-1).query.includeNotes, 'true');
 
@@ -925,6 +961,18 @@ test('named task mutations forward bounded inputs and return only status and id'
     changes: { projectId: 'elsewhere' },
   });
   assert.equal(unsafe.body.result.isError, true);
+  for (const field of ['created', 'doneOn']) {
+    const dateEdit = await callNamed(key, 'update_task', {
+      id,
+      expectedRevision: TASK_REVISION,
+      changes: { [field]: COMPLETED_AT },
+    });
+    assert.equal(dateEdit.body.result.isError, true);
+    assert.equal(
+      dateEdit.body.result.content[0].text,
+      `INVALID_ARGUMENTS: Unknown argument: ${field}`,
+    );
+  }
   assert.equal(rendererCalls.length, count);
 
   const changed = await callNamed(key, 'update_task', {

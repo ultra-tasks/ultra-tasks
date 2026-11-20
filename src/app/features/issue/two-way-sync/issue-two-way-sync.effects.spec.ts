@@ -3218,6 +3218,25 @@ describe('IssueTwoWaySyncEffects', () => {
 
       afterEach(() => adapterRegistry.unregister('PLAINSPACE'));
 
+      it('does not create an issue for an Assistant access project move', fakeAsync(() => {
+        const task = movedTask();
+        taskServiceSpy.getByIdOnce$.and.returnValue(of(task));
+        effects.autoCreateIssueOnTaskAdd$.subscribe();
+
+        actions$.next(
+          markAssistantTaskAction(
+            TaskSharedActions.moveToOtherProject({
+              task: { ...task, projectId: 'inbox', subTasks: [] },
+              targetProjectId: 'project-1',
+            }),
+          ),
+        );
+        tick();
+
+        expect(createIssueSpy).not.toHaveBeenCalled();
+        expect(taskServiceSpy.update).not.toHaveBeenCalled();
+      }));
+
       it('creates and links the issue for a task moved into the bound project', fakeAsync(() => {
         const task = movedTask();
         taskServiceSpy.getByIdOnce$.and.returnValue(of(task));

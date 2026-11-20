@@ -62,7 +62,10 @@ import {
   isTaskPlacement,
   prepareAssistantTaskSetting,
 } from './assistant-task-advanced-actions';
-import { prepareAssistantTaskPlacement } from './assistant-task-placement';
+import {
+  getAssistantProjectDoneTasks,
+  prepareAssistantTaskPlacement,
+} from './assistant-task-placement';
 import {
   isAssistantSeriesInProject,
   isPersonalAssistantTask,
@@ -174,10 +177,20 @@ export class LocalRestApiAssistantTaskRoutesService {
       const title = typeof query.query === 'string' ? query.query.toLowerCase() : '';
       const today = this._dates.todayStr();
       const offset = this._dates.getStartOfNextDayDiffMs();
-      const tasks = this._tasks().filter((task) => {
+      const doneOrder = query.order === 'project_done';
+      const project = doneOrder
+        ? this._projects().find(
+            ({ id }) => id === query.projectId && allowsProject(access, id),
+          )
+        : undefined;
+      if (doneOrder && !project) return this._err(requestId, 'PROJECT_NOT_FOUND', 404);
+      const source = project
+        ? getAssistantProjectDoneTasks(project, (id) => this._visibleTask(id, access))
+        : this._tasks();
+      const tasks = source.filter((task) => {
         if (
           !allowsProject(access, task.projectId) ||
-          (task.isDone && query.includeDone !== 'true')
+          (task.isDone && !doneOrder && query.includeDone !== 'true')
         )
           return false;
         if (title && !task.title.toLowerCase().includes(title)) return false;
@@ -260,6 +273,8 @@ export class LocalRestApiAssistantTaskRoutesService {
       ...(query.includeNotes === 'true' && { notes: current.notes }),
       ...(revision && { revision }),
       isWontDo: isWontDoTask(current),
+      created: current.created,
+      doneOn: current.doneOn ?? null,
       priority: getTaskPriority(current.priority),
       remindAt: current.remindAt ?? null,
       deadlineRemindAt: current.deadlineRemindAt ?? null,
@@ -303,7 +318,11 @@ export class LocalRestApiAssistantTaskRoutesService {
     const recurringCompletion =
       body.command === 'set_completed' &&
       this._canConsiderRecurringCompletion(task, access);
-    if (!this._canWrite(task, access) && !recurringCompletion)
+    if (
+      !this._canWrite(task, access) &&
+      !recurringCompletion &&
+      !this._canEditRecurringCopy(task, access, body)
+    )
       return this._err(requestId, 'UNSUPPORTED_TASK', 409);
     const mayReadNotes = access.scopes.includes('tasks:read_notes');
     const basis = getAssistantTaskRevisionBasis(task, access);
@@ -315,6 +334,7 @@ export class LocalRestApiAssistantTaskRoutesService {
     if (!current) return this._err(requestId, 'TASK_NOT_FOUND', 404);
     if (
       !this._canWrite(current, access) &&
+      !this._canEditRecurringCopy(current, access, body) &&
       !(archive && this._canCompleteRecurrence(current, access, archive))
     )
       return this._err(requestId, 'UNSUPPORTED_TASK', 409);
@@ -713,6 +733,25 @@ export class LocalRestApiAssistantTaskRoutesService {
       !task.parentId &&
       isPersonalAssistantTask(task) &&
       access.scopes.includes('tasks:recurrence')
+    );
+  }
+
+  private _canEditRecurringCopy(
+    task: Task,
+    access: AssistantProjectAccess,
+    command: Exclude<AssistantTaskCommand, { command: 'create' }>,
+  ): boolean {
+    return (
+      command.command === 'update' &&
+      this._canConsiderRecurringCompletion(task, access) &&
+      // Unlike updating a child template or a series schedule, these fields
+      // update only this occurrence through the ordinary updateTask action.
+      Object.keys(command.changes).every((key) =>
+        ['title', 'notes', 'timeEstimate'].includes(key),
+      ) &&
+      this._repeatConfigs().some(
+        (cfg) => cfg.id === task.repeatCfgId && cfg.projectId === task.projectId,
+      )
     );
   }
 

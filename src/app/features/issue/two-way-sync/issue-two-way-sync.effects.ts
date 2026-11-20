@@ -641,8 +641,9 @@ export class IssueTwoWaySyncEffects {
       | typeof TaskSharedActions.applyShortSyntax
     >,
   ): AutoCreateTrigger | null {
+    if (isAssistantTaskAction(action)) return null;
     if (action.type === TaskSharedActions.addTask.type) {
-      return !isAssistantTaskAction(action) && !action.task.issueId && !action.issue
+      return !action.task.issueId && !action.issue
         ? {
             task: action.task,
             isIgnoreShortSyntax: action.isIgnoreShortSyntax,

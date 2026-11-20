@@ -15,7 +15,9 @@ import {
   findUnknownArg,
   invalid,
   isRecord,
+  MAX_NOTES_CHARS,
   MAX_RESPONSE_BYTES,
+  MAX_TITLE_CHARS,
   ok,
   optionalId,
   TASK_REVISION_PATTERN,
@@ -70,6 +72,22 @@ const schedule = {
     repeatUntilDay: { type: ['string', 'null'], pattern: DUE_DATE_PATTERN },
     repeatFromCompletionDate: { type: 'boolean' },
     waitForCompletion: { type: 'boolean' },
+  },
+};
+
+const recurrenceTemplate = {
+  type: 'object',
+  minProperties: 1,
+  additionalProperties: false,
+  properties: {
+    title: { type: 'string', minLength: 1, maxLength: MAX_TITLE_CHARS },
+    notes: { type: 'string', maxLength: MAX_NOTES_CHARS },
+    defaultEstimate: {
+      type: 'integer',
+      minimum: 0,
+      description: 'Estimated milliseconds.',
+    },
+    priority: { type: ['integer', 'null'], enum: [1, 2, 3, null] },
   },
 };
 
@@ -303,15 +321,14 @@ export const ADVANCED_TASK_TOOLS: ToolSpec[] = [
     action: 'get_task_recurrence',
     task: 'read',
     description:
-      'Read this task’s recurrence schedule and its current recurrence revision.',
+      'Read this task’s recurrence schedule, template for future occurrences, and current recurrence revision.',
   }),
   extra({
     action: 'set_task_recurrence',
     task: 'write',
     description:
-      'Create or edit a repeat schedule. Use the revision from get_task_recurrence. Pass null to stop the series.',
-    fields: { schedule },
-    required: ['schedule'],
+      'Use the revision from get_task_recurrence. Pass either schedule to create or edit a series (null stops it), or template to change title, notes, estimate, or priority for future occurrences of an existing series. Template title, estimate, and notes require Edit tasks, notes also require note access, and priority requires Organize tasks.',
+    fields: { schedule, template: recurrenceTemplate },
   }),
   extra({
     action: 'list_task_attachments',
