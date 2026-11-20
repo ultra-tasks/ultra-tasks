@@ -33,7 +33,7 @@ The Windows x64 candidate accepted an encrypted JSON backup exported by the pack
 
 ## Try an existing Electron profile locally
 
-1. Finish any pending edits in Electron. In **Settings → Import & export**, turn on **Encrypt this export** and choose **Ultra Tasks backup (.json)**. If your Electron build offers **Export migration file**, you can use that option to create a `.utprofile` file. Keep the backup and its passphrase somewhere you control. Stay signed in when you quit Electron to preserve your remembered session for rollback.
+1. Finish any pending edits in Electron and wait for sync to finish. In **Settings → Import & export**, choose **Export migration file** if it’s available. On an earlier Electron build, take that device offline while keeping the app running and signed in, then turn on **Encrypt this export** and choose **Ultra Tasks backup (.json)**. Going offline keeps incoming changes from arriving while the backup is written. Keep the file and its passphrase somewhere you control. Quit Electron without signing out to preserve your remembered session for rollback.
 2. Launch Ultra Tasks Tauri with a fresh profile. On the welcome screen, select **Restore backup**, then **Continue**, to open **Settings → Import & export** without adding the example task. Choose **Import migration file**, open the file from Electron, and enter its passphrase. Review the task counts and choose **Apply migration**. Import checks the encrypted file and rechecks that the destination is unused inside the import lock.
 3. Compare active tasks, projects, recent and old archives, and a sample of notes and settings against Electron. Quit and relaunch Tauri, then check the imported content again.
 
