@@ -27,6 +27,7 @@ import {
   tap,
 } from 'rxjs/operators';
 import { LOCAL_ACTIONS } from '../../../util/local-actions.token';
+import { isAssistantTaskAction } from '../../../util/assistant-task-origin';
 import { REMOTE_ISSUE_DELETE_DEFER_MS } from '../../../app.constants';
 import { TaskService } from '../../tasks/task.service';
 import { Task } from '../../tasks/task.model';
@@ -641,7 +642,7 @@ export class IssueTwoWaySyncEffects {
     >,
   ): AutoCreateTrigger | null {
     if (action.type === TaskSharedActions.addTask.type) {
-      return !action.task.issueId && !action.issue
+      return !isAssistantTaskAction(action) && !action.task.issueId && !action.issue
         ? {
             task: action.task,
             isIgnoreShortSyntax: action.isIgnoreShortSyntax,

@@ -2,10 +2,13 @@ import { FormlyFieldConfig } from '@ngx-formly/core';
 import { GenericConfigFormSection } from './global-config.model';
 import { T } from '../../t.const';
 import { IMEX_FORM } from './form-cfgs/imex-form.const';
+import { IS_ELECTRON } from '../../app.constants';
+import { ASSISTANT_ACCESS_SETTING_ID } from './settings-form.util';
 
 /** A single search hit — everything needed to render the row and jump to it. */
 export interface SettingsSearchTarget {
   labelKey: string;
+  descriptionKey?: string;
   tabLabelKey: string;
   tabIndex: number;
   /** CSS selector of the element to scroll to, scoped to the config page. */
@@ -22,6 +25,16 @@ export const SETTINGS_PLUGINS_TAB_INDEX = 4;
 
 /** Index of the Sync & Backup tab, the last one in the config page's `mat-tab-group`. */
 export const SETTINGS_SYNC_BACKUP_TAB_INDEX = 5;
+
+export const SETTINGS_ASSISTANT_ACCESS_TARGET: SettingsSearchTarget = {
+  labelKey: T.GCF.MISC.ASSISTANT_ACCESS.TITLE,
+  descriptionKey: T.GCF.MISC.IS_ASSISTANT_ACCESS_ENABLED,
+  tabLabelKey: T.PS.TABS.GENERAL,
+  tabIndex: 0,
+  scrollSelector: 'formly-assistant-access-settings',
+  sectionKey: 'misc',
+  fieldKey: ASSISTANT_ACCESS_SETTING_ID,
+};
 
 /** Tab order must mirror the `mat-tab-group` in `config-page.component.html`. */
 export interface SettingsSearchTab {
@@ -44,6 +57,7 @@ const _soundTarget = (labelKey: string): SettingsSearchTarget => ({
  * unsearchable.
  */
 const CUSTOM_TARGETS: readonly SettingsSearchTarget[] = [
+  ...(IS_ELECTRON ? [SETTINGS_ASSISTANT_ACCESS_TARGET] : []),
   ...[
     T.PS.REFINEMENT.NATIVE,
     T.PS.REFINEMENT.UPSTREAM,
@@ -175,7 +189,9 @@ export const searchSettings = (
 
     return [
       ...CUSTOM_TARGETS.filter(
-        (target) => target.tabIndex === tabIndex && (isTabMatch || has(target.labelKey)),
+        (target) =>
+          target.tabIndex === tabIndex &&
+          (isTabMatch || has(target.labelKey) || has(target.descriptionKey)),
       ),
       ...sectionTargets,
     ];

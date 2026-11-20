@@ -1,15 +1,28 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Clipboard } from '@angular/cdk/clipboard';
+import { signal } from '@angular/core';
+import { MatDialog } from '@angular/material/dialog';
 import { FormlyModule } from '@ngx-formly/core';
 import { TranslateModule } from '@ngx-translate/core';
-import { FormlyAssistantAccessSettingsComponent } from './formly-assistant-access-settings.component';
+import { of } from 'rxjs';
+import {
+  ASSISTANT_ACCESS_PROJECTS,
+  FormlyAssistantAccessSettingsComponent,
+} from './formly-assistant-access-settings.component';
 import { SnackService } from '../../core/snack/snack.service';
+import { INBOX_PROJECT } from '../../features/project/project.const';
 import { T } from '../../t.const';
-import { AssistantAccessState } from '../../../../electron/shared-with-frontend/assistant-access.model';
+import {
+  AssistantAccessConnection,
+  AssistantAccessState,
+} from '../../../../electron/shared-with-frontend/assistant-access.model';
 
 describe('FormlyAssistantAccessSettingsComponent', () => {
   let fixture: ComponentFixture<FormlyAssistantAccessSettingsComponent>;
   let component: FormlyAssistantAccessSettingsComponent;
   let snackServiceSpy: jasmine.SpyObj<SnackService>;
+  let clipboard: jasmine.SpyObj<Clipboard>;
+  let confirm: boolean;
 
   const state = (
     overrides: Partial<AssistantAccessState> = {},
@@ -17,6 +30,7 @@ describe('FormlyAssistantAccessSettingsComponent', () => {
     isEnabled: true,
     scopes: [],
     hasCredential: false,
+    connections: [],
     isListening: true,
     ...overrides,
   });
@@ -38,13 +52,26 @@ describe('FormlyAssistantAccessSettingsComponent', () => {
 
   beforeEach(async () => {
     snackServiceSpy = jasmine.createSpyObj<SnackService>('SnackService', ['open']);
+    clipboard = jasmine.createSpyObj<Clipboard>('Clipboard', { copy: true });
+    confirm = true;
     await TestBed.configureTestingModule({
       imports: [
         FormlyAssistantAccessSettingsComponent,
         FormlyModule.forRoot(),
         TranslateModule.forRoot(),
       ],
-      providers: [{ provide: SnackService, useValue: snackServiceSpy }],
+      providers: [
+        {
+          provide: ASSISTANT_ACCESS_PROJECTS,
+          useValue: { inboxId: INBOX_PROJECT.id, projects: signal([INBOX_PROJECT]) },
+        },
+        { provide: SnackService, useValue: snackServiceSpy },
+        { provide: Clipboard, useValue: clipboard },
+        {
+          provide: MatDialog,
+          useValue: { open: () => ({ afterClosed: () => of(confirm) }) },
+        },
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(FormlyAssistantAccessSettingsComponent);
@@ -157,6 +184,9 @@ describe('FormlyAssistantAccessSettingsComponent', () => {
 
   it('puts the switch and a permission back when the change could not be saved', async () => {
     setEa({
+      getAssistantAccessState: jasmine
+        .createSpy()
+        .and.resolveTo(state({ hasCredential: true })),
       setAssistantAccessEnabled: jasmine.createSpy().and.rejectWith(new Error('EACCES')),
       setAssistantAccessScopes: jasmine.createSpy().and.rejectWith(new Error('EACCES')),
     });
@@ -178,6 +208,123 @@ describe('FormlyAssistantAccessSettingsComponent', () => {
 
     expect(readInput.checked).toBe(false);
     expect(enabledInput.checked).toBe(true);
+  });
+
+  it('starts with an Inbox-only grant and shows a client-specific setup with a separately copied key', async () => {
+    const connection: AssistantAccessConnection = {
+      id: 'nextconnection',
+      name: 'Local coding',
+      client: 'gemini-cli',
+      scopes: ['tasks:capture'],
+      projectIds: [INBOX_PROJECT.id],
+    };
+    const createAssistantAccessConnection = jasmine.createSpy().and.resolveTo({
+      connectionId: connection.id,
+      credential: 'sp_mcp_NEWKEY',
+      state: state({ connections: [connection] }),
+    });
+    setEa({ createAssistantAccessConnection });
+    fixture.detectChanges();
+    await settle();
+
+    component.startConnection();
+    fixture.detectChanges();
+    await settle();
+    expect(document.activeElement).toBe(
+      fixture.nativeElement.querySelector('.connection-panel select'),
+    );
+    component.setDraftClient('gemini-cli');
+    component.setDraftName(connection.name);
+    await component.saveConnection();
+    await settle();
+
+    expect(document.activeElement).toBe(
+      fixture.nativeElement.querySelector('.connection-panel h3'),
+    );
+    expect(createAssistantAccessConnection).toHaveBeenCalledOnceWith({
+      name: connection.name,
+      client: connection.client,
+      scopes: connection.scopes,
+      projectIds: connection.projectIds,
+    });
+    const snippet = fixture.nativeElement.querySelector('pre').textContent;
+    expect(snippet).toContain('"httpUrl": "http://127.0.0.1:3876/mcp"');
+    expect(snippet).not.toContain('sp_mcp_NEWKEY');
+    component.copy(component.issued()!.key);
+    expect(clipboard.copy).toHaveBeenCalledOnceWith('sp_mcp_NEWKEY');
+
+    component.closeSetup();
+    fixture.detectChanges();
+    expect(component.issued()).toBeNull();
+    expect(fixture.nativeElement.querySelector('pre')).toBeNull();
+  });
+
+  it('updates the connection status after checking for activity', async () => {
+    const connection: AssistantAccessConnection = {
+      id: 'seen',
+      name: 'Codex',
+      client: 'codex',
+      scopes: ['tasks:read'],
+      projectIds: null,
+    };
+    const getAssistantAccessState = jasmine
+      .createSpy()
+      .and.resolveTo(state({ connections: [connection] }));
+    setEa({ getAssistantAccessState });
+    fixture.detectChanges();
+    await settle();
+
+    const status = fixture.nativeElement.querySelector('.connection [aria-live]');
+    expect(status.textContent).toContain(T.GCF.MISC.ASSISTANT_ACCESS.WAITING);
+    getAssistantAccessState.and.resolveTo(
+      state({ connections: [{ ...connection, lastUsedAt: Date.now() }] }),
+    );
+    await component.refresh();
+    fixture.detectChanges();
+
+    expect(status.textContent).toContain(T.GCF.MISC.ASSISTANT_ACCESS.LAST_USED);
+  });
+
+  it('requires Read for notes, edits and completion while allowing creation on its own', async () => {
+    setEa({});
+    fixture.detectChanges();
+    await settle();
+
+    component.startConnection();
+    component.setPreset('manage');
+    component.setDraftScope('tasks:read_notes', true);
+    component.setDraftScope('tasks:read', false);
+
+    expect(component.draft()?.scopes).toEqual(['tasks:create']);
+  });
+
+  it('revokes only the selected connection after confirmation', async () => {
+    const selected: AssistantAccessConnection = {
+      id: 'selected',
+      name: 'Codex',
+      scopes: ['tasks:read'],
+      projectIds: null,
+    };
+    const remaining: AssistantAccessConnection = { ...selected, id: 'remaining' };
+    const revokeAssistantAccessConnection = jasmine
+      .createSpy()
+      .and.resolveTo(state({ connections: [remaining] }));
+    setEa({
+      getAssistantAccessState: jasmine
+        .createSpy()
+        .and.resolveTo(state({ connections: [selected, remaining] })),
+      revokeAssistantAccessConnection,
+    });
+    fixture.detectChanges();
+    await settle();
+
+    confirm = false;
+    await component.revoke(selected);
+    expect(revokeAssistantAccessConnection).not.toHaveBeenCalled();
+    confirm = true;
+    await component.revoke(selected);
+    expect(revokeAssistantAccessConnection).toHaveBeenCalledOnceWith(selected.id);
+    expect(component.state()?.connections).toEqual([remaining]);
   });
 
   it('does not throw when the Electron bridge is unavailable', async () => {

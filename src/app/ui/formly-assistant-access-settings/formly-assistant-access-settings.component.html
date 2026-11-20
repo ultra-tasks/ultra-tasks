@@ -3,9 +3,9 @@
     [checked]="isEnabled()"
     [disabled]="isBusy() || state() === null"
     (change)="toggle($event.checked, $event.source)"
-    >{{ T.GCF.MISC.IS_ASSISTANT_ACCESS_ENABLED | translate }}</mat-checkbox
+    >{{ labels.ENABLE | translate }}</mat-checkbox
   >
-  <p class="hint">{{ T.GCF.MISC.IS_ASSISTANT_ACCESS_ENABLED_HINT | translate }}</p>
+  <p class="hint">{{ labels.INTRO | translate }}</p>
 
   @if (isEnabled()) {
     <p
@@ -25,93 +25,380 @@
         }
         @default {
           @if (state()?.isListening) {
-            {{ T.GCF.MISC.LOCAL_REST_API_STATUS_LISTENING | translate: { url } }}
+            {{ labels.READY | translate }}
           }
         }
       }
     </p>
 
-    <h3 class="sub-section-heading">
-      {{ T.GCF.MISC.ASSISTANT_ACCESS_PERMISSIONS | translate }}
-    </h3>
-    <mat-checkbox
-      class="scope"
-      [checked]="hasScope('tasks:read')"
-      [disabled]="isBusy()"
-      (change)="setScope('tasks:read', $event.checked, $event.source)"
-      >{{ T.GCF.MISC.ASSISTANT_ACCESS_SCOPE_READ | translate }}</mat-checkbox
-    >
-    <mat-checkbox
-      class="scope"
-      [checked]="hasScope('tasks:read_notes')"
-      [disabled]="isBusy() || !hasScope('tasks:read')"
-      (change)="setScope('tasks:read_notes', $event.checked, $event.source)"
-      >{{ T.GCF.MISC.ASSISTANT_ACCESS_SCOPE_READ_NOTES | translate }}</mat-checkbox
-    >
-    <mat-checkbox
-      class="scope"
-      [checked]="hasScope('tasks:capture')"
-      [disabled]="isBusy()"
-      (change)="setScope('tasks:capture', $event.checked, $event.source)"
-      >{{ T.GCF.MISC.ASSISTANT_ACCESS_SCOPE_CAPTURE | translate }}</mat-checkbox
-    >
-
-    <h3 class="sub-section-heading">
-      {{ T.GCF.MISC.ASSISTANT_ACCESS_KEY | translate }}
-    </h3>
-    @if (newKey()) {
-      <input
-        class="key-value"
-        type="text"
-        readonly
-        [value]="newKey()"
-        (focus)="selectText($event)"
-        [attr.aria-label]="T.GCF.MISC.ASSISTANT_ACCESS_KEY | translate"
-      />
-      <p
-        class="hint"
-        role="status"
-      >
-        {{ T.GCF.MISC.ASSISTANT_ACCESS_KEY_SHOWN_ONCE | translate }}
-      </p>
-    } @else if (state()?.hasCredential) {
-      <p class="hint">{{ T.GCF.MISC.ASSISTANT_ACCESS_KEY_EXISTS | translate }}</p>
+    @if (connectionRows().length) {
+      <ul class="connections">
+        @for (row of connectionRows(); track row.connection.id) {
+          <li class="connection">
+            <div class="connection-info">
+              <strong>{{ row.connection.name }}</strong>
+              <span class="hint">
+                {{ row.client | translate }} · {{ row.access | translate }}
+              </span>
+              <span
+                class="hint"
+                aria-live="polite"
+              >
+                @if (row.connection.lastUsedAt; as lastUsedAt) {
+                  {{ labels.LAST_USED | translate }} {{ lastUsedAt | date: 'shortTime' }}
+                } @else {
+                  {{ labels.WAITING | translate }}
+                }
+              </span>
+            </div>
+            <div class="actions">
+              <button
+                #editButton
+                mat-button
+                type="button"
+                [disabled]="isBusy() || !!draft() || !!issued()"
+                (click)="startConnection(row.connection, editButton)"
+              >
+                {{ T.G.EDIT | translate }}
+              </button>
+              <button
+                #replaceButton
+                mat-button
+                type="button"
+                [disabled]="isBusy() || !!draft() || !!issued()"
+                (click)="replaceKey(row.connection, replaceButton)"
+              >
+                {{ labels.REPLACE_KEY | translate }}
+              </button>
+              <button
+                mat-button
+                type="button"
+                [disabled]="isBusy() || !!draft() || !!issued()"
+                (click)="revoke(row.connection)"
+              >
+                {{ labels.REVOKE | translate }}
+              </button>
+            </div>
+          </li>
+        }
+      </ul>
+    } @else if (!draft() && !issued()) {
+      <p class="hint">{{ labels.EMPTY | translate }}</p>
     }
-    <button
-      mat-stroked-button
-      color="primary"
-      type="button"
-      [disabled]="isBusy()"
-      (click)="generateKey()"
-    >
-      {{
-        (state()?.hasCredential
-          ? T.GCF.MISC.ASSISTANT_ACCESS_KEY_REPLACE
-          : T.GCF.MISC.ASSISTANT_ACCESS_KEY_GENERATE
-        ) | translate
-      }}
-    </button>
 
-    <h3 class="sub-section-heading">
-      {{ T.GCF.MISC.ASSISTANT_ACCESS_SETUP | translate }}
-    </h3>
-    <p class="hint">{{ T.GCF.MISC.ASSISTANT_ACCESS_SETUP_CLAUDE_CODE | translate }}</p>
-    <textarea
-      class="snippet"
-      readonly
-      rows="3"
-      [value]="claudeCodeSnippet()"
-      (focus)="selectText($event)"
-      [attr.aria-label]="T.GCF.MISC.ASSISTANT_ACCESS_SETUP_CLAUDE_CODE | translate"
-    ></textarea>
-    <p class="hint">{{ T.GCF.MISC.ASSISTANT_ACCESS_SETUP_JSON | translate }}</p>
-    <textarea
-      class="snippet"
-      readonly
-      rows="10"
-      [value]="jsonSnippet()"
-      (focus)="selectText($event)"
-      [attr.aria-label]="T.GCF.MISC.ASSISTANT_ACCESS_SETUP_JSON | translate"
-    ></textarea>
+    @if (draft(); as form) {
+      <section
+        class="connection-panel"
+        aria-labelledby="assistant-access-editor-label"
+      >
+        <h3 id="assistant-access-editor-label">
+          {{ (form.id ? labels.EDIT_CONNECTION : labels.ADD) | translate }}
+        </h3>
+        <label class="field">
+          <span>{{ labels.CLIENT | translate }}</span>
+          <select
+            #clientInput
+            class="focus-ring"
+            [value]="form.client"
+            [disabled]="isBusy()"
+            (change)="setDraftClient(clientInput.value)"
+          >
+            @for (client of clientOptions; track client) {
+              <option [value]="client">{{ clientLabels[client] | translate }}</option>
+            }
+          </select>
+        </label>
+        <label class="field">
+          <span>{{ labels.NAME | translate }}</span>
+          <input
+            #name
+            class="focus-ring"
+            type="text"
+            maxlength="100"
+            [disabled]="isBusy()"
+            [placeholder]="clientLabels[form.client] | translate"
+            [value]="form.name"
+            (input)="setDraftName(name.value)"
+          />
+        </label>
+        <label class="field">
+          <span>{{ labels.ACCESS | translate }}</span>
+          <select
+            #preset
+            class="focus-ring"
+            [value]="draftPreset() ?? ''"
+            [disabled]="isBusy()"
+            (change)="setPreset(preset.value)"
+          >
+            @if (!draftPreset()) {
+              <option
+                value=""
+                disabled
+              >
+                {{ labels.CUSTOM | translate }}
+              </option>
+            }
+            @for (name of presetNames; track name) {
+              <option [value]="name">{{ presets[name].label | translate }}</option>
+            }
+          </select>
+        </label>
+        @if (draftPreset(); as selectedPreset) {
+          <p class="hint">{{ presets[selectedPreset].hint | translate }}</p>
+        }
+        <details class="options">
+          <summary class="focus-ring">{{ labels.ACCESS_DETAILS | translate }}</summary>
+          @for (scope of scopeOptions; track scope.value) {
+            <mat-checkbox
+              [checked]="form.scopes.includes(scope.value)"
+              [disabled]="
+                isBusy() || (!!scope.requiresRead && !form.scopes.includes('tasks:read'))
+              "
+              (change)="setDraftScope(scope.value, $event.checked)"
+            >
+              {{ scope.label | translate }}
+            </mat-checkbox>
+          }
+        </details>
+        @if (draftPreset() !== 'capture') {
+          <label class="field">
+            <span>{{ labels.PROJECTS | translate }}</span>
+            <select
+              #projectScope
+              class="focus-ring"
+              [value]="form.projectIds === null ? 'all' : 'selected'"
+              [disabled]="isBusy()"
+              (change)="setAllProjects(projectScope.value === 'all')"
+            >
+              <option value="selected">{{ labels.SELECT_PROJECTS | translate }}</option>
+              <option value="all">{{ labels.ALL_PROJECTS | translate }}</option>
+            </select>
+          </label>
+          @if (form.projectIds; as ids) {
+            <div
+              class="project-options"
+              role="group"
+              [attr.aria-label]="labels.SELECT_PROJECTS | translate"
+            >
+              @for (project of projects(); track project.id) {
+                <mat-checkbox
+                  [checked]="ids.includes(project.id)"
+                  [disabled]="
+                    isBusy() ||
+                    (project.id === inboxId && form.scopes.includes('tasks:capture'))
+                  "
+                  (change)="setDraftProject(project.id, $event.checked)"
+                >
+                  {{
+                    project.id === inboxId
+                      ? (T.G.INBOX_PROJECT_TITLE | translate)
+                      : project.title
+                  }}
+                </mat-checkbox>
+              }
+            </div>
+            @if (!ids.length) {
+              <p class="hint">{{ labels.NO_PROJECTS | translate }}</p>
+            }
+          }
+        }
+        @if (!form.scopes.length) {
+          <p class="hint">{{ labels.NO_SCOPES | translate }}</p>
+        }
+        <div class="actions">
+          <button
+            mat-button
+            type="button"
+            [disabled]="isBusy()"
+            (click)="cancelConnection()"
+          >
+            {{ T.G.CANCEL | translate }}
+          </button>
+          <button
+            mat-flat-button
+            type="button"
+            [disabled]="isBusy() || !form.scopes.length || form.projectIds?.length === 0"
+            (click)="saveConnection()"
+          >
+            {{ (form.id ? T.G.SAVE : labels.CREATE_CONNECTION) | translate }}
+          </button>
+        </div>
+      </section>
+    } @else if (issued(); as credential) {
+      @if (clientSetup(); as setup) {
+        <section
+          class="connection-panel"
+          aria-labelledby="assistant-access-setup-label"
+        >
+          <h3
+            #setupHeading
+            id="assistant-access-setup-label"
+            tabindex="-1"
+          >
+            {{ labels.SETUP | translate }}
+          </h3>
+          <p class="hint">{{ labels.SETUP_SECRET | translate }}</p>
+          <button
+            mat-stroked-button
+            type="button"
+            (click)="copy(credential.key)"
+          >
+            {{ labels.COPY_KEY | translate }}
+          </button>
+          <p>{{ setup.instructions | translate }}</p>
+          @if (setup.snippet; as snippet) {
+            <pre class="snippet"><code>{{ snippet }}</code></pre>
+            <button
+              mat-stroked-button
+              type="button"
+              (click)="copy(snippet)"
+            >
+              {{ labels.COPY_SETUP | translate }}
+            </button>
+          }
+          @if (setup.documentation; as documentation) {
+            <a
+              [href]="documentation"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {{ labels.EXTENSION_DOCS | translate }}
+            </a>
+          }
+          <p class="hint">{{ labels.SETUP_VERIFY | translate }}</p>
+          <div class="actions">
+            <button
+              mat-button
+              type="button"
+              [disabled]="isBusy()"
+              (click)="refresh()"
+            >
+              {{ labels.VERIFY | translate }}
+            </button>
+            <button
+              mat-button
+              type="button"
+              (click)="closeSetup()"
+            >
+              {{ T.G.CLOSE | translate }}
+            </button>
+          </div>
+        </section>
+      }
+    } @else {
+      <div class="actions">
+        <button
+          #addButton
+          mat-stroked-button
+          type="button"
+          [disabled]="isBusy()"
+          (click)="startConnection()"
+        >
+          {{ labels.ADD | translate }}
+        </button>
+        @if (connectionRows().length) {
+          <button
+            mat-button
+            type="button"
+            [disabled]="isBusy()"
+            (click)="refresh()"
+          >
+            {{ labels.VERIFY | translate }}
+          </button>
+        }
+      </div>
+    }
+
+    @if (state()?.hasCredential) {
+      <details class="legacy-access">
+        <summary class="focus-ring">{{ labels.LEGACY | translate }}</summary>
+        <div class="legacy-content">
+          <h3 class="sub-section-heading">
+            {{ T.GCF.MISC.ASSISTANT_ACCESS_PERMISSIONS | translate }}
+          </h3>
+          <mat-checkbox
+            class="scope"
+            [checked]="hasScope('tasks:read')"
+            [disabled]="isBusy()"
+            (change)="setScope('tasks:read', $event.checked, $event.source)"
+            >{{ T.GCF.MISC.ASSISTANT_ACCESS_SCOPE_READ | translate }}</mat-checkbox
+          >
+          <mat-checkbox
+            class="scope"
+            [checked]="hasScope('tasks:read_notes')"
+            [disabled]="isBusy() || !hasScope('tasks:read')"
+            (change)="setScope('tasks:read_notes', $event.checked, $event.source)"
+            >{{ T.GCF.MISC.ASSISTANT_ACCESS_SCOPE_READ_NOTES | translate }}</mat-checkbox
+          >
+          <mat-checkbox
+            class="scope"
+            [checked]="hasScope('tasks:capture')"
+            [disabled]="isBusy()"
+            (change)="setScope('tasks:capture', $event.checked, $event.source)"
+            >{{ T.GCF.MISC.ASSISTANT_ACCESS_SCOPE_CAPTURE | translate }}</mat-checkbox
+          >
+
+          <h3 class="sub-section-heading">
+            {{ T.GCF.MISC.ASSISTANT_ACCESS_KEY | translate }}
+          </h3>
+          @if (newKey()) {
+            <input
+              class="key-value"
+              type="text"
+              readonly
+              [value]="newKey()"
+              (focus)="selectText($event)"
+              [attr.aria-label]="T.GCF.MISC.ASSISTANT_ACCESS_KEY | translate"
+            />
+            <p
+              class="hint"
+              role="status"
+            >
+              {{ T.GCF.MISC.ASSISTANT_ACCESS_KEY_SHOWN_ONCE | translate }}
+            </p>
+          } @else if (state()?.hasCredential) {
+            <p class="hint">{{ T.GCF.MISC.ASSISTANT_ACCESS_KEY_EXISTS | translate }}</p>
+          }
+          <button
+            mat-stroked-button
+            color="primary"
+            type="button"
+            [disabled]="isBusy()"
+            (click)="generateKey()"
+          >
+            {{
+              (state()?.hasCredential
+                ? T.GCF.MISC.ASSISTANT_ACCESS_KEY_REPLACE
+                : T.GCF.MISC.ASSISTANT_ACCESS_KEY_GENERATE
+              ) | translate
+            }}
+          </button>
+
+          <h3 class="sub-section-heading">
+            {{ T.GCF.MISC.ASSISTANT_ACCESS_SETUP | translate }}
+          </h3>
+          <p class="hint">
+            {{ T.GCF.MISC.ASSISTANT_ACCESS_SETUP_CLAUDE_CODE | translate }}
+          </p>
+          <textarea
+            class="snippet"
+            readonly
+            rows="3"
+            [value]="claudeCodeSnippet()"
+            (focus)="selectText($event)"
+            [attr.aria-label]="T.GCF.MISC.ASSISTANT_ACCESS_SETUP_CLAUDE_CODE | translate"
+          ></textarea>
+          <p class="hint">{{ T.GCF.MISC.ASSISTANT_ACCESS_SETUP_JSON | translate }}</p>
+          <textarea
+            class="snippet"
+            readonly
+            rows="10"
+            [value]="jsonSnippet()"
+            (focus)="selectText($event)"
+            [attr.aria-label]="T.GCF.MISC.ASSISTANT_ACCESS_SETUP_JSON | translate"
+          ></textarea>
+        </div>
+      </details>
+    }
   }
 </div>

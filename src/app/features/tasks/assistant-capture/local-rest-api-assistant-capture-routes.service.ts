@@ -1,4 +1,4 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable, Injector, inject } from '@angular/core';
 import {
   LocalRestApiRequestPayload,
   LocalRestApiResponsePayload,
@@ -13,23 +13,40 @@ import {
   AssistantCaptureService,
   parseAssistantCaptureInput,
 } from './assistant-capture.service';
+import { INBOX_PROJECT } from '../../project/project.const';
+import { LocalRestApiAssistantTaskRoutesService } from './local-rest-api-assistant-task-routes.service';
 
 /** The assistant (MCP) capture route, provided as a LOCAL_REST_API_FEATURE_ROUTES entry. */
 @Injectable({ providedIn: 'root' })
 export class LocalRestApiAssistantCaptureRoutesService implements LocalRestApiFeatureRoutes {
   private readonly _assistantCaptureService = inject(AssistantCaptureService);
+  private readonly _injector = inject(Injector);
 
   async handle(
     request: LocalRestApiRequestPayload,
   ): Promise<LocalRestApiResponsePayload | undefined> {
     // Only the main process can mark a request as coming from assistant (MCP)
     // access; over plain REST this route does not exist.
-    if (
-      request.path !== ASSISTANT_CAPTURE_PATH ||
-      request.source !== 'mcp' ||
-      request.method !== 'POST'
-    ) {
+    if (request.source !== 'mcp' || !request.path.startsWith('/assistant/')) {
       return undefined;
+    }
+    if (request.path !== ASSISTANT_CAPTURE_PATH || request.method !== 'POST') {
+      return request.assistantAccess
+        ? this._injector.get(LocalRestApiAssistantTaskRoutesService).handle(request)
+        : undefined;
+    }
+    const access = request.assistantAccess;
+    if (
+      access &&
+      (!access.scopes.includes('tasks:capture') ||
+        (access.projectIds !== null && !access.projectIds.includes(INBOX_PROJECT.id)))
+    ) {
+      return createErrorResponse(
+        request.requestId,
+        403,
+        'NOT_PERMITTED',
+        'Inbox capture is not granted',
+      );
     }
 
     const input = parseAssistantCaptureInput(request.body);
@@ -44,7 +61,9 @@ export class LocalRestApiAssistantCaptureRoutesService implements LocalRestApiFe
     return createSuccessResponse(
       request.requestId,
       200,
-      await this._assistantCaptureService.capture(input),
+      await (access
+        ? this._assistantCaptureService.capture(input, true)
+        : this._assistantCaptureService.capture(input)),
     );
   }
 }

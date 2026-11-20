@@ -12,6 +12,8 @@ import { AssistantCaptureResult } from '../../../../../electron/shared-with-fron
 import { GlobalConfigService } from '../../config/global-config.service';
 import { DEFAULT_GLOBAL_CONFIG } from '../../config/default-global-config.const';
 import { DateService } from '../../../core/date/date.service';
+import { markAssistantTaskAction } from '../../../util/assistant-task-origin';
+import { LocalExternalSyncSuppressionService } from '../../integrations/local-external-sync-suppression.service';
 import { addTaskRepeatCfgToTask } from '../../task-repeat-cfg/store/task-repeat-cfg.actions';
 import {
   CaptureDue,
@@ -111,8 +113,12 @@ export class AssistantCaptureService {
   private readonly _writeFlush = inject(OperationWriteFlushService);
   private readonly _globalConfig = inject(GlobalConfigService);
   private readonly _dateService = inject(DateService);
+  private readonly _externalSync = inject(LocalExternalSyncSuppressionService);
 
-  async capture(input: AssistantCaptureInput): Promise<AssistantCaptureResult> {
+  async capture(
+    input: AssistantCaptureInput,
+    isNamedConnection = false,
+  ): Promise<AssistantCaptureResult> {
     // Actions dispatched while remote ops are applied are deferred and not
     // counted as pending writes, so the flush below would not wait for them.
     if (this._hydrationState.isApplyingRemoteOps()) {
@@ -157,16 +163,19 @@ export class AssistantCaptureService {
 
     TaskLog.log('assistantCapture', { taskId: task.id });
 
-    this._store.dispatch(
-      TaskSharedActions.addTask({
-        task,
-        workContextId: INBOX_PROJECT.id,
-        workContextType: WorkContextType.PROJECT,
-        isAddToBacklog: false,
-        isAddToBottom: false,
-        isIgnoreShortSyntax: true,
-      }),
-    );
+    const action = TaskSharedActions.addTask({
+      task,
+      workContextId: INBOX_PROJECT.id,
+      workContextType: WorkContextType.PROJECT,
+      isAddToBacklog: false,
+      isAddToBottom: false,
+      isIgnoreShortSyntax: true,
+    });
+    if (isNamedConnection) {
+      this._externalSync.suppress(action);
+      markAssistantTaskAction(action);
+    }
+    this._store.dispatch(action);
     if (repeatCfg) {
       this._store.dispatch(
         addTaskRepeatCfgToTask({

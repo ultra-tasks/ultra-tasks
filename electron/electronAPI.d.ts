@@ -28,6 +28,8 @@ import {
   NativeGlassState,
 } from './shared-with-frontend/native-glass.model';
 import {
+  AssistantAccessConnectionCredentialResult,
+  AssistantAccessConnectionInput,
   AssistantAccessCredentialResult,
   AssistantAccessScope,
   AssistantAccessState,
@@ -323,4 +325,15 @@ export interface ElectronAPI {
   setAssistantAccessEnabled(isEnabled: boolean): Promise<AssistantAccessState>;
   setAssistantAccessScopes(scopes: AssistantAccessScope[]): Promise<AssistantAccessState>;
   rotateAssistantAccessCredential(): Promise<AssistantAccessCredentialResult>;
+  createAssistantAccessConnection(
+    input: AssistantAccessConnectionInput,
+  ): Promise<AssistantAccessConnectionCredentialResult>;
+  updateAssistantAccessConnection(
+    id: string,
+    input: AssistantAccessConnectionInput,
+  ): Promise<AssistantAccessState>;
+  rotateAssistantAccessConnectionCredential(
+    id: string,
+  ): Promise<AssistantAccessConnectionCredentialResult>;
+  revokeAssistantAccessConnection(id: string): Promise<AssistantAccessState>;
 }

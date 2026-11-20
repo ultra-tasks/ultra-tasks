@@ -1,17 +1,22 @@
-# Super Productivity extension for Claude Desktop
+# Ultra Tasks extension for Claude Desktop
 
-Claude Desktop only runs local MCP servers over stdio. This extension is a
-dependency-free stdio → HTTP bridge to the assistant (MCP) endpoint of the
-running Super Productivity desktop app (`http://127.0.0.1:3876/mcp`). All
-permission checks happen in the app; the bridge stores nothing.
+This extension connects Claude Desktop to the Ultra Tasks app on the same
+computer. It relays requests over stdio to `http://127.0.0.1:3876/mcp`.
+Ultra Tasks checks every request against the projects and permissions you grant.
 
-## Use
+## Build and install
 
-1. In Super Productivity: Settings → Misc → enable assistant access, choose
-   permissions, generate an access key.
-2. Build the bundle: `node tools/mcpb/pack.js` → `dist/super-productivity.mcpb`.
-3. Open the file with Claude Desktop (or drag it into Settings → Extensions)
-   and paste the access key when asked.
+1. In Ultra Tasks settings, open **Assistant access**, turn it on, and create a
+   **Claude Desktop** connection. Choose the projects and actions Claude may
+   access, then copy the connection's access key.
+2. From a source checkout with dependencies installed, run
+   `node tools/mcpb/pack.js`. The bundle is saved to `dist/ultra-tasks.mcpb`.
+3. In Claude Desktop, open **Settings → Desktop app → Extensions → Manage**.
+   Under **Advanced settings**, choose **Install Extension…** and select the
+   bundle. Paste the access key in the extension settings.
+4. Keep Ultra Tasks running. In Claude Desktop, select **Ultra Tasks** under
+   **Connectors** and ask it which task actions it can use.
 
-Clients that support HTTP MCP servers (Claude Code, Codex, …) do not need this
-bridge; see the setup snippets in the app's settings.
+If you replace the access key in Ultra Tasks, update it in Claude Desktop as
+well. Ultra Tasks runs the bridge locally. Claude can send task results to its
+model provider when using a cloud model.

@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { createEffect, ofType } from '@ngrx/effects';
 import { LOCAL_ACTIONS } from '../../../util/local-actions.token';
+import { isAssistantTaskAction } from '../../../util/assistant-task-origin';
 import {
   addSubTask,
   setCurrentTask,
@@ -38,6 +39,7 @@ export class TaskInternalEffects {
   onAllSubTasksDone$ = createEffect(() =>
     this._actions$.pipe(
       ofType(TaskSharedActions.updateTask),
+      filter((action) => !isAssistantTaskAction(action)),
       withLatestFrom(
         this._store$.pipe(select(selectTasksConfig)),
         this._store$.pipe(select(selectTaskFeatureState)),
@@ -274,7 +276,7 @@ export class TaskInternalEffects {
             const isCurrent = oldId === currentId;
             nextId =
               isDone && isCurrent
-                ? isAutoStartNextTask
+                ? isAutoStartNextTask && !isAssistantTaskAction(action)
                   ? this._findNextTask(state, todaysTaskIds, oldId as string)
                   : null
                 : 'NO_UPDATE';

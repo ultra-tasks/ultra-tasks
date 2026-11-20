@@ -5,6 +5,7 @@ import {
   AssistantCaptureResult,
 } from '../shared-with-frontend/assistant-access.model';
 import { McpToolDefinition, McpToolResult } from './mcp-protocol';
+import { TASK_WRITE_TOOLS } from './mcp-task-write-tools';
 import {
   DUE_DATE_PATTERN,
   DUE_TIME_PATTERN,
@@ -21,6 +22,7 @@ import {
   MAX_TITLE_CHARS,
   MAX_FILTER_CHARS,
   MAX_RESPONSE_BYTES,
+  TASK_REVISION_PATTERN,
   ForwardToRenderer,
   RendererReply,
   ToolSpec,
@@ -83,6 +85,7 @@ const listTasks: ToolSpec = {
     description:
       'Lists active (not archived) tasks as summaries, open tasks only unless includeDone is set. ' +
       'Filter by a title search, a project id or a tag id (use tagId "TODAY" for today\'s tasks). ' +
+      'If the result contains nextCursor, pass it back with the same filters to continue. ' +
       `Returns at most ${MAX_LIST_LIMIT} tasks; "truncated" means there are more, so narrow the filter. ` +
       UNTRUSTED_NOTE,
     inputSchema: {
@@ -96,6 +99,10 @@ const listTasks: ToolSpec = {
         projectId: { type: 'string', description: 'Only tasks of this project.' },
         tagId: { type: 'string', description: 'Only tasks with this tag, or "TODAY".' },
         includeDone: { type: 'boolean', description: 'Also include completed tasks.' },
+        cursor: {
+          type: 'string',
+          description: 'Pagination token from the previous page.',
+        },
         limit: {
           type: 'integer',
           minimum: 1,
@@ -106,12 +113,13 @@ const listTasks: ToolSpec = {
       additionalProperties: false,
     },
   },
-  run: async (args, _scopes, forward) => {
+  run: async (args, _scopes, forward, _getScopes, connectionId) => {
     const unknownArg = findUnknownArg(args, [
       'query',
       'projectId',
       'tagId',
       'includeDone',
+      'cursor',
       'limit',
     ]);
     if (unknownArg) {
@@ -121,10 +129,14 @@ const listTasks: ToolSpec = {
     const projectId = optionalId(args, 'projectId');
     const tagId = optionalId(args, 'tagId');
     const includeDone = optionalBoolean(args, 'includeDone');
-    for (const value of [query, projectId, tagId, includeDone]) {
+    const cursor = optionalId(args, 'cursor');
+    for (const value of [query, projectId, tagId, includeDone, cursor]) {
       if (value instanceof Error) {
         return invalid(value.message);
       }
+    }
+    if (cursor !== undefined && !connectionId) {
+      return invalid('Pagination requires a named connection');
     }
     const rawLimit = args.limit;
     if (
@@ -158,6 +170,34 @@ const listTasks: ToolSpec = {
       return failFromRenderer(reply);
     }
     const all = reply.body.data.filter(isRecord);
+    if (connectionId) {
+      const candidates = all
+        .filter(
+          (task): task is Record<string, unknown> & { id: string } =>
+            typeof task.id === 'string' &&
+            (typeof cursor !== 'string' || task.id > cursor),
+        )
+        .sort((a, b) => (a.id === b.id ? 0 : a.id < b.id ? -1 : 1));
+      const page = candidates.slice(0, limit).map(toTaskSummary);
+      const wrap = (tasks: typeof page): Record<string, unknown> => {
+        const truncated = candidates.length > tasks.length;
+        return {
+          tasks,
+          truncated,
+          ...(truncated && tasks.length
+            ? { nextCursor: tasks[tasks.length - 1].id }
+            : {}),
+        };
+      };
+      const fitted = fitToResponseCap(page, wrap);
+      if (page.length && !fitted.length) {
+        return fail(
+          'RESPONSE_TOO_LARGE',
+          'A task summary is too large to return. Narrow the filters.',
+        );
+      }
+      return ok(wrap(fitted));
+    }
     const page = all.slice(0, limit).map(toTaskSummary);
     const fitted = fitToResponseCap(page, (tasks) => ({ tasks, truncated: true }));
     return ok({ tasks: fitted, truncated: all.length > fitted.length });
@@ -182,7 +222,7 @@ const getTask: ToolSpec = {
       additionalProperties: false,
     },
   },
-  run: async (args, scopes, forward, getScopes) => {
+  run: async (args, scopes, forward, getScopes, connectionId) => {
     const unknownArg = findUnknownArg(args, ['id', 'includeNotes']);
     if (unknownArg) {
       return invalid(unknownArg);
@@ -206,7 +246,10 @@ const getTask: ToolSpec = {
     const reply = await forwardSafely(forward, {
       method: 'GET',
       path: `/tasks/${id}`,
-      query: { source: 'active' },
+      query: {
+        source: 'active',
+        ...(connectionId && includeNotes ? { includeNotes: 'true' } : {}),
+      },
     });
     if (isToolResult(reply)) {
       return reply;
@@ -219,6 +262,13 @@ const getTask: ToolSpec = {
       ...toTaskSummary(source),
       subTaskIds: Array.isArray(source.subTaskIds) ? source.subTaskIds : [],
     };
+    if (
+      connectionId &&
+      typeof source.revision === 'string' &&
+      TASK_REVISION_PATTERN.test(source.revision)
+    ) {
+      task.revision = source.revision;
+    }
     if (includeNotes && !getScopes().includes('tasks:read_notes')) {
       // Revoked while the task was being fetched.
       return fail(
@@ -417,6 +467,7 @@ const ALL_TOOLS: ToolSpec[] = [
   listProjects,
   listTags,
   createTask,
+  ...TASK_WRITE_TOOLS,
 ];
 
 const isGranted = (tool: ToolSpec, scopes: readonly AssistantAccessScope[]): boolean =>
@@ -442,6 +493,7 @@ export const runTool = async (
   args: Record<string, unknown>,
   getScopes: () => readonly AssistantAccessScope[],
   forward: ForwardToRenderer,
+  connectionId?: string,
 ): Promise<McpToolResult> => {
   const scopes = getScopes();
   const tool = ALL_TOOLS.find(
@@ -450,11 +502,17 @@ export const runTool = async (
   if (!tool) {
     return fail('NOT_PERMITTED', 'This connection may not use this tool.');
   }
-  const result = await tool.run(args, scopes, forward, getScopes);
+  const result = await tool.run(args, scopes, forward, getScopes, connectionId);
   // A grant revoked (or access switched off) while the renderer was answering
   // must not still hand out the data. A capture that already ran is reported
   // as such, since withholding it would invite a duplicate.
   if (tool.scope !== 'tasks:capture' && !isGranted(tool, getScopes())) {
+    if (tool.isMutation) {
+      return fail(
+        'OUTCOME_UNKNOWN',
+        'Access changed while the request was running. Check whether the change was saved.',
+      );
+    }
     return fail('NOT_PERMITTED', 'This connection may not use this tool.');
   }
   return result;

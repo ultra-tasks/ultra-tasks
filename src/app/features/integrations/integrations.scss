@@ -142,6 +142,12 @@ input[type='radio'] {
   min-width: 0;
   overflow-wrap: anywhere;
 }
+.assistant-access-discovery {
+  margin-bottom: var(--s3);
+}
+.assistant-access-discovery :is(h3, p) {
+  margin: 0;
+}
 .section-heading {
   display: flex;
   flex-wrap: wrap;

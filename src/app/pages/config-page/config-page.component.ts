@@ -88,10 +88,16 @@ import { MatFormField, MatPrefix, MatSuffix } from '@angular/material/form-field
 import { MatInput } from '@angular/material/input';
 import { MatAutocomplete, MatAutocompleteTrigger } from '@angular/material/autocomplete';
 import { MatOption } from '@angular/material/core';
+import { Store } from '@ngrx/store';
+import { INBOX_PROJECT } from '../../features/project/project.const';
+import { selectUnarchivedProjects } from '../../features/project/store/project.selectors';
+import { ASSISTANT_ACCESS_PROJECTS } from '../../ui/formly-assistant-access-settings/formly-assistant-access-settings.component';
 import {
   searchSettings,
+  SETTINGS_ASSISTANT_ACCESS_TARGET,
   SettingsSearchTarget,
 } from '../../features/config/settings-search.util';
+import { ASSISTANT_ACCESS_SETTING_ID } from '../../features/config/settings-form.util';
 import {
   ABOUT_CATEGORY_INDEX,
   getSettingsCategories,
@@ -126,6 +132,15 @@ const FEEDBACK_URL =
   templateUrl: './config-page.component.html',
   styleUrls: ['./config-page.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  providers: [
+    {
+      provide: ASSISTANT_ACCESS_PROJECTS,
+      useFactory: () => ({
+        inboxId: INBOX_PROJECT.id,
+        projects: inject(Store).selectSignal(selectUnarchivedProjects),
+      }),
+    },
+  ],
   imports: [
     ThemeSelectorComponent,
     GlassSettingsComponent,
@@ -463,6 +478,10 @@ export class ConfigPageComponent implements OnInit {
     (this._dialogData ? of(this._dialogData) : this._route.queryParams)
       .pipe(takeUntilDestroyed(this._destroyRef))
       .subscribe((params) => {
+        if (IS_ELECTRON && params['section'] === ASSISTANT_ACCESS_SETTING_ID) {
+          this.goToSearchResult(SETTINGS_ASSISTANT_ACCESS_TARGET);
+          return;
+        }
         if (params['tab'] !== undefined) {
           const tabIndex = parseInt(params['tab'], 10);
           if (

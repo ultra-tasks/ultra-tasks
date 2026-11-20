@@ -18,6 +18,7 @@ import { SnackService } from '../../../core/snack/snack.service';
 import { TaskSharedActions } from '../../../root-store/meta/task-shared.actions';
 import { PlannerActions } from '../../planner/store/planner.actions';
 import { LOCAL_ACTIONS } from '../../../util/local-actions.token';
+import { markAssistantTaskAction } from '../../../util/assistant-task-origin';
 import { Task, TaskWithSubTasks } from '../../tasks/task.model';
 import { selectEnabledIssueProviders } from '../store/issue-provider.selectors';
 import { FieldMapping, IssueSyncPushError } from './issue-sync.model';
@@ -2729,6 +2730,19 @@ describe('IssueTwoWaySyncEffects', () => {
             issueLastUpdated: 777,
           }),
         );
+      }));
+
+      it('keeps tasks added by a scoped assistant out of the external issue provider', fakeAsync(() => {
+        const { createIssueSpy } = setup({ createOnServer: true });
+        const task = createMockTask({ id: 'task-new' });
+        taskServiceSpy.getByIdOnce$.and.returnValue(of(task));
+        const subscription = effects.autoCreateIssueOnTaskAdd$.subscribe();
+
+        actions$.next(markAssistantTaskAction(addTaskAction(task)));
+        tick();
+
+        expect(createIssueSpy).not.toHaveBeenCalled();
+        subscription.unsubscribe();
       }));
 
       it('keeps repeat instances local', fakeAsync(() => {

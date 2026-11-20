@@ -1,3 +1,5 @@
+import { AssistantProjectAccess } from './assistant-access.model';
+
 export const LOCAL_REST_API_HOST = '127.0.0.1';
 export const LOCAL_REST_API_PORT = 3876;
 export const LOCAL_REST_API_TIMEOUT_MS = 15000;
@@ -24,6 +26,8 @@ export interface LocalRestApiRequestPayload {
    * no way to set it, so the renderer can reserve routes for it.
    */
   source?: 'mcp';
+  /** Main-owned grant, present for named MCP connections only. */
+  assistantAccess?: AssistantProjectAccess;
 }
 
 export interface LocalRestApiSuccessBody {

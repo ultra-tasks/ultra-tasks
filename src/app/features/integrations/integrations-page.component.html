@@ -26,6 +26,29 @@
         }
       </div>
     </header>
+    @if (isElectron) {
+      <section
+        class="source-header surface assistant-access-discovery"
+        aria-labelledby="integration-assistant-access-label"
+      >
+        <mat-icon aria-hidden="true">smart_toy</mat-icon>
+        <div>
+          <h3 id="integration-assistant-access-label">
+            {{ assistantAccess.TITLE | translate }}
+          </h3>
+          <p class="muted">
+            {{ assistantAccess.INTEGRATIONS_DESCRIPTION | translate }}
+          </p>
+        </div>
+        <button
+          mat-button
+          type="button"
+          (click)="openAssistantAccess()"
+        >
+          {{ I.SETTINGS | translate }}
+        </button>
+      </section>
+    }
     @if (error()) {
       <p
         class="callout"

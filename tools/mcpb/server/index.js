@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * stdio → HTTP bridge for Super Productivity's assistant (MCP) access.
+ * stdio → HTTP bridge for Ultra Tasks assistant access.
  *
  * Claude Desktop only launches local MCP servers over stdio, so this script —
  * packaged as a .mcpb Desktop Extension and run by Claude Desktop's own Node —
@@ -15,9 +15,16 @@
 const http = require('node:http');
 const readline = require('node:readline');
 
-const ENDPOINT = new URL(process.env.SP_MCP_URL || 'http://127.0.0.1:3876/mcp');
+// The test harness supplies a temporary port. The key must stay on loopback.
+const endpoint = process.env.SP_MCP_URL || 'http://127.0.0.1:3876/mcp';
+const portMatch = /^http:\/\/127\.0\.0\.1:([0-9]{1,5})\/mcp$/.exec(endpoint);
+const port = Number(portMatch?.[1]);
+if (portMatch?.[0] !== endpoint || port < 1 || port > 65535) {
+  console.error('SP_MCP_URL must use http://127.0.0.1:<port>/mcp with a valid port.');
+  process.exit(1);
+}
 const ACCESS_KEY = process.env.SP_ACCESS_KEY || '';
-// Longer than the app's own 45 s capture budget, so the app decides timeouts.
+// Give the app time to report its own persistence outcome.
 const REQUEST_TIMEOUT_MS = 60000;
 
 const INTERNAL_ERROR = -32603;
@@ -42,9 +49,9 @@ const post = (body) =>
   new Promise((resolve, reject) => {
     const req = http.request(
       {
-        host: ENDPOINT.hostname,
-        port: ENDPOINT.port,
-        path: ENDPOINT.pathname,
+        host: '127.0.0.1',
+        port,
+        path: '/mcp',
         method: 'POST',
         timeout: REQUEST_TIMEOUT_MS,
         headers: {
@@ -59,6 +66,7 @@ const post = (body) =>
         res.setEncoding('utf8');
         res.on('data', (chunk) => (data += chunk));
         res.on('end', () => resolve({ status: res.statusCode, data }));
+        res.on('error', reject);
       },
     );
     req.on('timeout', () => req.destroy(new Error('timeout')));
@@ -68,15 +76,13 @@ const post = (body) =>
 
 const explainStatus = (status, parsed) => {
   if (status === 401) {
-    return 'Super Productivity rejected the access key. Generate a new one in Settings → Misc → Assistant access and update this extension.';
+    return 'Ultra Tasks rejected the access key. Check the connection in Assistant access in Ultra Tasks settings, then update the key in this extension.';
   }
   if (status === 503) {
-    return 'Assistant access is switched off in Super Productivity (Settings → Misc).';
+    return 'Assistant access is turned off in Ultra Tasks settings.';
   }
   const detail = parsed && parsed.error && parsed.error.message;
-  return detail
-    ? `Super Productivity: ${detail}`
-    : `Super Productivity answered HTTP ${status}.`;
+  return detail ? `Ultra Tasks: ${detail}` : `Ultra Tasks answered HTTP ${status}.`;
 };
 
 const forward = async (line) => {
@@ -105,8 +111,8 @@ const forward = async (line) => {
     if (isRequest(message)) {
       const reason =
         error && error.code === 'ECONNREFUSED'
-          ? 'Super Productivity is not running, or its assistant access is switched off.'
-          : 'Super Productivity did not answer.';
+          ? 'Open Ultra Tasks and check that Assistant access is turned on.'
+          : 'Ultra Tasks did not answer.';
       write(errorFor(message.id, reason));
     }
     return;

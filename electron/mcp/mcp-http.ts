@@ -6,9 +6,10 @@ import {
   writeJsonResponse,
 } from '../http-utils';
 import {
-  getAssistantAccessScopes,
+  AssistantAuthorization,
+  authenticateAssistantCredential,
   isAssistantAccessEnabled,
-  verifyAssistantCredential,
+  recordAssistantRequest,
 } from './assistant-access';
 import {
   handleMcpMessage,
@@ -71,9 +72,6 @@ const headerValue = (value: string | string[] | undefined): string | undefined =
 // A 401 names the scheme and nothing else. With `resource_metadata` a client
 // would start OAuth discovery, which this endpoint does not offer — shares
 // the header with the REST API's 401, which is on the same loopback server.
-const isAuthorized = (credential: string | undefined): boolean =>
-  credential !== undefined && verifyAssistantCredential(credential);
-
 export const handleMcpHttpRequest = async (
   req: IncomingMessage,
   res: ServerResponse,
@@ -107,7 +105,7 @@ export const handleMcpHttpRequest = async (
   }
 
   const credential = deps.parseBearerToken(req.headers.authorization);
-  if (!isAuthorized(credential)) {
+  if (!authenticateAssistantCredential(credential)) {
     writeError(
       res,
       401,
@@ -137,7 +135,8 @@ export const handleMcpHttpRequest = async (
   // Checked again now that the body is in: a request that was authorised when
   // its headers arrived must not run after the key was rotated or access was
   // switched off while its body was still arriving.
-  if (!isAuthorized(credential)) {
+  const authorization = authenticateAssistantCredential(credential);
+  if (!authorization) {
     writeError(
       res,
       401,
@@ -156,10 +155,40 @@ export const handleMcpHttpRequest = async (
     return;
   }
 
-  // Re-check this request's key as well as its grants after renderer reads:
-  // rotation must revoke requests already waiting for data too.
-  const getScopes = (): ReturnType<typeof getAssistantAccessScopes> =>
-    isAuthorized(credential) ? getAssistantAccessScopes() : [];
+  // A named request uses the same permissions from dispatch through response.
+  // Drop its result if the key was rotated or its grant changed mid-flight.
+  const getCurrentAuthorization = (): AssistantAuthorization | undefined => {
+    const current = authenticateAssistantCredential(credential);
+    if (
+      authorization.projectAccess &&
+      (current?.projectAccess?.scopes !== authorization.projectAccess.scopes ||
+        current.projectAccess.projectIds !== authorization.projectAccess.projectIds)
+    ) {
+      return undefined;
+    }
+    return current;
+  };
+  const getScopes = (): AssistantAuthorization['scopes'] =>
+    getCurrentAuthorization()?.scopes ?? [];
+  const forward: ForwardToRenderer = (request) => {
+    const current = getCurrentAuthorization();
+    if (!current) {
+      return Promise.resolve({
+        status: 403,
+        body: { ok: false, error: { code: 'NOT_PERMITTED', message: '' } },
+      });
+    }
+    if (!current.projectAccess) {
+      return deps.forward(request);
+    }
+    const needsScopedRoute = request.method === 'GET' && request.path !== '/status';
+    return deps.forward({
+      ...request,
+      path: needsScopedRoute ? `/assistant${request.path}` : request.path,
+      source: 'mcp',
+      assistantAccess: current.projectAccess,
+    });
+  };
   let reply: McpHttpReply;
   try {
     reply = await handleMcpMessage(
@@ -169,13 +198,23 @@ export const handleMcpHttpRequest = async (
         serverVersion: deps.serverVersion,
         listTools: () => listGrantedTools(getScopes()),
         hasTool: (name) => isToolGranted(name, getScopes()),
-        callTool: (name, args) => runTool(name, args, getScopes, deps.forward),
+        callTool: (name, args) =>
+          runTool(name, args, getScopes, forward, authorization.connectionId),
       },
     );
   } catch {
     // Never the exception text: it can carry request content.
     writeError(res, 500, 'Internal error');
     return;
+  }
+  if (
+    authorization.connectionId &&
+    reply.status === 200 &&
+    reply.body &&
+    'result' in reply.body &&
+    getCurrentAuthorization()
+  ) {
+    recordAssistantRequest(authorization.connectionId);
   }
   writeReply(res, reply.status, reply.body);
 };

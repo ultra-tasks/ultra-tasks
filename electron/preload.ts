@@ -17,6 +17,8 @@ import {
   LocalRestApiState,
 } from './shared-with-frontend/local-rest-api.model';
 import {
+  AssistantAccessConnectionCredentialResult,
+  AssistantAccessConnectionInput,
   AssistantAccessCredentialResult,
   AssistantAccessScope,
   AssistantAccessState,
@@ -350,6 +352,24 @@ const ea: ElectronAPI = {
     _invoke(
       IPC.ASSISTANT_ACCESS_ROTATE_CREDENTIAL,
     ) as Promise<AssistantAccessCredentialResult>,
+  createAssistantAccessConnection: (input: AssistantAccessConnectionInput) =>
+    _invoke(
+      IPC.ASSISTANT_ACCESS_CREATE_CONNECTION,
+      input,
+    ) as Promise<AssistantAccessConnectionCredentialResult>,
+  updateAssistantAccessConnection: (id: string, input: AssistantAccessConnectionInput) =>
+    _invoke(
+      IPC.ASSISTANT_ACCESS_UPDATE_CONNECTION,
+      id,
+      input,
+    ) as Promise<AssistantAccessState>,
+  rotateAssistantAccessConnectionCredential: (id: string) =>
+    _invoke(
+      IPC.ASSISTANT_ACCESS_ROTATE_CONNECTION,
+      id,
+    ) as Promise<AssistantAccessConnectionCredentialResult>,
+  revokeAssistantAccessConnection: (id: string) =>
+    _invoke(IPC.ASSISTANT_ACCESS_REVOKE_CONNECTION, id) as Promise<AssistantAccessState>,
 };
 
 // Expose ea to window for ipc-event.ts using contextBridge for context isolation

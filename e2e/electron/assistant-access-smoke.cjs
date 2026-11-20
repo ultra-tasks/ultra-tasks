@@ -1,6 +1,7 @@
 // Run after npm run electron:build and npm run buildFrontend:prod:es6.
 // Uses an isolated profile; quit any app using port 3876 before running.
-// Optionally pass a packaged Electron executable as the first argument.
+// Optionally pass a packaged Electron executable as the first argument, or set
+// ULTRA_TASKS_MCP_SMOKE_APP_DIR to a separate unpackaged build directory.
 const { _electron: electron, expect } = require('@playwright/test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -48,8 +49,12 @@ async function rpc(method, params, headers = {}) {
     request.end(JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }));
   });
 }
-async function call(name, args = {}) {
-  const reply = await rpc('tools/call', { name, arguments: args });
+async function call(name, args = {}, accessKey = key) {
+  const reply = await rpc(
+    'tools/call',
+    { name, arguments: args },
+    { Authorization: `Bearer ${accessKey}` },
+  );
   assert.equal(reply.status, 200);
   assert.ok(reply.body.result, 'Expected tool result');
   return reply.body.result;
@@ -75,7 +80,7 @@ async function launch() {
   app = await electron.launch({
     ...(process.argv[2] ? { executablePath: process.argv[2] } : {}),
     args: [
-      ...(process.argv[2] ? [] : ['.']),
+      ...(process.argv[2] ? [] : [process.env.ULTRA_TASKS_MCP_SMOKE_APP_DIR || '.']),
       `--user-data-dir=${profile}`,
       '--no-sandbox',
       '--disable-gpu',
@@ -104,6 +109,169 @@ async function launch() {
   });
   return page;
 }
+
+async function exerciseNamedConnections(page) {
+  const projectTitle = 'MCP scoped project';
+  await page.keyboard.press('Shift+P');
+  const projectDialog = page.locator('dialog-create-project');
+  await projectDialog.locator('input[type="text"]').first().fill(projectTitle);
+  await projectDialog.getByRole('button', { name: 'Save' }).click();
+  await expect(projectDialog).toBeHidden();
+  const { projects } = (await call('list_projects')).structuredContent;
+  const projectId = projects.find(({ title }) => title === projectTitle)?.id;
+  assert.ok(projectId, 'The project created in the UI should be available to MCP');
+
+  const manager = await page.evaluate(
+    (projectId) =>
+      window.ea.createAssistantAccessConnection({
+        name: 'Smoke manager',
+        client: 'other',
+        projectIds: ['INBOX_PROJECT', projectId],
+        scopes: [
+          'tasks:read',
+          'tasks:read_notes',
+          'tasks:create',
+          'tasks:edit',
+          'tasks:complete',
+        ],
+      }),
+    projectId,
+  );
+  const restricted = await page.evaluate(
+    (projectId) =>
+      window.ea.createAssistantAccessConnection({
+        name: 'Smoke scoped assistant',
+        client: 'other',
+        projectIds: [projectId],
+        scopes: ['tasks:read', 'tasks:edit'],
+      }),
+    projectId,
+  );
+  const manage = (name, args) => call(name, args, manager.credential);
+  const scoped = (name, args) => call(name, args, restricted.credential);
+
+  const createArgs = {
+    requestId: 'smoke-inbox-add',
+    title: 'Named MCP task #literal',
+    notes: 'Named MCP private note',
+    projectId: 'INBOX_PROJECT',
+    timeEstimate: 60000,
+  };
+  const created = (await manage('add_task', createArgs)).structuredContent;
+  assert.equal(created?.status, 'created');
+  const taskId = created.id;
+  const retried = (await manage('add_task', createArgs)).structuredContent;
+  assert.deepEqual(retried, { id: taskId, status: 'unchanged' });
+  const inboxTasks = (await manage('list_tasks', { projectId: 'INBOX_PROJECT' }))
+    .structuredContent.tasks;
+  assert.deepEqual(
+    inboxTasks.filter(({ title }) => title === createArgs.title).map(({ id }) => id),
+    [taskId],
+  );
+
+  const readTask = async () =>
+    (await manage('get_task', { id: taskId, includeNotes: true })).structuredContent.task;
+  const before = await readTask();
+  assert.match(before.revision, /^[a-f0-9]{64}$/);
+  assert.equal(before.notes, createArgs.notes);
+  assert.equal(before.title, createArgs.title);
+  assert.deepEqual(before.tagIds, []);
+  const change = {
+    id: taskId,
+    expectedRevision: before.revision,
+    changes: { title: 'Edited MCP task', dueDay: '2099-05-04', timeEstimate: 120000 },
+  };
+  assert.deepEqual((await manage('update_task', change)).structuredContent, {
+    id: taskId,
+    status: 'updated',
+  });
+  const after = await readTask();
+  assert.equal(after.title, change.changes.title);
+  assert.equal(after.dueDay, change.changes.dueDay);
+  assert.equal(after.timeEstimate, change.changes.timeEstimate);
+  assert.notEqual(after.revision, before.revision);
+
+  const stale = await manage('update_task', {
+    ...change,
+    changes: { title: 'This stale edit must fail' },
+  });
+  assert.equal(stale.isError, true);
+  assert.match(stale.content[0].text, /^TASK_CHANGED:/);
+
+  const completion = { id: taskId, expectedRevision: after.revision, isDone: true };
+  assert.equal(
+    (await manage('set_task_completed', completion)).structuredContent?.status,
+    'updated',
+  );
+  const completed = await readTask();
+  assert.equal(completed.isDone, true);
+  assert.equal(
+    (
+      await manage('set_task_completed', {
+        ...completion,
+        expectedRevision: completed.revision,
+        isDone: false,
+      })
+    ).structuredContent?.status,
+    'updated',
+  );
+  assert.equal((await readTask()).isDone, false);
+
+  const projectTask = (
+    await manage('add_task', {
+      requestId: 'smoke-project-add',
+      title: 'Visible to scoped assistant',
+      notes: 'Out of scope notes',
+      projectId,
+    })
+  ).structuredContent;
+  assert.equal(projectTask?.status, 'created');
+  const scopedTasks = (await scoped('list_tasks')).structuredContent.tasks;
+  assert.deepEqual(
+    scopedTasks.map(({ id }) => id),
+    [projectTask.id],
+  );
+  assert.deepEqual((await scoped('list_projects')).structuredContent.projects, [
+    { id: projectId, title: projectTitle },
+  ]);
+  const inaccessible = await scoped('get_task', { id: taskId });
+  assert.equal(inaccessible.isError, true);
+  assert.match(inaccessible.content[0].text, /^TASK_NOT_FOUND:/);
+  const notes = await scoped('get_task', { id: projectTask.id, includeNotes: true });
+  assert.equal(notes.isError, true);
+  assert.match(notes.content[0].text, /^NOTES_NOT_PERMITTED:/);
+  const denied = await scoped('update_task', {
+    id: taskId,
+    expectedRevision: (await readTask()).revision,
+    changes: { title: 'This cross-project edit must fail' },
+  });
+  assert.equal(denied.isError, true);
+  assert.match(denied.content[0].text, /^TASK_NOT_FOUND:/);
+  assert.equal((await readTask()).title, after.title);
+
+  await page.evaluate(
+    (id) => window.ea.revokeAssistantAccessConnection(id),
+    restricted.connectionId,
+  );
+  assert.equal(
+    (await rpc('ping', {}, { Authorization: `Bearer ${restricted.credential}` })).status,
+    401,
+  );
+  assert.equal((await readTask()).id, taskId);
+  await page.evaluate(() => {
+    location.hash = '/integrations';
+  });
+  const assistantCard = page.getByRole('region', { name: 'Assistant access' });
+  await expect(assistantCard).toBeVisible();
+  await assistantCard.getByRole('button', { name: 'Settings' }).click();
+  const settings = page.locator('formly-assistant-access-settings');
+  await expect(settings.getByText('Smoke manager', { exact: true })).toBeVisible();
+  await expect(settings.getByText('Smoke scoped assistant', { exact: true })).toHaveCount(
+    0,
+  );
+  return { credential: manager.credential, taskId };
+}
+
 (async () => {
   try {
     let page = await launch();
@@ -176,13 +344,30 @@ async function launch() {
     assert.equal((await call('get_task', { id })).structuredContent.task.id, id);
     await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].show());
     assert.equal((await call('get_task', { id })).structuredContent.task.id, id);
-    await page.reload();
+    // The hash router can canonicalize a file URL to its directory. Chromium
+    // then cannot reload the directory, so reload the document entry point.
+    const documentUrl = await page.evaluate(() =>
+      location.protocol === 'file:'
+        ? new URL('index.html', document.baseURI).href
+        : location.href,
+    );
+    await page.goto(documentUrl, { waitUntil: 'domcontentloaded' });
     await waitUntilReady();
     assert.equal((await call('get_task', { id })).structuredContent.task.id, id);
+    const manager = await exerciseNamedConnections(page);
+    await app.close();
+    app = undefined;
+    page = await launch();
+    await waitUntilReady();
+    assert.equal(
+      (await call('get_task', { id: manager.taskId }, manager.credential))
+        .structuredContent.task.title,
+      'Edited MCP task',
+    );
     await page.evaluate(() => window.ea.rotateAssistantAccessCredential());
     assert.equal((await rpc('ping', {})).status, 401);
     console.log(
-      'PASS: real Electron capture, scopes, auth, persisted dual-switch startup, minimize, hide/show, reload and rotation',
+      'PASS: real Electron capture, named task editing, scoped grants, revocation, restart, reload and rotation',
     );
   } finally {
     if (app) await app.close();

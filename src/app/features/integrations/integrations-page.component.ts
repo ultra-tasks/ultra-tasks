@@ -32,6 +32,8 @@ import { DialogConfirmComponent } from '../../ui/dialog-confirm/dialog-confirm.c
 import { getIssueProviderTooltip } from '../issue/mapping-helper/get-issue-provider-tooltip';
 import { T } from '../../t.const';
 import { PlainspaceReconnectNoticeComponent } from '../plainspace/reconnect-notice/plainspace-reconnect-notice.component';
+import { IS_ELECTRON } from '../../app.constants';
+import { ASSISTANT_ACCESS_SETTING_ID } from '../config/settings-form.util';
 
 type IntegrationFilter = 'all' | 'sync' | 'import' | 'hidden' | 'stopped';
 
@@ -53,6 +55,8 @@ type IntegrationFilter = 'all' | 'sync' | 'import' | 'hidden' | 'stopped';
 export class IntegrationsPageComponent {
   readonly T = T;
   readonly I = T.F.INTEGRATIONS;
+  readonly assistantAccess = T.GCF.MISC.ASSISTANT_ACCESS;
+  readonly isElectron = IS_ELECTRON;
   readonly providerScope = getIssueProviderTooltip;
   readonly data = inject(IntegrationService);
   readonly capabilities = inject(IntegrationCapabilityService);
@@ -263,6 +267,11 @@ export class IntegrationsPageComponent {
   openMarketplace(): Promise<boolean> {
     return this._router.navigate(['/plugins'], {
       queryParams: { view: 'discover', type: 'integration' },
+    });
+  }
+  openAssistantAccess(): Promise<boolean> {
+    return this._router.navigate(['/config'], {
+      queryParams: { section: ASSISTANT_ACCESS_SETTING_ID },
     });
   }
   connected(provider: IssueProvider): void {
