@@ -1,3 +1,5 @@
+import type { AccountSessionStoreApi } from '../../../../electron/shared-with-frontend/account-session-api';
+
 interface TauriApi {
   core: {
     isTauri(): boolean;
@@ -11,13 +13,20 @@ interface TauriApi {
   };
 }
 
+type TauriWindow = Window &
+  Partial<Record<'__TAURI__', TauriApi>> &
+  Partial<Record<'__ULTRA_TASKS_TAURI_ACCOUNT_SYNC__', boolean>> & {
+    consumeTauriAccountSessionStore?: () => AccountSessionStoreApi | null;
+  };
+
 // Tauri v2 injects the documented global API before the renderer's modules load.
-const tauriApi =
-  typeof window === 'undefined'
-    ? undefined
-    : (window as Window & Partial<Record<'__TAURI__', TauriApi>>).__TAURI__;
+const desktopWindow = typeof window === 'undefined' ? undefined : (window as TauriWindow);
+const tauriApi = desktopWindow?.__TAURI__;
+const claimAccountSessionStore = desktopWindow?.consumeTauriAccountSessionStore;
 
 export const IS_TAURI = tauriApi?.core?.isTauri?.() === true;
+export const IS_TAURI_ACCOUNT_SYNC =
+  IS_TAURI && desktopWindow?.__ULTRA_TASKS_TAURI_ACCOUNT_SYNC__ === true;
 
 const getTauriApi = (): TauriApi => {
   if (!tauriApi || !IS_TAURI) {
@@ -27,6 +36,8 @@ const getTauriApi = (): TauriApi => {
 };
 
 export const tauriDesktop = {
+  consumeAccountSessionStore: (): AccountSessionStoreApi | null =>
+    IS_TAURI_ACCOUNT_SYNC ? (claimAccountSessionStore?.() ?? null) : null,
   listenForAddTask: (callback: () => void): Promise<() => void> =>
     getTauriApi().event.listen('desktop:add-task', callback),
   listenForClose: (callback: (requestId: number) => void): Promise<() => void> =>

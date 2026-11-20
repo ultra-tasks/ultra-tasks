@@ -1,6 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 import type { AccountClient } from '@sp/sync-providers/ultra-tasks';
-import { IS_ELECTRON_TOKEN } from '../../app.constants';
+import { IS_ELECTRON_TOKEN, IS_TAURI_ACCOUNT_SYNC_TOKEN } from '../../app.constants';
 import { NativeSessionStoreService } from './native-session-store.service';
 
 /** An opaque 256-bit marker in base64url, as the account server issues it. */
@@ -67,7 +67,8 @@ export interface TrustedAccount {
 @Injectable({ providedIn: 'root' })
 export class NativeDeviceTrustService {
   private readonly sessions = inject(NativeSessionStoreService);
-  private readonly isElectron = inject(IS_ELECTRON_TOKEN);
+  private readonly usesProtectedStore =
+    inject(IS_ELECTRON_TOKEN) || inject(IS_TAURI_ACCOUNT_SYNC_TOKEN);
 
   /** The marker held for the account, to present at a password sign-in. */
   async recall(
@@ -77,7 +78,7 @@ export class NativeDeviceTrustService {
     try {
       const keys = await this.keysOf(names);
       if (!keys.length) return undefined;
-      if (this.isElectron)
+      if (this.usesProtectedStore)
         return (await this.sessions.loadDeviceToken({ serverId, keys })) ?? undefined;
       const entries = this.read();
       for (const key of keys) {
@@ -117,7 +118,7 @@ export class NativeDeviceTrustService {
     try {
       const keys = await this.keysOf(names);
       if (!keys.length) return;
-      if (this.isElectron) {
+      if (this.usesProtectedStore) {
         await this.sessions.saveDeviceToken({ serverId, keys, token });
         return;
       }
@@ -142,7 +143,7 @@ export class NativeDeviceTrustService {
     try {
       const keys = await this.keysOf(names);
       if (!keys.length) return;
-      if (this.isElectron) {
+      if (this.usesProtectedStore) {
         await this.sessions.forgetDeviceToken({ serverId, keys });
         return;
       }

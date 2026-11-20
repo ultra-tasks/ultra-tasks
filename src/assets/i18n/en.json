@@ -3895,6 +3895,7 @@
     }
   },
   "PLUGINS": {
+    "ACCOUNT_PROFILE_UNAVAILABLE": "Plugins are unavailable in the Windows account-sync profile.",
     "ACTION_TYPE_NOT_ALLOWED": "Action type \"{{type}}\" is not allowed",
     "ALREADY_INITIALIZED": "Plugin is already initialized",
     "AUTHORED_BY": "by {{author}}",

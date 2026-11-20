@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
-import { IS_ELECTRON_TOKEN } from '../../app.constants';
+import { IS_ELECTRON_TOKEN, IS_TAURI_ACCOUNT_SYNC_TOKEN } from '../../app.constants';
+import { tauriDesktop } from '../../core/platform/tauri-desktop';
 import {
   NativeSessionStoreService,
   type StoredAccountSession,
@@ -20,9 +21,15 @@ describe('NativeSessionStoreService', () => {
   let consume: jasmine.Spy;
   let oldEa: Window['ea'];
 
-  const create = (isElectron: boolean): NativeSessionStoreService => {
+  const create = (
+    isElectron: boolean,
+    isTauriAccountSync = false,
+  ): NativeSessionStoreService => {
     TestBed.configureTestingModule({
-      providers: [{ provide: IS_ELECTRON_TOKEN, useValue: isElectron }],
+      providers: [
+        { provide: IS_ELECTRON_TOKEN, useValue: isElectron },
+        { provide: IS_TAURI_ACCOUNT_SYNC_TOKEN, useValue: isTauriAccountSync },
+      ],
     });
     return TestBed.inject(NativeSessionStoreService);
   };
@@ -67,6 +74,21 @@ describe('NativeSessionStoreService', () => {
     store.initialize();
     expect(consume).toHaveBeenCalledTimes(1);
     expect(store.supported).toBeTrue();
+  });
+
+  it('claims the Tauri account capability once and writes through it', async () => {
+    const claimTauri = spyOn(tauriDesktop, 'consumeAccountSessionStore').and.returnValue(
+      api,
+    );
+    const store = create(false, true);
+    store.initialize();
+    store.initialize();
+
+    expect(claimTauri).toHaveBeenCalledTimes(1);
+    expect(consume).not.toHaveBeenCalled();
+    expect(store.supported).toBeTrue();
+    await store.save(session());
+    expect(api.save).toHaveBeenCalledOnceWith(JSON.stringify(session()));
   });
 
   it('keeps unavailable storage apart from an empty one', async () => {

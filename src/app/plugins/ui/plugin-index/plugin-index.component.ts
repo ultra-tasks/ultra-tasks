@@ -34,6 +34,7 @@ import { LayoutService } from '../../../core-ui/layout/layout.service';
 import { MatButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
 import { MatProgressSpinner } from '@angular/material/progress-spinner';
+import { IS_TAURI_ACCOUNT_SYNC_TOKEN } from '../../../app.constants';
 
 @Component({
   selector: 'plugin-index',
@@ -87,6 +88,7 @@ export class PluginIndexComponent implements OnInit, OnDestroy {
   private readonly _cleanupService = inject(PluginCleanupService);
   private readonly _translateService = inject(TranslateService);
   private readonly _layoutService = inject(LayoutService);
+  private readonly _isAccountProfile = inject(IS_TAURI_ACCOUNT_SYNC_TOKEN);
 
   T = T;
 
@@ -101,6 +103,13 @@ export class PluginIndexComponent implements OnInit, OnDestroy {
   private _isDestroyed = false;
 
   async ngOnInit(): Promise<void> {
+    if (this._isAccountProfile) {
+      this.error.set(
+        this._translateService.instant(T.PLUGINS.ACCOUNT_PROFILE_UNAVAILABLE),
+      );
+      this.isLoading.set(false);
+      return;
+    }
     // If directPluginId is provided, load that plugin directly
     if (this.directPluginId) {
       this.pluginId.set(this.directPluginId);

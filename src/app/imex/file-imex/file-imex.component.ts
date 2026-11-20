@@ -41,7 +41,7 @@ import { AppDataComplete } from '../../op-log/model/model-config';
 import { BackupService } from '../../op-log/backup/backup.service';
 import { LocalDraftService } from '../../core/draft/local-draft.service';
 import { IS_NATIVE_PLATFORM } from '../../util/is-native-platform';
-import { IS_TAURI } from '../../core/platform/tauri-desktop';
+import { IS_TAURI, IS_TAURI_ACCOUNT_SYNC } from '../../core/platform/tauri-desktop';
 import { IS_ELECTRON } from '../../app.constants';
 import { ProfileMigrationComponent } from './profile-migration.component';
 import { ImportEncryptionHandlerService } from '../sync/import-encryption-handler.service';
@@ -102,7 +102,7 @@ export class FileImexComponent implements OnInit {
   private _cd = inject(ChangeDetectorRef);
 
   readonly fileInputRef = viewChild<ElementRef>('fileInput');
-  readonly hasProfileMigration = IS_ELECTRON || IS_TAURI;
+  readonly hasProfileMigration = IS_ELECTRON || (IS_TAURI && !IS_TAURI_ACCOUNT_SYNC);
   T: typeof T = T;
   importSource = 'ultra';
   encryptExport = false;

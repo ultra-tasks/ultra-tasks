@@ -10,6 +10,7 @@ import { PluginService } from '../../plugin.service';
 import { PluginBridgeService } from '../../plugin-bridge.service';
 import { PluginCleanupService } from '../../plugin-cleanup.service';
 import { LayoutService } from '../../../core-ui/layout/layout.service';
+import { IS_TAURI_ACCOUNT_SYNC_TOKEN } from '../../../app.constants';
 
 const PLUGIN_ID = 'test-plugin';
 
@@ -19,7 +20,7 @@ describe('PluginIndexComponent', () => {
   let pluginService: jasmine.SpyObj<PluginService>;
   let pluginBridge: jasmine.SpyObj<PluginBridgeService>;
 
-  const setup = async (): Promise<void> => {
+  const setup = async (isAccountProfile = false): Promise<void> => {
     pluginService = jasmine.createSpyObj<PluginService>('PluginService', [
       'isInitialized',
       'initializePlugins',
@@ -57,6 +58,7 @@ describe('PluginIndexComponent', () => {
     await TestBed.configureTestingModule({
       imports: [PluginIndexComponent, NoopAnimationsModule, TranslateModule.forRoot()],
       providers: [
+        { provide: IS_TAURI_ACCOUNT_SYNC_TOKEN, useValue: isAccountProfile },
         { provide: PluginService, useValue: pluginService },
         { provide: PluginBridgeService, useValue: pluginBridge },
         { provide: PluginCleanupService, useValue: cleanupService },
@@ -91,6 +93,16 @@ describe('PluginIndexComponent', () => {
     await setup();
     expect(getIframe()).toBeTruthy();
     expect(component.isLoading()).toBe(false);
+  });
+
+  it('does not load plugin markup from a direct route in the account profile', async () => {
+    await setup(true);
+
+    expect(getIframe()).toBeNull();
+    expect(component.isLoading()).toBeFalse();
+    expect(component.error()).toBeTruthy();
+    expect(pluginService.initializePlugins).not.toHaveBeenCalled();
+    expect(pluginService.getPluginIndexHtml).not.toHaveBeenCalled();
   });
 
   // Enabling a plugin flips isEnabled before its assets are fetched; opening the

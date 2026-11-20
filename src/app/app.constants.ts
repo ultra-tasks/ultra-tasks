@@ -2,18 +2,19 @@ import { InjectionToken } from '@angular/core';
 import { IS_ANDROID_WEB_VIEW } from './util/is-android-web-view';
 import { IS_IOS_NATIVE } from './util/is-native-platform';
 import { IS_MAC } from './util/is-mac';
-import { IS_TAURI } from './core/platform/tauri-desktop';
+import { IS_TAURI, IS_TAURI_ACCOUNT_SYNC } from './core/platform/tauri-desktop';
 import { environment } from '../environments/environment';
 
-/** Tauri profiles are local evaluation copies until live cutover is supported. */
-export const IS_SYNC_AVAILABLE = environment.syncAvailable && !IS_TAURI;
+/** The default Tauri profile holds the offline migration trial. */
+export const IS_SYNC_AVAILABLE =
+  environment.syncAvailable && (!IS_TAURI || IS_TAURI_ACCOUNT_SYNC);
 
 // Other Electron apps can embed the web app without our preload bridge.
 export const IS_ELECTRON =
   navigator.userAgent.toLowerCase().indexOf(' electron/') > -1 && !!window.ea;
 
 export const IS_DESKTOP = IS_ELECTRON || IS_TAURI;
-export { IS_TAURI };
+export { IS_TAURI, IS_TAURI_ACCOUNT_SYNC };
 
 /**
  * Injection token for IS_ELECTRON to enable testing.
@@ -28,6 +29,10 @@ export const IS_TAURI_TOKEN = new InjectionToken<boolean>('IS_TAURI', {
   providedIn: 'root',
   factory: () => IS_TAURI,
 });
+export const IS_TAURI_ACCOUNT_SYNC_TOKEN = new InjectionToken<boolean>(
+  'IS_TAURI_ACCOUNT_SYNC',
+  { providedIn: 'root', factory: () => IS_TAURI_ACCOUNT_SYNC },
+);
 // Tauri still uses browser transports for Jira and calendar providers.
 export const IS_WEB_BROWSER = !IS_ELECTRON && !IS_ANDROID_WEB_VIEW;
 // Only GNOME+Wayland force-disables the custom title bar (the Window-Controls-

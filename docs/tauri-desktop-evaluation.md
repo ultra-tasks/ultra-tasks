@@ -1,6 +1,6 @@
 # Tauri v2 desktop evaluation
 
-This branch adds a separate desktop host for the existing Angular app. Its name is **Ultra Tasks Tauri** and its application identifier is `app.ultratasks.tauri`. The trial uses its own WebView profile and runs with account and provider sync disabled.
+This branch adds a separate desktop host for the existing Angular app. Its name is **Ultra Tasks Tauri** and its application identifier is `app.ultratasks.tauri`. The default local trial uses its own WebView profile and runs with sync disabled. An opt-in mode in the packaged Windows build opens a separate profile for UltraSync account use.
 
 ## Build and test
 
@@ -29,7 +29,7 @@ npm run quiet -- tauri:smoke:migration
 
 The smoke uses disposable Electron and Tauri profiles. It exercises the encrypted file handoff, wrong-password refusal, archive and task persistence after restart, refusal to overwrite the populated destination, and rollback to the original Electron profile with its OS-encrypted test credential still intact.
 
-## Try an existing Electron profile
+## Try an existing Electron profile locally
 
 1. Finish any pending edits in Electron. In **Settings → Import & export**, choose **Export migration file** and set a separate transfer passphrase. Keep the `.utprofile` file and its passphrase somewhere you control. Stay signed in when you quit Electron to preserve your remembered session for rollback.
 2. Launch Ultra Tasks Tauri with a fresh profile. On the welcome screen, select **Restore backup**, then **Continue**, to open **Settings → Import & export** without adding the example task. Choose **Import migration file**, open the file from Electron, and enter its passphrase. Review the task counts and choose **Apply migration**. Import checks the encrypted file and rechecks that the destination is unused inside the import lock.
@@ -37,15 +37,45 @@ The smoke uses disposable Electron and Tauri profiles. It exercises the encrypte
 
 The transfer carries the restorable application model, including both archive tiers and plugin user data already included in the model. Older issue credentials embedded in connection settings can be present in the encrypted file, so handle it as a sensitive backup. The destination starts with issue connections and imported plugins disabled and receives no active sync settings or assistant capture key. The file omits the source operation log and sync identity, device-local provider or plugin credentials, native account sessions and device trust, attachments stored as files by Electron, and desktop service tokens or permissions.
 
-## Roll back the trial
+## Roll back the local trial
 
 Quit Tauri and reopen Electron with the original profile. The export leaves the source data and credential stores in place. Keep the original profile and installed app available during evaluation.
 
 Tauri changes made after export stay in the trial profile. Create an ordinary encrypted backup in Tauri if you need to preserve them before switching back. Reconcile those changes in Electron before syncing. A full backup restore replaces the receiving app's dataset and can propagate that replacement to other devices when sync is active.
 
+## Test cutover with an existing UltraSync account on Windows
+
+Use the packaged Windows executable. Close any open Tauri window first, then launch the account mode from PowerShell.
+
+```powershell
+& .\src-tauri\.target\release\ultra-tasks-tauri.exe --account-sync
+```
+
+Use `--account-profile-dir <absolute folder>` to select a new directory for a disposable account-mode profile. Reuse that directory only when testing its own relaunch. The default account-mode profile keeps its WebView data and Windows-protected credentials separate from the local trial and Electron. In account mode the server supplies the workspace, so use a fresh account-mode profile and leave the trial migration file in the local trial.
+
+Plugins are unavailable in this mode. Synced plugin preferences still belong to the account and apply when you reopen Electron.
+
+1. In Electron, connect to an UltraSync test account and wait for the workspace to finish syncing. Keep the original Electron profile signed in so it can receive changes when you return to it. Confirm any changes from a second device have arrived before leaving Electron.
+2. Open the fresh Tauri account-mode profile. Sign in to the same account again, complete its verification steps, and wait for the existing account workspace to download. Compare representative tasks, project membership, and any recent edits with Electron. Quit and relaunch Tauri with the same account-mode arguments to check that Windows can restore the protected session.
+3. For a two-device check, make a distinct task edit in each app and confirm both edits arrive in the other app. Wait for Tauri to report **Up to date** before closing it. Reopen the original Electron profile and wait for it to sync. The server carries the Tauri edits back to Electron. If Tauri is offline or still has pending edits, reopen it and let it sync before returning to Electron.
+
+On a self-hosted test server, add `http://tauri.localhost` to the comma-separated `CORS_ORIGINS` list alongside the existing account origins. Run the evaluation with disposable profiles and a disposable server account. Production deployment and signed installer upgrades are separate release checks.
+
+### Run the live Windows cutover smoke
+
+Use the client checkout's packaged no-bundle build and Electron build. In a separate `ultra-tasks-server` checkout with dependencies installed, set `ULTRA_CLIENT_DIST` to the absolute client path `dist/tauri/browser`. Run `npm run test:provider-migration:harness` and wait for `PROVIDER_MIGRATION_READY`. The harness defaults to port `4244`; set `ULTRA_MIGRATION_PORT` to choose another port.
+
+Close the existing Tauri process. Set `ULTRA_ELECTRON_EXECUTABLE` to the matching unpackaged Electron runtime and `E2E_ULTRA_URL` to the harness's loopback origin, such as `http://127.0.0.1:4244`. The smoke uses the harness's `empty` test account by default. Set `E2E_TAURI_ACCOUNT` to an unused fixture username when reusing a started harness.
+
+```text
+npm run quiet -- tauri:smoke:account-cutover
+```
+
+The Windows x64 smoke passed in both desktop apps against the disposable account server. Fresh Tauri sign-in downloaded the existing Electron workspace. Both devices synced edits into one dataset, and Tauri restored its Windows-protected session after quitting. The original Electron profile received an edit written while it was closed. Signing out in Tauri removed its remembered session while Electron continued syncing. The test uses a loopback proxy to supply the packaged WebView's CORS allowlist.
+
 ## Adoption sequence
 
-Start with an opt-in local trial before broad desktop adoption. Make Tauri the default for new desktop installations after the target-platform and signing checks pass. Schedule existing-profile cutover after testing live account reauthentication, provider and issue-connection setup, attachment handling, and rollback with edits made after cutover. Test the live migration with a second synced device and with an interruption during the upgrade. Keep an Electron download available during that rollout.
+Start with an opt-in trial before broad desktop adoption. Keep an Electron download available during that rollout. Make Tauri the default for new desktop installations after the target-platform and signing checks pass. Broaden existing-profile cutover after verifying self-hosted and hosted account setup, provider and issue-connection setup, attachment handling, and interrupted upgrade recovery.
 
 ## Desktop release gates
 

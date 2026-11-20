@@ -1,6 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 import { filter, firstValueFrom } from 'rxjs';
-import { IS_ELECTRON, IS_SYNC_AVAILABLE, IS_TAURI } from '../../app.constants';
+import { IS_ELECTRON, IS_TAURI, IS_TAURI_ACCOUNT_SYNC } from '../../app.constants';
 import { DataInitStateService } from '../../core/data-init/data-init-state.service';
 import { DEFAULT_GLOBAL_CONFIG } from '../../features/config/default-global-config.const';
 import { BackupService } from '../../op-log/backup/backup.service';
@@ -89,7 +89,7 @@ export class ElectronProfileMigrationService {
     contents: string,
     passphrase: string,
   ): Promise<ProfileMigrationPreview> {
-    if (!IS_TAURI || IS_SYNC_AVAILABLE) {
+    if (!IS_TAURI || IS_TAURI_ACCOUNT_SYNC) {
       throw new Error('Profile import requires the local Tauri build');
     }
     const payload: unknown = JSON.parse(

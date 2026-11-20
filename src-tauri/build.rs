@@ -4,6 +4,7 @@ fn main() {
             "complete_close",
             "desktop_ready",
             "open_external",
+            "protected_account_session",
             "request_attention",
             "save_text_file",
             "show_notification",

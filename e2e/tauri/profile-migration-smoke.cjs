@@ -86,7 +86,7 @@ async function createElectronLauncher(directory) {
   );
 }
 
-async function initialize(page, bodyClass, fresh) {
+async function initialize(page, bodyClass, fresh, startUrl) {
   await expect(page.locator('body')).toHaveClass(bodyClass, { timeout: 30_000 });
   if (fresh) {
     await page.evaluate(() => {
@@ -103,18 +103,20 @@ async function initialize(page, bodyClass, fresh) {
       predicate: (message) => message.text().includes('[SP_ALL] All Data was loaded'),
       timeout: 30_000,
     });
-    await page.reload({ waitUntil: 'domcontentloaded' });
+    if (startUrl) await page.goto(startUrl, { waitUntil: 'domcontentloaded' });
+    else await page.reload({ waitUntil: 'domcontentloaded' });
     await loaded;
   }
   await expect(page.locator('.route-wrapper').first()).toBeVisible({ timeout: 30_000 });
 }
 
 async function withElectron({ executable, launcher, profile, downloads, renderer }, run) {
+  const rendererUrl = pathToFileURL(renderer);
   const electron = await _electron.launch({
     executablePath: executable,
     args: [
       launcher,
-      `--custom-url=${pathToFileURL(renderer).href}`,
+      `--custom-url=${rendererUrl.href}`,
       `--user-data-dir=${profile}`,
       '--disable-tray',
     ],
@@ -128,8 +130,14 @@ async function withElectron({ executable, launcher, profile, downloads, renderer
   });
   try {
     const page = await electron.firstWindow();
+    await page.waitForURL(
+      (url) =>
+        url.protocol === rendererUrl.protocol && url.pathname === rendererUrl.pathname,
+    );
     await expect
-      .poll(() => page.evaluate(() => window.ea?.getUserDataPath()))
+      .poll(() =>
+        page.evaluate(() => window.ea?.getUserDataPath()).catch(() => undefined),
+      )
       .toBe(profile);
     await run(page, electron);
   } finally {
@@ -195,16 +203,20 @@ async function closeTauri(child) {
   }
 }
 
-async function withTauri(executable, profile, run) {
+async function withTauri(executable, profile, run, { accountSync = false } = {}) {
   const port = await reservePort();
-  const child = spawn(executable, {
-    env: {
-      ...process.env,
-      WEBVIEW2_USER_DATA_FOLDER: profile,
-      WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${port}`,
-    },
-    stdio: 'inherit',
-  });
+  const env = {
+    ...process.env,
+    WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${port}`,
+  };
+  const args = [];
+  if (accountSync) {
+    delete env.WEBVIEW2_USER_DATA_FOLDER;
+    args.push('--account-sync', '--account-profile-dir', profile);
+  } else {
+    env.WEBVIEW2_USER_DATA_FOLDER = profile;
+  }
+  const child = spawn(executable, args, { env, stdio: 'inherit' });
   let browser;
   try {
     await once(child, 'spawn');
@@ -411,7 +423,7 @@ async function runSmoke() {
     await createElectronLauncher(electron.launcher);
     await seedBackup(seededBackup);
     await withElectron(electron, async (page, main) => {
-      await initialize(page, /\bisElectron\b/, true);
+      await initialize(page, /\bisElectron\b/, true, pathToFileURL(renderer).href);
       await openImportAndExport(page);
       const imported = page.waitForEvent('console', {
         predicate: (message) => message.text().includes('Load(import) all data'),
@@ -558,7 +570,11 @@ async function runSmoke() {
   }
 }
 
-runSmoke().catch((error) => {
-  console.error(error);
-  process.exitCode = 1;
-});
+if (require.main === module) {
+  runSmoke().catch((error) => {
+    console.error(error);
+    process.exitCode = 1;
+  });
+}
+
+module.exports = { addTask, createElectronLauncher, initialize, withElectron, withTauri };

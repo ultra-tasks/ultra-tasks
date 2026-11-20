@@ -13,7 +13,7 @@
     "withGlobalTauri": true,
     "windows": [],
     "security": {
-      "capabilities": ["desktop"],
+      "capabilities": ["desktop", "account-vault"],
       "dangerousDisableAssetCspModification": ["script-src", "style-src"],
       "csp": {
         "default-src": "'self'",

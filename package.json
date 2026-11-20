@@ -50,6 +50,7 @@
     "tauri:test": "cd src-tauri && cargo test --locked",
     "tauri:smoke:windows": "node e2e/tauri/windows-smoke.cjs",
     "tauri:smoke:migration": "node e2e/tauri/profile-migration-smoke.cjs",
+    "tauri:smoke:account-cutover": "node e2e/tauri/account-cutover-smoke.cjs",
     "dist": "npm run buildAllElectron:prod && electron-builder",
     "dist:android": "npm run buildFrontend:stageWeb:unminified && npm run sync:android && npm run assemble:android:stage && echo 'Staging Android APKs generated at android/app/build/outputs/apk/{fdroid,play}/debug/'",
     "dist:android:prod": "npm run buildFrontend:prodWeb && npm run sync:android && npm run assemble:android:prod && echo 'Production Android APKs: android/app/build/outputs/apk/{fdroid,play}/release/; Play AAB: android/app/build/outputs/bundle/playRelease/'",
