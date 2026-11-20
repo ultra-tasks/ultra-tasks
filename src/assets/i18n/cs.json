@@ -1141,6 +1141,7 @@
       "MORE_EVENTS": {
         "FEW": "{{count}} další události",
         "ONE": "{{count}} další událost",
+        "FEW": "{{count}} další události",
         "OTHER": "{{count}} dalších událostí"
       },
       "NEXT_DAY": "Další den",
