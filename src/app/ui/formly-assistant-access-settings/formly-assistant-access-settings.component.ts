@@ -3,19 +3,17 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
   ElementRef,
   inject,
-  InjectionToken,
+  input,
   Injector,
   OnInit,
-  Signal,
   signal,
   viewChild,
 } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { Clipboard } from '@angular/cdk/clipboard';
-import { FormlyFieldConfig, FormlyModule } from '@ngx-formly/core';
-import { FieldType } from '@ngx-formly/material';
 import { MatButton } from '@angular/material/button';
 import { MatCheckbox } from '@angular/material/checkbox';
 import { MatDialog } from '@angular/material/dialog';
@@ -42,6 +40,7 @@ import {
   ASSISTANT_CLIENT_LABELS,
   getAssistantClientSetup,
 } from './assistant-access-setup';
+import { ASSISTANT_ACCESS_PROJECTS } from './assistant-access-projects.token';
 
 const KEY_PLACEHOLDER = '<ACCESS_KEY>';
 const LABELS = T.GCF.MISC.ASSISTANT_ACCESS;
@@ -69,11 +68,6 @@ type ConnectionDraft = Omit<AssistantAccessConnectionInput, 'client'> & {
   id?: string;
 };
 
-export const ASSISTANT_ACCESS_PROJECTS = new InjectionToken<{
-  inboxId: string;
-  projects: Signal<readonly { id: string; title: string }[]>;
-}>('Assistant access projects');
-
 /**
  * Assistant (MCP) access: switch, granted permissions, access key and client
  * setup snippets.
@@ -84,16 +78,14 @@ export const ASSISTANT_ACCESS_PROJECTS = new InjectionToken<{
  * generated — main keeps a verifier, not the key — so it is shown once.
  */
 @Component({
-  selector: 'formly-assistant-access-settings',
+  selector: 'assistant-access-settings',
   templateUrl: './formly-assistant-access-settings.component.html',
   styleUrl: './formly-assistant-access-settings.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, FormlyModule, MatButton, MatCheckbox, TranslatePipe],
+  imports: [DatePipe, MatButton, MatCheckbox, TranslatePipe],
 })
-export class FormlyAssistantAccessSettingsComponent
-  extends FieldType<FormlyFieldConfig>
-  implements OnInit
-{
+export class AssistantAccessSettingsComponent implements OnInit {
+  readonly focusWhenReady = input(false);
   readonly T = T;
   readonly labels = LABELS;
   readonly url = `http://${LOCAL_REST_API_HOST}:${LOCAL_REST_API_PORT}${ASSISTANT_ACCESS_PATH}`;
@@ -180,6 +172,7 @@ export class FormlyAssistantAccessSettingsComponent
   private readonly _dialog = inject(MatDialog);
   private readonly _clipboard = inject(Clipboard);
   private readonly _injector = inject(Injector);
+  private readonly _accessToggle = viewChild<MatCheckbox>('accessToggle');
   private readonly _clientInput = viewChild<ElementRef<HTMLSelectElement>>('clientInput');
   private readonly _addButton = viewChild('addButton', { read: ElementRef });
   private readonly _setupHeading =
@@ -192,6 +185,21 @@ export class FormlyAssistantAccessSettingsComponent
   }
 
   ngOnInit(): void {
+    effect(
+      () => {
+        if (this.focusWhenReady() && this.state()) {
+          afterNextRender(
+            () => {
+              if (this.focusWhenReady()) {
+                this._accessToggle()?.focus();
+              }
+            },
+            { injector: this._injector },
+          );
+        }
+      },
+      { injector: this._injector },
+    );
     void this._run(async (ea) => ea.getAssistantAccessState());
   }
 
@@ -331,14 +339,14 @@ export class FormlyAssistantAccessSettingsComponent
     const { id, client, scopes, projectIds } = draft;
     const name = draft.name.trim() || this._translate.instant(this.clientLabels[client]);
     await this._run(async (ea) => {
-      const input = { name, client, scopes, projectIds };
+      const connection = { name, client, scopes, projectIds };
       if (id) {
-        const state = await ea.updateAssistantAccessConnection(id, input);
+        const state = await ea.updateAssistantAccessConnection(id, connection);
         this.cancelConnection();
         return state;
       }
       const { credential, connectionId, state } =
-        await ea.createAssistantAccessConnection(input);
+        await ea.createAssistantAccessConnection(connection);
       this._showSetup(connectionId, client, credential);
       this.draft.set(null);
       return state;

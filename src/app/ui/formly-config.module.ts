@@ -29,7 +29,7 @@ import { FormlySliderComponent } from './formly-slider/formly-slider.component';
 import { FormlyTagSelectionComponent } from './formly-tag-selection/formly-tag-selection.component';
 import { FormlyBtnComponent } from './formly-button/formly-btn.component';
 import { FormlyLocalRestApiSettingsComponent } from './formly-local-rest-api-settings/formly-local-rest-api-settings.component';
-import { FormlyAssistantAccessSettingsComponent } from './formly-assistant-access-settings/formly-assistant-access-settings.component';
+import { FormlyAssistantAccessFieldComponent } from './formly-assistant-access-settings/formly-assistant-access-field.component';
 import { FormlyImageInputComponent } from './formly-image-input/formly-image-input.component';
 // eslint-disable-next-line @typescript-eslint/no-restricted-imports -- grandfathered layer-boundary debt
 import { ColorInputComponent } from '../features/config/color-input/color-input.component';
@@ -97,7 +97,7 @@ import { FormlyLabelledGroupWrapperComponent } from './formly-labelled-group/for
         },
         {
           name: 'assistant-access-settings',
-          component: FormlyAssistantAccessSettingsComponent,
+          component: FormlyAssistantAccessFieldComponent,
           wrappers: [],
         },
         {

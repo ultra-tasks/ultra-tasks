@@ -2,13 +2,10 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Clipboard } from '@angular/cdk/clipboard';
 import { signal } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
-import { FormlyModule } from '@ngx-formly/core';
 import { TranslateModule } from '@ngx-translate/core';
 import { of } from 'rxjs';
-import {
-  ASSISTANT_ACCESS_PROJECTS,
-  FormlyAssistantAccessSettingsComponent,
-} from './formly-assistant-access-settings.component';
+import { ASSISTANT_ACCESS_PROJECTS } from './assistant-access-projects.token';
+import { AssistantAccessSettingsComponent } from './formly-assistant-access-settings.component';
 import { SnackService } from '../../core/snack/snack.service';
 import { INBOX_PROJECT } from '../../features/project/project.const';
 import { T } from '../../t.const';
@@ -17,9 +14,9 @@ import {
   AssistantAccessState,
 } from '../../../../electron/shared-with-frontend/assistant-access.model';
 
-describe('FormlyAssistantAccessSettingsComponent', () => {
-  let fixture: ComponentFixture<FormlyAssistantAccessSettingsComponent>;
-  let component: FormlyAssistantAccessSettingsComponent;
+describe('AssistantAccessSettingsComponent', () => {
+  let fixture: ComponentFixture<AssistantAccessSettingsComponent>;
+  let component: AssistantAccessSettingsComponent;
   let snackServiceSpy: jasmine.SpyObj<SnackService>;
   let clipboard: jasmine.SpyObj<Clipboard>;
   let confirm: boolean;
@@ -55,11 +52,7 @@ describe('FormlyAssistantAccessSettingsComponent', () => {
     clipboard = jasmine.createSpyObj<Clipboard>('Clipboard', { copy: true });
     confirm = true;
     await TestBed.configureTestingModule({
-      imports: [
-        FormlyAssistantAccessSettingsComponent,
-        FormlyModule.forRoot(),
-        TranslateModule.forRoot(),
-      ],
+      imports: [AssistantAccessSettingsComponent, TranslateModule.forRoot()],
       providers: [
         {
           provide: ASSISTANT_ACCESS_PROJECTS,
@@ -74,13 +67,23 @@ describe('FormlyAssistantAccessSettingsComponent', () => {
       ],
     }).compileComponents();
 
-    fixture = TestBed.createComponent(FormlyAssistantAccessSettingsComponent);
+    fixture = TestBed.createComponent(AssistantAccessSettingsComponent);
     component = fixture.componentInstance;
-    component.field = { props: {}, templateOptions: {} } as never;
   });
 
   afterEach(() => {
     delete (window as unknown as { ea?: unknown }).ea;
+  });
+
+  it('focuses the switch once deferred settings are ready', async () => {
+    setEa({});
+    fixture.componentRef.setInput('focusWhenReady', true);
+    fixture.detectChanges();
+    await settle();
+
+    expect(document.activeElement).toBe(
+      fixture.nativeElement.querySelector('mat-checkbox input'),
+    );
   });
 
   it('hides everything but the switch while access is off', async () => {

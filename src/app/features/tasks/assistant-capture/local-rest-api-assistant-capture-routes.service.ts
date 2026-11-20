@@ -14,7 +14,6 @@ import {
   parseAssistantCaptureInput,
 } from './assistant-capture.service';
 import { INBOX_PROJECT } from '../../project/project.const';
-import { LocalRestApiAssistantTaskRoutesService } from './local-rest-api-assistant-task-routes.service';
 
 /** The assistant (MCP) capture route, provided as a LOCAL_REST_API_FEATURE_ROUTES entry. */
 @Injectable({ providedIn: 'root' })
@@ -31,9 +30,10 @@ export class LocalRestApiAssistantCaptureRoutesService implements LocalRestApiFe
       return undefined;
     }
     if (request.path !== ASSISTANT_CAPTURE_PATH || request.method !== 'POST') {
-      return request.assistantAccess
-        ? this._injector.get(LocalRestApiAssistantTaskRoutesService).handle(request)
-        : undefined;
+      if (!request.assistantAccess) return undefined;
+      const { LocalRestApiAssistantTaskRoutesService } =
+        await import('./local-rest-api-assistant-task-routes.service');
+      return this._injector.get(LocalRestApiAssistantTaskRoutesService).handle(request);
     }
     const access = request.assistantAccess;
     if (

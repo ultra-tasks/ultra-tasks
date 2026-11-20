@@ -1,5 +1,6 @@
 <div class="assistant-access-settings">
   <mat-checkbox
+    #accessToggle
     [checked]="isEnabled()"
     [disabled]="isBusy() || state() === null"
     (change)="toggle($event.checked, $event.source)"

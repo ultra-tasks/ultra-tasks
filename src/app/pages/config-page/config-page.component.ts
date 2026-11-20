@@ -91,7 +91,7 @@ import { MatOption } from '@angular/material/core';
 import { Store } from '@ngrx/store';
 import { INBOX_PROJECT } from '../../features/project/project.const';
 import { selectUnarchivedProjects } from '../../features/project/store/project.selectors';
-import { ASSISTANT_ACCESS_PROJECTS } from '../../ui/formly-assistant-access-settings/formly-assistant-access-settings.component';
+import { ASSISTANT_ACCESS_PROJECTS } from '../../ui/formly-assistant-access-settings/assistant-access-projects.token';
 import {
   searchSettings,
   SETTINGS_ASSISTANT_ACCESS_TARGET,
@@ -805,11 +805,11 @@ export class ConfigPageComponent implements OnInit {
           : null;
         const destination = field ?? section;
         destination?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        destination
-          ?.querySelector<HTMLElement>(
-            'input, select, textarea, button, [role="combobox"], [role="switch"]',
-          )
-          ?.focus({ preventScroll: true });
+        const focusTarget =
+          destination?.querySelector<HTMLElement>(
+            ':is(input, select, textarea, button, [role="combobox"], [role="switch"]):not(:disabled)',
+          ) ?? destination;
+        focusTarget?.focus({ preventScroll: true });
       },
       { injector: this._injector },
     );
