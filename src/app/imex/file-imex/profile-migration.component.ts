@@ -48,7 +48,7 @@ import {
           hidden
           id="electron-profile-migration-input"
           type="file"
-          accept=".utprofile"
+          accept=".utprofile,.json"
           [attr.aria-label]="migrationText.IMPORT | translate"
           [disabled]="busy()"
           (change)="previewFile(fileInput)"

@@ -1,4 +1,5 @@
 import { TestBed, fakeAsync, tick, flush } from '@angular/core/testing';
+import { MatDialog } from '@angular/material/dialog';
 import { StartupService } from './startup.service';
 import { ImexViewService } from '../../imex/imex-meta/imex-view.service';
 import { TranslateService } from '@ngx-translate/core';
@@ -19,7 +20,7 @@ import { OperationLogStoreService } from '../../op-log/persistence/operation-log
 import { LegacySupDbService } from '../persistence/legacy-sup-db.service';
 import { DataInitStateService } from '../data-init/data-init-state.service';
 import { PaletteThemeService } from '../theme/palette-theme.service';
-import { of } from 'rxjs';
+import { of, Subject } from 'rxjs';
 import { signal, WritableSignal } from '@angular/core';
 import { Router } from '@angular/router';
 import { LS } from '../persistence/storage-keys.const';
@@ -32,6 +33,7 @@ import { RatePromptService } from '../../features/dialog-please-rate/rate-prompt
 import { JiraElectronBridgeService } from '../../features/issue/providers/jira/jira-electron-bridge.service';
 import { OperationWriteFlushService } from '../../op-log/sync/operation-write-flush.service';
 import { tauriDesktop } from '../platform/tauri-desktop';
+import { DialogConfirmComponent } from '../../ui/dialog-confirm/dialog-confirm.component';
 
 describe('StartupService', () => {
   let service: StartupService;
@@ -141,6 +143,7 @@ describe('StartupService', () => {
     TestBed.configureTestingModule({
       providers: [
         StartupService,
+        { provide: MatDialog, useValue: jasmine.createSpyObj('MatDialog', ['open']) },
         { provide: ImexViewService, useValue: imexViewServiceSpy },
         { provide: TranslateService, useValue: translateServiceSpy },
         { provide: LocalBackupService, useValue: localBackupServiceSpy },
@@ -187,9 +190,12 @@ describe('StartupService', () => {
 
   describe('Tauri desktop lifecycle', () => {
     let requestClose: (requestId: number) => void;
+    let expireClose: (requestId: number) => void;
     let requestAddTask: () => void;
     let finishClose: jasmine.Spy;
     let flushWrites: jasmine.Spy;
+    let closeDialog: jasmine.Spy;
+    let dialogResult: Subject<boolean | undefined>;
 
     beforeEach(() => {
       spyOn(tauriDesktop, 'listenForAddTask').and.callFake(async (callback) => {
@@ -200,12 +206,26 @@ describe('StartupService', () => {
         requestClose = callback;
         return jasmine.createSpy('stopListeningForClose');
       });
+      spyOn(tauriDesktop, 'listenForCloseExpiry').and.callFake(async (callback) => {
+        expireClose = callback;
+        return jasmine.createSpy('stopListeningForCloseExpiry');
+      });
       spyOn(tauriDesktop, 'ready').and.resolveTo(undefined);
+      spyOn(tauriDesktop, 'showOrFocus').and.resolveTo();
       finishClose = spyOn(tauriDesktop, 'completeClose').and.resolveTo(undefined);
       flushWrites = spyOn(
         TestBed.inject(OperationWriteFlushService),
         'flushPendingWrites',
       );
+      dialogResult = new Subject();
+      closeDialog = jasmine.createSpy('close').and.callFake((confirmed?: boolean) => {
+        dialogResult.next(confirmed);
+        dialogResult.complete();
+      });
+      (TestBed.inject(MatDialog).open as jasmine.Spy).and.returnValue({
+        afterClosed: () => dialogResult,
+        close: closeDialog,
+      });
     });
 
     it('accepts tray add-task commands after registering the native listeners', fakeAsync(() => {
@@ -259,20 +279,81 @@ describe('StartupService', () => {
         SyncWrapperService,
       ) as jasmine.SpyObj<SyncWrapperService>;
       sync.isSyncInProgressSync.and.returnValue(true);
-      const originalConfirm = window.confirm;
-      window.confirm = jasmine.createSpy('confirm').and.returnValue(false);
-      try {
-        void service['_initTauriDesktop']();
-        flush();
-        requestClose(17);
-        flush();
+      void service['_initTauriDesktop']();
+      flush();
+      requestClose(17);
+      flush();
 
-        expect(window.confirm).toHaveBeenCalledTimes(1);
-        expect(flushWrites).not.toHaveBeenCalled();
-        expect(finishClose).toHaveBeenCalledOnceWith(17, false);
-      } finally {
-        window.confirm = originalConfirm;
-      }
+      closeDialog(false);
+      flush();
+
+      expect(flushWrites).not.toHaveBeenCalled();
+      expect(finishClose).toHaveBeenCalledOnceWith(17, false);
+    }));
+
+    it('waits for explicit approval in the app before processing a confirmed quit', fakeAsync(() => {
+      const cfg = TestBed.inject(GlobalConfigService).cfg as WritableSignal<
+        ReturnType<GlobalConfigService['cfg']>
+      >;
+      const config = cfg()!;
+      cfg.set({ ...config, misc: { ...config.misc, isConfirmBeforeExit: true } });
+      flushWrites.and.resolveTo();
+      void service['_initTauriDesktop']();
+      flush();
+      requestClose(18);
+      flush();
+
+      expect(tauriDesktop.showOrFocus).toHaveBeenCalledOnceWith();
+      expect(TestBed.inject(MatDialog).open).toHaveBeenCalledOnceWith(
+        DialogConfirmComponent,
+        jasmine.objectContaining({ data: { message: T.APP.CONFIRM_EXIT } }),
+      );
+      expect(flushWrites).not.toHaveBeenCalled();
+      expect(finishClose).not.toHaveBeenCalled();
+
+      closeDialog(true);
+      flush();
+
+      expect(flushWrites).toHaveBeenCalledOnceWith();
+      expect(finishClose).toHaveBeenCalledOnceWith(18, true);
+    }));
+
+    it('stays open if the app dialog is dismissed', fakeAsync(() => {
+      const sync = TestBed.inject(
+        SyncWrapperService,
+      ) as jasmine.SpyObj<SyncWrapperService>;
+      sync.isSyncInProgressSync.and.returnValue(true);
+      void service['_initTauriDesktop']();
+      flush();
+      requestClose(19);
+      flush();
+
+      closeDialog();
+      flush();
+
+      expect(flushWrites).not.toHaveBeenCalled();
+      expect(finishClose).toHaveBeenCalledOnceWith(19, false);
+    }));
+
+    it('dismisses only the app dialog whose native request expired', fakeAsync(() => {
+      const sync = TestBed.inject(
+        SyncWrapperService,
+      ) as jasmine.SpyObj<SyncWrapperService>;
+      sync.isSyncInProgressSync.and.returnValue(true);
+      void service['_initTauriDesktop']();
+      flush();
+      requestClose(20);
+      flush();
+
+      expireClose(19);
+      flush();
+      expect(closeDialog).not.toHaveBeenCalled();
+
+      expireClose(20);
+      flush();
+      expect(closeDialog).toHaveBeenCalledOnceWith(false);
+      expect(flushWrites).not.toHaveBeenCalled();
+      expect(finishClose).toHaveBeenCalledOnceWith(20, false);
     }));
   });
 

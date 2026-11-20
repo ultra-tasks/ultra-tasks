@@ -328,12 +328,15 @@ async function assertArchive(page) {
 
 async function enterPassphrase(page, value, creating = false) {
   const dialog = page.locator('backup-passphrase-dialog');
-  await dialog.locator('input[name=passphrase]').fill(value);
+  const password = dialog.locator('input[name=passphrase]');
+  await password.click();
+  await password.fill(value);
   const proceed = dialog.getByRole('button', { name: 'Continue' });
   if (creating) {
     await expect(proceed).toBeDisabled();
     await dialog.locator('input[name=confirm]').fill(value);
   }
+  await expect(proceed).toBeEnabled();
   await proceed.click();
   await expect(dialog).toBeHidden();
 }
@@ -414,9 +417,11 @@ async function runSmoke() {
     renderer,
   };
   const tauriProfile = path.join(temp, 'tauri-profile');
+  const backupImportProfile = path.join(temp, 'tauri-backup-import-profile');
   const seededBackup = path.join(temp, 'source-backup.json');
   let protectedSession;
   let migrationFile;
+  let encryptedBackupFile;
   try {
     await fs.mkdir(electron.profile);
     await fs.mkdir(electron.downloads);
@@ -438,6 +443,25 @@ async function runSmoke() {
       protectedSession = await seedProtectedSession(main);
 
       await openImportAndExport(page);
+      const backupExport = page.locator('file-imex .export-section');
+      await backupExport.getByRole('switch', { name: 'Encrypt this export' }).click();
+      await backupExport
+        .getByRole('button', { name: 'Ultra Tasks backup (.json)' })
+        .click();
+      await enterPassphrase(page, passphrase, true);
+      const backupFiles = async () =>
+        (await fs.readdir(electron.downloads)).filter((name) =>
+          /^sp-backup_.*\.json$/.test(name),
+        );
+      await expect.poll(backupFiles, { timeout: 30_000 }).toHaveLength(1);
+      encryptedBackupFile = path.join(electron.downloads, (await backupFiles())[0]);
+      const backupEnvelope = JSON.parse(await fs.readFile(encryptedBackupFile, 'utf8'));
+      expect(backupEnvelope.format).toBe('ultra-tasks-encrypted-backup');
+      const sourceBackup = JSON.parse(
+        await decrypt(backupEnvelope.ciphertext, passphrase),
+      );
+      expect(sourceBackup.data.issueProvider.entities[issueId].isEnabled).toBe(true);
+
       await page
         .getByRole('button', { name: 'Export migration file', exact: true })
         .click();
@@ -463,6 +487,33 @@ async function runSmoke() {
       const issue = JSON.parse(decrypted).data.issueProvider.entities[issueId];
       expect(issue?.password === issuePassword).toBe(true);
       expect(issue?.isEnabled).toBe(false);
+    });
+
+    await withTauri(tauriExecutable, backupImportProfile, async (page) => {
+      await initialize(page, /\bisTauri\b/, false);
+      const welcome = page.locator('first-run-setup');
+      await welcome.getByRole('button', { name: /restore backup/i }).click();
+      await welcome.getByRole('button', { name: 'Continue' }).click();
+      const picker = page.locator('input#electron-profile-migration-input');
+      const preview = page.locator('#electron-profile-migration-preview');
+
+      await picker.setInputFiles(seededBackup);
+      await enterPassphrase(page, passphrase);
+      await expect(page.locator('profile-migration [role=alert]')).toBeVisible();
+      await expect(preview).toBeHidden();
+      expect(await archivedTaskTitles(page)).toEqual([]);
+
+      await picker.setInputFiles(encryptedBackupFile);
+      await enterPassphrase(page, passphrase);
+      await expect(preview.locator('dd')).toHaveText(['2', '3']);
+      await preview.getByRole('button', { name: 'Apply migration' }).click();
+      await expect(
+        page.getByText('Migration complete. This Tauri profile is local only.'),
+      ).toBeVisible();
+      await closeSettings(page);
+      await expect(page.locator('task').filter({ hasText: activeTitle })).toBeVisible();
+      await assertArchive(page);
+      await assertIssueCredential(page, false);
     });
 
     await withTauri(tauriExecutable, tauriProfile, async (page) => {
@@ -563,7 +614,7 @@ async function runSmoke() {
       await assertIssueCredential(page, true);
     });
     console.log(
-      '1 passed (encrypted Electron export, offline Tauri import and restart, Electron rollback, portable and DPAPI credential checks)',
+      '1 passed (encrypted Electron backup and migration export, offline Tauri import and restart, Electron rollback, portable and DPAPI credential checks)',
     );
   } finally {
     await fs.rm(temp, { recursive: true, force: true, maxRetries: 8, retryDelay: 250 });

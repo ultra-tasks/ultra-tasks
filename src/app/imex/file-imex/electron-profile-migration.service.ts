@@ -6,7 +6,11 @@ import { DEFAULT_GLOBAL_CONFIG } from '../../features/config/default-global-conf
 import { BackupService } from '../../op-log/backup/backup.service';
 import { AppDataComplete, CROSS_MODEL_VERSION } from '../../op-log/model/model-config';
 import { OperationWriteFlushService } from '../../op-log/sync/operation-write-flush.service';
-import { decryptBackupFile, encryptBackupFile } from './encrypted-backup.util';
+import {
+  decryptBackupFile,
+  encryptBackupFile,
+  ENCRYPTED_BACKUP_FORMAT,
+} from './encrypted-backup.util';
 
 export { ProfileMigrationDestinationNotEmptyError } from '../../op-log/backup/backup.service';
 
@@ -45,19 +49,24 @@ const prepareOfflineData = (data: AppDataComplete): AppDataComplete => {
   };
 };
 
-const isProfilePayload = (value: unknown): value is { data: AppDataComplete } => {
+const isMigrationPayload = (
+  value: unknown,
+  format: typeof FORMAT | typeof ENCRYPTED_BACKUP_FORMAT,
+): value is { data: AppDataComplete } => {
   return (
     !!value &&
     typeof value === 'object' &&
-    'format' in value &&
-    value.format === FORMAT &&
-    'version' in value &&
-    value.version === VERSION &&
     'crossModelVersion' in value &&
     value.crossModelVersion === CROSS_MODEL_VERSION &&
     'data' in value &&
     !!value.data &&
-    typeof value.data === 'object'
+    typeof value.data === 'object' &&
+    (format === FORMAT
+      ? 'format' in value &&
+        value.format === FORMAT &&
+        'version' in value &&
+        value.version === VERSION
+      : 'timestamp' in value && typeof value.timestamp === 'number')
   );
 };
 
@@ -92,11 +101,19 @@ export class ElectronProfileMigrationService {
     if (!IS_TAURI || IS_TAURI_ACCOUNT_SYNC) {
       throw new Error('Profile import requires the local Tauri build');
     }
+    const envelope: unknown = JSON.parse(contents);
+    const format =
+      envelope &&
+      typeof envelope === 'object' &&
+      'format' in envelope &&
+      envelope.format === ENCRYPTED_BACKUP_FORMAT
+        ? ENCRYPTED_BACKUP_FORMAT
+        : FORMAT;
     const payload: unknown = JSON.parse(
-      await decryptBackupFile(JSON.parse(contents), passphrase, FORMAT),
+      await decryptBackupFile(envelope, passphrase, format),
     );
     const { validateFull } = await import('../../op-log/validation/validation-fn');
-    if (!isProfilePayload(payload) || !validateFull(payload.data).isValid) {
+    if (!isMigrationPayload(payload, format) || !validateFull(payload.data).isValid) {
       throw new Error('Invalid migration data');
     }
     const data = prepareOfflineData(payload.data);

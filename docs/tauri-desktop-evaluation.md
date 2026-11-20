@@ -27,11 +27,13 @@ npm run quiet -- electron:build
 npm run quiet -- tauri:smoke:migration
 ```
 
-The smoke uses disposable Electron and Tauri profiles. It exercises the encrypted file handoff, wrong-password refusal, archive and task persistence after restart, refusal to overwrite the populated destination, and rollback to the original Electron profile with its OS-encrypted test credential still intact.
+The smoke uses disposable Electron and Tauri profiles. It exercises the migration file and encrypted JSON backup, plaintext and wrong-password refusal, archive and task persistence after restart, refusal to overwrite the populated destination, and rollback to the original Electron profile with its OS-encrypted test credential still intact.
+
+The Windows x64 candidate accepted an encrypted JSON backup exported by the packaged Electron 0.3.0 app code. The task appeared in Tauri and was still present when the original disposable Electron profile reopened.
 
 ## Try an existing Electron profile locally
 
-1. Finish any pending edits in Electron. In **Settings → Import & export**, choose **Export migration file** and set a separate transfer passphrase. Keep the `.utprofile` file and its passphrase somewhere you control. Stay signed in when you quit Electron to preserve your remembered session for rollback.
+1. Finish any pending edits in Electron. In **Settings → Import & export**, turn on **Encrypt this export** and choose **Ultra Tasks backup (.json)**. If your Electron build offers **Export migration file**, you can use that option to create a `.utprofile` file. Keep the backup and its passphrase somewhere you control. Stay signed in when you quit Electron to preserve your remembered session for rollback.
 2. Launch Ultra Tasks Tauri with a fresh profile. On the welcome screen, select **Restore backup**, then **Continue**, to open **Settings → Import & export** without adding the example task. Choose **Import migration file**, open the file from Electron, and enter its passphrase. Review the task counts and choose **Apply migration**. Import checks the encrypted file and rechecks that the destination is unused inside the import lock.
 3. Compare active tasks, projects, recent and old archives, and a sample of notes and settings against Electron. Quit and relaunch Tauri, then check the imported content again.
 
@@ -76,6 +78,10 @@ The Windows x64 smoke passed in both desktop apps against the disposable account
 ## Adoption sequence
 
 Start with an opt-in trial before broad desktop adoption. Keep an Electron download available during that rollout. Make Tauri the default for new desktop installations after the target-platform and signing checks pass. Broaden existing-profile cutover after verifying self-hosted and hosted account setup, provider and issue-connection setup, attachment handling, and interrupted upgrade recovery.
+
+The [candidate workflow](../.github/workflows/tauri-release-candidate.yml) packages Windows x64 and ARM64, macOS Intel and Apple Silicon, and Linux x64 when the pilot branch is pushed. It uploads test artifacts to GitHub Actions. Windows runs the installed-app smoke, with migration and rollback on x64. Linux checks the packaged GTK window under X11. macOS verifies the disk image and app bundle. Device testing still needs to cover native macOS behavior, Linux Wayland, accessibility, and production signing and upgrade paths.
+
+For a first public Windows preview, verify the signed installer on a clean machine and keep its separate app identity. Try an encrypted backup from the current Electron release and reopen the original Electron profile afterward. If the preview enables UltraSync, verify its packaged origin and password and browser sign-in with a disposable account on the actual target server. Browser sign-in runs through the system browser. Keep Tauri open until sign-in completes. If Tauri quits while waiting, start sign-in again.
 
 ## Desktop release gates
 

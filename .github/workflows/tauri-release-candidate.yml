@@ -1,0 +1,147 @@
+name: Tauri Desktop Release Candidate
+
+on:
+  push:
+    branches: [codex/tauri-v2]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: Package ${{ matrix.platform }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 65
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: windows-x64
+            runner: windows-2025
+            target: x86_64-pc-windows-msvc
+            bundles: nsis
+          - platform: windows-arm64
+            runner: windows-11-arm
+            target: aarch64-pc-windows-msvc
+            bundles: nsis
+          - platform: macos-arm64
+            runner: macos-15
+            target: aarch64-apple-darwin
+            bundles: dmg
+          - platform: macos-x64
+            runner: macos-15-intel
+            target: x86_64-apple-darwin
+            bundles: dmg
+          - platform: linux-x64
+            runner: ubuntu-22.04
+            target: x86_64-unknown-linux-gnu
+            bundles: appimage,deb,rpm
+    env:
+      HUSKY: '0'
+      RUSTUP_TOOLCHAIN: stable
+      TAURI_TARGET: ${{ matrix.target }}
+      TAURI_RELEASE_DIR: src-tauri/.target/${{ matrix.target }}/release
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Install Linux build and display dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev \
+            libxdo-dev libssl-dev librsvg2-dev patchelf xvfb xauth xdotool dbus-x11
+      - name: Install Rust target
+        shell: bash
+        run: |
+          rustup toolchain install stable --profile minimal --no-self-update
+          rustup target add "$TAURI_TARGET"
+      - name: Install locked npm dependencies
+        shell: bash
+        run: |
+          git config --global url."https://github.com/".insteadOf ssh://git@github.com/
+          npm ci
+      - name: Build candidate bundles
+        shell: bash
+        env:
+          TAURI_BUNDLES: ${{ matrix.bundles }}
+          APPIMAGE_EXTRACT_AND_RUN: '1'
+          APPLE_SIGNING_IDENTITY: ${{ runner.os == 'macOS' && '-' || '' }}
+        run: npm run tauri:build -- --ci --target "$TAURI_TARGET" --bundles "$TAURI_BUNDLES" -- --locked
+      - name: Run native unit tests
+        shell: bash
+        run: npm run quiet -- tauri:test --release --target "$TAURI_TARGET"
+      - name: Install and smoke-test the packaged Windows app
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $installers = @(Get-ChildItem -LiteralPath "$env:TAURI_RELEASE_DIR/bundle/nsis" -Filter '*-setup.exe' -File)
+          if ($installers.Count -ne 1) { throw 'Expected one NSIS installer' }
+          $installDir = Join-Path $env:RUNNER_TEMP 'tauri-candidate-install'
+          $installer = Start-Process -FilePath $installers[0].FullName -ArgumentList "/S /D=$installDir" -Wait -PassThru -WindowStyle Hidden
+          if ($installer.ExitCode -ne 0) { throw "NSIS installer exited with code $($installer.ExitCode)" }
+          $app = (Resolve-Path -LiteralPath (Join-Path $installDir 'ultra-tasks-tauri.exe')).Path
+          npm run quiet -- tauri:smoke:windows "$app"
+      - name: Verify migration and rollback with a disposable Electron profile
+        if: matrix.platform == 'windows-x64'
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          node node_modules/electron/install.js
+          npm run quiet -- electron:build
+          $env:ULTRA_ELECTRON_EXECUTABLE = (Resolve-Path 'node_modules/electron/dist/electron.exe').Path
+          $app = Join-Path $env:RUNNER_TEMP 'tauri-candidate-install/ultra-tasks-tauri.exe'
+          npm run quiet -- tauri:smoke:migration "$app"
+      - name: Open the packaged GTK window on X11
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          extracted="$RUNNER_TEMP/tauri-deb"
+          dpkg-deb --extract "$TAURI_RELEASE_DIR"/bundle/deb/*.deb "$extracted"
+          export TAURI_LINUX_EXE="$extracted/usr/bin/ultra-tasks-tauri"
+          export XDG_CACHE_HOME="$RUNNER_TEMP/tauri-cache"
+          export XDG_CONFIG_HOME="$RUNNER_TEMP/tauri-config"
+          export XDG_DATA_HOME="$RUNNER_TEMP/tauri-data"
+          dbus-run-session -- xvfb-run --auto-servernum bash -euo pipefail <<'SMOKE'
+          "$TAURI_LINUX_EXE" > "$RUNNER_TEMP/tauri-linux-smoke.log" 2>&1 &
+          app=$!
+          trap 'kill "$app" 2>/dev/null || true; wait "$app" 2>/dev/null || true; cat "$RUNNER_TEMP/tauri-linux-smoke.log"' EXIT
+          timeout 45s xdotool search --sync --onlyvisible --pid "$app" --name '^Ultra Tasks Tauri$'
+          SMOKE
+      - name: Verify the macOS disk image and app bundle
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          images=("$TAURI_RELEASE_DIR"/bundle/dmg/*.dmg)
+          test "${#images[@]}" -eq 1
+          mountpoint=$(mktemp -d)
+          hdiutil verify "${images[0]}"
+          hdiutil attach "${images[0]}" -readonly -nobrowse -mountpoint "$mountpoint"
+          trap 'hdiutil detach "$mountpoint"; rmdir "$mountpoint"' EXIT
+          app="$mountpoint/Ultra Tasks Tauri.app"
+          plist="$app/Contents/Info.plist"
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$plist")" = app.ultratasks.tauri
+          executable=$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$plist")
+          case "$TAURI_TARGET" in aarch64-*) arch=arm64 ;; *) arch=x86_64 ;; esac
+          test "$(lipo -archs "$app/Contents/MacOS/$executable")" = "$arch"
+          codesign --verify --deep --strict --verbose=2 "$app"
+      - name: Upload candidate packages
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tauri-candidate-${{ matrix.platform }}-${{ github.sha }}
+          path: |
+            ${{ env.TAURI_RELEASE_DIR }}/ultra-tasks-tauri.exe
+            ${{ env.TAURI_RELEASE_DIR }}/bundle/nsis/*-setup.exe
+            ${{ env.TAURI_RELEASE_DIR }}/bundle/dmg/*.dmg
+            ${{ env.TAURI_RELEASE_DIR }}/bundle/appimage/*.AppImage
+            ${{ env.TAURI_RELEASE_DIR }}/bundle/deb/*.deb
+            ${{ env.TAURI_RELEASE_DIR }}/bundle/rpm/*.rpm
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14

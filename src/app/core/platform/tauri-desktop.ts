@@ -44,6 +44,10 @@ export const tauriDesktop = {
     getTauriApi().event.listen<number>('desktop:close-requested', ({ payload }) =>
       callback(payload),
     ),
+  listenForCloseExpiry: (callback: (requestId: number) => void): Promise<() => void> =>
+    getTauriApi().event.listen<number>('desktop:close-expired', ({ payload }) =>
+      callback(payload),
+    ),
   ready: (): Promise<void> => getTauriApi().core.invoke('desktop_ready'),
   completeClose: (requestId: number, allow: boolean): Promise<void> =>
     getTauriApi().core.invoke('complete_close', { requestId, allow }),

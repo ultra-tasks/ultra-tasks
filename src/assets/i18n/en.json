@@ -2832,7 +2832,7 @@
       "EXPORT_STARTED": "Migration file download started.",
       "IMPORT": "Import migration file",
       "IMPORT_FAILED": "Migration could not be applied. Check your Tauri profile before trying again.",
-      "IMPORT_HELP": "Choose the encrypted file from Electron and review the task counts before applying it. Use a fresh Tauri profile. Sync stays off in this migration build.",
+      "IMPORT_HELP": "Choose a migration file or an encrypted Ultra Tasks backup from Electron, then review the task counts. Use a fresh Tauri profile. Sync stays off in this migration build.",
       "IMPORT_SUCCESS": "Migration complete. This Tauri profile is local only.",
       "OPEN_FAILED": "Could not open the migration file. Check the file and passphrase, then try again.",
       "PREVIEW": "Migration preview",

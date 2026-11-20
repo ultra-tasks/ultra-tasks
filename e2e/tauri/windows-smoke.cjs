@@ -42,8 +42,7 @@ async function connectToWebView(child, port) {
   throw new Error('Timed out waiting for the Tauri WebView2 debugging endpoint');
 }
 
-async function closeMainWindow(child) {
-  const exited = once(child, 'exit');
+async function requestWindowClose(child) {
   // Send the same request as the title bar's close button while the test still
   // owns the native process and WebView connection.
   await execFileAsync(
@@ -59,6 +58,12 @@ async function closeMainWindow(child) {
     ],
     { windowsHide: true, timeout: 10_000 },
   );
+}
+
+async function closeMainWindow(child, handleClose) {
+  const exited = once(child, 'exit');
+  await requestWindowClose(child);
+  await handleClose?.();
   const timer = new AbortController();
   try {
     const [code] = await Promise.race([
@@ -92,9 +97,8 @@ async function withApp(executable, profile, run) {
     if (!page) throw new Error('Tauri did not create its main WebView2 page');
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
-    await run(page);
+    await run(page, child);
     expect(errors).toEqual([]);
-    await closeMainWindow(child);
   } finally {
     try {
       await browser?.close();
@@ -108,6 +112,24 @@ async function withApp(executable, profile, run) {
   }
 }
 
+async function enableExitConfirmation(page) {
+  await page.locator('magic-side-nav .tour-settingsMenuBtn').first().click();
+  const label = 'Confirm before exiting the app';
+  await page.getByRole('combobox', { name: 'Search settings' }).fill(label);
+  await page.getByRole('option', { name: label }).click();
+  const toggle = page.getByRole('switch', { name: label });
+  await toggle.click();
+  await expect(toggle).toBeChecked();
+  await page
+    .locator('.settings-window-header')
+    .getByRole('button', { name: 'Close' })
+    .click();
+}
+
+function exitConfirmation(page) {
+  return page.getByRole('alertdialog').filter({ hasText: 'Quit Ultra Tasks?' });
+}
+
 async function runSmoke() {
   if (process.platform !== 'win32') throw new Error('This smoke test requires Windows');
   const executable = path.resolve(
@@ -117,7 +139,7 @@ async function runSmoke() {
   const profile = await fs.mkdtemp(path.join(os.tmpdir(), 'ultra-tasks-tauri-smoke-'));
   const title = `Tauri desktop smoke ${Date.now()}`;
   try {
-    await withApp(executable, profile, async (page) => {
+    await withApp(executable, profile, async (page, child) => {
       await page.waitForURL((url) => url.hostname === 'tauri.localhost', {
         timeout: 20_000,
       });
@@ -136,9 +158,35 @@ async function runSmoke() {
       await page.reload({ waitUntil: 'domcontentloaded' });
       await hydrated;
       await expect(page.locator('body')).toHaveClass(/\bisTauri\b/);
-      expect(await page.evaluate(() => typeof window.crypto.subtle?.digest)).toBe(
-        'function',
-      );
+      expect(
+        await page.evaluate(async () => {
+          const fixture = 'Ultra Tasks Tauri';
+          const digest = await crypto.subtle.digest(
+            'SHA-256',
+            new TextEncoder().encode(fixture),
+          );
+          const gzipped = new Blob([fixture])
+            .stream()
+            .pipeThrough(new CompressionStream('gzip'));
+          const decompressed = await new Response(
+            gzipped.pipeThrough(new DecompressionStream('gzip')),
+          ).text();
+          return {
+            secure: window.isSecureContext,
+            locks: await navigator.locks.request(
+              'test-browser-runtime',
+              (lock) => lock.name,
+            ),
+            digestBytes: digest.byteLength,
+            decompressed,
+          };
+        }),
+      ).toEqual({
+        secure: true,
+        locks: 'test-browser-runtime',
+        digestBytes: 32,
+        decompressed: 'Ultra Tasks Tauri',
+      });
 
       const confirmation = page.waitForEvent('dialog', { timeout: 5_000 });
       const answer = page.evaluate(
@@ -183,15 +231,28 @@ async function runSmoke() {
         timeout: 20_000,
       });
       await saved;
+      if (await input.isVisible()) await input.press('Escape');
+      await enableExitConfirmation(page);
+      await closeMainWindow(child, async () => {
+        const dialog = exitConfirmation(page);
+        await dialog.getByRole('button', { name: 'Cancel' }).click();
+        await expect(dialog).toBeHidden();
+        await expect(page.locator('task').filter({ hasText: title })).toBeVisible();
+        await requestWindowClose(child);
+        await dialog.locator('[e2e="confirmBtn"]').click();
+      });
     });
 
-    await withApp(executable, profile, async (page) => {
+    await withApp(executable, profile, async (page, child) => {
       await expect(page.locator('task').filter({ hasText: title })).toBeVisible({
         timeout: 30_000,
       });
+      await closeMainWindow(child, async () => {
+        await exitConfirmation(page).locator('[e2e="confirmBtn"]').click();
+      });
     });
     console.log(
-      '1 passed (WebView2 launch, native permissions, task creation, clean quit, and restart persistence)',
+      '1 passed (WebView2 APIs, native permissions, task creation, cancel and confirm quit, and restart persistence)',
     );
   } finally {
     await fs.rm(profile, {

@@ -8,6 +8,7 @@ use tauri::{AppHandle, Emitter, Manager, State};
 pub(crate) const MAIN_WINDOW: &str = "main";
 const ADD_TASK: &str = "desktop:add-task";
 const CLOSE_REQUESTED: &str = "desktop:close-requested";
+const CLOSE_EXPIRED: &str = "desktop:close-expired";
 const CLOSE_TIMEOUT: Duration = Duration::from_secs(45);
 
 #[derive(Default)]
@@ -57,13 +58,21 @@ impl Lifecycle {
     }
 
     fn finish_close(&mut self, request_id: u32, allow: bool) -> bool {
+        if !self.take_close_request(request_id) {
+            return false;
+        }
+
+        self.exiting = allow;
+        allow
+    }
+
+    fn take_close_request(&mut self, request_id: u32) -> bool {
         if self.close_request != Some(request_id) {
             return false;
         }
 
         self.close_request = None;
-        self.exiting = allow;
-        allow
+        true
     }
 }
 
@@ -122,9 +131,13 @@ pub(crate) fn request_close(app: &AppHandle) {
             let app = app.clone();
             std::thread::spawn(move || {
                 std::thread::sleep(CLOSE_TIMEOUT);
-                app.state::<DesktopState>()
+                let expired = app
+                    .state::<DesktopState>()
                     .lifecycle()
-                    .finish_close(request_id, false);
+                    .take_close_request(request_id);
+                if expired {
+                    let _ = app.emit(CLOSE_EXPIRED, request_id);
+                }
             });
         }
     }
@@ -195,5 +208,19 @@ mod tests {
         assert_eq!(state.start_close(), CloseAction::Wait);
         assert!(state.finish_close(2, true));
         assert_eq!(state.start_close(), CloseAction::Wait);
+    }
+
+    #[test]
+    fn close_expiry_cannot_cancel_or_approve_a_newer_request() {
+        let mut state = Lifecycle {
+            renderer_ready: true,
+            ..Default::default()
+        };
+        assert_eq!(state.start_close(), CloseAction::AskRenderer(1));
+        assert!(state.take_close_request(1));
+        assert_eq!(state.start_close(), CloseAction::AskRenderer(2));
+        assert!(!state.take_close_request(1));
+        assert!(!state.finish_close(1, true));
+        assert!(state.finish_close(2, true));
     }
 }

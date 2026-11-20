@@ -24,7 +24,7 @@ import { NativeSyncPlatformService } from './native-sync-platform.service';
 import { normalizeServerUrl } from './native-server-url.util';
 import { Capacitor } from '@capacitor/core';
 import { Browser } from '@capacitor/browser';
-import { IS_ELECTRON } from '../../app.constants';
+import { IS_ELECTRON, IS_TAURI_TOKEN } from '../../app.constants';
 import { CertTrustService } from '../issue/cert-trust.service';
 import { auditTime, filter, type Subscription } from 'rxjs';
 import { LOCAL_ACTIONS } from '../../util/local-actions.token';
@@ -90,6 +90,7 @@ export class NativeSyncService {
   private readonly summary = inject(AccountDataSummaryService);
   private readonly sessions = inject(NativeSessionStoreService);
   private readonly deviceTrust = inject(NativeDeviceTrustService);
+  private readonly isTauri = inject(IS_TAURI_TOKEN);
   readonly platform = inject(NativeSyncPlatformService);
   readonly backgroundError = signal('');
   readonly status = signal('NATIVE_SYNC.LOCKED');
@@ -460,6 +461,7 @@ export class NativeSyncService {
         this.serverUrl,
         () => this.account,
         () => this.finishLogin(),
+        this.isTauri,
       ),
     );
   }

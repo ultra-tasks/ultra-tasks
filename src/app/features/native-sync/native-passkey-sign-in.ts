@@ -2,6 +2,8 @@ import { Browser } from '@capacitor/browser';
 import { Capacitor } from '@capacitor/core';
 import type { AccountClient } from '@sp/sync-providers/ultra-tasks';
 import { IS_ELECTRON } from '../../app.constants';
+import { tauriDesktop } from '../../core/platform/tauri-desktop';
+import { T } from '../../t.const';
 
 /**
  * Second step of a sign-in with a security key or passkey, for an account with two-factor
@@ -17,19 +19,27 @@ export const signInWithPasskey = async (
   serverUrl: string,
   current: () => AccountClient | undefined,
   finishLogin: () => Promise<void>,
+  isTauri: boolean,
 ): Promise<void> => {
   if (location.origin !== new URL(serverUrl).origin) {
     if (!account.capabilities?.features['browserMfa'])
       throw new Error('NATIVE_SYNC.ERROR_SERVER_UPDATE');
     const flow = await account.startBrowserMfa();
-    if (new URL(flow.url).origin !== new URL(serverUrl).origin)
-      throw new Error('NATIVE_SYNC.ERROR_PASSKEY');
+    if (current() !== account || new URL(flow.url).origin !== new URL(serverUrl).origin)
+      throw new Error(T.NATIVE_SYNC.ERROR_PASSKEY);
     if (Capacitor.isNativePlatform()) await Browser.open({ url: flow.url });
     else if (IS_ELECTRON) window.ea.openExternalUrl(flow.url);
-    else window.open(flow.url, '_blank', 'noopener,noreferrer');
+    else if (isTauri) {
+      try {
+        await tauriDesktop.openExternal(flow.url);
+      } catch {
+        throw new Error(T.NATIVE_SYNC.ERROR_PASSKEY);
+      }
+    } else window.open(flow.url, '_blank', 'noopener,noreferrer');
     const deadline = Date.now() + 180000;
     while (current() === account && Date.now() < deadline) {
       if (await account.pollBrowserMfa(flow)) {
+        if (current() !== account) break;
         if (Capacitor.isNativePlatform()) await Browser.close().catch(() => undefined);
         await finishLogin();
         return;

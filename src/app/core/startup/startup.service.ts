@@ -1,4 +1,5 @@
 import { DestroyRef, effect, inject, Injectable, Injector, NgZone } from '@angular/core';
+import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { Router } from '@angular/router';
 import { ImexViewService } from '../../imex/imex-meta/imex-view.service';
 import { TranslateService } from '@ngx-translate/core';
@@ -31,7 +32,7 @@ import { LS } from '../persistence/storage-keys.const';
 // eslint-disable-next-line @typescript-eslint/no-restricted-imports -- grandfathered layer-boundary debt
 import { RatePromptService } from '../../features/dialog-please-rate/rate-prompt.service';
 import { map, switchMap, take } from 'rxjs/operators';
-import { combineLatest } from 'rxjs';
+import { combineLatest, firstValueFrom } from 'rxjs';
 import { Store } from '@ngrx/store';
 // eslint-disable-next-line @typescript-eslint/no-restricted-imports -- grandfathered layer-boundary debt
 import { selectSyncConfig } from '../../features/config/store/global-config.reducer';
@@ -53,11 +54,20 @@ import { PaletteThemeService } from '../theme/palette-theme.service';
 import { UpdateCheckService } from '../update-check/update-check.service';
 // eslint-disable-next-line @typescript-eslint/no-restricted-imports -- grandfathered layer-boundary debt
 import { JiraElectronBridgeService } from '../../features/issue/providers/jira/jira-electron-bridge.service';
+import {
+  DialogConfirmComponent,
+  DialogConfirmData,
+} from '../../ui/dialog-confirm/dialog-confirm.component';
 
 const w = window as Window & { productivityTips?: string[][]; randomIndex?: number };
 
 /** Delay before running deferred initialization tasks (plugins, storage checks, etc.) */
 const DEFERRED_INIT_DELAY_MS = 1000;
+
+interface TauriClosePrompt {
+  requestId: number;
+  dialog?: MatDialogRef<DialogConfirmComponent, boolean>;
+}
 
 @Injectable({
   providedIn: 'root',
@@ -89,6 +99,7 @@ export class StartupService {
   private _injector = inject(Injector);
   private _paletteThemeService = inject(PaletteThemeService);
   private _jiraElectronBridge = inject(JiraElectronBridgeService);
+  private _tauriClosePrompt?: TauriClosePrompt;
 
   constructor() {
     // Claim the privileged Jira IPC capability here, in trusted startup code,
@@ -260,6 +271,10 @@ export class StartupService {
         });
         this._destroyRef.onDestroy(stopListeningForAddTask);
       }
+      const stopListeningForCloseExpiry = await tauriDesktop.listenForCloseExpiry(
+        (requestId) => this._ngZone.run(() => this._dismissTauriClosePrompt(requestId)),
+      );
+      this._destroyRef.onDestroy(stopListeningForCloseExpiry);
       const stopListeningForClose = await tauriDesktop.listenForClose((requestId) => {
         void this._ngZone
           .run(() => this._prepareTauriClose(requestId))
@@ -280,10 +295,7 @@ export class StartupService {
       const shouldConfirm =
         this._globalConfigService.cfg()?.misc.isConfirmBeforeExit ||
         this._syncWrapperService.isSyncInProgressSync();
-      if (
-        !shouldConfirm ||
-        confirmDialog(this._translateService.instant(T.APP.CONFIRM_EXIT))
-      ) {
+      if (!shouldConfirm || (await this._confirmTauriClose(requestId))) {
         // A just-dispatched edit may still be queued for IndexedDB.
         await this._operationWriteFlushService.flushPendingWrites();
         allow = true;
@@ -293,6 +305,44 @@ export class StartupService {
       this._snackService.open({ msg: T.APP.EXIT_SAVE_FAILED, type: 'ERROR' });
     }
     await tauriDesktop.completeClose(requestId, allow);
+  }
+
+  private async _confirmTauriClose(requestId: number): Promise<boolean> {
+    this._tauriClosePrompt?.dialog?.close(false);
+    const prompt: TauriClosePrompt = { requestId };
+    this._tauriClosePrompt = prompt;
+    try {
+      await tauriDesktop.showOrFocus();
+      if (this._tauriClosePrompt !== prompt) return false;
+
+      prompt.dialog = this._injector
+        .get(MatDialog)
+        .open<
+          DialogConfirmComponent,
+          DialogConfirmData,
+          boolean
+        >(DialogConfirmComponent, {
+          role: 'alertdialog',
+          data: { message: T.APP.CONFIRM_EXIT },
+        });
+      const result = await firstValueFrom(prompt.dialog.afterClosed(), {
+        defaultValue: false,
+      });
+      return this._tauriClosePrompt === prompt && result === true;
+    } catch {
+      Log.err('Tauri: Could not display the close confirmation');
+      return false;
+    } finally {
+      if (this._tauriClosePrompt === prompt) this._tauriClosePrompt = undefined;
+    }
+  }
+
+  private _dismissTauriClosePrompt(requestId: number): void {
+    const prompt = this._tauriClosePrompt;
+    if (prompt?.requestId !== requestId) return;
+
+    this._tauriClosePrompt = undefined;
+    prompt.dialog?.close(false);
   }
 
   private _sendCurrentSettingsToElectronAfterDataLoad(): void {
