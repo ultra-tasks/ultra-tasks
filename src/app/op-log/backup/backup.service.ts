@@ -257,8 +257,7 @@ export class BackupService {
       }
 
       // 4. Persist to operation log
-      await this._operationWriteFlushService.flushPendingWrites();
-      await this._lockService.request(LOCK_NAMES.OPERATION_LOG, async () => {
+      const persist = async (): Promise<void> => {
         if (requireUnusedProfile) {
           const current = await this._stateSnapshotService.getStateSnapshotAsync();
           if (
@@ -274,12 +273,19 @@ export class BackupService {
           validatedData,
           isSkipPreImportBackup,
           requiredImportBackupId,
+          requireUnusedProfile,
         );
 
         // The imported full state replaces the live task totals. Any batch from
         // the pre-import state must not flush later onto that new baseline.
         this._taskTimeSyncService.clear();
-      });
+      };
+      if (requireUnusedProfile) {
+        await this._operationWriteFlushService.flushThenRunExclusive(persist);
+      } else {
+        await this._operationWriteFlushService.flushPendingWrites();
+        await this._lockService.request(LOCK_NAMES.OPERATION_LOG, persist);
+      }
 
       // 4c. Reset all sync providers' lastServerSeq to 0.
       // After a backup import, the client must re-sync from the beginning to ensure
@@ -479,6 +485,7 @@ export class BackupService {
     importedData: AppDataComplete,
     isSkipPreImportBackup: boolean,
     requiredImportBackupId?: string,
+    requireUnusedProfile: boolean = false,
   ): Promise<void> {
     OpLog.normal('BackupService: Persisting import to operation log...');
 
@@ -507,6 +514,10 @@ export class BackupService {
           'BackupService: Pre-import backup failed; aborting import to preserve local state.',
         );
       }
+    }
+
+    if (requireUnusedProfile && this._operationWriteFlushService.hasPendingWrites()) {
+      throw new ProfileMigrationDestinationNotEmptyError();
     }
 
     // Mint a fresh clientId for the new sync baseline. It is pure here —

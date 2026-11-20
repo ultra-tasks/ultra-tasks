@@ -4,9 +4,7 @@ import { IS_ELECTRON, IS_SYNC_AVAILABLE, IS_TAURI } from '../../app.constants';
 import { DataInitStateService } from '../../core/data-init/data-init-state.service';
 import { DEFAULT_GLOBAL_CONFIG } from '../../features/config/default-global-config.const';
 import { BackupService } from '../../op-log/backup/backup.service';
-import { LOCK_NAMES } from '../../op-log/core/operation-log.const';
 import { AppDataComplete, CROSS_MODEL_VERSION } from '../../op-log/model/model-config';
-import { LockService } from '../../op-log/sync/lock.service';
 import { OperationWriteFlushService } from '../../op-log/sync/operation-write-flush.service';
 import { decryptBackupFile, encryptBackupFile } from './encrypted-backup.util';
 
@@ -67,7 +65,6 @@ const isProfilePayload = (value: unknown): value is { data: AppDataComplete } =>
 export class ElectronProfileMigrationService {
   private readonly _backups = inject(BackupService);
   private readonly _dataInit = inject(DataInitStateService);
-  private readonly _locks = inject(LockService);
   private readonly _writes = inject(OperationWriteFlushService);
   private readonly _prepared = new WeakMap<ProfileMigrationPreview, AppDataComplete>();
 
@@ -76,8 +73,7 @@ export class ElectronProfileMigrationService {
       throw new Error('Profile export requires Electron and a migration passphrase');
     }
     await firstValueFrom(this._dataInit.isAllDataLoadedInitially$.pipe(filter(Boolean)));
-    await this._writes.flushPendingWrites();
-    const backup = await this._locks.request(LOCK_NAMES.OPERATION_LOG, () =>
+    const backup = await this._writes.flushThenRunExclusive(() =>
       this._backups.loadCompleteBackup(true),
     );
     const payload = {

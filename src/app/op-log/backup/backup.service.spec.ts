@@ -146,6 +146,8 @@ describe('BackupService', () => {
     ]);
     mockOperationWriteFlushService = jasmine.createSpyObj('OperationWriteFlushService', [
       'flushPendingWrites',
+      'flushThenRunExclusive',
+      'hasPendingWrites',
     ]);
     mockLockService = jasmine.createSpyObj('LockService', ['request']);
     mockTaskTimeSyncService = jasmine.createSpyObj('TaskTimeSyncService', ['clear']);
@@ -161,6 +163,8 @@ describe('BackupService', () => {
     mockOpLogStore.getLastSeq.and.resolveTo(0);
     mockOpLogStore.loadStateCache.and.resolveTo(null);
     mockOperationWriteFlushService.flushPendingWrites.and.resolveTo();
+    mockOperationWriteFlushService.flushThenRunExclusive.and.callFake(async (fn) => fn());
+    mockOperationWriteFlushService.hasPendingWrites.and.returnValue(false);
     mockLockService.request.and.callFake(async (_lockName, fn) => fn());
 
     TestBed.configureTestingModule({
@@ -250,8 +254,7 @@ describe('BackupService', () => {
     it('uses the atomic backup restore on an unused destination', async () => {
       await service.importProfileMigration(source());
 
-      expect(mockLockService.request).toHaveBeenCalledWith(
-        LOCK_NAMES.OPERATION_LOG,
+      expect(mockOperationWriteFlushService.flushThenRunExclusive).toHaveBeenCalledWith(
         jasmine.any(Function),
       );
       expect(mockOpLogStore.saveImportBackup).toHaveBeenCalledBefore(
@@ -286,6 +289,15 @@ describe('BackupService', () => {
       );
 
       expect(mockOpLogStore.saveImportBackup).not.toHaveBeenCalled();
+      expect(mockOpLogStore.runDestructiveStateReplacement).not.toHaveBeenCalled();
+      expect(mockStore.dispatch).not.toHaveBeenCalled();
+    });
+
+    it('refuses to commit if a local write arrives while staging the backup', async () => {
+      mockOperationWriteFlushService.hasPendingWrites.and.returnValue(true);
+      await expectAsync(service.importProfileMigration(source())).toBeRejectedWithError(
+        ProfileMigrationDestinationNotEmptyError,
+      );
       expect(mockOpLogStore.runDestructiveStateReplacement).not.toHaveBeenCalled();
       expect(mockStore.dispatch).not.toHaveBeenCalled();
     });
