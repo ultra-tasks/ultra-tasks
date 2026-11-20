@@ -1,7 +1,7 @@
 /**
  * Platform types supported by the application
  */
-export type PlatformType = 'ios' | 'android' | 'web' | 'electron';
+export type PlatformType = 'ios' | 'android' | 'web' | 'electron' | 'tauri';
 
 /**
  * Runtime capabilities that vary by platform.
@@ -76,6 +76,11 @@ export const WEB_CAPABILITIES: PlatformCapabilities = {
   shareOut: true, // Web Share API
   shareIn: false,
   darkMode: true,
+};
+
+export const TAURI_CAPABILITIES: PlatformCapabilities = {
+  ...WEB_CAPABILITIES,
+  shareOut: false,
 };
 
 /**

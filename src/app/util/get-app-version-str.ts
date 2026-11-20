@@ -1,13 +1,13 @@
 import { IS_ANDROID_WEB_VIEW, IS_F_DROID_APP } from './is-android-web-view';
 import { IS_IOS } from './is-ios';
-import { IS_ELECTRON } from '../app.constants';
+import { IS_ELECTRON, IS_TAURI } from '../app.constants';
 // eslint-disable-next-line @typescript-eslint/no-restricted-imports -- grandfathered layer-boundary debt
 import { androidInterface } from '../features/android/android-interface';
 import { environment } from '../../environments/environment';
 
 /**
  * Every distribution target the app ships to. Mobile/web are detected in the
- * frontend; desktop ones come from the Electron `getDistChannel()` bridge.
+ * frontend. Electron's individual packages are reported by its bridge.
  */
 export type DistChannel =
   | 'win-nsis'
@@ -22,6 +22,7 @@ export type DistChannel =
   | 'android-play'
   | 'android-fdroid'
   | 'ios'
+  | 'tauri'
   | 'web';
 
 /**
@@ -55,6 +56,8 @@ export const distChannelSuffix = (channel: DistChannel | null | undefined): stri
       return 'AF';
     case 'ios':
       return 'I';
+    case 'tauri':
+      return 'T';
     case 'web':
       return 'WB';
     default:
@@ -77,6 +80,9 @@ export const detectChannel = (): DistChannel => {
   }
   if (IS_ELECTRON && typeof window !== 'undefined') {
     return window.ea?.getDistChannel?.() ?? 'web';
+  }
+  if (IS_TAURI) {
+    return 'tauri';
   }
   return 'web';
 };

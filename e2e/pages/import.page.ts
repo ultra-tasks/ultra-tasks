@@ -1,5 +1,6 @@
 import { expect, type Page, type Locator } from '@playwright/test';
 import { BasePage } from './base.page';
+import { SettingsPage } from './settings.page';
 import * as path from 'path';
 
 /**
@@ -41,11 +42,10 @@ export class ImportPage extends BasePage {
    */
   async navigateToImportPage(): Promise<void> {
     const settings = this.page.locator('config-page');
-    // Export followed by import keeps this dialog open. Navigating to its route
-    // again emits a location change that dismisses the existing window.
+    // Open Settings from the workspace. On WebKit a hash navigation can emit a
+    // location change that closes the dialog as soon as the settings guard opens it.
     if (!(await settings.isVisible())) {
-      await this.page.goto('/#/config', { waitUntil: 'domcontentloaded' });
-      await settings.waitFor({ state: 'visible', timeout: 10000 });
+      await new SettingsPage(this.page).navigateToSettings();
     }
 
     const syncBackupCategory = this.page

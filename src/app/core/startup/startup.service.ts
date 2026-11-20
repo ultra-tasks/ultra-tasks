@@ -1,4 +1,4 @@
-import { effect, inject, Injectable, Injector } from '@angular/core';
+import { DestroyRef, effect, inject, Injectable, Injector, NgZone } from '@angular/core';
 import { Router } from '@angular/router';
 import { ImexViewService } from '../../imex/imex-meta/imex-view.service';
 import { TranslateService } from '@ngx-translate/core';
@@ -15,7 +15,7 @@ import { UiHelperService } from '../../features/ui-helper/ui-helper.service';
 import { ChromeExtensionInterfaceService } from '../chrome-extension-interface/chrome-extension-interface.service';
 // eslint-disable-next-line @typescript-eslint/no-restricted-imports -- grandfathered layer-boundary debt
 import { ProjectService } from '../../features/project/project.service';
-import { IS_ELECTRON } from '../../app.constants';
+import { IS_DESKTOP, IS_ELECTRON, IS_TAURI } from '../../app.constants';
 import { Log } from '../log';
 import { T } from '../../t.const';
 import { OperationLogStoreService } from '../../op-log/persistence/operation-log-store.service';
@@ -43,6 +43,7 @@ import { environment } from '../../../environments/environment';
 // eslint-disable-next-line @typescript-eslint/no-restricted-imports -- grandfathered layer-boundary debt
 import { TrackingReminderService } from '../../features/tracking-reminder/tracking-reminder.service';
 import { CapacitorPlatformService } from '../platform/capacitor-platform.service';
+import { tauriDesktop } from '../platform/tauri-desktop';
 import { alertDialog } from '../../util/native-dialogs';
 import { DataInitStateService } from '../data-init/data-init-state.service';
 // eslint-disable-next-line @typescript-eslint/no-restricted-imports -- grandfathered layer-boundary debt
@@ -62,6 +63,8 @@ const DEFERRED_INIT_DELAY_MS = 1000;
   providedIn: 'root',
 })
 export class StartupService {
+  private _destroyRef = inject(DestroyRef);
+  private _ngZone = inject(NgZone);
   private _imexMetaService = inject(ImexViewService);
   private _translateService = inject(TranslateService);
   private _localBackupService = inject(LocalBackupService);
@@ -158,9 +161,9 @@ export class StartupService {
     });
   }
 
-  async init(): Promise<void> {
-    // Skip single instance check for native mobile apps and Electron
-    if (!this._platformService.isNative && !IS_ELECTRON) {
+  async init(onTauriAddTask?: () => Promise<void>): Promise<void> {
+    // The installed desktop and mobile shells manage instance lifecycle.
+    if (!this._platformService.isNative && !IS_DESKTOP) {
       const isSingle = await this._checkIsSingleInstance();
       if (!isSingle) {
         this._showMultiInstanceBlocker();
@@ -220,6 +223,8 @@ export class StartupService {
 
       window.ea.informAboutAppReady();
       this._uiHelperService.initElectron();
+    } else if (IS_TAURI) {
+      await this._initTauriDesktop(onTauriAddTask);
     } else {
       // WEB VERSION
       window.addEventListener('beforeunload', (e) => {
@@ -243,6 +248,51 @@ export class StartupService {
         this._chromeExtensionInterfaceService.init();
       }
     }
+  }
+
+  private async _initTauriDesktop(onAddTask?: () => Promise<void>): Promise<void> {
+    try {
+      if (onAddTask) {
+        const stopListeningForAddTask = await tauriDesktop.listenForAddTask(() => {
+          void this._ngZone.run(onAddTask).catch(() => {
+            Log.err('Tauri: Could not open the add-task bar');
+          });
+        });
+        this._destroyRef.onDestroy(stopListeningForAddTask);
+      }
+      const stopListeningForClose = await tauriDesktop.listenForClose((requestId) => {
+        void this._ngZone
+          .run(() => this._prepareTauriClose(requestId))
+          .catch(() => {
+            Log.err('Tauri: Could not respond to the close request');
+          });
+      });
+      this._destroyRef.onDestroy(stopListeningForClose);
+      await tauriDesktop.ready();
+    } catch {
+      Log.err('Tauri: Could not initialize desktop lifecycle events');
+    }
+  }
+
+  private async _prepareTauriClose(requestId: number): Promise<void> {
+    let allow = false;
+    try {
+      const shouldConfirm =
+        this._globalConfigService.cfg()?.misc.isConfirmBeforeExit ||
+        this._syncWrapperService.isSyncInProgressSync();
+      if (
+        !shouldConfirm ||
+        confirmDialog(this._translateService.instant(T.APP.CONFIRM_EXIT))
+      ) {
+        // A just-dispatched edit may still be queued for IndexedDB.
+        await this._operationWriteFlushService.flushPendingWrites();
+        allow = true;
+      }
+    } catch {
+      Log.err('Tauri: Could not finish pending local writes before closing');
+      this._snackService.open({ msg: T.APP.EXIT_SAVE_FAILED, type: 'ERROR' });
+    }
+    await tauriDesktop.completeClose(requestId, allow);
   }
 
   private _sendCurrentSettingsToElectronAfterDataLoad(): void {
@@ -469,7 +519,10 @@ export class StartupService {
     // A1 (#7925): always log the outcome so a #7892-style report carries the
     // durability state of the WebView store. Snack gating below is unchanged.
     const isNative = this._platformService.isNative;
-    if (!navigator.storage) {
+    if (
+      typeof navigator.storage?.persisted !== 'function' ||
+      typeof navigator.storage.persist !== 'function'
+    ) {
       Log.log('Persistence: navigator.storage unavailable', { isNative, IS_ELECTRON });
       return;
     }
@@ -487,12 +540,11 @@ export class StartupService {
             isNative,
             IS_ELECTRON,
           });
-          // Native + Electron persistence is OS-managed (not subject to browser
-          // eviction); also suppress during onboarding.
+          // Installed shells manage their own app data storage.
           if (
             !granted &&
             !isNative &&
-            !IS_ELECTRON &&
+            !IS_DESKTOP &&
             !OnboardingHintService.isOnboardingInProgress()
           ) {
             Log.warn('Persistence not allowed');

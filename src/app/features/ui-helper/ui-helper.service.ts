@@ -4,15 +4,17 @@ import { LS } from '../../core/persistence/storage-keys.const';
 import { DOCUMENT } from '@angular/common';
 import { LocalUiHelperSettings } from './ui-helper.model';
 import { UI_LOCAL_HELPER_DEFAULT } from './ui-helper.const';
-import { IS_ELECTRON, IS_ELECTRON_TOKEN } from '../../app.constants';
+import { IS_ELECTRON_TOKEN, IS_TAURI_TOKEN } from '../../app.constants';
 import { fromEvent } from 'rxjs';
 import { throttleTime } from 'rxjs/operators';
 import { Log } from '../../core/log';
+import { tauriDesktop } from '../../core/platform/tauri-desktop';
 
 @Injectable({ providedIn: 'root' })
 export class UiHelperService {
   private _document = inject<Document>(DOCUMENT);
   private _isElectron = inject(IS_ELECTRON_TOKEN);
+  private _isTauri = inject(IS_TAURI_TOKEN);
 
   initElectron(): void {
     this._initMousewheelZoomForElectron();
@@ -44,13 +46,13 @@ export class UiHelperService {
   }
 
   focusApp(): void {
-    if (IS_ELECTRON) {
+    if (this._isElectron || this._isTauri) {
       //  otherwise the last focused task gets focused again leading to unintended keyboard events
       if (document.activeElement) {
         (document.activeElement as HTMLElement).blur();
       }
 
-      window.ea.showOrFocus();
+      this._showOrFocus();
     } else {
       Log.err('Cannot execute focus app window in browser');
     }
@@ -68,7 +70,7 @@ export class UiHelperService {
    * Windows, where focus-stealing prevention otherwise keeps it behind (#10410).
    */
   focusAppAfterNotification(opts?: { isReminder?: boolean }): void {
-    if (!this._isElectron) {
+    if (!this._isElectron && !this._isTauri) {
       return;
     }
 
@@ -79,7 +81,7 @@ export class UiHelperService {
     const BLUR_DELAY_MS = 100;
 
     setTimeout(() => {
-      window.ea.showOrFocus(opts);
+      this._showOrFocus(opts);
       // Blur after focus to prevent any task input from receiving keystrokes
       setTimeout(() => {
         if (document.activeElement && document.activeElement !== document.body) {
@@ -87,6 +89,17 @@ export class UiHelperService {
         }
       }, BLUR_DELAY_MS);
     }, FOCUS_DELAY_MS);
+  }
+
+  private _showOrFocus(opts?: { isReminder?: boolean }): void {
+    if (this._isElectron) {
+      window.ea.showOrFocus(opts);
+    } else if (this._isTauri) {
+      const action = opts?.isReminder
+        ? tauriDesktop.requestAttention()
+        : tauriDesktop.showOrFocus();
+      void action.catch(() => Log.warn('Tauri: Could not activate the app window'));
+    }
   }
 
   private _zoomFactorMinMax(zoomFactor: number): number {

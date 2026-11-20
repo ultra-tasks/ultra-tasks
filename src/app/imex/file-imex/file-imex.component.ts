@@ -41,6 +41,7 @@ import { AppDataComplete } from '../../op-log/model/model-config';
 import { BackupService } from '../../op-log/backup/backup.service';
 import { LocalDraftService } from '../../core/draft/local-draft.service';
 import { IS_NATIVE_PLATFORM } from '../../util/is-native-platform';
+import { IS_TAURI } from '../../core/platform/tauri-desktop';
 import { ImportEncryptionHandlerService } from '../sync/import-encryption-handler.service';
 import { first } from 'rxjs/operators';
 import { firstValueFrom } from 'rxjs';
@@ -434,7 +435,7 @@ export class FileImexComponent implements OnInit {
     const contents = passphrase ? await encryptBackupFile(json, passphrase) : json;
     const fileName = `${BACKUP_FILENAME_PREFIX}_${getBackupTimestamp()}.json`;
     const result = await download(fileName, contents);
-    if ((IS_NATIVE_PLATFORM && !result.wasCanceled) || result.isSnap) {
+    if (((IS_NATIVE_PLATFORM || IS_TAURI) && !result.wasCanceled) || result.isSnap) {
       this._snackService.open({
         type: 'SUCCESS',
         msg: result.path
@@ -448,7 +449,7 @@ export class FileImexComponent implements OnInit {
     const data = await this._backupService.loadCompleteBackup(true);
     const fileName = `${BACKUP_FILENAME_PREFIX_ANONYMIZED}_${getBackupTimestamp()}.json`;
     const result = await download(fileName, privacyExport(data));
-    if ((IS_NATIVE_PLATFORM && !result.wasCanceled) || result.isSnap) {
+    if (((IS_NATIVE_PLATFORM || IS_TAURI) && !result.wasCanceled) || result.isSnap) {
       this._snackService.open({
         type: 'SUCCESS',
         msg: result.path

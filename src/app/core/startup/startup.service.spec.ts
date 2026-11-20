@@ -30,6 +30,8 @@ import { selectSyncConfig } from '../../features/config/store/global-config.redu
 import { selectEnabledIssueProviders } from '../../features/issue/store/issue-provider.selectors';
 import { RatePromptService } from '../../features/dialog-please-rate/rate-prompt.service';
 import { JiraElectronBridgeService } from '../../features/issue/providers/jira/jira-electron-bridge.service';
+import { OperationWriteFlushService } from '../../op-log/sync/operation-write-flush.service';
+import { tauriDesktop } from '../platform/tauri-desktop';
 
 describe('StartupService', () => {
   let service: StartupService;
@@ -181,6 +183,97 @@ describe('StartupService', () => {
     jiraElectronBridge = TestBed.inject(
       JiraElectronBridgeService,
     ) as jasmine.SpyObj<JiraElectronBridgeService>;
+  });
+
+  describe('Tauri desktop lifecycle', () => {
+    let requestClose: (requestId: number) => void;
+    let requestAddTask: () => void;
+    let finishClose: jasmine.Spy;
+    let flushWrites: jasmine.Spy;
+
+    beforeEach(() => {
+      spyOn(tauriDesktop, 'listenForAddTask').and.callFake(async (callback) => {
+        requestAddTask = callback;
+        return jasmine.createSpy('stopListeningForAddTask');
+      });
+      spyOn(tauriDesktop, 'listenForClose').and.callFake(async (callback) => {
+        requestClose = callback;
+        return jasmine.createSpy('stopListeningForClose');
+      });
+      spyOn(tauriDesktop, 'ready').and.resolveTo(undefined);
+      finishClose = spyOn(tauriDesktop, 'completeClose').and.resolveTo(undefined);
+      flushWrites = spyOn(
+        TestBed.inject(OperationWriteFlushService),
+        'flushPendingWrites',
+      );
+    });
+
+    it('accepts tray add-task commands after registering the native listeners', fakeAsync(() => {
+      const showAddTaskBar = jasmine.createSpy('showAddTaskBar').and.resolveTo();
+      void service['_initTauriDesktop'](showAddTaskBar);
+      flush();
+
+      expect(tauriDesktop.ready).toHaveBeenCalledTimes(1);
+      requestAddTask();
+      flush();
+
+      expect(showAddTaskBar).toHaveBeenCalledOnceWith();
+    }));
+
+    it('waits for local writes before accepting a native quit', fakeAsync(() => {
+      let finishWrites!: () => void;
+      flushWrites.and.returnValue(
+        new Promise<void>((resolve) => {
+          finishWrites = resolve;
+        }),
+      );
+      void service['_initTauriDesktop']();
+      flush();
+
+      requestClose(15);
+      flush();
+      expect(finishClose).not.toHaveBeenCalled();
+
+      finishWrites();
+      flush();
+      expect(finishClose).toHaveBeenCalledOnceWith(15, true);
+    }));
+
+    it('cancels native quit when local writes fail to drain', fakeAsync(() => {
+      flushWrites.and.rejectWith(new Error('Timed out'));
+      void service['_initTauriDesktop']();
+      flush();
+
+      requestClose(16);
+      flush();
+
+      expect(finishClose).toHaveBeenCalledOnceWith(16, false);
+      expect(TestBed.inject(SnackService).open).toHaveBeenCalledWith({
+        msg: T.APP.EXIT_SAVE_FAILED,
+        type: 'ERROR',
+      });
+    }));
+
+    it('stays open when the person cancels quit during a sync', fakeAsync(() => {
+      const sync = TestBed.inject(
+        SyncWrapperService,
+      ) as jasmine.SpyObj<SyncWrapperService>;
+      sync.isSyncInProgressSync.and.returnValue(true);
+      const originalConfirm = window.confirm;
+      window.confirm = jasmine.createSpy('confirm').and.returnValue(false);
+      try {
+        void service['_initTauriDesktop']();
+        flush();
+        requestClose(17);
+        flush();
+
+        expect(window.confirm).toHaveBeenCalledTimes(1);
+        expect(flushWrites).not.toHaveBeenCalled();
+        expect(finishClose).toHaveBeenCalledOnceWith(17, false);
+      } finally {
+        window.confirm = originalConfirm;
+      }
+    }));
   });
 
   describe('init', () => {
