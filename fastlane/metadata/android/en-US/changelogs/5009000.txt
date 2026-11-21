@@ -1,0 +1,1 @@
+See when account changes are waiting to sync and what stage a sync has reached. Find connections by provider in Integrations, manage built-in features in Settings, and browse Marketplace separately from your installed plugins.

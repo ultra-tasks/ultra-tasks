@@ -1,5 +1,5 @@
 /* eslint-disable max-len */
-import { inject, Injectable, signal, OnDestroy } from '@angular/core';
+import { inject, Injectable, Injector, signal, OnDestroy } from '@angular/core';
 import { BehaviorSubject, Observable, of } from 'rxjs';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { environment } from '../../environments/environment';
@@ -41,7 +41,7 @@ import { pingWithRetry } from './util/ping-with-retry.util';
 import { PluginBridgeService } from './plugin-bridge.service';
 import { BUNDLED_PLUGIN_IDS, BUNDLED_PLUGIN_PATHS } from './bundled-plugins.const';
 import { fetchBuiltInPluginAssets } from './util/fetch-built-in-plugin-assets.util';
-import {
+import type {
   DecodedPluginZip,
   PluginZipService,
   PreparedPluginZip,
@@ -74,7 +74,7 @@ export class PluginService implements OnDestroy {
   private readonly _pluginMetaPersistenceService = inject(PluginMetaPersistenceService);
   private readonly _pluginUserPersistenceService = inject(PluginUserPersistenceService);
   private readonly _pluginCacheService = inject(PluginCacheService);
-  private readonly _pluginZip = inject(PluginZipService);
+  private readonly _injector = inject(Injector);
   private readonly _archiveLock = inject(LockService);
   private readonly _pluginSecretService = inject(PluginSecretService);
   private readonly _cleanupService = inject(PluginCleanupService);
@@ -127,8 +127,6 @@ export class PluginService implements OnDestroy {
       await this._archiveLock.request(PLUGIN_ARCHIVE_LOCK, () =>
         this._discoverUploadedPlugins(),
       );
-
-      // Load all enabled plugins on startup
       await this._loadEnabledPlugins();
       this._isInitialized = true;
       PluginLog.log('Plugin system initialized successfully');
@@ -1025,7 +1023,8 @@ export class PluginService implements OnDestroy {
   async previewLinkedPluginZip(file: File): Promise<PreparedPluginZip> {
     if (!this._isElectronRuntime())
       throw new Error('Repository linking requires the desktop app');
-    const prepared = await this._pluginZip.prepareLinked(file);
+    const zip = await this._getPluginZip();
+    const prepared = await zip.prepareLinked(file);
     this._assertUploadedPluginAllowed(prepared.manifest);
     return prepared;
   }
@@ -1035,7 +1034,8 @@ export class PluginService implements OnDestroy {
     release: LinkedPluginRelease,
     expectedSha256?: string,
   ): Promise<PluginInstance> {
-    const decoded = this._pluginZip.getLinkedAssets(prepared);
+    const zip = await this._getPluginZip();
+    const decoded = zip.getLinkedAssets(prepared);
     this._assertLinkedRuntime(decoded.manifest);
     this._assertUploadedPluginAllowed(decoded.manifest);
     if (prepared.sha256 !== release.sha256) {
@@ -1136,6 +1136,11 @@ export class PluginService implements OnDestroy {
     }
   }
 
+  private async _getPluginZip(): Promise<PluginZipService> {
+    const { PluginZipService } = await import('./plugin-zip.service');
+    return this._injector.get(PluginZipService);
+  }
+
   async loadPluginFromZip(file: File): Promise<PluginInstance> {
     if (IS_TAURI_ACCOUNT_SYNC) {
       throw new Error(
@@ -1143,7 +1148,8 @@ export class PluginService implements OnDestroy {
       );
     }
     try {
-      const assets = await this._pluginZip.readManual(file);
+      const zip = await this._getPluginZip();
+      const assets = await zip.readManual(file);
       this._assertUploadedPluginAllowed(assets.manifest);
       return await this._archiveLock.request(PLUGIN_ARCHIVE_LOCK, () =>
         this._installManualZip(assets),

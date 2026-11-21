@@ -1,26 +1,26 @@
-# Ultra Tasks 0.4.0
+# Ultra Tasks 0.5.0
 
-This release improves account setup and sync recovery, adds opt-in calendar subscriptions, and expands issue integrations.
+This release expands desktop assistant access, clarifies account sync status, and introduces opt-in previews for the plugin marketplace and Tauri desktop app.
 
-## Accounts and sync
+## What's new
 
-- Sign in by email in the app or continue in your browser. The account page, Settings, search, and the header show the same sync status. Desktop sign-in persists across restarts using protected operating-system storage.
-- A device with no tasks downloads your account data after sign-in. When both this device and the account already have tasks, you can choose which data to keep after reviewing the options. Sync recovery and retries preserve pending edits.
-- New-device email verification is enabled by default on supported servers and can be managed from the account dashboard. An authenticator app or security key takes precedence when configured. Keep an exported backup and your recovery key before upgrading.
+### Assistant access
 
-## Calendars and integrations
+- In the Electron desktop app, create separate assistant connections and choose which projects and actions each can access. Allowed actions include reading and capturing tasks, editing task details, organizing tasks, and managing recurrence. You can replace or revoke each connection's key independently.
+- Connect local assistants directly. For cloud assistants, run a self-hosted HTTPS relay and the desktop companion. The app and companion must stay open, and the relay and assistant provider can see the task data you choose to share. [Assistant setup guide](https://github.com/ultra-tasks/ultra-tasks/blob/main/docs/wiki/3.01-API.md#assistant-access-mcp)
 
-- Publish an opt-in calendar subscription from the account page when the server has feeds enabled. Feeds show busy time by default and can include titles if you choose. Anyone with the link can read the feed. You can rotate or revoke it from your account.
-- Connect GitHub, GitLab, Linear, or Trello with guided sign-in in supported builds. Linked issues can write back selected fields where the provider supports them. New connections start in receive-only mode, and token entry remains available for supported configurations.
+### Accounts and everyday work
 
-## Everyday work
+- Account status distinguishes changes waiting to sync from an active transfer. During sync, it shows when the app is preparing, transferring, or applying updates.
+- Find connections by provider in Integrations. Settings gives built-in features their own controls and keeps downloaded plugins in Marketplace.
 
-- Copy, cut, and paste tasks with keyboard shortcuts. Undo and redo common actions such as completing a task, adding it to Today, or deleting it.
-- Updated Focus, Search, Upcoming, and Calendar views make planning and switching between tasks easier.
-- The hosted app works offline after the first load and stores task data in the browser. Account sync is available in supported installed apps. [Open Ultra Tasks](https://app.ultratasks.app/)
+### Plugin marketplace pilot
 
-## Self-hosting
+- Experiment with linking a public GitHub release on desktop, reviewing its version and access, and approving installation and updates yourself. ZIP import remains available.
+- The public catalog is limited to releases accepted through maintainer review. Linked releases used on your own device stay separate from the public catalog. [Plugin guide](https://github.com/ultra-tasks/ultra-tasks/blob/main/docs/wiki/2.21-Manage-Plugins.md)
 
-This client was tested against Ultra Tasks Server 0.1.0-beta.4. Server and app releases have separate version numbers. [Server release](https://github.com/ultra-tasks/ultra-tasks-server/releases/tag/server-v0.1.0-beta.4)
+### Tauri desktop preview
+
+Tauri is a separately built, opt-in desktop preview. Standard desktop downloads use Electron. The local trial keeps a separate profile and can import an encrypted Electron migration file. A separate Windows account-sync pilot uses its own profile and protected session storage. [Tauri evaluation guide](https://github.com/ultra-tasks/ultra-tasks/blob/main/docs/tauri-desktop-evaluation.md)
 
 This release incorporates upstream changes from Super Productivity. [Upstream base 25cce3b3](https://github.com/super-productivity/super-productivity/commit/25cce3b318e0609cfd93f55236da70d0917c501b)

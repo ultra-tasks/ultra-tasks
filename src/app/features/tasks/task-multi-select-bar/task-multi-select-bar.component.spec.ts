@@ -18,6 +18,7 @@ import { WorkContextType } from '../../work-context/work-context.model';
 import { DEFAULT_TASK, Task } from '../task.model';
 import { DEFAULT_PROJECT } from '../../project/project.const';
 import { T } from '../../../t.const';
+import { IS_ELECTRON_TOKEN } from '../../../app.constants';
 import { MarketplaceInstallationsService } from '../../../plugins/marketplace-installations.service';
 import { MarketplaceSummaryDialogComponent } from '../../../plugins/ui/marketplace-summary-dialog/marketplace-summary-dialog.component';
 
@@ -29,6 +30,7 @@ describe('TaskMultiSelectBarComponent', () => {
   let workContext$: Subject<{ activeId: string; activeType: WorkContextType }>;
   let selectedTasks: ReturnType<typeof signal<Task[]>>;
   let hasReports: ReturnType<typeof signal<boolean>>;
+  let createReports: jasmine.Spy;
   let openDialog: jasmine.Spy;
 
   beforeEach(async () => {
@@ -36,6 +38,9 @@ describe('TaskMultiSelectBarComponent', () => {
     workContext$ = new Subject();
     selectedTasks = signal<Task[]>([]);
     hasReports = signal(false);
+    createReports = jasmine
+      .createSpy('createReports')
+      .and.callFake(() => ({ runnable: () => (hasReports() ? [{}] : []) }));
     openDialog = jasmine.createSpy('open');
     await TestBed.configureTestingModule({
       imports: [
@@ -91,9 +96,10 @@ describe('TaskMultiSelectBarComponent', () => {
         },
         { provide: GlobalConfigService, useValue: { cfg: signal(undefined) } },
         { provide: MatDialog, useValue: { open: openDialog, openDialogs: [] } },
+        { provide: IS_ELECTRON_TOKEN, useValue: true },
         {
           provide: MarketplaceInstallationsService,
-          useValue: { runnable: () => (hasReports() ? [{}] : []) },
+          useFactory: createReports,
         },
       ],
     }).compileComponents();
@@ -123,7 +129,8 @@ describe('TaskMultiSelectBarComponent', () => {
     expect(multiSelect.count()).toBe(0);
   });
 
-  it('passes only the three supported selected-task fields to a reviewed summary', () => {
+  it('loads summaries after selecting a task and passes only the three supported fields', async () => {
+    expect(createReports).not.toHaveBeenCalled();
     selectedTasks.set([
       {
         ...DEFAULT_TASK,
@@ -135,6 +142,10 @@ describe('TaskMultiSelectBarComponent', () => {
         timeSpent: 30000,
       },
     ]);
+    multiSelect.toggle('private-id');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(createReports).toHaveBeenCalledTimes(1);
     fixture.componentInstance.openTaskSummaries();
     expect(openDialog).not.toHaveBeenCalled();
     hasReports.set(true);
@@ -144,7 +155,7 @@ describe('TaskMultiSelectBarComponent', () => {
     });
   });
 
-  it('identifies already aggregated subtasks without giving the summary task IDs', () => {
+  it('identifies already aggregated subtasks without giving the summary task IDs', async () => {
     hasReports.set(true);
     selectedTasks.set([
       {
@@ -175,6 +186,11 @@ describe('TaskMultiSelectBarComponent', () => {
         timeSpent: 10000,
       },
     ]);
+    multiSelect.toggle('parent');
+    multiSelect.toggle('child');
+    multiSelect.toggle('other-child');
+    fixture.detectChanges();
+    await fixture.whenStable();
     fixture.componentInstance.openTaskSummaries();
 
     expect(openDialog).toHaveBeenCalledOnceWith(MarketplaceSummaryDialogComponent, {
