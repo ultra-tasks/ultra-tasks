@@ -2,6 +2,11 @@ import { Injectable } from '@angular/core';
 import { PluginLog } from '../core/log';
 import { LinkedPluginRelease } from './plugin-state.model';
 
+const MANUAL_CACHE_DB = 'SUPPluginCache';
+// Older clients enumerate the manual cache and use synced metadata to enable its code.
+const LINKED_CACHE_DB = 'SUPLinkedPluginCache';
+const PLUGIN_STORE = 'plugins';
+
 interface CachedPluginFiles {
   id: string;
   manifest: string;
@@ -38,31 +43,38 @@ export const sameLinkedPluginSource = (
   providedIn: 'root',
 })
 export class PluginCacheService {
-  private readonly DB_NAME = 'SUPPluginCache';
-  private readonly STORE_NAME = 'plugins';
-  private _db: IDBDatabase | null = null;
+  private readonly _databases = new Map<string, Promise<IDBDatabase>>();
 
-  private async _getDB(): Promise<IDBDatabase> {
-    if (this._db) {
-      return this._db;
-    }
+  private _getDB(name: string): Promise<IDBDatabase> {
+    const existing = this._databases.get(name);
+    if (existing) return existing;
 
-    return new Promise((resolve, reject) => {
-      const request = indexedDB.open(this.DB_NAME, 1);
-
-      request.onsuccess = () => {
-        this._db = request.result;
-        resolve(this._db);
-      };
-
+    const opening = new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open(name, 1);
+      request.onsuccess = () => resolve(request.result);
       request.onerror = () => reject(new Error('Failed to open IndexedDB'));
-
-      request.onupgradeneeded = (event) => {
-        const db = (event.target as IDBOpenDBRequest).result;
-        if (!db.objectStoreNames.contains(this.STORE_NAME)) {
-          db.createObjectStore(this.STORE_NAME, { keyPath: 'id' });
-        }
+      request.onupgradeneeded = () => {
+        request.result.createObjectStore(PLUGIN_STORE, { keyPath: 'id' });
       };
+    }).catch((error: unknown) => {
+      this._databases.delete(name);
+      throw error;
+    });
+    this._databases.set(name, opening);
+    return opening;
+  }
+
+  private async _request<T>(
+    database: string,
+    mode: IDBTransactionMode,
+    run: (store: IDBObjectStore) => IDBRequest<T>,
+  ): Promise<T> {
+    const db = await this._getDB(database);
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction(PLUGIN_STORE, mode);
+      const request = run(transaction.objectStore(PLUGIN_STORE));
+      transaction.oncomplete = () => resolve(request.result);
+      transaction.onabort = () => reject(transaction.error);
     });
   }
 
@@ -114,10 +126,6 @@ export class PluginCacheService {
       );
     }
 
-    const db = await this._getDB();
-    const transaction = db.transaction([this.STORE_NAME], 'readwrite');
-    const store = transaction.objectStore(this.STORE_NAME);
-
     const plugin: CachedPlugin = {
       id: pluginId,
       manifest,
@@ -129,26 +137,17 @@ export class PluginCacheService {
       uploadDate: Date.now(),
     };
 
-    return new Promise((resolve, reject) => {
-      const request = store.put(plugin);
-      request.onsuccess = () => {
-        PluginLog.log(`[PluginCache] Successfully stored plugin "${pluginId}"`);
-        resolve();
-      };
-      request.onerror = () => {
-        PluginLog.err(
-          `[PluginCache] Failed to store plugin "${pluginId}":`,
-          request.error,
-        );
-        reject(new Error(`Failed to store plugin ${pluginId}`));
-      };
-    });
+    await this._request(MANUAL_CACHE_DB, 'readwrite', (store) => store.put(plugin));
+    PluginLog.log(`[PluginCache] Successfully stored plugin "${pluginId}"`);
   }
 
   async storeLinkedPlugin(
     plugin: CachedLinkedPlugin,
     expectedSha256?: string,
   ): Promise<void> {
+    if (await this._getPluginFrom(MANUAL_CACHE_DB, plugin.id)) {
+      throw new Error('This plugin is already installed from a ZIP');
+    }
     await this._modifyLinkedPlugin(plugin.id, (current) => {
       if (expectedSha256 === undefined && !current) return plugin;
       if (
@@ -188,10 +187,10 @@ export class PluginCacheService {
     id: string,
     update: (current: CachedPlugin | undefined) => CachedPlugin,
   ): Promise<void> {
-    const db = await this._getDB();
+    const db = await this._getDB(LINKED_CACHE_DB);
     return new Promise((resolve, reject) => {
-      const transaction = db.transaction(this.STORE_NAME, 'readwrite');
-      const store = transaction.objectStore(this.STORE_NAME);
+      const transaction = db.transaction(PLUGIN_STORE, 'readwrite');
+      const store = transaction.objectStore(PLUGIN_STORE);
       const get = store.get(id);
       let error: unknown;
       get.onsuccess = () => {
@@ -212,30 +211,27 @@ export class PluginCacheService {
    */
   async getPlugin(pluginId: string): Promise<CachedPlugin | null> {
     PluginLog.log(`[PluginCache] Loading plugin "${pluginId}"`);
-    const db = await this._getDB();
-    const transaction = db.transaction([this.STORE_NAME], 'readonly');
-    const store = transaction.objectStore(this.STORE_NAME);
+    // A manual replacement installed after a downgrade takes precedence.
+    return (
+      (await this._getPluginFrom(MANUAL_CACHE_DB, pluginId)) ??
+      (await this._getPluginFrom(LINKED_CACHE_DB, pluginId)) ??
+      null
+    );
+  }
 
-    return new Promise((resolve, reject) => {
-      const request = store.get(pluginId);
-      request.onsuccess = () => resolve(request.result || null);
-      request.onerror = () => reject(new Error(`Failed to get plugin ${pluginId}`));
-    });
+  private _getPluginFrom(
+    database: string,
+    pluginId: string,
+  ): Promise<CachedPlugin | undefined> {
+    return this._request(database, 'readonly', (store) => store.get(pluginId));
   }
 
   /**
    * Remove a plugin from the cache
    */
   async removePlugin(pluginId: string): Promise<void> {
-    const db = await this._getDB();
-    const transaction = db.transaction([this.STORE_NAME], 'readwrite');
-    const store = transaction.objectStore(this.STORE_NAME);
-
-    return new Promise((resolve, reject) => {
-      const request = store.delete(pluginId);
-      request.onsuccess = () => resolve();
-      request.onerror = () => reject(new Error(`Failed to remove plugin ${pluginId}`));
-    });
+    await this._request(LINKED_CACHE_DB, 'readwrite', (store) => store.delete(pluginId));
+    await this._request(MANUAL_CACHE_DB, 'readwrite', (store) => store.delete(pluginId));
   }
 
   /**
@@ -243,29 +239,23 @@ export class PluginCacheService {
    */
   async getAllPlugins(): Promise<CachedPlugin[]> {
     PluginLog.log('[PluginCache] Loading all plugins from cache');
-    const db = await this._getDB();
-    const transaction = db.transaction([this.STORE_NAME], 'readonly');
-    const store = transaction.objectStore(this.STORE_NAME);
-
-    return new Promise((resolve, reject) => {
-      const request = store.getAll();
-      request.onsuccess = () => resolve(request.result as CachedPlugin[]);
-      request.onerror = () => reject(new Error('Failed to get all plugins'));
-    });
+    const [manual, linked] = await Promise.all([
+      this._request<CachedPlugin[]>(MANUAL_CACHE_DB, 'readonly', (store) =>
+        store.getAll(),
+      ),
+      this._request<CachedPlugin[]>(LINKED_CACHE_DB, 'readonly', (store) =>
+        store.getAll(),
+      ),
+    ]);
+    const manualIds = new Set(manual.map((plugin) => plugin.id));
+    return [...manual, ...linked.filter((plugin) => !manualIds.has(plugin.id))];
   }
 
   /**
    * Clear all plugins
    */
   async clearCache(): Promise<void> {
-    const db = await this._getDB();
-    const transaction = db.transaction([this.STORE_NAME], 'readwrite');
-    const store = transaction.objectStore(this.STORE_NAME);
-
-    return new Promise((resolve, reject) => {
-      const request = store.clear();
-      request.onsuccess = () => resolve();
-      request.onerror = () => reject(new Error('Failed to clear cache'));
-    });
+    await this._request(LINKED_CACHE_DB, 'readwrite', (store) => store.clear());
+    await this._request(MANUAL_CACHE_DB, 'readwrite', (store) => store.clear());
   }
 }
