@@ -14,7 +14,7 @@ import {
 } from './plugin-state.model';
 import { GlobalThemeService } from '../core/theme/global-theme.service';
 import { IS_ANDROID_WEB_VIEW } from '../util/is-android-web-view';
-import { IS_ELECTRON } from '../app.constants';
+import { IS_ELECTRON, IS_TAURI_ACCOUNT_SYNC } from '../app.constants';
 import { PluginMetaPersistenceService } from './plugin-meta-persistence.service';
 import { PluginUserPersistenceService } from './plugin-user-persistence.service';
 import {
@@ -105,15 +105,14 @@ export class PluginService implements OnDestroy {
   // user-initiated enable in checkNodeExecutionPermission (so re-enable always re-asks).
   private readonly _nodeExecutionDeniedThisSession = new Set<string>();
 
-  // Lazy loading state management
   private _pluginStates = signal<Map<string, PluginState>>(new Map());
   public readonly pluginStates = this._pluginStates.asReadonly();
 
-  // Track active side panel plugin
   private _activeSidePanelPlugin$ = new BehaviorSubject<PluginInstance | null>(null);
   public readonly activeSidePanelPlugin$ = this._activeSidePanelPlugin$.asObservable();
 
-  initializePlugins(): Promise<void> {
+  async initializePlugins(): Promise<void> {
+    if (IS_TAURI_ACCOUNT_SYNC) return; // Preserve synced plugin preferences.
     return (this._initialization ??= this._initializePlugins().catch((error) => {
       this._initialization = undefined;
       throw error;
@@ -124,7 +123,6 @@ export class PluginService implements OnDestroy {
     PluginLog.log('Initializing plugin system...');
 
     try {
-      // Only load manifests, not the actual plugin code
       await this._discoverBuiltInPlugins();
       await this._archiveLock.request(PLUGIN_ARCHIVE_LOCK, () =>
         this._discoverUploadedPlugins(),
@@ -132,7 +130,6 @@ export class PluginService implements OnDestroy {
 
       // Load all enabled plugins on startup
       await this._loadEnabledPlugins();
-
       this._isInitialized = true;
       PluginLog.log('Plugin system initialized successfully');
     } catch (error) {
@@ -366,7 +363,7 @@ export class PluginService implements OnDestroy {
    * Enable and activate a plugin. Returns the activated instance.
    */
   async enableAndActivatePlugin(pluginId: string): Promise<PluginInstance | null> {
-    const state = this._getPluginState(pluginId);
+    const state = IS_TAURI_ACCOUNT_SYNC ? undefined : this._getPluginState(pluginId);
     if (!state) {
       PluginLog.err(`Plugin ${pluginId} not found`);
       return null;
@@ -445,7 +442,7 @@ export class PluginService implements OnDestroy {
     pluginId: string,
     isManualActivation: boolean = false,
   ): Promise<PluginInstance | null> {
-    const state = this._getPluginState(pluginId);
+    const state = IS_TAURI_ACCOUNT_SYNC ? undefined : this._getPluginState(pluginId);
     if (!state) {
       PluginLog.err(`Plugin ${pluginId} not found`);
       return null;
@@ -996,6 +993,7 @@ export class PluginService implements OnDestroy {
   private _canServePluginIndexHtml(pluginId: string): boolean {
     const state = this._getPluginState(pluginId);
     return (
+      !IS_TAURI_ACCOUNT_SYNC &&
       !!state &&
       state.status === 'loaded' &&
       state.isEnabled &&
@@ -1139,6 +1137,11 @@ export class PluginService implements OnDestroy {
   }
 
   async loadPluginFromZip(file: File): Promise<PluginInstance> {
+    if (IS_TAURI_ACCOUNT_SYNC) {
+      throw new Error(
+        this._translateService.instant(T.PLUGINS.ACCOUNT_PROFILE_UNAVAILABLE),
+      );
+    }
     try {
       const assets = await this._pluginZip.readManual(file);
       this._assertUploadedPluginAllowed(assets.manifest);

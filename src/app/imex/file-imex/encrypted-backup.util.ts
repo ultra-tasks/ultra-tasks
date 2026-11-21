@@ -6,9 +6,10 @@ export const ENCRYPTED_BACKUP_FORMAT = 'ultra-tasks-encrypted-backup';
 export const encryptBackupFile = async (
   json: string,
   passphrase: string,
+  format = ENCRYPTED_BACKUP_FORMAT,
 ): Promise<string> =>
   JSON.stringify({
-    format: ENCRYPTED_BACKUP_FORMAT,
+    format,
     version: 1,
     algorithm: 'argon2id-aes-gcm',
     ciphertext: await encrypt(json, passphrase),
@@ -17,12 +18,13 @@ export const encryptBackupFile = async (
 export const decryptBackupFile = async (
   value: unknown,
   passphrase: string,
+  format = ENCRYPTED_BACKUP_FORMAT,
 ): Promise<string> => {
   if (
     !value ||
     typeof value !== 'object' ||
     !('format' in value) ||
-    value.format !== ENCRYPTED_BACKUP_FORMAT ||
+    value.format !== format ||
     !('version' in value) ||
     value.version !== 1 ||
     !('algorithm' in value) ||

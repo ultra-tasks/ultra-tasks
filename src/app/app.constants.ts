@@ -1,14 +1,20 @@
 import { InjectionToken } from '@angular/core';
 import { IS_ANDROID_WEB_VIEW } from './util/is-android-web-view';
 import { IS_IOS_NATIVE } from './util/is-native-platform';
+import { IS_MAC } from './util/is-mac';
+import { IS_TAURI, IS_TAURI_ACCOUNT_SYNC } from './core/platform/tauri-desktop';
 import { environment } from '../environments/environment';
 
-/** False in the standalone web build: no sync UI, routes or provider engine. */
-export const IS_SYNC_AVAILABLE = environment.syncAvailable;
+/** The default Tauri profile holds the offline migration trial. */
+export const IS_SYNC_AVAILABLE =
+  environment.syncAvailable && (!IS_TAURI || IS_TAURI_ACCOUNT_SYNC);
 
 // Other Electron apps can embed the web app without our preload bridge.
 export const IS_ELECTRON =
   navigator.userAgent.toLowerCase().indexOf(' electron/') > -1 && !!window.ea;
+
+export const IS_DESKTOP = IS_ELECTRON || IS_TAURI;
+export { IS_TAURI, IS_TAURI_ACCOUNT_SYNC };
 
 /**
  * Injection token for IS_ELECTRON to enable testing.
@@ -19,7 +25,15 @@ export const IS_ELECTRON_TOKEN = new InjectionToken<boolean>('IS_ELECTRON', {
   providedIn: 'root',
   factory: () => IS_ELECTRON,
 });
-// effectively IS_BROWSER
+export const IS_TAURI_TOKEN = new InjectionToken<boolean>('IS_TAURI', {
+  providedIn: 'root',
+  factory: () => IS_TAURI,
+});
+export const IS_TAURI_ACCOUNT_SYNC_TOKEN = new InjectionToken<boolean>(
+  'IS_TAURI_ACCOUNT_SYNC',
+  { providedIn: 'root', factory: () => IS_TAURI_ACCOUNT_SYNC },
+);
+// Tauri still uses browser transports for Jira and calendar providers.
 export const IS_WEB_BROWSER = !IS_ELECTRON && !IS_ANDROID_WEB_VIEW;
 // Only GNOME+Wayland force-disables the custom title bar (the Window-Controls-
 // Overlay won't render there). Mirrors electron/common.const.ts so the renderer
@@ -43,12 +57,12 @@ export const isDonationUiRestricted = ({
 
 // Apple's App Store guidelines forbid donation/contribution links that route
 // around In-App Purchase (Guideline 3.1.1). Apply the restriction to every
-// macOS Electron build so App Store, direct-download and local review behavior
+// macOS desktop build so App Store, direct-download and local review behavior
 // cannot diverge based on the unreliable process.mas signal.
 export const IS_DONATION_UI_RESTRICTED = isDonationUiRestricted({
   isIosNative: IS_IOS_NATIVE,
-  isElectron: IS_ELECTRON,
-  isMacOS: IS_ELECTRON && window.ea.isMacOS(),
+  isElectron: IS_DESKTOP,
+  isMacOS: IS_ELECTRON ? window.ea.isMacOS() : IS_MAC,
 });
 
 export const IS_DONATION_UI_RESTRICTED_TOKEN = new InjectionToken<boolean>(
@@ -102,6 +116,7 @@ export const CORS_SKIP_EXTRA_HEADERS: { [name: string]: string } = IS_ANDROID_WE
 
 export enum BodyClass {
   isElectron = 'isElectron',
+  isTauri = 'isTauri',
   isWeb = 'isWeb',
   isMac = 'isMac',
   isNoMac = 'isNoMac',

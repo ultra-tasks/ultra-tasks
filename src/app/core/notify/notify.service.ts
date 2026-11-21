@@ -1,7 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 import { NotifyModel } from './notify.model';
 import { environment } from '../../../environments/environment';
-import { IS_ELECTRON } from '../../app.constants';
+import { IS_DESKTOP, IS_ELECTRON } from '../../app.constants';
 import { IS_MOBILE } from '../../util/is-mobile';
 import { TranslateService } from '@ngx-translate/core';
 // eslint-disable-next-line @typescript-eslint/no-restricted-imports -- grandfathered layer-boundary debt
@@ -11,6 +11,7 @@ import { Log } from '../log';
 import { generateNotificationId } from '../../features/android/android-notification-id.util';
 import { CapacitorNotificationService } from '../platform/capacitor-notification.service';
 import { CapacitorPlatformService } from '../platform/capacitor-platform.service';
+import { tauriDesktop } from '../platform/tauri-desktop';
 // eslint-disable-next-line @typescript-eslint/no-restricted-imports -- grandfathered layer-boundary debt
 import { androidInterface } from '../../features/android/android-interface';
 
@@ -83,6 +84,17 @@ export class NotifyService {
         }
       } catch (error) {
         Log.err('NotifyService: Failed to show mobile notification', error);
+      }
+      return undefined;
+    }
+
+    if (this._platformService.platform === 'tauri') {
+      if (title || body) {
+        try {
+          await tauriDesktop.showNotification(title || 'Ultra Tasks', body || '');
+        } catch {
+          Log.warn('NotifyService: Tauri could not show the desktop notification');
+        }
       }
       return undefined;
     }
@@ -160,7 +172,7 @@ export class NotifyService {
     return (
       'serviceWorker' in navigator &&
       (environment.production || environment.stage) &&
-      !IS_ELECTRON
+      !IS_DESKTOP
     );
   }
 }

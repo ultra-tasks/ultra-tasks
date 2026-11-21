@@ -473,11 +473,7 @@ describe('ShortcutService', () => {
 
   describe('desktop add-task command while adding a note', () => {
     const showAddTaskBarFromDesktopCommand = (): Promise<void> =>
-      (
-        service as unknown as {
-          _showAddTaskBarFromDesktopCommand: () => Promise<void>;
-        }
-      )._showAddTaskBarFromDesktopCommand();
+      service.showAddTaskBarFromDesktopCommand();
 
     const setOpenNote = (
       content: string,
@@ -625,7 +621,7 @@ describe('ShortcutService', () => {
     let editorRef: jasmine.SpyObj<MatDialogRef<DialogFullscreenMarkdownComponent>>;
 
     const showAddTaskBar = (): Promise<void> =>
-      service['_showAddTaskBarFromDesktopCommand']();
+      service.showAddTaskBarFromDesktopCommand();
 
     beforeEach(() => {
       editor = Object.create(

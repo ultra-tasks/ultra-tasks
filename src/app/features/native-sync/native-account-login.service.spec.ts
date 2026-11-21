@@ -7,8 +7,10 @@ import {
   randomKey,
   type PendingBrowserLogin,
 } from '@sp/sync-providers/ultra-tasks';
-import { IS_ELECTRON_TOKEN } from '../../app.constants';
+import { IS_ELECTRON_TOKEN, IS_TAURI_TOKEN } from '../../app.constants';
 import { DataInitStateService } from '../../core/data-init/data-init-state.service';
+import { tauriDesktop } from '../../core/platform/tauri-desktop';
+import { T } from '../../t.const';
 import { NativeSyncService } from './native-sync.service';
 import { NativeAccountLoginService } from './native-account-login.service';
 import { NativeDeviceTrustService } from './native-device-trust.service';
@@ -30,6 +32,21 @@ describe('NativeAccountLoginService', () => {
   let navigate: jasmine.Spy;
   let oldEa: Window['ea'];
   let open: jasmine.Spy;
+
+  const configureService = (isTauri = false): void => {
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: IS_ELECTRON_TOKEN, useValue: !isTauri },
+        { provide: IS_TAURI_TOKEN, useValue: isTauri },
+        { provide: NativeSyncService, useValue: native },
+        { provide: NativeDeviceTrustService, useValue: trust },
+        { provide: DataInitStateService, useValue: hydrationOwner },
+        { provide: Router, useValue: { navigate } },
+      ],
+    });
+    service = TestBed.inject(NativeAccountLoginService);
+  };
+
   beforeEach(async () => {
     const created = await newBrowserLogin({
       serverId: '3e2edea8-ff50-4f20-87f6-a8f0465f9945',
@@ -74,16 +91,7 @@ describe('NativeAccountLoginService', () => {
     hydration.next(true);
     hydrationOwner = { isAllDataLoadedInitially$: hydration };
     navigate = jasmine.createSpy('navigate').and.resolveTo(true);
-    TestBed.configureTestingModule({
-      providers: [
-        { provide: IS_ELECTRON_TOKEN, useValue: true },
-        { provide: NativeSyncService, useValue: native },
-        { provide: NativeDeviceTrustService, useValue: trust },
-        { provide: DataInitStateService, useValue: hydrationOwner },
-        { provide: Router, useValue: { navigate } },
-      ],
-    });
-    service = TestBed.inject(NativeAccountLoginService);
+    configureService();
   });
   afterEach(async () => {
     await service.cancel().catch(() => undefined);
@@ -140,6 +148,41 @@ describe('NativeAccountLoginService', () => {
     );
     expect(open).not.toHaveBeenCalled();
     expect(client.cancelBrowserLogin).toHaveBeenCalled();
+    expect(service.active()).toBeFalse();
+  });
+  it('opens and reopens the selected account server through the Tauri browser bridge', async () => {
+    TestBed.resetTestingModule();
+    configureService(true);
+    const openTauri = spyOn(tauriDesktop, 'openExternal').and.resolveTo();
+    const openPopup = spyOn(window, 'open').and.returnValue(null);
+
+    await service.start(flow.request.serverUrl, '');
+    await service.open();
+
+    expect(openTauri).toHaveBeenCalledTimes(2);
+    const url = new URL(openTauri.calls.first().args[0]);
+    expect(url.origin).toBe('https://self-host.example.test');
+    expect(url.searchParams.get('login')).toBe(flow.request.ticket);
+    expect(url.href).not.toContain(flow.verifier);
+    expect(url.href).not.toContain(flow.privateKey.d!);
+    expect(openPopup).not.toHaveBeenCalled();
+    expect(open).not.toHaveBeenCalled();
+    expect(service.active()).toBeTrue();
+  });
+  it('cancels the pending login if Tauri cannot open the browser', async () => {
+    TestBed.resetTestingModule();
+    configureService(true);
+    spyOn(tauriDesktop, 'openExternal').and.rejectWith(
+      'Could not open the external link',
+    );
+    const openPopup = spyOn(window, 'open').and.returnValue(null);
+
+    await expectAsync(service.start(flow.request.serverUrl, '')).toBeRejectedWithError(
+      T.APP.OPEN_LINK_FAILED,
+    );
+    expect(client.cancelBrowserLogin).toHaveBeenCalledTimes(1);
+    expect(client.pollBrowserLogin).not.toHaveBeenCalled();
+    expect(openPopup).not.toHaveBeenCalled();
     expect(service.active()).toBeFalse();
   });
   it('ignores unrelated callbacks and completes matching callbacks only after hydration', async () => {

@@ -1,0 +1,4 @@
+[build]
+# Angular's development file watcher ignores hidden output directories. Rust
+# writes Windows resource files here while the renderer's server is running.
+target-dir = ".target"

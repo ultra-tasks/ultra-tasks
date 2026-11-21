@@ -180,6 +180,14 @@
               "extractLicenses": true,
               "serviceWorker": "ngsw-config.json"
             },
+            "tauri": {
+              "outputPath": {
+                "base": "dist/tauri",
+                "browser": "browser"
+              },
+              "sourceMap": false,
+              "serviceWorker": false
+            },
             "stage": {
               "baseHref": "",
               "budgets": [

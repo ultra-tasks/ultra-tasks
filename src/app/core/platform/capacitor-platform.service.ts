@@ -6,10 +6,11 @@ import {
   IOS_CAPABILITIES,
   PlatformCapabilities,
   PlatformType,
+  TAURI_CAPABILITIES,
   WEB_CAPABILITIES,
 } from './platform-capabilities.model';
 import { IS_ANDROID_WEB_VIEW_TOKEN } from '../../util/is-android-web-view';
-import { IS_ELECTRON_TOKEN } from '../../app.constants';
+import { IS_ELECTRON_TOKEN, IS_TAURI_TOKEN } from '../../app.constants';
 
 /**
  * Service for detecting platform and exposing platform-specific capabilities.
@@ -30,6 +31,7 @@ import { IS_ELECTRON_TOKEN } from '../../app.constants';
 export class CapacitorPlatformService {
   private _isAndroidWebView = inject(IS_ANDROID_WEB_VIEW_TOKEN);
   private _isElectron = inject(IS_ELECTRON_TOKEN);
+  private _isTauri = inject(IS_TAURI_TOKEN);
 
   /**
    * The current platform type
@@ -99,8 +101,12 @@ export class CapacitorPlatformService {
     return this.platform === 'electron';
   }
 
+  isTauri(): boolean {
+    return this.platform === 'tauri';
+  }
+
   /**
-   * Check if running in web browser (not Electron, not native mobile)
+   * Check if running in a web browser
    */
   isWeb(): boolean {
     return this.platform === 'web';
@@ -146,6 +152,9 @@ export class CapacitorPlatformService {
     if (this._isElectron) {
       return 'electron';
     }
+    if (this._isTauri) {
+      return 'tauri';
+    }
 
     // Check for native Capacitor platforms
     if (Capacitor.isNativePlatform()) {
@@ -183,6 +192,8 @@ export class CapacitorPlatformService {
         return ANDROID_CAPABILITIES;
       case 'electron':
         return ELECTRON_CAPABILITIES;
+      case 'tauri':
+        return TAURI_CAPABILITIES;
       default:
         return WEB_CAPABILITIES;
     }

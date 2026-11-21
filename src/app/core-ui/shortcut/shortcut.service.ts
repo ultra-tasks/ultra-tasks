@@ -108,7 +108,7 @@ export class ShortcutService {
         this._taskService.toggleStartTask();
       });
       window.ea.on(IPC.SHOW_ADD_TASK_BAR, () => {
-        void this._showAddTaskBarFromDesktopCommand();
+        void this.showAddTaskBarFromDesktopCommand();
       });
       window.ea.on(IPC.ADD_NOTE, () => {
         if (this._matDialog.openDialogs.length === 0) {
@@ -123,7 +123,7 @@ export class ShortcutService {
     }
   }
 
-  private async _showAddTaskBarFromDesktopCommand(): Promise<void> {
+  async showAddTaskBarFromDesktopCommand(): Promise<void> {
     if (this._isNoteTaskHandoffPending) {
       return;
     }

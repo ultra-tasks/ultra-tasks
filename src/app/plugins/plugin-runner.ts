@@ -7,6 +7,8 @@ import { PluginI18nService } from './plugin-i18n.service';
 import { SnackService } from '../core/snack/snack.service';
 import { PluginCleanupService } from './plugin-cleanup.service';
 import { PluginLog } from '../core/log';
+import { IS_TAURI_ACCOUNT_SYNC_TOKEN } from '../app.constants';
+import { ACCOUNT_PROFILE_PLUGIN_ERROR } from './plugin.const';
 
 /**
  * Simplified plugin runner following KISS principles.
@@ -17,6 +19,7 @@ import { PluginLog } from '../core/log';
 })
 export class PluginRunner {
   private _pluginBridge = inject(PluginBridgeService);
+  private readonly _isAccountProfile = inject(IS_TAURI_ACCOUNT_SYNC_TOKEN);
   private _securityService = inject(PluginSecurityService);
   private _pluginI18nService = inject(PluginI18nService);
   private _snackService = inject(SnackService);
@@ -36,6 +39,14 @@ export class PluginRunner {
     baseCfg: PluginBaseCfg,
     isEnabled: boolean = true,
   ): Promise<PluginInstance> {
+    if (this._isAccountProfile) {
+      return {
+        manifest,
+        loaded: false,
+        isEnabled: false,
+        error: ACCOUNT_PROFILE_PLUGIN_ERROR,
+      };
+    }
     try {
       // Create plugin API
       const pluginAPI = new PluginAPI(

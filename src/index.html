@@ -99,7 +99,7 @@
       @see https://content-security-policy.com/ -->
     <meta
       content="default-src * uploaded:;
-          connect-src * data: blob: filesystem: uploaded:;
+          connect-src * data: blob: filesystem: uploaded: ipc://localhost http://ipc.localhost;
           frame-src * data: blob:;
           font-src * data:;
           img-src * data: blob: filesystem: file:;

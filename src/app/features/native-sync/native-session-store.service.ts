@@ -1,5 +1,6 @@
 import { Injectable, inject } from '@angular/core';
-import { IS_ELECTRON_TOKEN } from '../../app.constants';
+import { IS_ELECTRON_TOKEN, IS_TAURI_ACCOUNT_SYNC_TOKEN } from '../../app.constants';
+import { tauriDesktop } from '../../core/platform/tauri-desktop';
 import type {
   AccountSessionStoreApi,
   DeviceTrustRequest,
@@ -26,6 +27,7 @@ export type StoredSessionState =
 @Injectable({ providedIn: 'root' })
 export class NativeSessionStoreService {
   private readonly isElectron = inject(IS_ELECTRON_TOKEN);
+  private readonly isTauriAccountSync = inject(IS_TAURI_ACCOUNT_SYNC_TOKEN);
   private api: AccountSessionStoreApi | null = null;
   private claimed = false;
   private epoch = 0;
@@ -41,6 +43,8 @@ export class NativeSessionStoreService {
     if (this.claimed) return;
     this.claimed = true;
     if (this.isElectron) this.api = window.ea.consumeAccountSessionStore();
+    else if (this.isTauriAccountSync)
+      this.api = tauriDesktop.consumeAccountSessionStore();
   }
 
   async load(): Promise<StoredSessionState> {

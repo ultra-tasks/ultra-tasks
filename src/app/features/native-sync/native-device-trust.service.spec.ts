@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import type { AccountClient } from '@sp/sync-providers/ultra-tasks';
-import { IS_ELECTRON_TOKEN } from '../../app.constants';
+import { IS_ELECTRON_TOKEN, IS_TAURI_ACCOUNT_SYNC_TOKEN } from '../../app.constants';
 import { deviceTrustKey, NativeDeviceTrustService } from './native-device-trust.service';
 import { NativeSessionStoreService } from './native-session-store.service';
 
@@ -26,6 +26,32 @@ describe('deviceTrustKey', () => {
     expect(key).toMatch(/^[0-9a-f]{64}$/);
     expect(key).toBe(await deviceTrustKey('ada@example.test'));
     expect(key).not.toBe(await deviceTrustKey('grace@example.test'));
+  });
+});
+
+describe('NativeDeviceTrustService in the Tauri account profile', () => {
+  it('uses the protected storage adapter without a browser storage fallback', async () => {
+    const sessions = jasmine.createSpyObj<NativeSessionStoreService>('sessions', [
+      'loadDeviceToken',
+      'saveDeviceToken',
+    ]);
+    sessions.loadDeviceToken.and.resolveTo(null);
+    sessions.saveDeviceToken.and.resolveTo();
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: IS_ELECTRON_TOKEN, useValue: false },
+        { provide: IS_TAURI_ACCOUNT_SYNC_TOKEN, useValue: true },
+        { provide: NativeSessionStoreService, useValue: sessions },
+      ],
+    });
+    const storage = spyOn(Storage.prototype, 'setItem');
+    const trust = TestBed.inject(NativeDeviceTrustService);
+
+    await trust.remember(SERVER, ['ada@example.test'], TOKEN);
+    expect(await trust.recall(SERVER, ['ada@example.test'])).toBeUndefined();
+    expect(sessions.saveDeviceToken).toHaveBeenCalledTimes(1);
+    expect(sessions.loadDeviceToken).toHaveBeenCalledTimes(1);
+    expect(storage).not.toHaveBeenCalled();
   });
 });
 

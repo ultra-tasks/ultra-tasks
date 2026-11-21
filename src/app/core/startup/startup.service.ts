@@ -1,4 +1,5 @@
-import { effect, inject, Injectable, Injector } from '@angular/core';
+import { DestroyRef, effect, inject, Injectable, Injector, NgZone } from '@angular/core';
+import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { Router } from '@angular/router';
 import { ImexViewService } from '../../imex/imex-meta/imex-view.service';
 import { TranslateService } from '@ngx-translate/core';
@@ -15,7 +16,7 @@ import { UiHelperService } from '../../features/ui-helper/ui-helper.service';
 import { ChromeExtensionInterfaceService } from '../chrome-extension-interface/chrome-extension-interface.service';
 // eslint-disable-next-line @typescript-eslint/no-restricted-imports -- grandfathered layer-boundary debt
 import { ProjectService } from '../../features/project/project.service';
-import { IS_ELECTRON } from '../../app.constants';
+import { IS_DESKTOP, IS_ELECTRON, IS_TAURI } from '../../app.constants';
 import { Log } from '../log';
 import { T } from '../../t.const';
 import { OperationLogStoreService } from '../../op-log/persistence/operation-log-store.service';
@@ -31,7 +32,7 @@ import { LS } from '../persistence/storage-keys.const';
 // eslint-disable-next-line @typescript-eslint/no-restricted-imports -- grandfathered layer-boundary debt
 import { RatePromptService } from '../../features/dialog-please-rate/rate-prompt.service';
 import { map, switchMap, take } from 'rxjs/operators';
-import { combineLatest } from 'rxjs';
+import { combineLatest, firstValueFrom } from 'rxjs';
 import { Store } from '@ngrx/store';
 // eslint-disable-next-line @typescript-eslint/no-restricted-imports -- grandfathered layer-boundary debt
 import { selectSyncConfig } from '../../features/config/store/global-config.reducer';
@@ -43,6 +44,7 @@ import { environment } from '../../../environments/environment';
 // eslint-disable-next-line @typescript-eslint/no-restricted-imports -- grandfathered layer-boundary debt
 import { TrackingReminderService } from '../../features/tracking-reminder/tracking-reminder.service';
 import { CapacitorPlatformService } from '../platform/capacitor-platform.service';
+import { tauriDesktop } from '../platform/tauri-desktop';
 import { alertDialog } from '../../util/native-dialogs';
 import { DataInitStateService } from '../data-init/data-init-state.service';
 // eslint-disable-next-line @typescript-eslint/no-restricted-imports -- grandfathered layer-boundary debt
@@ -52,16 +54,27 @@ import { PaletteThemeService } from '../theme/palette-theme.service';
 import { UpdateCheckService } from '../update-check/update-check.service';
 // eslint-disable-next-line @typescript-eslint/no-restricted-imports -- grandfathered layer-boundary debt
 import { JiraElectronBridgeService } from '../../features/issue/providers/jira/jira-electron-bridge.service';
+import {
+  DialogConfirmComponent,
+  DialogConfirmData,
+} from '../../ui/dialog-confirm/dialog-confirm.component';
 
 const w = window as Window & { productivityTips?: string[][]; randomIndex?: number };
 
 /** Delay before running deferred initialization tasks (plugins, storage checks, etc.) */
 const DEFERRED_INIT_DELAY_MS = 1000;
 
+interface TauriClosePrompt {
+  requestId: number;
+  dialog?: MatDialogRef<DialogConfirmComponent, boolean>;
+}
+
 @Injectable({
   providedIn: 'root',
 })
 export class StartupService {
+  private _destroyRef = inject(DestroyRef);
+  private _ngZone = inject(NgZone);
   private _imexMetaService = inject(ImexViewService);
   private _translateService = inject(TranslateService);
   private _localBackupService = inject(LocalBackupService);
@@ -86,6 +99,7 @@ export class StartupService {
   private _injector = inject(Injector);
   private _paletteThemeService = inject(PaletteThemeService);
   private _jiraElectronBridge = inject(JiraElectronBridgeService);
+  private _tauriClosePrompt?: TauriClosePrompt;
 
   constructor() {
     // Claim the privileged Jira IPC capability here, in trusted startup code,
@@ -158,9 +172,9 @@ export class StartupService {
     });
   }
 
-  async init(): Promise<void> {
-    // Skip single instance check for native mobile apps and Electron
-    if (!this._platformService.isNative && !IS_ELECTRON) {
+  async init(onTauriAddTask?: () => Promise<void>): Promise<void> {
+    // The installed desktop and mobile shells manage instance lifecycle.
+    if (!this._platformService.isNative && !IS_DESKTOP) {
       const isSingle = await this._checkIsSingleInstance();
       if (!isSingle) {
         this._showMultiInstanceBlocker();
@@ -220,6 +234,8 @@ export class StartupService {
 
       window.ea.informAboutAppReady();
       this._uiHelperService.initElectron();
+    } else if (IS_TAURI) {
+      await this._initTauriDesktop(onTauriAddTask);
     } else {
       // WEB VERSION
       window.addEventListener('beforeunload', (e) => {
@@ -243,6 +259,90 @@ export class StartupService {
         this._chromeExtensionInterfaceService.init();
       }
     }
+  }
+
+  private async _initTauriDesktop(onAddTask?: () => Promise<void>): Promise<void> {
+    try {
+      if (onAddTask) {
+        const stopListeningForAddTask = await tauriDesktop.listenForAddTask(() => {
+          void this._ngZone.run(onAddTask).catch(() => {
+            Log.err('Tauri: Could not open the add-task bar');
+          });
+        });
+        this._destroyRef.onDestroy(stopListeningForAddTask);
+      }
+      const stopListeningForCloseExpiry = await tauriDesktop.listenForCloseExpiry(
+        (requestId) => this._ngZone.run(() => this._dismissTauriClosePrompt(requestId)),
+      );
+      this._destroyRef.onDestroy(stopListeningForCloseExpiry);
+      const stopListeningForClose = await tauriDesktop.listenForClose((requestId) => {
+        void this._ngZone
+          .run(() => this._prepareTauriClose(requestId))
+          .catch(() => {
+            Log.err('Tauri: Could not respond to the close request');
+          });
+      });
+      this._destroyRef.onDestroy(stopListeningForClose);
+      await tauriDesktop.ready();
+    } catch {
+      Log.err('Tauri: Could not initialize desktop lifecycle events');
+    }
+  }
+
+  private async _prepareTauriClose(requestId: number): Promise<void> {
+    let allow = false;
+    try {
+      const shouldConfirm =
+        this._globalConfigService.cfg()?.misc.isConfirmBeforeExit ||
+        this._syncWrapperService.isSyncInProgressSync();
+      if (!shouldConfirm || (await this._confirmTauriClose(requestId))) {
+        // A just-dispatched edit may still be queued for IndexedDB.
+        await this._operationWriteFlushService.flushPendingWrites();
+        allow = true;
+      }
+    } catch {
+      Log.err('Tauri: Could not finish pending local writes before closing');
+      this._snackService.open({ msg: T.APP.EXIT_SAVE_FAILED, type: 'ERROR' });
+    }
+    await tauriDesktop.completeClose(requestId, allow);
+  }
+
+  private async _confirmTauriClose(requestId: number): Promise<boolean> {
+    this._tauriClosePrompt?.dialog?.close(false);
+    const prompt: TauriClosePrompt = { requestId };
+    this._tauriClosePrompt = prompt;
+    try {
+      await tauriDesktop.showOrFocus();
+      if (this._tauriClosePrompt !== prompt) return false;
+
+      prompt.dialog = this._injector
+        .get(MatDialog)
+        .open<
+          DialogConfirmComponent,
+          DialogConfirmData,
+          boolean
+        >(DialogConfirmComponent, {
+          role: 'alertdialog',
+          data: { message: T.APP.CONFIRM_EXIT },
+        });
+      const result = await firstValueFrom(prompt.dialog.afterClosed(), {
+        defaultValue: false,
+      });
+      return this._tauriClosePrompt === prompt && result === true;
+    } catch {
+      Log.err('Tauri: Could not display the close confirmation');
+      return false;
+    } finally {
+      if (this._tauriClosePrompt === prompt) this._tauriClosePrompt = undefined;
+    }
+  }
+
+  private _dismissTauriClosePrompt(requestId: number): void {
+    const prompt = this._tauriClosePrompt;
+    if (prompt?.requestId !== requestId) return;
+
+    this._tauriClosePrompt = undefined;
+    prompt.dialog?.close(false);
   }
 
   private _sendCurrentSettingsToElectronAfterDataLoad(): void {
@@ -469,7 +569,10 @@ export class StartupService {
     // A1 (#7925): always log the outcome so a #7892-style report carries the
     // durability state of the WebView store. Snack gating below is unchanged.
     const isNative = this._platformService.isNative;
-    if (!navigator.storage) {
+    if (
+      typeof navigator.storage?.persisted !== 'function' ||
+      typeof navigator.storage.persist !== 'function'
+    ) {
       Log.log('Persistence: navigator.storage unavailable', { isNative, IS_ELECTRON });
       return;
     }
@@ -487,12 +590,11 @@ export class StartupService {
             isNative,
             IS_ELECTRON,
           });
-          // Native + Electron persistence is OS-managed (not subject to browser
-          // eviction); also suppress during onboarding.
+          // Installed shells manage their own app data storage.
           if (
             !granted &&
             !isNative &&
-            !IS_ELECTRON &&
+            !IS_DESKTOP &&
             !OnboardingHintService.isOnboardingInProgress()
           ) {
             Log.warn('Persistence not allowed');
