@@ -77,6 +77,46 @@
         </button>
       </div>
     } @else {
+      <section class="connection-list">
+        <h2>{{ I.CONNECTIONS | translate }}</h2>
+        @for (connection of connections(); track connection.provider.id) {
+          @let provider = connection.provider;
+          <article
+            class="connection surface"
+            [attr.data-provider-id]="provider.id"
+          >
+            <div class="connection-row">
+              <mat-icon aria-hidden="true">{{ connection.icon }}</mat-icon>
+              <div class="connection-label">
+                <h3>{{ connection.name }}</h3>
+                <p class="muted">{{ providerScope(provider) }}</p>
+                <span class="muted">{{ connection.status | translate }}</span>
+              </div>
+              <div class="actions">
+                @if (connection.ready) {
+                  <button
+                    mat-button
+                    [disabled]="!provider.isEnabled"
+                    (click)="openSource(provider)"
+                  >
+                    {{ I.BROWSE | translate }}
+                  </button>
+                }
+                <button
+                  mat-button
+                  [disabled]="enablingConnector()"
+                  (click)="settings(provider)"
+                >
+                  {{ connection.settingsLabel | translate }}
+                </button>
+              </div>
+            </div>
+            @if (provider.isEnabled && provider.issueProviderKey === 'PLAINSPACE') {
+              <plainspace-reconnect-notice [issueProvider]="provider" />
+            }
+          </article>
+        }
+      </section>
       <nav
         class="tabs"
         [attr.aria-label]="I.TITLE | translate"
@@ -243,38 +283,6 @@
             <p>{{ I.SAME_TASKS_HELP | translate }}</p>
           </section>
           <p class="callout">{{ I.HIDE_HELP | translate }}</p>
-          <section class="surface">
-            <h3>{{ I.SOURCE | translate }}</h3>
-            @for (provider of data.providers(); track provider.id) {
-              <div
-                class="connection"
-                [attr.data-provider-id]="provider.id"
-              >
-                <strong>{{ capabilities.name(provider.issueProviderKey) }}</strong>
-                <p class="muted">{{ providerScope(provider) }}</p>
-                @if (provider.isEnabled && provider.issueProviderKey === 'PLAINSPACE') {
-                  <plainspace-reconnect-notice [issueProvider]="provider" />
-                }
-                <div class="actions">
-                  <button
-                    mat-button
-                    [disabled]="
-                      !provider.isEnabled ||
-                      !capabilities.isReady(provider.issueProviderKey)
-                    "
-                    (click)="openSource(provider)"
-                  >
-                    {{ I.BROWSE | translate }}</button
-                  ><button
-                    mat-button
-                    (click)="settings(provider)"
-                  >
-                    {{ I.SETTINGS | translate }}
-                  </button>
-                </div>
-              </div>
-            }
-          </section>
           @if (hasCalendar()) {
             <p class="callout">{{ I.CALENDAR_HELP | translate }}</p>
           }

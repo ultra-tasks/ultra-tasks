@@ -9,6 +9,7 @@ export type AccountStatusId =
   | 'downloading'
   | 'applying'
   | 'syncing'
+  | 'pending'
   | 'up-to-date'
   | 'up-to-date-empty'
   | 'offline'

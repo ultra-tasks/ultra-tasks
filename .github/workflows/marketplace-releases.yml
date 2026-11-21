@@ -1,0 +1,108 @@
+---
+name: Marketplace releases
+
+'on':
+  issues:
+    types: [opened]
+  issue_comment:
+    types: [created]
+  workflow_dispatch:
+    inputs:
+      issue_number:
+        description: Marketplace submission issue number
+        type: string
+        required: true
+      decision:
+        description: Maintainer decision
+        type: choice
+        options: [approve, changes, revoke]
+        required: true
+      sha256:
+        description: Exact ZIP SHA-256 reviewed by the maintainer
+        type: string
+        required: true
+      attested:
+        description: I verified authorship, license, and report behavior on a clean profile.
+        type: boolean
+        default: false
+      feedback:
+        description: Public reviewer feedback required for changes or revocation
+        type: string
+
+permissions: {}
+
+jobs:
+  intake:
+    if: >-
+      github.repository == 'ultra-tasks/ultra-tasks' &&
+      github.ref == 'refs/heads/main' &&
+      github.event_name == 'issues' &&
+      contains(github.event.issue.body, '<!-- ultra-tasks-marketplace-submission:v1')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    concurrency:
+      group: marketplace-issue-${{ github.event.issue.number }}
+      queue: max
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Check out the main workflow
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify the submitted package as data
+        env:
+          MARKETPLACE_GITHUB_TOKEN: ${{ github.token }}
+        run: node tools/marketplace-workflow.js
+
+  review:
+    if: >-
+      github.repository == 'ultra-tasks/ultra-tasks' &&
+      github.ref == 'refs/heads/main' &&
+      github.event_name == 'workflow_dispatch' &&
+      inputs.decision != 'revoke'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    concurrency:
+      group: marketplace-issue-${{ inputs.issue_number }}
+      queue: max
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Check out the main workflow
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Record the maintainer's decision
+        env:
+          MARKETPLACE_GITHUB_TOKEN: ${{ github.token }}
+        run: node tools/marketplace-workflow.js
+
+  catalog:
+    if: >-
+      github.repository == 'ultra-tasks/ultra-tasks' &&
+      github.ref == 'refs/heads/main' &&
+      ((github.event_name == 'workflow_dispatch' && inputs.decision == 'revoke') ||
+      (github.event_name == 'issue_comment' && github.event.issue.pull_request == null &&
+      github.event.comment.user.id == github.event.issue.user.id &&
+      startsWith(github.event.comment.body, '/publish-marketplace ')))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    concurrency:
+      group: marketplace-issue-${{ github.event.issue.number || inputs.issue_number }}
+      queue: max
+    environment: marketplace-catalog
+    permissions:
+      contents: write
+      issues: write
+    steps:
+      - name: Check out the main workflow
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Update the catalog with the exact reviewed digest
+        env:
+          MARKETPLACE_GITHUB_TOKEN: ${{ github.token }}
+        run: node tools/marketplace-workflow.js

@@ -22,6 +22,13 @@ type StatusSeed = Pick<
 
 const SVG = { isSvgIcon: true } as const;
 const MATERIAL = { isSvgIcon: false } as const;
+const PROGRESS_LABELS = {
+  preparing: T.ACCOUNT_STATUS.PREPARING,
+  transferring: T.ACCOUNT_STATUS.SYNCING,
+  syncing: T.ACCOUNT_STATUS.SYNCING,
+  downloading: T.ACCOUNT_STATUS.DOWNLOADING,
+  applying: T.ACCOUNT_STATUS.APPLYING,
+};
 
 /**
  * The one, read-only answer to "where is my sync?" for the header, mobile navigation, Account
@@ -212,18 +219,28 @@ export class AccountSyncStatusService {
       });
     }
     if (phase === 'downloading' || phase === 'applying' || phase === 'syncing') {
-      const labels: Record<'downloading' | 'applying' | 'syncing', string> = {
-        downloading: T.ACCOUNT_STATUS.DOWNLOADING,
-        applying: T.ACCOUNT_STATUS.APPLYING,
-        syncing: T.ACCOUNT_STATUS.SYNCING,
-      };
+      const stage = phase === 'syncing' ? (native.syncStage() ?? phase) : phase;
       return account({
         id: phase,
         severity: 'progress',
         busy: true,
         icon: 'sync_ring',
         ...SVG,
-        labelKey: labels[phase],
+        labelKey: PROGRESS_LABELS[stage],
+      });
+    }
+    const hasPendingChanges = native.pendingChanges() > 0;
+    if (hasPendingChanges || native.lastSyncedAt() === null) {
+      return account({
+        id: 'pending',
+        severity: 'neutral',
+        icon: 'sync_ring',
+        ...SVG,
+        labelKey: hasPendingChanges
+          ? T.ACCOUNT_STATUS.WAITING_TO_SYNC
+          : T.ACCOUNT_STATUS.WAITING_FOR_FIRST_SYNC,
+        action: 'sync',
+        actionLabelKey: T.ACCOUNT_STATUS.ACTION_SYNC,
       });
     }
     return account({

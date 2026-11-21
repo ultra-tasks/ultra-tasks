@@ -263,9 +263,9 @@ await settingsPage.navigateToSettings();
 expect(await settingsPage.isOnSettingsPage()).toBeTruthy();
 ```
 
-Plugin management lives in `helpers/plugin-test.helpers.ts`
-(`waitForPluginManagementInit`, `enablePluginWithVerification`,
-`disablePluginWithVerification`, `waitForPluginInMenu`).
+Use the Marketplace for ZIP-installed extensions and feature settings for built-in
+features. `helpers/plugin-test.helpers.ts` provides `openDocModeSetting` and
+`setApiTestPluginEnabled` for the development-only API test fixture.
 
 #### 6. **DialogPage** (`dialog.page.ts`)
 
@@ -332,10 +332,10 @@ test('should create project and add tasks', async ({ projectPage, workViewPage }
 ### Pattern 3: Settings Configuration
 
 ```typescript
-test('should enable plugin', async ({ page }) => {
-  expect(await waitForPluginManagementInit(page)).toBe(true);
-  expect(await enablePluginWithVerification(page, 'My Plugin')).toBe(true);
-  expect(await waitForPluginInMenu(page, 'My Plugin')).toBe(true);
+test('enables Doc Mode from Settings', async ({ page }) => {
+  const toggle = await openDocModeSetting(page);
+  await toggle.click();
+  await expect(toggle).toBeChecked();
 });
 ```
 
@@ -659,12 +659,12 @@ test('should create project with tasks', async ({
 ### Example 3: Settings Test
 
 ```typescript
-test('should configure plugin', async ({ settingsPage, page }) => {
-  expect(await waitForPluginManagementInit(page)).toBe(true);
-  expect(await enablePluginWithVerification(page, 'Test Plugin')).toBe(true);
-
-  await settingsPage.navigateBackToWorkView();
-  await expect(page).toHaveURL(/tag\/TODAY/);
+test('loads the development API plugin fixture', async ({ page }) => {
+  await setApiTestPluginEnabled(page, true);
+  const plugin = page.locator('magic-side-nav nav-item button', {
+    hasText: 'API Test Plugin',
+  });
+  await expect(plugin).toBeVisible();
 });
 ```
 

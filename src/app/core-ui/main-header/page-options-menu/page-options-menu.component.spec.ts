@@ -10,6 +10,7 @@ import { TaskViewCustomizerService } from '../../../features/task-view-customize
 import { WorkContextType } from '../../../features/work-context/work-context.model';
 import { LS } from '../../../core/persistence/storage-keys.const';
 import { T } from '../../../t.const';
+import { BuiltInPluginLauncherService } from '../../../plugins/built-in-plugin-launcher.service';
 
 // The real menu pulls in half the app's services; what this spec is about is the
 // rows the page-options menu adds above it, so it is a stand-in with one row.
@@ -77,6 +78,7 @@ describe('PageOptionsMenuComponent', () => {
     await TestBed.configureTestingModule({
       imports: [PageOptionsMenuComponent, TranslateModule.forRoot()],
       providers: [
+        { provide: BuiltInPluginLauncherService, useValue: { isDocMode: () => false } },
         {
           provide: TaskViewCustomizerService,
           useValue: {
@@ -136,8 +138,9 @@ describe('PageOptionsMenuComponent', () => {
         jasmine.stringContaining(T.F.PROJECT.LAYOUT.CALENDAR),
         jasmine.stringContaining(T.F.PROJECT.LAYOUT.UPCOMING),
       ]);
-      expect(texts[4]).toContain(T.MH.SORT_GROUP_FILTER);
-      expect(menuItems()[5].classList).toContain('stub-context-row');
+      expect(texts[4]).toContain(T.PLUGINS.BUILT_IN.DOC_MODE);
+      expect(texts[5]).toContain(T.MH.SORT_GROUP_FILTER);
+      expect(menuItems()[6].classList).toContain('stub-context-row');
       // a divider between the view group and the context items
       expect(panel()!.querySelectorAll('.mat-divider').length).toBe(1);
       closeMenu();
@@ -160,6 +163,7 @@ describe('PageOptionsMenuComponent', () => {
       );
       expect(radios.map((el) => el.getAttribute('aria-checked'))).toEqual([
         'true',
+        'false',
         'false',
         'false',
         'false',
@@ -238,7 +242,7 @@ describe('PageOptionsMenuComponent', () => {
 
   describe('the menu elsewhere', () => {
     it('has no layouts on a tag page, only sort/group/filter and the context items', fakeAsync(() => {
-      create({ type: WorkContextType.TAG, id: 'TODAY' });
+      create({ type: WorkContextType.TAG, id: 'tag1' });
       openMenu();
 
       expect(menuItems().some((el) => el.getAttribute('role') === 'menuitemradio')).toBe(
@@ -246,6 +250,20 @@ describe('PageOptionsMenuComponent', () => {
       );
       expect(menuTexts()[0]).toContain(T.MH.SORT_GROUP_FILTER);
       expect(menuItems()[1].classList).toContain('stub-context-row');
+      closeMenu();
+    }));
+
+    it('offers List and Doc Mode on Today without project layouts', fakeAsync(() => {
+      create({ type: WorkContextType.TAG, id: 'TODAY' });
+      openMenu();
+
+      const radios = menuItems().filter(
+        (item) => item.getAttribute('role') === 'menuitemradio',
+      );
+      expect(radios.map((item) => item.textContent?.trim())).toEqual([
+        jasmine.stringContaining(T.F.PROJECT.LAYOUT.LIST),
+        jasmine.stringContaining(T.PLUGINS.BUILT_IN.DOC_MODE),
+      ]);
       closeMenu();
     }));
 

@@ -619,13 +619,18 @@ describe('NativeSyncService', () => {
       TestBed.inject(OperationWriteFlushService),
       'flushPendingWrites',
     ).and.returnValues(durable, Promise.resolve());
-    const capture = spyOn(
-      TestBed.inject(NativePersonalBridgeService),
-      'capture',
-    ).and.resolveTo();
-    const upload = spyOn(client, 'syncAll').and.resolveTo({});
+    const bridge = TestBed.inject(NativePersonalBridgeService);
+    const capture = spyOn(bridge, 'capture').and.resolveTo();
+    const upload = spyOn(client, 'syncAll').and.callFake(async () => {
+      expect(service.syncStage()).toBe('transferring');
+      return {};
+    });
+    const apply = spyOn(bridge, 'apply').and.callFake(async () => {
+      expect(service.syncStage()).toBe('applying');
+    });
     const first = service.syncNow();
     await Promise.resolve();
+    expect(service.syncStage()).toBe('preparing');
     expect(capture).not.toHaveBeenCalled();
     const coalesced = service.syncNow();
     expect(coalesced).toBe(first);
@@ -633,6 +638,8 @@ describe('NativeSyncService', () => {
     await first;
     expect(capture).toHaveBeenCalledTimes(2);
     expect(upload).toHaveBeenCalledTimes(2);
+    expect(apply).toHaveBeenCalledTimes(2);
+    expect(service.syncStage()).toBeNull();
   });
 
   describe('what every surface can read: phase, offline, last sync, pending changes', () => {

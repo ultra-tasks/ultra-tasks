@@ -26,7 +26,12 @@ import { TaskViewCustomizerService } from '../../../features/task-view-customize
 import { WorkContextType } from '../../../features/work-context/work-context.model';
 import { LayoutService } from '../../layout/layout.service';
 import { WorkContextMenuComponent } from '../../work-context-menu/work-context-menu.component';
-import { PROJECT_VIEW_OPTIONS } from '../project-view-menu/project-view-menu.component';
+import {
+  DOC_MODE_OPTION,
+  PROJECT_VIEW_OPTIONS,
+} from '../project-view-menu/project-view-menu.component';
+import { TODAY_TAG } from '../../../features/tag/tag.const';
+import { BuiltInPluginLauncherService } from '../../../plugins/built-in-plugin-launcher.service';
 
 /**
  * The phone header's one options button, in place of the ⋮, the sort/filter
@@ -155,7 +160,7 @@ import { PROJECT_VIEW_OPTIONS } from '../project-view-menu/project-view-menu.com
       class="mat-menu-under-header"
     >
       <ng-template matMenuContent>
-        @if (isProjectLayoutPage()) {
+        @if (isProjectLayoutPage() || isTodayLayoutPage()) {
           <div
             role="group"
             aria-labelledby="page-options-view-heading"
@@ -164,25 +169,42 @@ import { PROJECT_VIEW_OPTIONS } from '../project-view-menu/project-view-menu.com
               class="page-options-heading"
               id="page-options-view-heading"
             >
-              {{ T.F.PROJECT.LAYOUT.LABEL | translate }}
+              {{ viewLabel() | translate }}
             </div>
-            @for (option of layoutOptions; track option.id) {
+            @for (option of layoutOptions(); track option.id) {
               <button
                 mat-menu-item
                 role="menuitemradio"
-                [class.is-selected]="layout() === option.id"
-                [attr.aria-checked]="layout() === option.id"
-                (click)="setLayout(option.id)"
+                [class.is-selected]="!launcher.isDocMode() && layout() === option.id"
+                [attr.aria-checked]="!launcher.isDocMode() && layout() === option.id"
+                (click)="selectLayout(option.id)"
               >
                 <select-option-row
                   [title]="option.labelKey | translate"
                   [icon]="option.icon"
-                  [isSelected]="layout() === option.id"
+                  [isSelected]="!launcher.isDocMode() && layout() === option.id"
                   [showCheckmark]="true"
                 ></select-option-row>
               </button>
             }
-            @if (layout() === 'calendar' || layout() === 'upcoming') {
+            <button
+              mat-menu-item
+              role="menuitemradio"
+              [class.is-selected]="launcher.isDocMode()"
+              [attr.aria-checked]="launcher.isDocMode()"
+              (click)="launcher.setDocMode(true)"
+            >
+              <select-option-row
+                [title]="docMode.labelKey | translate"
+                [icon]="docMode.icon"
+                [isSelected]="launcher.isDocMode()"
+                [showCheckmark]="true"
+              ></select-option-row>
+            </button>
+            @if (
+              !launcher.isDocMode() &&
+              (layout() === 'calendar' || layout() === 'upcoming')
+            ) {
               <button
                 mat-menu-item
                 role="menuitemcheckbox"
@@ -230,12 +252,12 @@ import { PROJECT_VIEW_OPTIONS } from '../project-view-menu/project-view-menu.com
   `,
 })
 export class PageOptionsMenuComponent {
+  readonly launcher = inject(BuiltInPluginLauncherService);
   private readonly _layouts = inject(ProjectLayoutService);
   private readonly _customizer = inject(TaskViewCustomizerService);
   private readonly _layoutService = inject(LayoutService);
 
   readonly T = T;
-  readonly layoutOptions = PROJECT_VIEW_OPTIONS;
 
   readonly contextId = input.required<string>();
   readonly contextType = input.required<WorkContextType>();
@@ -246,8 +268,20 @@ export class PageOptionsMenuComponent {
   readonly isProjectLayoutPage = computed(
     () => this.isWorkViewPage() && this.contextType() === WorkContextType.PROJECT,
   );
+  readonly isTodayLayoutPage = computed(
+    () => this.isWorkViewPage() && this.contextId() === TODAY_TAG.id,
+  );
+  readonly viewLabel = computed(() =>
+    this.isTodayLayoutPage() ? T.PLUGINS.BUILT_IN.VIEW : T.F.PROJECT.LAYOUT.LABEL,
+  );
+  readonly layoutOptions = computed(() =>
+    this.isTodayLayoutPage() ? PROJECT_VIEW_OPTIONS.slice(0, 1) : PROJECT_VIEW_OPTIONS,
+  );
+  readonly docMode = DOC_MODE_OPTION;
   readonly prefs = computed(() => this._layouts.prefsFor(this.contextId()));
-  readonly layout = computed(() => this.prefs().layout);
+  readonly layout = computed(() =>
+    this.isTodayLayoutPage() ? 'list' : this.prefs().layout,
+  );
 
   readonly customizationCount = this._customizer.customizationCount;
   readonly isCustomized = this._customizer.isCustomized;
@@ -258,6 +292,13 @@ export class PageOptionsMenuComponent {
 
   setLayout(layout: ProjectLayout): void {
     this._layouts.setLayout(this.contextId(), layout);
+  }
+  async selectLayout(layout: ProjectLayout): Promise<void> {
+    const contextId = this.contextId();
+    if (this.launcher.isDocMode() && !(await this.launcher.setDocMode(false))) return;
+    if (contextId === this.contextId() && this.isProjectLayoutPage()) {
+      this.setLayout(layout);
+    }
   }
 
   toggleCalendarEvents(event: Event): void {

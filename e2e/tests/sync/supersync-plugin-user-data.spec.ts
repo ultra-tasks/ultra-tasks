@@ -6,11 +6,7 @@ import {
   closeClient,
   type SimulatedE2EClient,
 } from '../../utils/supersync-helpers';
-import {
-  enablePluginWithVerification,
-  waitForPluginAssets,
-  waitForPluginManagementInit,
-} from '../../helpers/plugin-test.helpers';
+import { setApiTestPluginEnabled } from '../../helpers/plugin-test.helpers';
 
 /**
  * SuperSync Plugin User Data E2E Tests (#9526)
@@ -27,25 +23,10 @@ import {
  */
 
 const PLUGIN_IFRAME = 'plugin-index iframe';
-const PLUGIN_NAME = 'API Test Plugin';
 const PLUGIN_URL = '/#/plugins/api-test-plugin/index';
 
-const enableApiTestPlugin = async (client: SimulatedE2EClient): Promise<void> => {
-  const assetsAvailable = await waitForPluginAssets(client.page);
-  if (!assetsAvailable) {
-    throw new Error(`[${client.clientName}] Plugin assets not available`);
-  }
-  const initSuccess = await waitForPluginManagementInit(client.page);
-  if (!initSuccess) {
-    throw new Error(`[${client.clientName}] Plugin management failed to initialize`);
-  }
-  // Idempotent: only toggles when the plugin is not already enabled (it may
-  // already be enabled via a synced PLUGIN_METADATA op from the other client).
-  const enabled = await enablePluginWithVerification(client.page, PLUGIN_NAME, 15000);
-  if (!enabled) {
-    throw new Error(`[${client.clientName}] Failed to enable ${PLUGIN_NAME}`);
-  }
-};
+const enableApiTestPlugin = (client: SimulatedE2EClient): Promise<void> =>
+  setApiTestPluginEnabled(client.page, true);
 
 /** Opens the plugin's iframe view and waits for the bridge to be usable. */
 const openPluginFrame = async (

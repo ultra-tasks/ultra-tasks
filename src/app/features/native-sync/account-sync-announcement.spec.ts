@@ -31,7 +31,7 @@ describe('nextAnnouncement', () => {
   });
 
   it('never announces routine syncing, nor the "up to date" that ends it', () => {
-    const seen = run(['up-to-date', 'syncing', 'up-to-date', 'syncing', 'up-to-date']);
+    const seen = run(['up-to-date', 'pending', 'syncing', 'up-to-date', 'up-to-date']);
     expect(seen.map((s) => s.labelKey)).toEqual([null, null, null, null, null]);
   });
 

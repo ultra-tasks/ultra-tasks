@@ -7,25 +7,26 @@ import { PluginRunner } from './plugin-runner';
 import { PluginHooksService } from './plugin-hooks';
 import { PluginSecurityService } from './plugin-security';
 import { Hooks, PluginBaseCfg, PluginInstance, PluginManifest } from './plugin-api.model';
-import { getUploadedPluginIds, PluginState } from './plugin-state.model';
+import {
+  getUploadedPluginIds,
+  LinkedPluginRelease,
+  PluginState,
+} from './plugin-state.model';
 import { GlobalThemeService } from '../core/theme/global-theme.service';
 import { IS_ANDROID_WEB_VIEW } from '../util/is-android-web-view';
 import { IS_ELECTRON } from '../app.constants';
 import { PluginMetaPersistenceService } from './plugin-meta-persistence.service';
 import { PluginUserPersistenceService } from './plugin-user-persistence.service';
-import { PluginCacheService } from './plugin-cache.service';
 import {
-  MAX_PLUGIN_CODE_SIZE,
-  MAX_PLUGIN_MANIFEST_SIZE,
-  MAX_PLUGIN_TRANSLATIONS_TOTAL_SIZE,
-  MAX_PLUGIN_ZIP_SIZE,
-} from './plugin.const';
+  CachedLinkedPlugin,
+  PluginCacheService,
+  sameLinkedPluginSource,
+} from './plugin-cache.service';
 import { take } from 'rxjs/operators';
 import { firstValueFrom } from 'rxjs';
 import { PluginCleanupService } from './plugin-cleanup.service';
 import { PluginSecretService } from './secret/plugin-secret.service';
 import { PluginLoaderService } from './plugin-loader.service';
-import { validatePluginManifest } from './util/validate-manifest.util';
 import { TranslateService } from '@ngx-translate/core';
 import { T } from '../t.const';
 import { PluginLog } from '../core/log';
@@ -38,13 +39,16 @@ import { IssueSyncAdapterRegistryService } from '../features/issue/two-way-sync/
 import { SnackService } from '../core/snack/snack.service';
 import { pingWithRetry } from './util/ping-with-retry.util';
 import { PluginBridgeService } from './plugin-bridge.service';
-import { sanitizeSvgIconContent } from '../util/sanitize-svg-icon.util';
-import {
-  logSkippedPluginTranslations,
-  readPluginTranslationsFromZip,
-} from './util/read-plugin-translations-from-zip.util';
 import { BUNDLED_PLUGIN_IDS, BUNDLED_PLUGIN_PATHS } from './bundled-plugins.const';
 import { fetchBuiltInPluginAssets } from './util/fetch-built-in-plugin-assets.util';
+import {
+  DecodedPluginZip,
+  PluginZipService,
+  PreparedPluginZip,
+} from './plugin-zip.service';
+import { LockService } from '../op-log/sync/lock.service';
+
+const PLUGIN_ARCHIVE_LOCK = 'plugin-archive';
 
 /**
  * Thrown by `_fireOnReady` when the user explicitly DENIES a nodeExecution consent
@@ -70,6 +74,8 @@ export class PluginService implements OnDestroy {
   private readonly _pluginMetaPersistenceService = inject(PluginMetaPersistenceService);
   private readonly _pluginUserPersistenceService = inject(PluginUserPersistenceService);
   private readonly _pluginCacheService = inject(PluginCacheService);
+  private readonly _pluginZip = inject(PluginZipService);
+  private readonly _archiveLock = inject(LockService);
   private readonly _pluginSecretService = inject(PluginSecretService);
   private readonly _cleanupService = inject(PluginCleanupService);
   private readonly _pluginLoader = inject(PluginLoaderService);
@@ -84,6 +90,7 @@ export class PluginService implements OnDestroy {
   private readonly _snackService = inject(SnackService);
 
   private _isInitialized = false;
+  private _initialization?: Promise<void>;
   private _loadedPlugins: PluginInstance[] = [];
   private _pluginPaths: Map<string, string> = new Map(); // Store plugin ID -> path mapping
   private _pluginIndexHtml: Map<string, string> = new Map(); // Store plugin ID -> index.html content
@@ -106,18 +113,22 @@ export class PluginService implements OnDestroy {
   private _activeSidePanelPlugin$ = new BehaviorSubject<PluginInstance | null>(null);
   public readonly activeSidePanelPlugin$ = this._activeSidePanelPlugin$.asObservable();
 
-  async initializePlugins(): Promise<void> {
-    if (this._isInitialized) {
-      PluginLog.err(this._translateService.instant(T.PLUGINS.ALREADY_INITIALIZED));
-      return;
-    }
+  initializePlugins(): Promise<void> {
+    return (this._initialization ??= this._initializePlugins().catch((error) => {
+      this._initialization = undefined;
+      throw error;
+    }));
+  }
 
+  private async _initializePlugins(): Promise<void> {
     PluginLog.log('Initializing plugin system...');
 
     try {
       // Only load manifests, not the actual plugin code
       await this._discoverBuiltInPlugins();
-      await this._discoverUploadedPlugins();
+      await this._archiveLock.request(PLUGIN_ARCHIVE_LOCK, () =>
+        this._discoverUploadedPlugins(),
+      );
 
       // Load all enabled plugins on startup
       await this._loadEnabledPlugins();
@@ -239,10 +250,6 @@ export class PluginService implements OnDestroy {
 
       for (const cachedPlugin of cachedPlugins) {
         try {
-          const isEnabled = await this._pluginMetaPersistenceService.isPluginEnabled(
-            cachedPlugin.id,
-          );
-
           // Parse the manifest from JSON string
           const manifest: PluginManifest = JSON.parse(cachedPlugin.manifest);
           if (manifest.id !== cachedPlugin.id) {
@@ -252,6 +259,10 @@ export class PluginService implements OnDestroy {
             continue;
           }
           this._assertUploadedPluginAllowed(manifest);
+          if (cachedPlugin.linkedRelease) this._assertLinkedRuntime(manifest);
+          const isEnabled = cachedPlugin.linkedRelease
+            ? cachedPlugin.linkedEnabled === true
+            : await this._pluginMetaPersistenceService.isPluginEnabled(cachedPlugin.id);
 
           // Create plugin state without loading code
           const state: PluginState = {
@@ -261,6 +272,9 @@ export class PluginService implements OnDestroy {
             type: 'uploaded',
             isEnabled,
             icon: cachedPlugin.icon,
+            ...(cachedPlugin.linkedRelease
+              ? { linkedRelease: cachedPlugin.linkedRelease }
+              : {}),
           };
 
           this._setPluginState(cachedPlugin.id, state);
@@ -349,40 +363,6 @@ export class PluginService implements OnDestroy {
   }
 
   /**
-   * Returns discovered issue provider plugins that are NOT yet enabled.
-   * Used by the issue-provider setup overview to show available plugins.
-   */
-  getDisabledIssueProviderPlugins(): Array<{
-    pluginId: string;
-    name: string;
-    icon: string;
-    issueProviderKey: string;
-    useAgendaView: boolean;
-  }> {
-    const result: Array<{
-      pluginId: string;
-      name: string;
-      icon: string;
-      issueProviderKey: string;
-      useAgendaView: boolean;
-    }> = [];
-    for (const [, state] of this._pluginStates()) {
-      if (!state.isEnabled && state.manifest.type === 'issueProvider') {
-        result.push({
-          pluginId: state.manifest.id,
-          name: state.manifest.name,
-          icon: state.manifest.issueProvider?.icon || 'extension',
-          issueProviderKey:
-            state.manifest.issueProvider?.issueProviderKey ??
-            `plugin:${state.manifest.id}`,
-          useAgendaView: state.manifest.issueProvider?.useAgendaView ?? false,
-        });
-      }
-    }
-    return result;
-  }
-
-  /**
    * Enable and activate a plugin. Returns the activated instance.
    */
   async enableAndActivatePlugin(pluginId: string): Promise<PluginInstance | null> {
@@ -390,6 +370,33 @@ export class PluginService implements OnDestroy {
     if (!state) {
       PluginLog.err(`Plugin ${pluginId} not found`);
       return null;
+    }
+
+    if (state.linkedRelease) {
+      return this._archiveLock.request(PLUGIN_ARCHIVE_LOCK, async () => {
+        const current = this._getPluginState(pluginId);
+        if (!current?.linkedRelease) return null;
+        if (current.isEnabled) return this.activatePlugin(pluginId, true);
+        this._setPluginState(pluginId, { ...current, isEnabled: true });
+        try {
+          const instance = await this.activatePlugin(pluginId, true);
+          if (instance?.loaded) {
+            await this._pluginCacheService.setLinkedPluginEnabled(
+              pluginId,
+              current.linkedRelease.sha256,
+              true,
+            );
+            return instance;
+          }
+          this.unloadPlugin(pluginId);
+          this._setPluginState(pluginId, current);
+          return null;
+        } catch (error) {
+          this.unloadPlugin(pluginId);
+          this._setPluginState(pluginId, current);
+          throw error;
+        }
+      });
     }
 
     const hasConsent = await this.checkNodeExecutionPermission(state.manifest);
@@ -443,10 +450,14 @@ export class PluginService implements OnDestroy {
       PluginLog.err(`Plugin ${pluginId} not found`);
       return null;
     }
+    if (state.linkedRelease && !state.isEnabled) return null;
 
     if (isManualActivation) {
       const hasConsent = await this.checkNodeExecutionPermission(state.manifest);
-      if (!hasConsent) {
+      if (
+        !hasConsent ||
+        (state.linkedRelease && this._getPluginState(pluginId) !== state)
+      ) {
         return null;
       }
     }
@@ -520,14 +531,18 @@ export class PluginService implements OnDestroy {
 
     // Load the plugin. nodeExecution plugins must have a main-issued session
     // grant before onReady is fired.
-    this._setPluginState(pluginId, {
-      ...currentState,
-      status: 'loading',
-    });
+    if (currentState.linkedRelease && this._getPluginState(pluginId) !== currentState)
+      return null;
+    const loading: PluginState = { ...currentState, status: 'loading' };
+    this._setPluginState(pluginId, loading);
+    // Removing or disabling a linked plugin can cancel an outstanding startup.
+    const isCurrent = (): boolean =>
+      !loading.linkedRelease || this._getPluginState(pluginId) === loading;
 
     try {
       PluginLog.log(`Activating plugin: ${pluginId}`);
-      const instance = await this._loadPluginLazy(currentState);
+      const instance = await this._loadPluginLazy(currentState, undefined, isCurrent);
+      if (!isCurrent()) return null;
       if (!instance.loaded) {
         throw new Error(
           instance.error ||
@@ -548,6 +563,7 @@ export class PluginService implements OnDestroy {
 
       return instance;
     } catch (error) {
+      if (!isCurrent()) return null;
       PluginLog.err(`Failed to activate plugin ${pluginId}:`, error);
       const errorMsg = error instanceof Error ? error.message : String(error);
 
@@ -591,9 +607,14 @@ export class PluginService implements OnDestroy {
     }
   }
 
-  private async _loadPluginLazy(state: PluginState): Promise<PluginInstance> {
+  private async _loadPluginLazy(
+    state: PluginState,
+    prepared?: Pick<DecodedPluginZip, 'code' | 'indexHtml' | 'translations'>,
+    isCurrent?: () => boolean,
+  ): Promise<PluginInstance> {
     // Load the plugin code and assets
-    const assets = await this._pluginLoader.loadPluginAssets(state.path);
+    const assets = prepared ?? (await this._pluginLoader.loadPluginAssets(state.path));
+    if (isCurrent?.() === false) throw new Error('Plugin activation cancelled');
     const { code: pluginCode, indexHtml, translations } = assets;
 
     // Store assets
@@ -620,7 +641,7 @@ export class PluginService implements OnDestroy {
       state.isEnabled,
     );
 
-    await this._fireOnReady(instance);
+    if (isCurrent?.() !== false) await this._fireOnReady(instance);
 
     return instance;
   }
@@ -801,6 +822,7 @@ export class PluginService implements OnDestroy {
 
     // Update loaded plugins with persistence state
     for (const plugin of loadedPlugins) {
+      if (this._getPluginState(plugin.manifest.id)?.linkedRelease) continue;
       const metadata = allPluginMetadata.find((data) => data.id === plugin.manifest.id);
       plugin.isEnabled = metadata?.isEnabled ?? false;
     }
@@ -810,7 +832,11 @@ export class PluginService implements OnDestroy {
       const isAlreadyLoaded = loadedPlugins.some(
         (p) => p.manifest.id === pluginMetadata.id,
       );
-      if (!isAlreadyLoaded && pluginMetadata.isEnabled === false) {
+      if (
+        !isAlreadyLoaded &&
+        pluginMetadata.isEnabled === false &&
+        !this._getPluginState(pluginMetadata.id)?.linkedRelease
+      ) {
         // Create minimal PluginInstance for disabled plugins
         loadedPlugins.push({
           manifest: {
@@ -998,405 +1024,127 @@ export class PluginService implements OnDestroy {
     await this._pluginHooks.dispatchHookToPlugin(pluginId, hookName, payload);
   }
 
-  async loadPluginFromZip(file: File): Promise<PluginInstance> {
-    PluginLog.log('Starting plugin load from ZIP', {
-      size: file.size,
-      type: file.type,
-    });
+  async previewLinkedPluginZip(file: File): Promise<PreparedPluginZip> {
+    if (!this._isElectronRuntime())
+      throw new Error('Repository linking requires the desktop app');
+    const prepared = await this._pluginZip.prepareLinked(file);
+    this._assertUploadedPluginAllowed(prepared.manifest);
+    return prepared;
+  }
 
-    // Import fflate dynamically for better bundle size
-    const { unzip } = await import('fflate');
+  async installLinkedPlugin(
+    prepared: PreparedPluginZip,
+    release: LinkedPluginRelease,
+    expectedSha256?: string,
+  ): Promise<PluginInstance> {
+    const decoded = this._pluginZip.getLinkedAssets(prepared);
+    this._assertLinkedRuntime(decoded.manifest);
+    this._assertUploadedPluginAllowed(decoded.manifest);
+    if (prepared.sha256 !== release.sha256) {
+      throw new Error('The prepared plugin does not match the approved release');
+    }
 
-    try {
-      // Validate ZIP file size
-      if (file.size > MAX_PLUGIN_ZIP_SIZE) {
-        throw new Error(
-          this._translateService.instant(T.PLUGINS.FILE_TOO_LARGE, {
-            maxSize: (MAX_PLUGIN_ZIP_SIZE / 1024 / 1024).toFixed(1),
-            fileSize: (file.size / 1024 / 1024).toFixed(1),
-          }),
-        );
+    return this._archiveLock.request(PLUGIN_ARCHIVE_LOCK, async () => {
+      const { manifest, manifestText, ...files } = decoded;
+      const id = manifest.id;
+      const previous = await this._pluginCacheService.getPlugin(id);
+      let previousState = this._getPluginState(id);
+      if (expectedSha256 === undefined) {
+        if (previous || previousState)
+          throw new Error('This plugin is already installed');
+      } else if (
+        !previous?.linkedRelease ||
+        previous.linkedRelease.sha256 !== expectedSha256 ||
+        previous.linkedRelease.sha256 === release.sha256 ||
+        !sameLinkedPluginSource(previous.linkedRelease, release) ||
+        (JSON.parse(previous.manifest) as PluginManifest).version === manifest.version
+      ) {
+        throw new Error('The installed plugin source or release has changed');
+      }
+      if (previousState?.status === 'loading') {
+        await this.activatePlugin(id);
+        previousState = this._getPluginState(id);
+        if (previousState?.status === 'loading')
+          throw new Error('The plugin is still loading');
       }
 
-      // Convert File to Uint8Array
-      const arrayBuffer = await file.arrayBuffer();
-      const zipData = new Uint8Array(arrayBuffer);
-
-      // Extract ZIP contents
-      const extractedFiles = await new Promise<Record<string, Uint8Array>>(
-        (resolve, reject) => {
-          unzip(zipData, (err, files) => {
-            if (err) {
-              reject(
-                new Error(
-                  this._translateService.instant(T.PLUGINS.FAILED_TO_EXTRACT_ZIP, {
-                    error: err.message,
-                  }),
-                ),
-              );
-              return;
-            }
-            resolve(files);
-          });
-        },
-      );
-      const extractedFileEntries = Object.entries(extractedFiles);
-      PluginLog.log('Plugin ZIP extracted', {
-        fileCount: extractedFileEntries.length,
-        totalBytes: extractedFileEntries.reduce((sum, [, data]) => sum + data.length, 0),
-        hasManifest: !!extractedFiles['manifest.json'],
-        hasPluginJs: !!extractedFiles['plugin.js'],
-        hasIndexHtml: !!extractedFiles['index.html'],
-      });
-
-      // Find and extract manifest.json
-      if (!extractedFiles['manifest.json']) {
-        throw new Error(this._translateService.instant(T.PLUGINS.MANIFEST_NOT_FOUND));
-      }
-
-      // Validate manifest.json size
-      const manifestBytes = extractedFiles['manifest.json'];
-      if (manifestBytes.length > MAX_PLUGIN_MANIFEST_SIZE) {
-        throw new Error(
-          this._translateService.instant(T.PLUGINS.MANIFEST_TOO_LARGE, {
-            maxSize: (MAX_PLUGIN_MANIFEST_SIZE / 1024).toFixed(1),
-          }),
-        );
-      }
-
-      const manifestText = new TextDecoder().decode(manifestBytes);
-      const manifest: PluginManifest = JSON.parse(manifestText);
-
-      // Validate manifest
-      const manifestValidation = validatePluginManifest(manifest);
-      if (!manifestValidation.isValid) {
-        throw new Error(
-          this._translateService.instant(T.PLUGINS.VALIDATION_FAILED, {
-            errors: manifestValidation.errors.join(', '),
-          }),
-        );
-      }
-      // Surface non-fatal manifest problems the way the path-based loader does.
-      // These include "English (en) not in i18n.languages" and unsupported language
-      // codes — both direct causes of translate() silently returning keys (#9459).
-      // warn, matching PluginLoaderService's level for the identical strings.
-      for (const warning of manifestValidation.warnings) {
-        PluginLog.warn(`Plugin ${manifest.id}: ${warning}`);
-      }
-      this._assertUploadedPluginAllowed(manifest);
-
-      // Extract index.html if it exists (optional) and iFrame is true
-      let indexHtml: string | null = null;
-      const hasIndexHtml =
-        manifest.iFrame === true && extractedFiles['index.html'] !== undefined;
-      if (hasIndexHtml) {
-        const indexHtmlBytes = extractedFiles['index.html'];
-        // Reuse the manifest size limit for index.html.
-        if (indexHtmlBytes.length > MAX_PLUGIN_MANIFEST_SIZE) {
-          throw new Error(
-            this._translateService.instant(T.PLUGINS.INDEX_HTML_TOO_LARGE, {
-              maxSize: (MAX_PLUGIN_MANIFEST_SIZE / 1024).toFixed(1),
-            }),
-          );
-        }
-        indexHtml = new TextDecoder().decode(indexHtmlBytes);
-      }
-
-      // Extract plugin.js when available. Iframe-only plugins can omit it because
-      // PluginRunner auto-registers iframe menu and side-panel entries from the manifest.
-      let pluginCode = '';
-      const pluginCodeBytes = extractedFiles['plugin.js'];
-      if (pluginCodeBytes !== undefined) {
-        if (pluginCodeBytes.length > MAX_PLUGIN_CODE_SIZE) {
-          throw new Error(
-            this._translateService.instant(T.PLUGINS.CODE_TOO_LARGE, {
-              maxSize: (MAX_PLUGIN_CODE_SIZE / 1024 / 1024).toFixed(1),
-            }),
-          );
-        }
-        pluginCode = new TextDecoder().decode(pluginCodeBytes);
-      } else if (!hasIndexHtml) {
-        throw new Error(this._translateService.instant(T.PLUGINS.PLUGIN_JS_NOT_FOUND));
-      } else if (!indexHtml?.trim()) {
-        throw new Error(this._translateService.instant(T.PLUGINS.INDEX_HTML_NOT_LOADED));
-      }
-
-      // Extract only translations declared by the manifest. Uploaded plugins use a
-      // virtual cache path, so these files cannot be fetched after the ZIP is discarded.
-      let translations: Record<string, string> | undefined;
-      // Guard the way the path-based loader does: a non-object `i18n` is falsy but
-      // not nullish, so `i18n?.languages.length` would throw a raw TypeError.
-      if (manifest.i18n?.languages && manifest.i18n.languages.length > 0) {
-        const result = readPluginTranslationsFromZip(
-          extractedFiles,
-          manifest.i18n.languages,
-          MAX_PLUGIN_TRANSLATIONS_TOTAL_SIZE,
-        );
-        if (result.isOverLimit) {
-          throw new Error(
-            this._translateService.instant(T.PLUGINS.TRANSLATIONS_TOO_LARGE, {
-              maxSize: (MAX_PLUGIN_TRANSLATIONS_TOTAL_SIZE / 1024 / 1024).toFixed(1),
-            }),
-          );
-        }
-        // Never skip silently: a declared language that loads nothing is exactly the
-        // "translate() just returns the key" mystery reported in #9459.
-        logSkippedPluginTranslations(manifest.id, result.skipped);
-        if (Object.keys(result.translations).length > 0) {
-          translations = result.translations;
-        }
-      }
-
-      // Extract icon if specified in manifest
-      let iconContent: string | null = null;
-      if (manifest.icon && extractedFiles[manifest.icon]) {
-        const iconBytes = extractedFiles[manifest.icon];
-        // Reuse the manifest size limit for the SVG icon.
-        if (iconBytes.length > MAX_PLUGIN_MANIFEST_SIZE) {
-          throw new Error(
-            this._translateService.instant(T.PLUGINS.ICON_TOO_LARGE, {
-              maxSize: (MAX_PLUGIN_MANIFEST_SIZE / 1024).toFixed(1),
-            }),
-          );
-        }
-        // Sanitize before caching, so anything installed from here on is stored clean.
-        // Icons cached before this existed are still raw, so both sinks sanitize as well.
-        iconContent = sanitizeSvgIconContent(new TextDecoder().decode(iconBytes));
-        if (!iconContent) {
-          PluginLog.err(
-            `Plugin icon ${manifest.icon} could not be sanitized into a renderable SVG icon`,
-          );
-        }
-      }
-
-      // Extract config schema if specified in manifest
-      let configSchema: string | undefined;
-      if (manifest.jsonSchemaCfg && extractedFiles[manifest.jsonSchemaCfg]) {
-        const schemaBytes = extractedFiles[manifest.jsonSchemaCfg];
-        if (schemaBytes.length <= MAX_PLUGIN_MANIFEST_SIZE) {
-          configSchema = new TextDecoder().decode(schemaBytes);
-        } else {
-          PluginLog.err(
-            `Plugin config schema ${manifest.jsonSchemaCfg} is too large, skipping`,
-          );
-        }
-      }
-
-      // Analyze plugin code (informational only - KISS approach)
-      const codeAnalysis = this._pluginSecurity.analyzePluginCode(pluginCode, manifest);
-      if (codeAnalysis.warnings.length > 0) {
-        PluginLog.err(`Plugin ${manifest.id} warnings:`, codeAnalysis.warnings);
-      }
-      if (codeAnalysis.info.length > 0) {
-        PluginLog.info(`Plugin ${manifest.id} info:`, codeAnalysis.info);
-      }
-
-      // An explicit upload always (re)installs code under this id, so any prior persisted
-      // nodeExecution consent no longer applies — clear it unconditionally, BEFORE loading
-      // the new code and outside the `existingState` branch (issue #8512 Phase 2). This
-      // closes the orphaned-consent gap: if consent survived in the main-owned store while
-      // the in-memory/cache record was already gone (a crash mid-uninstall, IndexedDB
-      // eviction, or an external/partial wipe), a same-id re-upload would otherwise skip the
-      // clear and be silently granted node execution with no prompt. This MUST fail closed:
-      // if the revoke can't be persisted we abort the upload here, before any teardown or
-      // code store, rather than load replacement code that could inherit the old grant. (For
-      // a brand-new id with nothing to clear the call is a no-op and returns true.) Re-asking
-      // once per upload is intended; ask-once is about sessions, not uploads.
-      if (!(await this.clearNodeExecutionConsent(manifest.id))) {
-        throw new Error(
-          `Aborting upload of "${manifest.id}": could not clear previous nodeExecution consent`,
-        );
-      }
-
-      // Teardown existing plugin runtime if re-uploading same ID
-      const existingState = this._getPluginState(manifest.id);
-      if (existingState) {
-        this._teardownPluginRuntime(manifest.id);
-        // Clear stale assets from previous version
-        this._pluginIndexHtml.delete(manifest.id);
-        this._pluginIcons.delete(manifest.id);
-        this._pluginIconsSignal.set(new Map(this._pluginIcons));
-      }
-
-      // Check if plugin is enabled (default to true for new uploads)
-      const isPluginEnabled = await this._pluginMetaPersistenceService.isPluginEnabled(
-        manifest.id,
-      );
-
-      // Create a unique path identifier for uploaded plugins
-      const uploadedPluginPath = `uploaded://${manifest.id}`;
-
-      // Always store plugin files in cache for later use (regardless of enabled state)
-      await this._pluginCacheService.storePlugin(
-        manifest.id,
-        manifestText,
-        pluginCode,
-        indexHtml || undefined,
-        iconContent || undefined,
-        translations,
-        configSchema,
-      );
-
-      // An upload always fully replaces this id's translations. The teardown above
-      // only runs when a prior state exists, and a failed upload leaves none (its
-      // error state is filed under a synthetic `error-…` id), so without this a
-      // re-upload that drops a language would keep serving the old version's strings.
-      this._pluginI18nService.unloadPluginTranslations(manifest.id);
-
-      // Store index.html content if it exists
-      if (indexHtml) {
-        this._pluginIndexHtml.set(manifest.id, indexHtml);
-      }
-
-      // Store icon content if it exists
-      if (iconContent) {
-        this._pluginIcons.set(manifest.id, iconContent);
-        this._registerPluginIcon(manifest.id, iconContent);
-        this._pluginIconsSignal.set(new Map(this._pluginIcons));
-      }
-
-      // Check for dangerous permissions in web version
-      if (this._pluginSecurity.hasElevatedPermissions(manifest) && !IS_ELECTRON) {
-        // In web version, create a disabled placeholder for nodeExecution plugins
-        const placeholderInstance: PluginInstance = {
-          manifest,
-          loaded: false,
-          isEnabled: false,
-          error: this._translateService.instant(T.PLUGINS.NODE_ONLY_DESKTOP),
-        };
-        this._pluginPaths.set(manifest.id, uploadedPluginPath);
-        // Check if plugin is already in the list to prevent duplicates
-        const existingIndex = this._loadedPlugins.findIndex(
-          (p) => p.manifest.id === manifest.id,
-        );
-        if (existingIndex === -1) {
-          this._loadedPlugins.push(placeholderInstance);
-        } else {
-          // Replace existing instance
-          this._loadedPlugins[existingIndex] = placeholderInstance;
-        }
-
-        // Add to plugin states for UI reactivity
-        const state: PluginState = {
-          manifest,
-          status: 'error',
-          path: uploadedPluginPath,
-          type: 'uploaded',
-          isEnabled: false,
-          error: placeholderInstance.error,
-          icon: iconContent || undefined,
-        };
-        this._setPluginState(manifest.id, state);
-
-        PluginLog.log(
-          `Uploaded plugin ${manifest.id} requires desktop version, creating placeholder`,
-        );
-        return placeholderInstance;
-      }
-
-      // If plugin is disabled, create a placeholder instance without loading code
-      if (!isPluginEnabled) {
-        const placeholderInstance: PluginInstance = {
-          manifest,
-          loaded: false,
-          isEnabled: false,
-          error: undefined,
-        };
-        this._pluginPaths.set(manifest.id, uploadedPluginPath);
-        // Check if plugin is already in the list to prevent duplicates
-        const existingIndexDisabled = this._loadedPlugins.findIndex(
-          (p) => p.manifest.id === manifest.id,
-        );
-        if (existingIndexDisabled === -1) {
-          this._loadedPlugins.push(placeholderInstance);
-        } else {
-          // Replace existing instance
-          this._loadedPlugins[existingIndexDisabled] = placeholderInstance;
-        }
-
-        // Add to plugin states for UI reactivity
-        const state: PluginState = {
-          manifest,
-          status: 'not-loaded',
-          path: uploadedPluginPath,
-          type: 'uploaded',
-          isEnabled: false,
-          icon: iconContent || undefined,
-        };
-        this._setPluginState(manifest.id, state);
-
-        PluginLog.log(`Uploaded plugin ${manifest.id} is disabled, skipping load`);
-        return placeholderInstance;
-      }
-
-      // Register translations immediately before executing the plugin, so its own
-      // init can call translate(). Deliberately below the placeholder returns above:
-      // a plugin that never runs needs nothing registered, and activating it later
-      // reloads these from the cache anyway.
-      if (translations) {
-        this._pluginI18nService.loadPluginTranslationsFromContent(
-          manifest.id,
-          translations,
-        );
-      }
-
-      // Load the plugin
-      const baseCfg = this._getBaseCfg();
-      const pluginInstance = await this._pluginRunner.loadPlugin(
+      const candidate: CachedLinkedPlugin = {
+        ...files,
+        id,
+        manifest: manifestText,
+        uploadDate: Date.now(),
+        linkedRelease: { ...release },
+        linkedEnabled: previous?.linkedEnabled === true,
+      };
+      const state: PluginState = {
         manifest,
-        pluginCode,
-        baseCfg,
-        true, // Plugin is enabled if we reach this point
-      );
-
-      if (pluginInstance.loaded) {
-        // Check if plugin is already in the list to prevent duplicates
-        const existingIndexLoaded = this._loadedPlugins.findIndex(
-          (p) => p.manifest.id === manifest.id,
-        );
-        if (existingIndexLoaded === -1) {
-          this._loadedPlugins.push(pluginInstance);
-        } else {
-          // Replace existing instance
-          this._loadedPlugins[existingIndexLoaded] = pluginInstance;
-        }
-        this._pluginPaths.set(manifest.id, uploadedPluginPath);
-
-        // Add to plugin states for UI reactivity
-        const state: PluginState = {
-          manifest,
-          status: 'loaded',
-          path: uploadedPluginPath,
-          type: 'uploaded',
-          isEnabled: true,
-          instance: pluginInstance,
-          icon: iconContent || undefined,
-        };
-        this._setPluginState(manifest.id, state);
-
-        await this._fireOnReadyWithCleanup(pluginInstance);
-
-        PluginLog.log(`Uploaded plugin ${manifest.id} loaded successfully`);
-      } else {
-        PluginLog.err(
-          `Uploaded plugin ${manifest.id} failed to load:`,
-          pluginInstance.error,
-        );
-
-        // Add failed plugin to states as well
-        const state: PluginState = {
-          manifest,
-          status: 'error',
-          path: uploadedPluginPath,
-          type: 'uploaded',
-          isEnabled: false,
-          error: pluginInstance.error,
-          icon: iconContent || undefined,
-        };
-        this._setPluginState(manifest.id, state);
+        status: 'not-loaded',
+        path: `uploaded://${id}`,
+        type: 'uploaded',
+        isEnabled: candidate.linkedEnabled,
+        icon: candidate.icon,
+        linkedRelease: candidate.linkedRelease,
+      };
+      if (!state.isEnabled) {
+        await this._pluginCacheService.storeLinkedPlugin(candidate, expectedSha256);
+        this._publishLinkedState(state);
+        return { manifest, loaded: false, isEnabled: false };
       }
 
-      return pluginInstance;
+      // The working archive remains committed until the approved replacement starts.
+      this._teardownPluginRuntime(id);
+      this._pluginIndexHtml.delete(id);
+      this._setPluginState(id, { ...state, status: 'loading' });
+      let instance: PluginInstance;
+      try {
+        instance = await this._loadPluginLazy(state, files);
+        if (!instance.loaded) throw new Error(instance.error || 'Plugin failed to load');
+        await this._pluginCacheService.storeLinkedPlugin(candidate, expectedSha256);
+      } catch (error) {
+        this._teardownPluginRuntime(id);
+        this._pluginIndexHtml.delete(id);
+        if (previousState) {
+          this._publishLinkedState({
+            ...previousState,
+            status: 'not-loaded',
+            instance: undefined,
+          });
+          if (previousState.status === 'loaded') await this.activatePlugin(id);
+        } else {
+          this._deletePluginState(id);
+        }
+        throw error;
+      }
+      this._loadedPlugins.push(instance);
+      this._publishLinkedState({ ...state, status: 'loaded', instance });
+      return instance;
+    });
+  }
+
+  private _publishLinkedState(state: PluginState): void {
+    const id = state.manifest.id;
+    this._pluginPaths.set(id, state.path);
+    if (state.icon) {
+      this._pluginIcons.set(id, state.icon);
+      this._registerPluginIcon(id, state.icon);
+    } else this._pluginIcons.delete(id);
+    this._updatePluginIcons();
+    this._setPluginState(id, state);
+  }
+
+  private _assertLinkedRuntime(manifest: Readonly<PluginManifest>): void {
+    if (!this._isElectronRuntime() || manifest.permissions?.includes('nodeExecution')) {
+      throw new Error('This plugin must be installed manually from a ZIP');
+    }
+  }
+
+  async loadPluginFromZip(file: File): Promise<PluginInstance> {
+    try {
+      const assets = await this._pluginZip.readManual(file);
+      this._assertUploadedPluginAllowed(assets.manifest);
+      return await this._archiveLock.request(PLUGIN_ARCHIVE_LOCK, () =>
+        this._installManualZip(assets),
+      );
     } catch (error) {
       PluginLog.err('Failed to load plugin from ZIP:', error);
 
@@ -1427,7 +1175,227 @@ export class PluginService implements OnDestroy {
     }
   }
 
+  private async _installManualZip(assets: DecodedPluginZip): Promise<PluginInstance> {
+    const {
+      manifest,
+      manifestText,
+      code: pluginCode,
+      indexHtml,
+      icon: iconContent,
+      translations,
+      configSchema,
+    } = assets;
+    const cached = await this._pluginCacheService.getPlugin(manifest.id);
+    if (cached?.linkedRelease || this._getPluginState(manifest.id)?.linkedRelease) {
+      throw new Error(this._translateService.instant(T.PLUGINS.REPO_LINKED_USE_UPDATE));
+    }
+
+    // Analyze plugin code (informational only - KISS approach)
+    const codeAnalysis = this._pluginSecurity.analyzePluginCode(pluginCode, manifest);
+    if (codeAnalysis.warnings.length > 0) {
+      PluginLog.err(`Plugin ${manifest.id} warnings:`, codeAnalysis.warnings);
+    }
+    if (codeAnalysis.info.length > 0) {
+      PluginLog.info(`Plugin ${manifest.id} info:`, codeAnalysis.info);
+    }
+
+    // An explicit upload always (re)installs code under this id, so any prior persisted
+    // nodeExecution consent no longer applies — clear it unconditionally, BEFORE loading
+    // the new code and outside the `existingState` branch (issue #8512 Phase 2). This
+    // closes the orphaned-consent gap: if consent survived in the main-owned store while
+    // the in-memory/cache record was already gone (a crash mid-uninstall, IndexedDB
+    // eviction, or an external/partial wipe), a same-id re-upload would otherwise skip the
+    // clear and be silently granted node execution with no prompt. This MUST fail closed:
+    // if the revoke can't be persisted we abort the upload here, before any teardown or
+    // code store, rather than load replacement code that could inherit the old grant. (For
+    // a brand-new id with nothing to clear the call is a no-op and returns true.) Re-asking
+    // once per upload is intended; ask-once is about sessions, not uploads.
+    if (!(await this.clearNodeExecutionConsent(manifest.id))) {
+      throw new Error(
+        `Aborting upload of "${manifest.id}": could not clear previous nodeExecution consent`,
+      );
+    }
+
+    // Teardown existing plugin runtime if re-uploading same ID
+    const existingState = this._getPluginState(manifest.id);
+    if (existingState) {
+      this._teardownPluginRuntime(manifest.id);
+      // Clear stale assets from previous version
+      this._pluginIndexHtml.delete(manifest.id);
+      this._pluginIcons.delete(manifest.id);
+      this._pluginIconsSignal.set(new Map(this._pluginIcons));
+    }
+
+    // Check if plugin is enabled (default to true for new uploads)
+    const isPluginEnabled = await this._pluginMetaPersistenceService.isPluginEnabled(
+      manifest.id,
+    );
+
+    // Create a unique path identifier for uploaded plugins
+    const uploadedPluginPath = `uploaded://${manifest.id}`;
+
+    // Always store plugin files in cache for later use (regardless of enabled state)
+    await this._pluginCacheService.storePlugin(
+      manifest.id,
+      manifestText,
+      pluginCode,
+      indexHtml,
+      iconContent,
+      translations,
+      configSchema,
+    );
+
+    // An upload always fully replaces this id's translations. The teardown above
+    // only runs when a prior state exists, and a failed upload leaves none (its
+    // error state is filed under a synthetic `error-…` id), so without this a
+    // re-upload that drops a language would keep serving the old version's strings.
+    this._pluginI18nService.unloadPluginTranslations(manifest.id);
+
+    // Store index.html content if it exists
+    if (indexHtml) {
+      this._pluginIndexHtml.set(manifest.id, indexHtml);
+    }
+
+    // Store icon content if it exists
+    if (iconContent) {
+      this._pluginIcons.set(manifest.id, iconContent);
+      this._registerPluginIcon(manifest.id, iconContent);
+      this._pluginIconsSignal.set(new Map(this._pluginIcons));
+    }
+
+    // Check for dangerous permissions in web version
+    if (this._pluginSecurity.hasElevatedPermissions(manifest) && !IS_ELECTRON) {
+      // In web version, create a disabled placeholder for nodeExecution plugins
+      const placeholderInstance: PluginInstance = {
+        manifest,
+        loaded: false,
+        isEnabled: false,
+        error: this._translateService.instant(T.PLUGINS.NODE_ONLY_DESKTOP),
+      };
+      this._pluginPaths.set(manifest.id, uploadedPluginPath);
+      this._trackPluginInstance(placeholderInstance);
+
+      // Add to plugin states for UI reactivity
+      const state: PluginState = {
+        manifest,
+        status: 'error',
+        path: uploadedPluginPath,
+        type: 'uploaded',
+        isEnabled: false,
+        error: placeholderInstance.error,
+        icon: iconContent,
+      };
+      this._setPluginState(manifest.id, state);
+
+      PluginLog.log(
+        `Uploaded plugin ${manifest.id} requires desktop version, creating placeholder`,
+      );
+      return placeholderInstance;
+    }
+
+    // If plugin is disabled, create a placeholder instance without loading code
+    if (!isPluginEnabled) {
+      const placeholderInstance: PluginInstance = {
+        manifest,
+        loaded: false,
+        isEnabled: false,
+        error: undefined,
+      };
+      this._pluginPaths.set(manifest.id, uploadedPluginPath);
+      this._trackPluginInstance(placeholderInstance);
+
+      // Add to plugin states for UI reactivity
+      const state: PluginState = {
+        manifest,
+        status: 'not-loaded',
+        path: uploadedPluginPath,
+        type: 'uploaded',
+        isEnabled: false,
+        icon: iconContent,
+      };
+      this._setPluginState(manifest.id, state);
+
+      PluginLog.log(`Uploaded plugin ${manifest.id} is disabled, skipping load`);
+      return placeholderInstance;
+    }
+
+    // Register translations immediately before executing the plugin, so its own
+    // init can call translate(). Deliberately below the placeholder returns above:
+    // a plugin that never runs needs nothing registered, and activating it later
+    // reloads these from the cache anyway.
+    if (translations) {
+      this._pluginI18nService.loadPluginTranslationsFromContent(
+        manifest.id,
+        translations,
+      );
+    }
+
+    // Load the plugin
+    const baseCfg = this._getBaseCfg();
+    const pluginInstance = await this._pluginRunner.loadPlugin(
+      manifest,
+      pluginCode,
+      baseCfg,
+      true, // Plugin is enabled if we reach this point
+    );
+
+    if (pluginInstance.loaded) {
+      this._trackPluginInstance(pluginInstance);
+      this._pluginPaths.set(manifest.id, uploadedPluginPath);
+
+      // Add to plugin states for UI reactivity
+      const state: PluginState = {
+        manifest,
+        status: 'loaded',
+        path: uploadedPluginPath,
+        type: 'uploaded',
+        isEnabled: true,
+        instance: pluginInstance,
+        icon: iconContent,
+      };
+      this._setPluginState(manifest.id, state);
+
+      await this._fireOnReadyWithCleanup(pluginInstance);
+
+      PluginLog.log(`Uploaded plugin ${manifest.id} loaded successfully`);
+    } else {
+      PluginLog.err(
+        `Uploaded plugin ${manifest.id} failed to load:`,
+        pluginInstance.error,
+      );
+
+      // Add failed plugin to states as well
+      const state: PluginState = {
+        manifest,
+        status: 'error',
+        path: uploadedPluginPath,
+        type: 'uploaded',
+        isEnabled: false,
+        error: pluginInstance.error,
+        icon: iconContent,
+      };
+      this._setPluginState(manifest.id, state);
+    }
+
+    return pluginInstance;
+  }
+
+  private _trackPluginInstance(instance: PluginInstance): void {
+    const index = this._loadedPlugins.findIndex(
+      (p) => p.manifest.id === instance.manifest.id,
+    );
+    if (index === -1) this._loadedPlugins.push(instance);
+    else this._loadedPlugins[index] = instance;
+  }
+
   async removeUploadedPlugin(pluginId: string): Promise<void> {
+    await this._archiveLock.request(PLUGIN_ARCHIVE_LOCK, () =>
+      this._removeUploadedPlugin(pluginId),
+    );
+  }
+
+  private async _removeUploadedPlugin(pluginId: string): Promise<void> {
+    const linked = !!this._getPluginState(pluginId)?.linkedRelease;
     // Check if this plugin is active in the side panel
     const activePluginId = this.getActiveSidePanelPluginId();
     if (activePluginId === pluginId) {
@@ -1437,9 +1405,13 @@ export class PluginService implements OnDestroy {
 
     // First disable and unload the plugin if it's currently loaded
     const pluginInstance = this._loadedPlugins.find((p) => p.manifest.id === pluginId);
-    if (pluginInstance && pluginInstance.loaded) {
+    if (
+      pluginInstance?.loaded ||
+      (linked && this._getPluginState(pluginId)?.status === 'loading')
+    ) {
       // Disable the plugin first
-      await this._pluginMetaPersistenceService.setPluginEnabled(pluginId, false);
+      if (!linked)
+        await this._pluginMetaPersistenceService.setPluginEnabled(pluginId, false);
 
       // Unload and unregister the plugin
       this.unloadPlugin(pluginId);
@@ -1467,8 +1439,10 @@ export class PluginService implements OnDestroy {
     await this._pluginCacheService.removePlugin(pluginId);
 
     // Remove from persistence (both user data and metadata)
-    await this._pluginUserPersistenceService.removePluginUserData(pluginId);
-    await this._pluginMetaPersistenceService.removePluginMetadata(pluginId);
+    if (!linked) {
+      await this._pluginUserPersistenceService.removePluginUserData(pluginId);
+      this._pluginMetaPersistenceService.removePluginMetadata(pluginId);
+    }
 
     // Remove from loaded plugins completely (not just unload)
     const index = this._loadedPlugins.findIndex((p) => p.manifest.id === pluginId);
@@ -1512,6 +1486,13 @@ export class PluginService implements OnDestroy {
    * "replacing code under an id always re-asks" true on every removal path.
    */
   async clearUploadedPluginsFromMemory(): Promise<void> {
+    await this._archiveLock.request(PLUGIN_ARCHIVE_LOCK, async () => {
+      await this._pluginCacheService.clearCache();
+      await this._clearUploadedPluginsFromMemory();
+    });
+  }
+
+  private async _clearUploadedPluginsFromMemory(): Promise<void> {
     const uploadedIds = getUploadedPluginIds(this._pluginStates());
     for (const pluginId of uploadedIds) {
       this._teardownPluginRuntime(pluginId);
@@ -1727,6 +1708,19 @@ export class PluginService implements OnDestroy {
    * survive). `clearNodeExecutionConsent` is a safe no-op for non-node plugins.
    */
   async disablePlugin(pluginId: string): Promise<void> {
+    if (this._getPluginState(pluginId)?.linkedRelease) {
+      await this._archiveLock.request(PLUGIN_ARCHIVE_LOCK, async () => {
+        const release = this._getPluginState(pluginId)?.linkedRelease;
+        if (!release) return;
+        await this._pluginCacheService.setLinkedPluginEnabled(
+          pluginId,
+          release.sha256,
+          false,
+        );
+        this.unloadPlugin(pluginId);
+      });
+      return;
+    }
     await this._pluginMetaPersistenceService.setPluginEnabled(pluginId, false);
     this.unloadPlugin(pluginId);
     await this.clearNodeExecutionConsent(pluginId);
@@ -1841,9 +1835,6 @@ export class PluginService implements OnDestroy {
 
     // Clean up any remaining resources
     this._cleanupService.cleanupAll();
-
-    // Clear loader caches
-    this._pluginLoader.clearAllCaches();
 
     PluginLog.log('PluginService: Cleanup complete');
   }

@@ -1,9 +1,13 @@
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   computed,
   ElementRef,
   inject,
+  Injector,
+  OnInit,
   signal,
   viewChild,
 } from '@angular/core';
@@ -12,7 +16,6 @@ import { map } from 'rxjs/operators';
 import { PluginService } from '../../plugin.service';
 import { PluginInstance } from '../../plugin-api.model';
 import { PluginMetaPersistenceService } from '../../plugin-meta-persistence.service';
-import { PluginCacheService } from '../../plugin-cache.service';
 import { PluginConfigService } from '../../plugin-config.service';
 import { MAX_PLUGIN_ZIP_SIZE } from '../../plugin.const';
 import { MatSlideToggle, MatSlideToggleChange } from '@angular/material/slide-toggle';
@@ -31,8 +34,7 @@ import { MAT_DIALOG_DATA, MatDialog } from '@angular/material/dialog';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { T } from '../../../t.const';
 import { PluginIconComponent } from '../plugin-icon/plugin-icon.component';
-import { PluginConfigDialogComponent } from '../plugin-config-dialog/plugin-config-dialog.component';
-import { IS_ELECTRON } from '../../../app.constants';
+import { IS_ELECTRON, IS_ELECTRON_TOKEN } from '../../../app.constants';
 import { PluginLog } from '../../../core/log';
 import { SnackService } from '../../../core/snack/snack.service';
 import { PluginBridgeService } from '../../plugin-bridge.service';
@@ -47,8 +49,6 @@ import { Router } from '@angular/router';
 import { selectAll as selectAllIssueProviders } from '../../../features/issue/store/issue-provider.selectors';
 import COMMUNITY_PLUGINS_DATA from '../../../../assets/community-plugins.json';
 import { PluginApiAccess, PluginSecurityService } from '../../plugin-security';
-import { DEV_ONLY_BUNDLED_PLUGIN_IDS } from '../../bundled-plugins.const';
-import { environment } from '../../../../environments/environment';
 import { Capacitor } from '@capacitor/core';
 import {
   CommunityPlugin,
@@ -56,9 +56,25 @@ import {
   CommunityPluginDownloadFailure,
   CommunityPluginRelease,
   CommunityPluginStatus,
+  compareVersions,
   downloadVerifiedCommunityPlugin,
   getCommunityPluginStatus,
 } from '../../util/community-plugin.util';
+import { RepoPluginPreview, RepoPluginService } from '../../repo-plugin.service';
+import { MarketplaceCatalogService } from '../../marketplace-catalog.service';
+import { MarketplaceCatalogEntry } from '../../marketplace-catalog.model';
+import {
+  MarketplaceInstallation,
+  MarketplaceInstallationError,
+  MarketplaceInstallationsService,
+} from '../../marketplace-installations.service';
+import { MarketplaceCatalogComponent } from '../marketplace-catalog/marketplace-catalog.component';
+import { MarketplaceSubmissionsComponent } from '../marketplace-submissions/marketplace-submissions.component';
+import {
+  repoPluginErrorKey,
+  RepoPluginDialogComponent,
+  RepoPluginDialogData,
+} from '../repo-plugin-dialog/repo-plugin-dialog.component';
 
 const COMMUNITY_DOWNLOAD_ERROR_KEYS: Record<CommunityPluginDownloadFailure, string> = {
   download: T.PLUGINS.COMMUNITY_DOWNLOAD_FAILED,
@@ -66,6 +82,15 @@ const COMMUNITY_DOWNLOAD_ERROR_KEYS: Record<CommunityPluginDownloadFailure, stri
   hashMismatch: T.PLUGINS.COMMUNITY_HASH_MISMATCH,
   manifestMismatch: T.PLUGINS.COMMUNITY_MANIFEST_MISMATCH,
 };
+
+const REPO_RELEASE_DIALOG_ID = 'personal-repo-release';
+type PluginBrowserView = 'installed' | 'discover' | 'submissions';
+
+type RepoUpdateCheck = { id: string; installedVersion: string } & (
+  | { state: 'checking' | 'current' }
+  | { state: 'ready'; candidate: RepoPluginPreview }
+  | { state: 'error'; message: string }
+);
 
 interface PluginManifestAuthor {
   author?: unknown;
@@ -128,13 +153,18 @@ const getLanguageName = (
     MatInput,
     MatSelect,
     MatOption,
+    MarketplaceSubmissionsComponent,
+    MarketplaceCatalogComponent,
   ],
 })
-export class PluginManagementComponent {
+export class PluginManagementComponent implements OnInit {
   private readonly _pluginService = inject(PluginService);
   private readonly _pluginMetaPersistenceService = inject(PluginMetaPersistenceService);
-  private readonly _pluginCacheService = inject(PluginCacheService);
   private readonly _pluginConfigService = inject(PluginConfigService);
+  private readonly _repoPlugins = inject(RepoPluginService);
+  private readonly _marketplaceCatalog = inject(MarketplaceCatalogService);
+  private readonly _reviewed = inject(MarketplaceInstallationsService);
+  private readonly _destroyRef = inject(DestroyRef);
   private readonly _translateService = inject(TranslateService);
   private readonly _globalConfigService = inject(GlobalConfigService);
   private readonly _dialog = inject(MatDialog);
@@ -175,7 +205,11 @@ export class PluginManagementComponent {
 
   readonly communityPluginRows = computed(() => {
     const versions = this._uploadedPluginVersions();
+    const states = this.pluginStates();
     return this.communityPlugins().map((plugin) => {
+      if (plugin.id && states.get(plugin.id)?.linkedRelease) {
+        return { plugin, status: 'repoLinked' as const };
+      }
       const status: CommunityPluginStatus = plugin.id
         ? getCommunityPluginStatus(plugin, versions.get(plugin.id))
         : 'notInstalled';
@@ -186,7 +220,40 @@ export class PluginManagementComponent {
   private readonly _initialState = getInitialPluginBrowserState(
     inject(MAT_DIALOG_DATA, { optional: true }),
   );
-  readonly view = signal<'installed' | 'discover'>(this._initialState.view);
+  readonly view = signal<PluginBrowserView>(this._initialState.view);
+  readonly supportsRepoLink = inject(IS_ELECTRON_TOKEN);
+  readonly startSubmission = signal(false);
+  readonly catalogLoading = signal(false);
+  readonly catalogFailed = signal(false);
+  readonly reviewedBusy = signal(false);
+  readonly reviewedRevocations = this._reviewed.revoked;
+  private readonly _selectedListing = signal<{ id: string; sha256: string } | null>(null);
+  readonly selectedMarketplaceListing = computed(() => {
+    const selected = this._selectedListing();
+    return selected
+      ? (this._marketplaceCatalog
+          .entries()
+          .find(
+            (entry) => entry.id === selected.id && entry.sha256 === selected.sha256,
+          ) ?? null)
+      : null;
+  });
+  readonly reviewedInstallations = this._reviewed.installations;
+  readonly selectedMarketplaceAction = computed(() => {
+    const listing = this.selectedMarketplaceListing();
+    if (!listing) return null;
+    const current = this.reviewedInstallations().find(
+      ({ entry }) => entry.id === listing.id,
+    );
+    if (!current) return 'install' as const;
+    if (current.entry.sha256 === listing.sha256) return 'installed' as const;
+    return compareVersions(listing.version, current.entry.version) === 1
+      ? ('update' as const)
+      : null;
+  });
+  readonly isRepoInstallView = computed(
+    () => this.supportsRepoLink && this.view() === 'installed',
+  );
   readonly searchQuery = signal('');
   readonly typeFilter = signal<'all' | 'integration' | 'plugin'>(this._initialState.type);
   private readonly _searchTerms = computed(() =>
@@ -203,29 +270,194 @@ export class PluginManagementComponent {
   readonly pageIndex = signal(0);
   readonly pageSize = 24;
   private readonly _results = viewChild<ElementRef<HTMLElement>>('results');
-  readonly filteredCommunityRows = computed(() =>
-    this.communityPluginRows().filter(({ plugin }) =>
-      this._matchesSearch(
-        plugin.category ?? 'plugin',
-        plugin.name,
-        plugin.shortDescription,
-        plugin.author,
-        plugin.id ?? '',
-      ),
-    ),
+  private readonly _catalogView = viewChild(MarketplaceCatalogComponent);
+  private readonly _host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly _injector = inject(Injector);
+  private _discoverScroll = { resultsTop: 0, hostTop: 0 };
+  private readonly _fileInput = viewChild<ElementRef<HTMLInputElement>>('fileInput');
+  readonly filteredMarketplaceListings = computed(() =>
+    this.supportsRepoLink
+      ? this._marketplaceCatalog
+          .entries()
+          .filter((entry) =>
+            this._matchesSearch(
+              'plugin',
+              entry.name,
+              entry.description,
+              entry.owner,
+              entry.id,
+            ),
+          )
+          .sort((a, b) => a.name.localeCompare(b.name))
+      : [],
   );
   readonly pageCount = computed(() =>
     Math.max(1, Math.ceil(this.resultCount() / this.pageSize)),
   );
   readonly currentPage = computed(() => Math.min(this.pageIndex(), this.pageCount() - 1));
-  readonly visibleCommunityRows = computed(() => {
+  readonly visibleMarketplaceListings = computed(() => {
     const start = this.currentPage() * this.pageSize;
-    return this.filteredCommunityRows().slice(start, start + this.pageSize);
+    return this.filteredMarketplaceListings().slice(start, start + this.pageSize);
   });
 
-  setView(view: 'installed' | 'discover'): void {
+  ngOnInit(): void {
+    if (this.view() === 'discover' || this.reviewedInstallations().length) {
+      void this.refreshMarketplaceCatalog();
+    }
+  }
+
+  setView(view: PluginBrowserView): void {
+    if (view === 'submissions' && !this.supportsRepoLink) return;
+    this._selectedListing.set(null);
+    this._discoverScroll = { resultsTop: 0, hostTop: 0 };
+    this.startSubmission.set(false);
     this.view.set(view);
     this.goToPage(0);
+    if (
+      view === 'discover' ||
+      (view === 'installed' && this.reviewedInstallations().length)
+    ) {
+      void this.refreshMarketplaceCatalog();
+    }
+  }
+
+  openMarketplaceSubmission(): void {
+    if (!this.supportsRepoLink) return;
+    this.setView('submissions');
+    this.startSubmission.set(true);
+  }
+
+  openMarketplaceListing(id: string): void {
+    const entry = this._marketplaceCatalog.entries().find((item) => item.id === id);
+    if (entry) this.openApprovedMarketplaceListing(entry);
+  }
+
+  openApprovedMarketplaceListing(listing: { id: string; sha256: string }): void {
+    if (!this.supportsRepoLink) return;
+    if (this.view() !== 'discover') this.setView('discover');
+    if (!this.selectedMarketplaceListing()) {
+      this._discoverScroll = {
+        resultsTop: this._results()?.nativeElement.scrollTop ?? 0,
+        hostTop: this._host.nativeElement.scrollTop,
+      };
+    }
+    this._selectedListing.set(listing);
+    this._scrollResults();
+    afterNextRender(() => this._catalogView()?.focusDetail(), {
+      injector: this._injector,
+    });
+  }
+
+  closeMarketplaceListing(): void {
+    const id = this._selectedListing()?.id;
+    this._selectedListing.set(null);
+    afterNextRender(
+      () => {
+        this._scrollResults(
+          this._discoverScroll.resultsTop,
+          this._discoverScroll.hostTop,
+        );
+        this._catalogView()?.restoreBrowseFocus(id);
+      },
+      { injector: this._injector },
+    );
+  }
+
+  async acceptReviewedRelease(entry: MarketplaceCatalogEntry): Promise<void> {
+    if (!this.supportsRepoLink || this.reviewedBusy()) return;
+    const current = this.reviewedInstallations().find(
+      (record) => record.entry.id === entry.id,
+    );
+    if (current?.entry.sha256 === entry.sha256) return;
+    const labels = T.PLUGINS.SUBMISSIONS;
+    const controller = new AbortController();
+    const detach = this._destroyRef.onDestroy(() => controller.abort());
+    this.reviewedBusy.set(true);
+    this.uploadError.set(null);
+    try {
+      if (current) {
+        const confirmed = await firstValueFrom(
+          this._dialog
+            .open(DialogConfirmComponent, {
+              restoreFocus: true,
+              data: {
+                title:
+                  entry.name + ' · v' + current.entry.version + ' → v' + entry.version,
+                message: labels.REVIEWED_UPDATE_HELP,
+                okTxt: labels.APPROVE_REVIEWED_UPDATE,
+              },
+            })
+            .afterClosed(),
+        );
+        if (confirmed !== true || controller.signal.aborted) return;
+        await this._reviewed.update(entry, current.entry.sha256, controller.signal);
+      } else {
+        await this._reviewed.install(entry, controller.signal);
+      }
+      this._snackService.open({
+        type: 'SUCCESS',
+        msg: current ? labels.REVIEWED_UPDATED : labels.REVIEWED_INSTALLED,
+      });
+      this.setView('installed');
+    } catch (error) {
+      if (!controller.signal.aborted)
+        this._showReviewedError(error, labels.REVIEWED_INSTALL_FAILED);
+    } finally {
+      if (!this._destroyRef.destroyed) {
+        detach();
+        this.reviewedBusy.set(false);
+      }
+    }
+  }
+
+  setReviewedEnabled(
+    installation: MarketplaceInstallation,
+    change: MatSlideToggleChange,
+  ): void {
+    try {
+      this.uploadError.set(null);
+      this._reviewed.setEnabled(installation.entry.id, change.checked);
+    } catch (error) {
+      change.source.checked = installation.enabled;
+      this._showReviewedError(error, T.PLUGINS.SUBMISSIONS.REVIEWED_CHANGE_FAILED);
+    }
+  }
+
+  async removeReviewedReport(installation: MarketplaceInstallation): Promise<void> {
+    if (
+      !(await this._confirmInDialog(
+        T.PLUGINS.CONFIRM_REMOVE,
+        { name: escapeHtml(installation.entry.name) },
+        T.PLUGINS.REMOVE,
+      ))
+    )
+      return;
+    try {
+      this.uploadError.set(null);
+      this._reviewed.remove(installation.entry.id);
+    } catch (error) {
+      this._showReviewedError(error, T.PLUGINS.SUBMISSIONS.REVIEWED_CHANGE_FAILED);
+    }
+  }
+
+  private _showReviewedError(error: unknown, fallbackKey: string): void {
+    this.uploadError.set(
+      this._translateService.instant(
+        error instanceof MarketplaceInstallationError && error.reason === 'revoked'
+          ? T.PLUGINS.SUBMISSIONS.REVIEWED_REVOKED
+          : fallbackKey,
+      ),
+    );
+  }
+
+  async refreshMarketplaceCatalog(): Promise<void> {
+    if (!this.supportsRepoLink || this.catalogLoading()) return;
+    this.catalogLoading.set(true);
+    try {
+      this.catalogFailed.set((await this._marketplaceCatalog.refresh()) === null);
+    } finally {
+      this.catalogLoading.set(false);
+    }
   }
 
   setSearch(query: string): void {
@@ -240,7 +472,12 @@ export class PluginManagementComponent {
 
   goToPage(page: number): void {
     this.pageIndex.set(page);
-    this._results()?.nativeElement.scrollTo({ top: 0 });
+    this._scrollResults();
+  }
+
+  private _scrollResults(resultsTop = 0, hostTop = 0): void {
+    this._results()?.nativeElement.scrollTo({ top: resultsTop });
+    this._host.nativeElement.scrollTo({ top: hostTop });
   }
 
   private _matchesSearch(category: string, ...values: string[]): boolean {
@@ -266,6 +503,13 @@ export class PluginManagementComponent {
   });
 
   T: typeof T = T;
+  readonly repoLabels = T.PLUGINS.REPO;
+  readonly pluginStates = this._pluginService.pluginStates;
+  readonly hasRepoPlugins = computed(() =>
+    [...this.pluginStates().values()].some((state) => state.linkedRelease),
+  );
+  private readonly _repoUpdate = signal<RepoUpdateCheck | null>(null);
+  readonly repoUpdate = this._repoUpdate.asReadonly();
   readonly IS_ELECTRON = IS_ELECTRON;
   /**
    * The web app cannot download from release hosts that send no CORS headers
@@ -278,17 +522,16 @@ export class PluginManagementComponent {
   // Plugin size limits for display
   readonly maxPluginSizeMB = (MAX_PLUGIN_ZIP_SIZE / 1024 / 1024).toFixed(1);
 
-  // Computed signal for all plugins derived from pluginStates
-  readonly allPlugins = computed(() => {
+  readonly installedPlugins = computed(() => {
     const plugins: PluginInstance[] = [];
-    const states = this._pluginService.pluginStates();
 
-    for (const state of states.values()) {
+    for (const state of this._pluginService.pluginStates().values()) {
+      if (state.type !== 'uploaded') {
+        continue;
+      }
       if (state.instance) {
-        // Plugin is loaded, use the instance
         plugins.push(state.instance);
       } else {
-        // Create a placeholder instance
         plugins.push({
           manifest: state.manifest,
           loaded: state.status === 'loaded',
@@ -300,84 +543,168 @@ export class PluginManagementComponent {
     return plugins;
   });
 
-  // Development and E2E builds (plain `ng build`) are not `production`, so they list them.
-  private readonly _isShowDevPlugins = !environment.production;
-  // Dev-only plugins seen enabled stay listed, so disabling one does not make it vanish.
-  // Filled from inside pluginGroups (via isPluginListed); it only ever grows while this
-  // page is open, so re-running the computed gives the same result.
-  private readonly _shownDevPluginIds = new Set<string>();
-
-  // Uploaded plugins, then built-in integrations (issue and calendar providers), then
-  // other built-ins, each in load order. Grouped by origin and type rather than enabled
-  // state, so a card never moves while its toggle is used.
-  readonly pluginGroups = computed(() => {
-    const plugins = this.allPlugins().filter((p) => this._isListed(p));
-    const states = this._pluginService.pluginStates();
-    const isUploaded = (p: PluginInstance): boolean =>
-      states.get(p.manifest.id)?.type === 'uploaded';
-    const builtIn = plugins.filter((p) => !isUploaded(p));
-    return [
-      { titleKey: T.PLUGINS.GROUP_UPLOADED, plugins: plugins.filter(isUploaded) },
-      {
-        titleKey: T.PLUGINS.GROUP_INTEGRATIONS,
-        plugins: builtIn.filter((p) => this.isIssueProviderPlugin(p)),
-      },
-      {
-        titleKey: T.PLUGINS.GROUP_OTHER,
-        plugins: builtIn.filter((p) => !this.isIssueProviderPlugin(p)),
-      },
-    ].filter((group) => group.plugins.length > 0);
-  });
-
-  readonly filteredPluginGroups = computed(() => {
+  readonly filteredInstalledPlugins = computed(() => {
     this._uiLang();
-    return this.pluginGroups()
-      .map((group) => ({
-        ...group,
-        plugins: group.plugins.filter((plugin) =>
-          this._matchesSearch(
-            this.isIssueProviderPlugin(plugin) ||
-              this._communityIntegrationIds().has(plugin.manifest.id)
-              ? 'integration'
-              : 'plugin',
-            plugin.manifest.name,
-            this.getPluginDescription(plugin),
-            this.getPluginAuthor(plugin) ?? '',
-            plugin.manifest.id,
-          ),
-        ),
-      }))
-      .filter((group) => group.plugins.length > 0);
+    return this.installedPlugins().filter((plugin) =>
+      this._matchesSearch(
+        this.isIssueProviderPlugin(plugin) ||
+          this._communityIntegrationIds().has(plugin.manifest.id)
+          ? 'integration'
+          : 'plugin',
+        plugin.manifest.name,
+        this.getPluginDescription(plugin),
+        this.getPluginAuthor(plugin) ?? '',
+        plugin.manifest.id,
+      ),
+    );
   });
-  readonly installedCount = computed(() =>
-    this.pluginGroups().reduce((count, group) => count + group.plugins.length, 0),
+  readonly installedCount = computed(() => this.installedPlugins().length);
+  readonly installedTotal = computed(
+    () => this.installedCount() + this.reviewedInstallations().length,
   );
-  readonly visiblePluginGroups = computed(() => {
+  readonly showEmptyInstalled = computed(
+    () => this.view() === 'installed' && this.installedTotal() === 0,
+  );
+  readonly filteredReviewedReports = computed(() =>
+    this.reviewedInstallations().filter(({ entry }) =>
+      this._matchesSearch('plugin', entry.name, entry.description, entry.owner, entry.id),
+    ),
+  );
+  readonly visibleReviewedReports = computed(() => {
     const start = this.currentPage() * this.pageSize;
-    let offset = 0;
-    return this.filteredPluginGroups()
-      .map((group) => {
-        const plugins = group.plugins.slice(
-          Math.max(0, start - offset),
-          Math.max(0, start + this.pageSize - offset),
-        );
-        offset += group.plugins.length;
-        return { ...group, plugins };
-      })
-      .filter((group) => group.plugins.length > 0);
+    return this.filteredReviewedReports()
+      .slice(start, start + this.pageSize)
+      .map((installation) => ({
+        installation,
+        update: this._marketplaceCatalog
+          .entries()
+          .find(
+            (entry) =>
+              entry.id === installation.entry.id &&
+              compareVersions(entry.version, installation.entry.version) === 1,
+          ),
+      }));
+  });
+  readonly visibleInstalledPlugins = computed(() => {
+    const start = this.currentPage() * this.pageSize;
+    const reviewed = this.filteredReviewedReports().length;
+    return this.filteredInstalledPlugins().slice(
+      Math.max(0, start - reviewed),
+      Math.max(0, start + this.pageSize - reviewed),
+    );
   });
   readonly resultCount = computed(() =>
     this.view() === 'discover'
-      ? this.filteredCommunityRows().length
-      : this.filteredPluginGroups().reduce(
-          (count, group) => count + group.plugins.length,
-          0,
-        ),
+      ? this.filteredMarketplaceListings().length
+      : this.filteredInstalledPlugins().length + this.filteredReviewedReports().length,
   );
 
   // Upload state
   readonly isUploading = signal<boolean>(false);
   readonly uploadError = signal<string | null>(null);
+
+  async linkRepository(): Promise<void> {
+    if (!this.isRepoInstallView() || this.isUploading()) return;
+    const plugin = await this._openRepoDialog({
+      kind: 'link',
+      openZipPicker: () => this._fileInput()?.nativeElement.click(),
+    });
+    if (plugin && !this._destroyRef.destroyed) {
+      this._showInstalledPlugin(plugin);
+      this._snackService.open({
+        type: 'SUCCESS',
+        msg: this.repoLabels.INSTALLED,
+        translateParams: { name: plugin.manifest.name },
+      });
+    }
+  }
+
+  async checkRepoUpdate(plugin: PluginInstance): Promise<void> {
+    const { id, version: installedVersion } = plugin.manifest;
+    if (
+      !this.isRepoInstallView() ||
+      !this.pluginStates().get(id)?.linkedRelease ||
+      this._repoUpdate()?.state === 'checking' ||
+      this.isUploading()
+    ) {
+      return;
+    }
+    const controller = new AbortController();
+    const detach = this._destroyRef.onDestroy(() => controller.abort());
+    this._repoUpdate.set({ id, installedVersion, state: 'checking' });
+    try {
+      const candidate = await this._repoPlugins.checkUpdate(id, controller.signal);
+      if (!controller.signal.aborted) {
+        this._repoUpdate.set(
+          candidate
+            ? { id, installedVersion, state: 'ready', candidate }
+            : { id, installedVersion, state: 'current' },
+        );
+      }
+    } catch (error) {
+      if (!controller.signal.aborted) {
+        this._repoUpdate.set({
+          id,
+          installedVersion,
+          state: 'error',
+          message: repoPluginErrorKey(error),
+        });
+      }
+    } finally {
+      if (!this._destroyRef.destroyed) detach();
+    }
+  }
+
+  async reviewRepoUpdate(plugin: PluginInstance): Promise<void> {
+    const check = this._repoUpdate();
+    if (
+      !this.isRepoInstallView() ||
+      this.isUploading() ||
+      check?.state !== 'ready' ||
+      check.id !== plugin.manifest.id ||
+      check.installedVersion !== plugin.manifest.version
+    ) {
+      return;
+    }
+    const updated = await this._openRepoDialog({
+      kind: 'update',
+      current: plugin.manifest,
+      enabled: plugin.isEnabled,
+      candidate: check.candidate,
+    });
+    if (updated && !this._destroyRef.destroyed) {
+      this._repoUpdate.set(null);
+      this._showInstalledPlugin(updated);
+      this._snackService.open({
+        type: 'SUCCESS',
+        msg: this.repoLabels.UPDATED,
+        translateParams: {
+          name: updated.manifest.name,
+          version: updated.manifest.version,
+        },
+      });
+    }
+  }
+
+  private async _openRepoDialog(
+    data: RepoPluginDialogData,
+  ): Promise<PluginInstance | undefined> {
+    if (this._dialog.getDialogById(REPO_RELEASE_DIALOG_ID)) return undefined;
+    const dialog = this._dialog.open<
+      RepoPluginDialogComponent,
+      RepoPluginDialogData,
+      PluginInstance
+    >(RepoPluginDialogComponent, {
+      id: REPO_RELEASE_DIALOG_ID,
+      restoreFocus: true,
+      data,
+    });
+    const component = dialog.componentInstance;
+    const plugin = await firstValueFrom(dialog.afterClosed());
+    if (data.kind === 'update' && component?.needsFreshPreview())
+      this._repoUpdate.set(null);
+    return plugin;
+  }
 
   onPluginToggle(plugin: PluginInstance, event: MatSlideToggleChange): void {
     if (event.checked) {
@@ -394,6 +721,23 @@ export class PluginManagementComponent {
     PluginLog.log('Enabling plugin:', plugin.manifest.id);
 
     try {
+      if (this.pluginStates().get(plugin.manifest.id)?.linkedRelease) {
+        if (
+          !(await this._confirmInDialog(
+            this.repoLabels.TRUST,
+            {},
+            this.repoLabels.ENABLE,
+          ))
+        ) {
+          event.source.checked = false;
+          return;
+        }
+        const instance = await this._pluginService.enableAndActivatePlugin(
+          plugin.manifest.id,
+        );
+        if (!instance?.loaded) event.source.checked = false;
+        return;
+      }
       // Check if plugin requires Node.js execution consent
       const hasConsent = await this._pluginService.checkNodeExecutionPermission(
         plugin.manifest,
@@ -420,6 +764,7 @@ export class PluginManagementComponent {
 
       // Refresh UI with updated plugin states
     } catch (error) {
+      event.source.checked = false;
       PluginLog.err('Failed to enable plugin:', error);
     }
   }
@@ -459,10 +804,6 @@ export class PluginManagementComponent {
     } catch (error) {
       PluginLog.err('Failed to disable plugin:', error);
     }
-  }
-
-  private _isListed(plugin: PluginInstance): boolean {
-    return isPluginListed(plugin, this._isShowDevPlugins, this._shownDevPluginIds);
   }
 
   isPluginLoading(plugin: PluginInstance): boolean {
@@ -557,11 +898,20 @@ export class PluginManagementComponent {
    */
   async installCommunityPlugin(plugin: CommunityPlugin): Promise<void> {
     const { id, release } = plugin;
-    if (!id || !release || this.isUploading()) {
+    if (
+      !id ||
+      !release ||
+      this.isUploading() ||
+      this.pluginStates().get(id)?.linkedRelease
+    ) {
       return;
     }
     // Re-checked: another install may have started while the dialog was open.
-    if (!(await this._confirmInstall()) || this.isUploading()) {
+    if (
+      !(await this._confirmInstall()) ||
+      this.isUploading() ||
+      this.pluginStates().get(id)?.linkedRelease
+    ) {
       return;
     }
 
@@ -610,12 +960,17 @@ export class PluginManagementComponent {
     // Counts the same plugins clearUploadedPluginsFromMemory removes. With none
     // installed, nothing visible is lost, so the cache is cleared without asking.
     const uploadedCount = getUploadedPluginIds(this._pluginService.pluginStates()).length;
+    const includesRepoPlugins = this.hasRepoPlugins();
     if (
       uploadedCount > 0 &&
       !(await this._confirmInDialog(
-        T.PLUGINS.CONFIRM_CLEAR_CACHE,
+        includesRepoPlugins
+          ? this.repoLabels.CONFIRM_REMOVE_ALL
+          : T.PLUGINS.CONFIRM_CLEAR_CACHE,
         { count: uploadedCount },
-        T.PLUGINS.REMOVE_ALL_UPLOADED_PLUGINS,
+        includesRepoPlugins
+          ? this.repoLabels.REMOVE_ALL
+          : T.PLUGINS.REMOVE_ALL_UPLOADED_PLUGINS,
       ))
     ) {
       return;
@@ -625,10 +980,10 @@ export class PluginManagementComponent {
       this.isUploading.set(true);
       this.uploadError.set(null);
 
-      await this._pluginCacheService.clearCache();
       // Awaited so persisted nodeExecution consent is cleared for every wiped uploaded
       // plugin before the method returns (issue #8512 Phase 2 — see the service method).
       await this._pluginService.clearUploadedPluginsFromMemory();
+      this._repoUpdate.set(null);
 
       PluginLog.log('Uploaded plugins removed');
     } catch (error) {
@@ -641,15 +996,6 @@ export class PluginManagementComponent {
     } finally {
       this.isUploading.set(false);
     }
-  }
-
-  isUploadedPlugin(plugin: PluginInstance): boolean {
-    // Check if this is an uploaded plugin by checking if it has persistence data with 'uploaded' source
-    // This is a simple heuristic - uploaded plugins have the uploaded:// path prefix
-    return (
-      this._pluginService.getPluginPath(plugin.manifest.id)?.startsWith('uploaded://') ??
-      false
-    );
   }
 
   async removeUploadedPlugin(plugin: PluginInstance): Promise<void> {
@@ -669,6 +1015,7 @@ export class PluginManagementComponent {
       this.uploadError.set(null);
 
       await this._pluginService.removeUploadedPlugin(plugin.manifest.id);
+      if (this._repoUpdate()?.id === plugin.manifest.id) this._repoUpdate.set(null);
 
       PluginLog.log(`Plugin ${plugin.manifest.id} removed successfully`);
     } catch (error) {
@@ -825,24 +1172,7 @@ export class PluginManagementComponent {
         throw new Error(`Plugin path not found for ${plugin.manifest.id}`);
       }
 
-      // Load the JSON schema
-      const schema = await this._pluginConfigService.loadPluginConfigSchema(
-        plugin.manifest,
-        pluginPath,
-      );
-
-      // Open the config dialog
-      const dialogRef = this._dialog.open(PluginConfigDialogComponent, {
-        data: {
-          manifest: plugin.manifest,
-          schema,
-        },
-      });
-
-      const result = await dialogRef.afterClosed().toPromise();
-      if (result) {
-        PluginLog.log(`Configuration saved for plugin ${plugin.manifest.id}`);
-      }
+      await this._pluginConfigService.openPluginConfigDialog(plugin.manifest, pluginPath);
     } catch (error) {
       PluginLog.err('Failed to open config dialog:', error);
       // A snack, not `uploadError`: that one renders in the "Install Plugin" card,
@@ -896,23 +1226,4 @@ export const getInitialPluginBrowserState = (
     view: view === 'discover' ? 'discover' : 'installed',
     type: type === 'integration' || type === 'plugin' ? type : 'all',
   };
-};
-
-/**
- * Whether the plugins page lists `plugin`. Dev-only bundled plugins are listed only when
- * `isShowDevPlugins` is set or once seen enabled; `shownDevPluginIds` remembers the latter.
- */
-export const isPluginListed = (
-  plugin: PluginInstance,
-  isShowDevPlugins: boolean,
-  shownDevPluginIds: Set<string>,
-): boolean => {
-  const id = plugin.manifest.id;
-  if (isShowDevPlugins || !DEV_ONLY_BUNDLED_PLUGIN_IDS.has(id)) {
-    return true;
-  }
-  if (plugin.isEnabled) {
-    shownDevPluginIds.add(id);
-  }
-  return shownDevPluginIds.has(id);
 };

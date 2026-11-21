@@ -23,6 +23,9 @@
       }
       <div class="ass__text">
         <p class="ass__label">{{ s.labelKey | translate }}</p>
+        @if (isAccount()) {
+          <p class="ass__meta">{{ T.ACCOUNT_STATUS.ENCRYPTED_SYNC | translate }}</p>
+        }
         @if (s.detailKey) {
           <p class="ass__detail">{{ s.detailKey | translate }}</p>
         }

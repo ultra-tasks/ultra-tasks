@@ -7,7 +7,7 @@
 export const BUNDLED_PLUGIN_PATHS = [
   'assets/bundled-plugins/yesterday-tasks-plugin',
   'assets/bundled-plugins/sync-md',
-  'assets/bundled-plugins/api-test-plugin',
+  'assets/bundled-plugins/api-test-plugin', // Developer and E2E fixture
   'assets/bundled-plugins/procrastination-buster',
   'assets/bundled-plugins/automations',
   'assets/bundled-plugins/github-issue-provider',
@@ -58,10 +58,4 @@ export const BUNDLED_PLUGIN_IDS = new Set<string>([
   'trello-issue-provider',
   'voice-reminder',
   'yesterday-tasks',
-]);
-
-// Bundled plugins that exist for development and E2E only. The plugins page hides them in
-// production builds unless they are already enabled. They still ship and load as before.
-export const DEV_ONLY_BUNDLED_PLUGIN_IDS: ReadonlySet<string> = new Set([
-  'api-test-plugin',
 ]);

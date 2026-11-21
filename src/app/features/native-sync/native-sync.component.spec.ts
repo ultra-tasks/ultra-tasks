@@ -59,6 +59,7 @@ const createNative = () => ({
   error: signal(''),
   backgroundError: signal(''),
   phase: signal<AccountPhase>('signed-out'),
+  syncStage: signal<ReturnType<NativeSyncService['syncStage']>>(null),
   offline: signal(false),
   emptyAccount: signal(false),
   lastSyncedAt: signal<number | null>(null),
@@ -241,6 +242,7 @@ describe('NativeSyncComponent', () => {
     native.configured.set(true);
     native.linked.set(true);
     native.phase.set('synced');
+    native.lastSyncedAt.set(Date.now());
     native.accountIdentity.set({ email: 'ada@example.test', id: ACCOUNT_ID });
   };
 

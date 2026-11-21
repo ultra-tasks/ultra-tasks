@@ -1,4 +1,4 @@
-import { ChangeDetectorRef } from '@angular/core';
+import { ChangeDetectorRef, signal } from '@angular/core';
 import {
   ComponentFixture,
   fakeAsync,
@@ -112,7 +112,7 @@ describe('HistoryComponent', () => {
         { provide: TaskArchiveService, useValue: taskArchiveServiceSpy },
         { provide: TaskService, useValue: {} },
         { provide: DateService, useValue: dateServiceSpy },
-        { provide: WorkContextService, useValue: {} },
+        { provide: WorkContextService, useValue: { isTodayListSignal: signal(false) } },
         { provide: SimpleCounterService, useValue: { enabledSimpleCounters$: of([]) } },
         { provide: WorklogService, useValue: worklogServiceSpy },
       ],

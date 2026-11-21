@@ -142,6 +142,7 @@ export const searchSettings = (
   tabs: readonly SettingsSearchTab[],
   query: string,
   translate: (key: string) => string,
+  supplementalTargets: readonly SettingsSearchTarget[] = [],
 ): SettingsSearchTarget[] => {
   const q = query.trim().toLowerCase();
   if (!q) {
@@ -149,6 +150,7 @@ export const searchSettings = (
   }
   const has = (key?: string): boolean =>
     !!key && translate(key).toLowerCase().includes(q);
+  const customTargets = [...CUSTOM_TARGETS, ...supplementalTargets];
 
   return tabs.flatMap((tab, tabIndex) => {
     const isTabMatch = has(tab.labelKey);
@@ -188,7 +190,7 @@ export const searchSettings = (
     });
 
     return [
-      ...CUSTOM_TARGETS.filter(
+      ...customTargets.filter(
         (target) =>
           target.tabIndex === tabIndex &&
           (isTabMatch || has(target.labelKey) || has(target.descriptionKey)),

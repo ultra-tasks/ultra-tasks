@@ -63,6 +63,7 @@ import { alertDialog } from '../../util/native-dialogs';
 import {
   BuiltinImportService,
   BuiltinImportPreview,
+  BuiltinImportSource,
 } from '../importers/builtin-import.service';
 import { ImportResult } from '../../../../packages/plugin-dev/todoist-import/src/map/run-import';
 
@@ -146,6 +147,13 @@ export class FileImexComponent implements OnInit {
     const input = this.fileInputRef()?.nativeElement;
     if (input) input.value = '';
   }
+
+  selectCsvSource(source: BuiltinImportSource): void {
+    if (this.importSource === source) return;
+    this.importSource = source;
+    this.resetImport();
+  }
+
   async importSelected(): Promise<void> {
     if (this.importSource === 'url') this.openUrlImportDialog();
     else this.fileInputRef()?.nativeElement.click();

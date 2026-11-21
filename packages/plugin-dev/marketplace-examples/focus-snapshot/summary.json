@@ -1,0 +1,6 @@
+{
+  "schemaVersion": 1,
+  "heading": "Focus Snapshot",
+  "columns": ["title", "estimate", "tracked"],
+  "includeTotals": true
+}

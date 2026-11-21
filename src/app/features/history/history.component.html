@@ -18,6 +18,16 @@
         <mat-icon>download</mat-icon>
       </button>
     </div>
+    @if (isTodayHistory()) {
+      <button
+        type="button"
+        mat-stroked-button
+        (click)="showYesterdaysTasks()"
+      >
+        <mat-icon>history</mat-icon>
+        {{ T.PLUGINS.BUILT_IN.YESTERDAYS_TASKS | translate }}
+      </button>
+    }
     <div class="years">
       @for (year of wData.worklog | keyvalue: sortWorklogItems; track year.key) {
         <div class="year">

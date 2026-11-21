@@ -31,15 +31,16 @@ test('settings opens over the workspace, finds advanced options, and dismisses h
   await page.screenshot({ path: '.tmp/settings-desktop.png' });
   await dialog.getByRole('button', { name: 'Close', exact: true }).click();
   await expect(dialog).toBeHidden();
-  // Plugins & integrations has no sidebar row: it is a row at the end of the
-  // Settings list, on every screen size.
+  // Marketplace and Integrations are separate entry points in Settings.
   await expect(page.locator('a[href="#/plugins"]')).toHaveCount(0);
   await settingsLink.click();
   await expect(dialog).toBeVisible();
-  await dialog.getByRole('button', { name: 'Plugins & integrations' }).click();
-  // The window is titled the way it was entered.
   await expect(
-    page.getByRole('dialog', { name: 'Plugins & integrations' }),
+    dialog.getByRole('button', { name: 'Integrations', exact: true }),
+  ).toBeVisible();
+  await dialog.getByRole('button', { name: 'Marketplace', exact: true }).click();
+  await expect(
+    page.getByRole('dialog', { name: 'Marketplace', exact: true }),
   ).toBeVisible();
 });
 

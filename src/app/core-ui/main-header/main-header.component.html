@@ -117,6 +117,10 @@
           @let status = accountStatus();
           @let syncLabel =
             isAccountEngine() ? accountTooltip() : (syncTooltip() | translate);
+          @let syncTooltipText =
+            isAccountEngine()
+              ? syncLabel + ' · ' + (T.ACCOUNT_STATUS.ENCRYPTED_SYNC | translate)
+              : syncLabel;
           <button
             class="sync-btn secondary-header-action"
             [class.is-error]="status.severity === 'error'"
@@ -124,7 +128,7 @@
             [class.is-attention]="needsSyncAttention()"
             [class.is-in-progress]="status.busy"
             [attr.aria-label]="syncLabel"
-            [matTooltip]="syncLabel"
+            [matTooltip]="syncTooltipText"
             (click)="onSyncButtonClick()"
             (longPress)="setupSync()"
             (contextmenu)="$event.preventDefault(); setupSync()"

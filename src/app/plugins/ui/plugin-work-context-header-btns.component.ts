@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { MatIconButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
 import { MatTooltip } from '@angular/material/tooltip';
@@ -51,7 +51,11 @@ import { PluginWorkContextHeaderBtnCfg } from '../plugin-api.model';
 export class PluginWorkContextHeaderBtnsComponent {
   private readonly _pluginBridge = inject(PluginBridgeService);
 
-  readonly buttons = this._pluginBridge.workContextHeaderButtons;
+  readonly buttons = computed(() =>
+    this._pluginBridge
+      .workContextHeaderButtons()
+      .filter(({ pluginId }) => pluginId !== 'doc-mode'),
+  );
 
   /**
    * The plugin currently embedded in the work-view body, or null. A header

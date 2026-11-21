@@ -1,113 +1,314 @@
 <div class="plugin-browser-toolbar">
-  <!-- A view switch is a segmented control. -->
-  <mat-button-toggle-group
-    class="plugin-views"
-    hideSingleSelectionIndicator
-    [value]="view()"
-    (change)="setView($event.value)"
-    [attr.aria-label]="T.PLUGINS.BROWSER.VIEWS | translate"
-  >
-    <mat-button-toggle value="installed">
-      {{ T.PLUGINS.BROWSER.INSTALLED | translate }} ({{ installedCount() }})
-    </mat-button-toggle>
-    <mat-button-toggle value="discover">
-      {{ T.PLUGINS.BROWSER.DISCOVER | translate }}
-    </mat-button-toggle>
-  </mat-button-toggle-group>
-  <div class="plugin-search-controls">
-    <mat-form-field
-      subscriptSizing="dynamic"
-      class="plugin-search"
+  <div class="plugin-browser-navigation">
+    <mat-button-toggle-group
+      class="plugin-views"
+      hideSingleSelectionIndicator
+      [value]="view()"
+      (change)="setView($event.value)"
+      [attr.aria-label]="T.PLUGINS.BROWSER.VIEWS | translate"
     >
-      <mat-icon matPrefix>search</mat-icon>
-      <input
-        #searchInput
-        matInput
-        type="search"
-        [placeholder]="T.PLUGINS.BROWSER.SEARCH | translate"
-        [attr.aria-label]="T.PLUGINS.BROWSER.SEARCH | translate"
-        [value]="searchQuery()"
-        (input)="setSearch(searchInput.value)"
-      />
-      @if (searchQuery()) {
-        <button
-          mat-icon-button
-          matSuffix
-          (click)="setSearch(''); searchInput.focus()"
-          [aria-label]="T.PLUGINS.BROWSER.CLEAR | translate"
-        >
-          <mat-icon>close</mat-icon>
-        </button>
+      <mat-button-toggle value="installed">
+        {{ T.PLUGINS.BROWSER.INSTALLED | translate }} ({{ installedTotal() }})
+      </mat-button-toggle>
+      <mat-button-toggle value="discover">
+        {{ T.PLUGINS.BROWSER.DISCOVER | translate }}
+      </mat-button-toggle>
+      @if (supportsRepoLink) {
+        <mat-button-toggle value="submissions">
+          {{ T.PLUGINS.SUBMISSIONS.MY_SUBMISSIONS | translate }}
+        </mat-button-toggle>
       }
-    </mat-form-field>
-    <mat-form-field
-      subscriptSizing="dynamic"
-      class="plugin-type"
-    >
-      <!-- No visible label: in the toolbar every control is as tall as the search
-           field, so the filter is named for assistive tech only. -->
-      <mat-select
-        [aria-label]="T.PLUGINS.BROWSER.TYPE | translate"
-        [value]="typeFilter()"
-        (selectionChange)="setTypeFilter($event.value)"
-      >
-        <mat-option value="all">{{ T.PLUGINS.BROWSER.ALL_TYPES | translate }}</mat-option>
-        <mat-option value="integration">{{
-          T.PLUGINS.BROWSER.INTEGRATIONS | translate
-        }}</mat-option>
-        <mat-option value="plugin">{{
-          T.PLUGINS.BROWSER.PLUGINS | translate
-        }}</mat-option>
-      </mat-select>
-    </mat-form-field>
+    </mat-button-toggle-group>
+    @if (view() !== 'submissions' && !selectedMarketplaceListing()) {
+      <div class="install-actions">
+        <button
+          mat-button
+          type="button"
+          (click)="goToIntegrations()"
+        >
+          <mat-icon>hub</mat-icon>
+          {{ T.PLUGINS.BROWSER.GO_TO_INTEGRATIONS | translate }}
+        </button>
+        @if (supportsRepoLink && view() === 'discover') {
+          <button
+            mat-flat-button
+            type="button"
+            (click)="openMarketplaceSubmission()"
+          >
+            <mat-icon>publish</mat-icon>
+            {{ T.PLUGINS.SUBMISSIONS.SUBMIT_RELEASE | translate }}
+          </button>
+        }
+        @if (isRepoInstallView() && !showEmptyInstalled()) {
+          <button
+            mat-stroked-button
+            type="button"
+            [disabled]="isUploading()"
+            (click)="fileInput.click()"
+          >
+            <mat-icon>upload</mat-icon>
+            {{ T.PLUGINS.BROWSER.MANUAL_INSTALL | translate }}
+          </button>
+          <button
+            mat-flat-button
+            type="button"
+            [disabled]="isUploading()"
+            (click)="linkRepository()"
+          >
+            <mat-icon>link</mat-icon>
+            {{ repoLabels.ADD | translate }}
+          </button>
+        }
+      </div>
+    }
   </div>
-  <p
-    class="result-count"
-    role="status"
-  >
-    {{ T.PLUGINS.BROWSER.RESULTS | translate }}: {{ resultCount() }}
-  </p>
+  @if (
+    (view() === 'installed' || (view() === 'discover' && supportsRepoLink)) &&
+    !selectedMarketplaceListing()
+  ) {
+    <div class="plugin-browser-filter-row">
+      <div class="plugin-search-controls">
+        <mat-form-field
+          subscriptSizing="dynamic"
+          class="plugin-search"
+        >
+          <mat-icon matPrefix>search</mat-icon>
+          <input
+            #searchInput
+            matInput
+            type="search"
+            [placeholder]="T.PLUGINS.BROWSER.SEARCH | translate"
+            [attr.aria-label]="T.PLUGINS.BROWSER.SEARCH | translate"
+            [value]="searchQuery()"
+            (input)="setSearch(searchInput.value)"
+          />
+          @if (searchQuery()) {
+            <button
+              mat-icon-button
+              matSuffix
+              (click)="setSearch(''); searchInput.focus()"
+              [aria-label]="T.PLUGINS.BROWSER.CLEAR | translate"
+            >
+              <mat-icon>close</mat-icon>
+            </button>
+          }
+        </mat-form-field>
+        <mat-form-field
+          subscriptSizing="dynamic"
+          class="plugin-type"
+        >
+          <!-- No visible label: in the toolbar every control is as tall as the search
+           field, so the filter is named for assistive tech only. -->
+          <mat-select
+            [aria-label]="T.PLUGINS.BROWSER.TYPE | translate"
+            [value]="typeFilter()"
+            (selectionChange)="setTypeFilter($event.value)"
+          >
+            <mat-option value="all">{{
+              T.PLUGINS.BROWSER.ALL_TYPES | translate
+            }}</mat-option>
+            <mat-option value="integration">{{
+              T.PLUGINS.BROWSER.INTEGRATIONS | translate
+            }}</mat-option>
+            <mat-option value="plugin">{{
+              T.PLUGINS.BROWSER.PLUGINS | translate
+            }}</mat-option>
+          </mat-select>
+        </mat-form-field>
+      </div>
+      @if (
+        view() === 'installed' || resultCount() || (!catalogLoading() && !catalogFailed())
+      ) {
+        <p
+          class="result-count"
+          role="status"
+        >
+          {{ T.PLUGINS.BROWSER.RESULTS | translate }}: {{ resultCount() }}
+        </p>
+      }
+    </div>
+  }
 </div>
-@if (uploadError()) {
-  <p
-    class="callout callout--danger"
-    role="alert"
-  >
-    {{ uploadError() }}
-  </p>
-}
 <div
   class="plugin-browser-results"
   #results
 >
-  @if (resultCount() === 0) {
-    <div class="empty-state">
-      <mat-icon>search_off</mat-icon>
-      <h2>{{ T.PLUGINS.BROWSER.NO_RESULTS | translate }}</h2>
-      <p>{{ T.PLUGINS.BROWSER.TRY_SEARCH | translate }}</p>
-      @if (searchQuery() || typeFilter() !== 'all') {
-        <button
-          mat-button
-          (click)="setSearch(''); setTypeFilter('all')"
-        >
-          {{ T.PLUGINS.BROWSER.RESET_FILTERS | translate }}
-        </button>
-      }
-      @if (view() === 'installed') {
-        <button
-          mat-button
-          (click)="setView('discover')"
-        >
-          {{ T.PLUGINS.BROWSER.DISCOVER | translate }}
-        </button>
-      }
-    </div>
+  @if (uploadError(); as error) {
+    <p
+      class="callout callout--danger feedback"
+      role="alert"
+    >
+      {{ error }}
+    </p>
   }
-  @if (view() === 'installed') {
-    <p class="intro">{{ T.PLUGINS.BROWSER.INSTALLED_HELP | translate }}</p>
-    @for (group of visiblePluginGroups(); track group.titleKey) {
-      <h3 class="group-title">{{ group.titleKey | translate }}</h3>
-      @for (plugin of group.plugins; track plugin.manifest.id) {
+  <input
+    #fileInput
+    type="file"
+    accept=".zip"
+    (change)="onFileSelected($event)"
+    hidden
+  />
+  @if (view() === 'submissions') {
+    <marketplace-submissions
+      [startSubmission]="startSubmission()"
+      (discover)="setView('discover')"
+      (viewListing)="openApprovedMarketplaceListing($event)"
+    />
+  } @else if (selectedMarketplaceListing(); as listing) {
+    <marketplace-catalog
+      [entries]="visibleMarketplaceListings()"
+      [selected]="listing"
+      [loading]="catalogLoading()"
+      [failed]="catalogFailed()"
+      [installAction]="selectedMarketplaceAction()"
+      [working]="reviewedBusy()"
+      (back)="closeMarketplaceListing()"
+      (refresh)="refreshMarketplaceCatalog()"
+      (acceptRelease)="acceptReviewedRelease($event)"
+    />
+  } @else {
+    @if (showEmptyInstalled()) {
+      <div class="empty-state">
+        <mat-icon>extension</mat-icon>
+        <h2>{{ T.PS.NO_PLUGINS_INSTALLED | translate }}</h2>
+        <p>
+          {{
+            (isRepoInstallView()
+              ? repoLabels.EMPTY_HELP
+              : T.PLUGINS.BROWSER.EMPTY_INSTALLED_HELP
+            ) | translate
+          }}
+        </p>
+        <div class="install-actions">
+          @if (isRepoInstallView()) {
+            <button
+              mat-flat-button
+              type="button"
+              [disabled]="isUploading()"
+              (click)="linkRepository()"
+            >
+              <mat-icon>link</mat-icon>
+              {{ repoLabels.ADD | translate }}
+            </button>
+          } @else {
+            <button
+              mat-flat-button
+              (click)="setView('discover')"
+            >
+              {{ T.PLUGINS.BROWSER.DISCOVER | translate }}
+            </button>
+          }
+          <button
+            mat-stroked-button
+            (click)="fileInput.click()"
+            [disabled]="isUploading()"
+          >
+            <mat-icon>upload</mat-icon>
+            {{
+              isUploading()
+                ? (T.PLUGINS.INSTALLING | translate)
+                : (T.PLUGINS.BROWSER.MANUAL_INSTALL | translate)
+            }}
+          </button>
+        </div>
+      </div>
+    } @else if (
+      resultCount() === 0 &&
+      (view() === 'installed' ||
+        (supportsRepoLink &&
+          !catalogLoading() &&
+          !catalogFailed() &&
+          (searchQuery() || typeFilter() !== 'all')))
+    ) {
+      <div class="empty-state">
+        <mat-icon>search_off</mat-icon>
+        <h2>{{ T.PLUGINS.BROWSER.NO_RESULTS | translate }}</h2>
+        <p>{{ T.PLUGINS.BROWSER.TRY_SEARCH | translate }}</p>
+        @if (searchQuery() || typeFilter() !== 'all') {
+          <button
+            mat-button
+            (click)="setSearch(''); setTypeFilter('all')"
+          >
+            {{ T.PLUGINS.BROWSER.RESET_FILTERS | translate }}
+          </button>
+        }
+        @if (view() === 'installed') {
+          <button
+            mat-button
+            (click)="setView('discover')"
+          >
+            {{ T.PLUGINS.BROWSER.DISCOVER | translate }}
+          </button>
+        }
+      </div>
+    }
+    @if (view() === 'installed') {
+      @for (row of visibleReviewedReports(); track row.installation.entry.id) {
+        @let report = row.installation;
+        @let revoked = reviewedRevocations().has(report.entry.sha256);
+        <article class="installed-plugin reviewed-plugin">
+          <div class="plugin-avatar">
+            <mat-icon aria-hidden="true">summarize</mat-icon>
+          </div>
+          <div class="plugin-summary">
+            <h3>{{ report.entry.name }}</h3>
+            <p class="plugin-meta">
+              <span
+                >{{ T.PLUGINS.SUBMISSIONS.REVIEWED | translate }} v{{
+                  report.entry.version
+                }}</span
+              >
+              <span>{{ report.entry.owner }}/{{ report.entry.repository }}</span>
+            </p>
+            <p class="plugin-description">{{ report.entry.description }}</p>
+            @if (revoked) {
+              <p
+                class="callout callout--warning"
+                role="status"
+              >
+                {{ T.PLUGINS.SUBMISSIONS.REVIEWED_REVOKED | translate }}
+              </p>
+            }
+          </div>
+          <div class="reviewed-controls">
+            @if (!revoked) {
+              <mat-slide-toggle
+                [checked]="report.enabled"
+                [aria-label]="
+                  T.PLUGINS.TOGGLE_PLUGIN | translate: { pluginName: report.entry.name }
+                "
+                (change)="setReviewedEnabled(report, $event)"
+              >
+                {{ (report.enabled ? T.G.ENABLED : T.G.DISABLED) | translate }}
+              </mat-slide-toggle>
+            }
+            @if (row.update; as update) {
+              <button
+                mat-stroked-button
+                type="button"
+                [disabled]="reviewedBusy()"
+                (click)="openApprovedMarketplaceListing(update)"
+              >
+                {{ T.PLUGINS.REPO.REVIEW_UPDATE | translate }}
+              </button>
+            }
+            <button
+              mat-button
+              color="warn"
+              type="button"
+              (click)="removeReviewedReport(report)"
+            >
+              {{ T.PLUGINS.REMOVE | translate }}
+            </button>
+          </div>
+        </article>
+      }
+      @for (plugin of visibleInstalledPlugins(); track plugin.manifest.id) {
+        @let repo = pluginStates().get(plugin.manifest.id)?.linkedRelease;
+        @let check = repoUpdate();
+        @let matchesCheck =
+          check?.id === plugin.manifest.id &&
+          check?.installedVersion === plugin.manifest.version;
         <article class="installed-plugin">
           <header class="plugin-header">
             <div class="plugin-avatar">
@@ -126,7 +327,12 @@
                     {{ T.PLUGINS.AUTHORED_BY | translate: { author } }}
                   </span>
                 }
-                @if (isUploadedPlugin(plugin)) {
+                @if (repo) {
+                  <mat-chip>{{ repoLabels.PERSONAL | translate }}</mat-chip>
+                  <span class="plugin-author"
+                    >{{ repo.owner }}/{{ repo.repository }}</span
+                  >
+                } @else {
                   <mat-chip>{{ T.PLUGINS.THIRD_PARTY | translate }}</mat-chip>
                 }
                 @if (isPluginLoading(plugin)) {
@@ -178,6 +384,7 @@
                     | translate: { pluginName: plugin.manifest.name }
                 "
               >
+                {{ (plugin.isEnabled ? T.G.ENABLED : T.G.DISABLED) | translate }}
               </mat-slide-toggle>
             </div>
           </header>
@@ -248,200 +455,187 @@
             </details>
           </div>
 
-          @if (
-            (isIssueProviderPlugin(plugin) && plugin.isEnabled) ||
-            isUploadedPlugin(plugin)
-          ) {
-            <div class="plugin-actions">
-              @if (isIssueProviderPlugin(plugin) && plugin.isEnabled) {
+          <div class="plugin-actions">
+            @if (repo && supportsRepoLink) {
+              @if (matchesCheck && check?.state === 'ready') {
+                <p
+                  class="repo-status"
+                  role="status"
+                >
+                  {{ repoLabels.UPDATE_AVAILABLE | translate }}
+                </p>
+                <button
+                  mat-button
+                  type="button"
+                  [disabled]="isUploading()"
+                  (click)="reviewRepoUpdate(plugin)"
+                >
+                  <mat-icon>system_update_alt</mat-icon>
+                  {{ repoLabels.REVIEW_UPDATE | translate }}
+                </button>
+              } @else {
+                @if (matchesCheck && check?.state === 'current') {
+                  <p
+                    class="repo-status"
+                    role="status"
+                  >
+                    {{ repoLabels.ALREADY_CURRENT | translate }}
+                  </p>
+                } @else if (matchesCheck && check?.state === 'error') {
+                  <p
+                    class="repo-status"
+                    role="alert"
+                  >
+                    {{ check.message | translate }}
+                  </p>
+                }
+                <button
+                  mat-button
+                  type="button"
+                  [disabled]="isUploading() || check?.state === 'checking'"
+                  (click)="checkRepoUpdate(plugin)"
+                >
+                  <mat-icon>system_update_alt</mat-icon>
+                  {{
+                    (matchesCheck && check?.state === 'checking'
+                      ? repoLabels.CHECKING_UPDATES
+                      : repoLabels.CHECK_UPDATES
+                    ) | translate
+                  }}
+                </button>
+              }
+            }
+            @if (isIssueProviderPlugin(plugin) && plugin.isEnabled) {
+              <button
+                mat-button
+                color="primary"
+                (click)="goToIntegrations()"
+                [disabled]="isPluginLoading(plugin)"
+              >
+                <mat-icon>settings</mat-icon>
+                {{ T.PLUGINS.SETUP_ISSUE_PROVIDER | translate }}
+              </button>
+            }
+            @if (communityUpdates().get(plugin.manifest.id); as update) {
+              @if (isInAppInstall) {
                 <button
                   mat-button
                   color="primary"
-                  (click)="goToIntegrations()"
-                  [disabled]="isPluginLoading(plugin)"
-                >
-                  <mat-icon>settings</mat-icon>
-                  {{ T.PLUGINS.SETUP_ISSUE_PROVIDER | translate }}
-                </button>
-              }
-              @if (communityUpdates().get(plugin.manifest.id); as update) {
-                @if (isInAppInstall) {
-                  <button
-                    mat-button
-                    color="primary"
-                    (click)="installCommunityPlugin(update.plugin)"
-                    [disabled]="isUploading()"
-                  >
-                    <mat-icon>system_update_alt</mat-icon>
-                    {{
-                      T.PLUGINS.COMMUNITY_UPDATE
-                        | translate: { version: update.release.version }
-                    }}
-                  </button>
-                } @else {
-                  <a
-                    mat-button
-                    color="primary"
-                    [href]="update.release.downloadUrl"
-                    target="_blank"
-                  >
-                    <mat-icon>download</mat-icon>
-                    {{
-                      T.PLUGINS.COMMUNITY_DOWNLOAD
-                        | translate: { version: update.release.version }
-                    }}
-                  </a>
-                }
-              }
-              @if (isUploadedPlugin(plugin)) {
-                <button
-                  mat-button
-                  color="warn"
-                  (click)="removeUploadedPlugin(plugin)"
+                  (click)="installCommunityPlugin(update.plugin)"
                   [disabled]="isUploading()"
                 >
-                  <mat-icon>delete</mat-icon>
-                  {{ T.PLUGINS.REMOVE | translate }}
+                  <mat-icon>system_update_alt</mat-icon>
+                  {{
+                    T.PLUGINS.COMMUNITY_UPDATE
+                      | translate: { version: update.release.version }
+                  }}
                 </button>
+              } @else {
+                <a
+                  mat-button
+                  color="primary"
+                  [href]="update.release.downloadUrl"
+                  target="_blank"
+                >
+                  <mat-icon>download</mat-icon>
+                  {{
+                    T.PLUGINS.COMMUNITY_DOWNLOAD
+                      | translate: { version: update.release.version }
+                  }}
+                </a>
               }
-            </div>
-          }
+            }
+            <button
+              mat-button
+              color="warn"
+              (click)="removeUploadedPlugin(plugin)"
+              [disabled]="isUploading()"
+            >
+              <mat-icon>delete</mat-icon>
+              {{ T.PLUGINS.REMOVE | translate }}
+            </button>
+          </div>
         </article>
       }
+    } @else {
+      @if (
+        supportsRepoLink &&
+        (resultCount() ||
+          (!searchQuery() && typeFilter() === 'all') ||
+          catalogLoading() ||
+          catalogFailed())
+      ) {
+        <marketplace-catalog
+          [entries]="visibleMarketplaceListings()"
+          [selected]="null"
+          [loading]="catalogLoading()"
+          [failed]="catalogFailed()"
+          (selectEntry)="openMarketplaceListing($event)"
+          (refresh)="refreshMarketplaceCatalog()"
+        />
+      } @else if (!supportsRepoLink) {
+        <p class="plugin-meta">
+          {{ T.PLUGINS.SUBMISSIONS.CATALOG_DESKTOP_ONLY | translate }}
+        </p>
+      }
     }
-  } @else {
-    <section class="community-plugins-card">
-      <header>
-        <!-- A heading at the group level, so its items (h4) nest under it. -->
-        <h2>{{ T.PLUGINS.COMMUNITY_PLUGINS | translate }}</h2>
-      </header>
-      <div>
-        <p class="community-warning">{{ T.PLUGINS.COMMUNITY_WARNING | translate }}</p>
-
-        <div class="community-plugins-list">
-          @for (row of visibleCommunityRows(); track row.plugin.url) {
-            @let plugin = row.plugin;
-            <div class="community-plugin-item">
-              <h3 class="plugin-name">
-                <a
-                  [href]="plugin.url"
-                  target="_blank"
-                  >{{ plugin.name }}</a
-                >
-              </h3>
-              <p class="plugin-author">
-                @if (plugin.authorUrl) {
-                  <a
-                    [href]="plugin.authorUrl"
-                    target="_blank"
-                    >{{ T.PLUGINS.AUTHORED_BY | translate: { author: plugin.author } }}</a
-                  >
-                } @else {
-                  <span>{{
-                    T.PLUGINS.AUTHORED_BY | translate: { author: plugin.author }
-                  }}</span>
-                }
-              </p>
-              <p class="plugin-desc">{{ plugin.shortDescription }}</p>
-              @if (row.status === 'installed') {
-                <p class="community-plugin-action community-plugin-status">
-                  <mat-icon>check_circle</mat-icon>
-                  {{ T.PLUGINS.COMMUNITY_INSTALLED | translate }}
-                </p>
-              } @else if (plugin.release && !isInAppInstall) {
-                <div class="community-plugin-action">
-                  <a
-                    mat-stroked-button
-                    color="primary"
-                    [href]="plugin.release.downloadUrl"
-                    target="_blank"
-                  >
-                    <mat-icon>download</mat-icon>
-                    {{
-                      T.PLUGINS.COMMUNITY_DOWNLOAD
-                        | translate: { version: plugin.release.version }
-                    }}
-                  </a>
-                </div>
-              } @else if (plugin.release) {
-                <div class="community-plugin-action">
-                  <button
-                    mat-stroked-button
-                    color="primary"
-                    (click)="installCommunityPlugin(plugin)"
-                    [disabled]="isUploading()"
-                  >
-                    <mat-icon>{{
-                      row.status === 'updateAvailable' ? 'system_update_alt' : 'download'
-                    }}</mat-icon>
-                    {{
-                      (row.status === 'updateAvailable'
-                        ? T.PLUGINS.COMMUNITY_UPDATE
-                        : T.PLUGINS.COMMUNITY_INSTALL
-                      ) | translate: { version: plugin.release.version }
-                    }}
-                  </button>
-                </div>
-              }
-            </div>
-          }
-        </div>
-
-        <div class="catalog-contribute">
-          <a
-            href="https://github.com/ac9492/ultra-tasks/blob/main/docs/plugin-development.md#get-listed-in-the-app"
-            target="_blank"
-            mat-button
-            color="primary"
-          >
-            <mat-icon>open_in_new</mat-icon>
-            {{ T.PLUGINS.COMMUNITY_GET_LISTED | translate }}
-          </a>
-        </div>
-      </div>
-    </section>
-  }
-  <p class="compatibility-note">{{ T.PLUGINS.BROWSER.COMPATIBILITY | translate }}</p>
-  <details class="install-card">
-    <summary>{{ T.PLUGINS.BROWSER.MANUAL_INSTALL | translate }}</summary>
-
-    <div class="manual-install-content">
-      <p>{{ T.PLUGINS.UPLOAD_PLUGIN_INSTRUCTION | translate }}</p>
-      <input
-        #fileInput
-        type="file"
-        accept=".zip"
-        (change)="onFileSelected($event)"
-        style="display: none"
-      />
-      <div class="install-actions">
-        <button
-          mat-flat-button
-          color="primary"
-          (click)="fileInput.click()"
-          [disabled]="isUploading()"
-        >
-          <mat-icon>upload</mat-icon>
+    @if (
+      !showEmptyInstalled() &&
+      (!supportsRepoLink || (isRepoInstallView() && installedCount() > 0))
+    ) {
+      <details class="install-card">
+        <summary>
           {{
-            isUploading()
-              ? (T.PLUGINS.INSTALLING | translate)
-              : (T.PLUGINS.CHOOSE_PLUGIN_FILE | translate)
+            (isRepoInstallView()
+              ? repoLabels.INSTALLED_OPTIONS
+              : T.PLUGINS.BROWSER.MANUAL_INSTALL
+            ) | translate
           }}
-        </button>
-        <button
-          mat-button
-          color="warn"
-          (click)="clearPluginCache()"
-          [disabled]="isUploading()"
-        >
-          <mat-icon>delete_sweep</mat-icon>
-          {{ T.PLUGINS.REMOVE_ALL_UPLOADED_PLUGINS | translate }}
-        </button>
-      </div>
-    </div>
-  </details>
+        </summary>
+
+        <div class="manual-install-content">
+          @if (!isRepoInstallView()) {
+            <p>{{ T.PLUGINS.UPLOAD_PLUGIN_INSTRUCTION | translate }}</p>
+          }
+          <div class="install-actions">
+            @if (!isRepoInstallView()) {
+              <button
+                mat-flat-button
+                color="primary"
+                (click)="fileInput.click()"
+                [disabled]="isUploading()"
+              >
+                <mat-icon>upload</mat-icon>
+                {{
+                  isUploading()
+                    ? (T.PLUGINS.INSTALLING | translate)
+                    : (T.PLUGINS.CHOOSE_PLUGIN_FILE | translate)
+                }}
+              </button>
+            }
+            @if (installedCount() > 0) {
+              <button
+                mat-button
+                color="warn"
+                (click)="clearPluginCache()"
+                [disabled]="isUploading()"
+              >
+                <mat-icon>delete_sweep</mat-icon>
+                {{
+                  (hasRepoPlugins() && !reviewedInstallations().length
+                    ? repoLabels.REMOVE_ALL
+                    : T.PLUGINS.REMOVE_ALL_UPLOADED_PLUGINS
+                  ) | translate
+                }}
+              </button>
+            }
+          </div>
+        </div>
+      </details>
+    }
+  }
 </div>
-@if (pageCount() > 1) {
+@if (view() !== 'submissions' && !selectedMarketplaceListing() && pageCount() > 1) {
   <nav
     class="catalog-pagination"
     [attr.aria-label]="T.PLUGINS.BROWSER.PAGES | translate"

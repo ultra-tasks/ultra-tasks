@@ -118,7 +118,7 @@ export class MagicNavConfigService {
   /**
    * Integrations is a primary destination only once something is connected. A
    * fresh install has none, so its sidebar stays calm; connecting happens from
-   * Settings → Plugins & integrations (and the /integrations route still works).
+   * Settings → Integrations (and the /integrations route still works).
    */
   private readonly _hasIntegrations = toSignal(
     this._store.select(selectIssueProviderCount).pipe(map((count) => count > 0)),
@@ -506,7 +506,9 @@ export class MagicNavConfigService {
   }
 
   private _buildPluginItems(): NavItem[] {
-    const pluginEntries = this._pluginMenuEntries();
+    const pluginEntries = this._pluginMenuEntries().filter(
+      ({ pluginId }) => pluginId !== 'brain-dump' && pluginId !== 'yesterday-tasks',
+    );
     const pluginStates = this._pluginService.getAllPluginStates();
     const pluginIcons = this._pluginService.getPluginIconsSignal()();
 
@@ -556,6 +558,7 @@ export class MagicNavConfigService {
     const items: NavItem[] = [];
 
     for (const button of this._pluginBridge.sidePanelButtons()) {
+      if (button.pluginId === 'yesterday-tasks') continue;
       const svgIcon = this._resolvePluginSvgIcon(
         button,
         pluginIcons,

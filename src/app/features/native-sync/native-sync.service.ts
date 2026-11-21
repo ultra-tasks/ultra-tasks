@@ -99,6 +99,7 @@ export class NativeSyncService {
   readonly status = signal('NATIVE_SYNC.LOCKED');
   readonly error = signal('');
   readonly busy = signal(false);
+  readonly syncStage = signal<'preparing' | 'transferring' | 'applying' | null>(null);
   readonly unlocked = signal(false);
   readonly canRecoverPersonal = computed(
     () =>
@@ -770,6 +771,7 @@ export class NativeSyncService {
     return this.inFlight;
   }
   private async sync(automatic: boolean): Promise<void> {
+    this.syncStage.set('preparing');
     this.busy.set(true);
     this.error.set('');
     // Stale success ends the moment new work starts.
@@ -785,11 +787,13 @@ export class NativeSyncService {
         this.health.captured(this.client);
       }
       await this.adoptNativeSession();
+      this.syncStage.set('transferring');
       const errors = await this.client!.syncAll();
       const personalError = this.bridge.scopeId && errors[this.bridge.scopeId];
       if (personalError && isHistoryFailure(personalError))
         throw new Error(HISTORY_CHANGED);
       if (this.linked() && !errors[this.bridge.scopeId!]) {
+        this.syncStage.set('applying');
         await this.bridge.apply();
         await this.platform.personalSynced(this.account!, reminderBarrier);
       }
@@ -801,6 +805,7 @@ export class NativeSyncService {
       this.failure(error);
     } finally {
       this.health.refreshPending(this.client);
+      this.syncStage.set(null);
       this.busy.set(false);
       this.revision.update((n) => n + 1);
     }

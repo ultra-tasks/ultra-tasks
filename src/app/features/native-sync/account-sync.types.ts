@@ -19,7 +19,7 @@ export type AccountPhase =
   | 'applying'
   /** Incremental upload and download. */
   | 'syncing'
-  /** Initial apply finished, nothing pending, no error. */
+  /** The device is linked and no account operation is running. See the shared sync status for freshness. */
   | 'synced'
   /** A configured account whose vault is not open (for example protected storage unavailable). */
   | 'locked'

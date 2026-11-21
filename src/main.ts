@@ -452,6 +452,23 @@ bootstrapApplication(AppComponent, {
         hydrationState: appRef.injector.get(m.HydrationStateService),
         flushPendingWrites: () =>
           appRef.injector.get(OperationWriteFlushService).flushPendingWrites(),
+        setApiTestPluginEnabled: async (enabled: boolean): Promise<boolean> => {
+          const { PluginService } = await import('./app/plugins/plugin.service');
+          const plugins = appRef.injector.get(PluginService);
+          const id = 'api-test-plugin';
+          const fixture = plugins.pluginStates().get(id);
+          if (!fixture) {
+            return false;
+          }
+          if (enabled) {
+            if (fixture.isEnabled && fixture.status === 'loaded') {
+              return true;
+            }
+            return !!(await plugins.enableAndActivatePlugin(id));
+          }
+          await plugins.disablePlugin(id);
+          return true;
+        },
         compact: async () => {
           const { OperationLogCompactionService } =
             await import('./app/op-log/persistence/operation-log-compaction.service');

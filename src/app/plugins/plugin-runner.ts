@@ -96,8 +96,6 @@ export class PluginRunner {
         // Execute plugin code - simple and direct
         await this._executePlugin(pluginCode, pluginAPI, manifest);
 
-        pluginInstance.loaded = true;
-
         // Register UI components for iframe plugins
         // Skip menu entry if this is a side panel plugin
         const pluginDisplayName = this._translatePluginText(
@@ -124,6 +122,7 @@ export class PluginRunner {
             },
           });
         }
+        pluginInstance.loaded = true;
       } catch (error) {
         this._pluginBridge.unregisterPluginHooks(manifest.id);
         pluginInstance.error =

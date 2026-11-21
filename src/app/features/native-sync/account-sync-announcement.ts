@@ -28,13 +28,14 @@ export const nextAnnouncement = (
   status: Pick<AccountSyncStatus, 'id' | 'labelKey'>,
 ): SyncAnnouncement => {
   const { id } = status;
+  const isRoutine = id === 'syncing' || id === 'pending';
   if (!previous) {
-    return { labelKey: null, id, settledId: id === 'syncing' ? null : id };
+    return { labelKey: null, id, settledId: isRoutine ? null : id };
   }
   if (previous.id === id) {
     return previous;
   }
-  if (id === 'syncing') {
+  if (isRoutine) {
     return { ...previous, id };
   }
   const isRecovery =

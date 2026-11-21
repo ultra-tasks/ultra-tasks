@@ -199,6 +199,19 @@ describe('PluginRunner', () => {
         jasmine.objectContaining({ label: 'Test Plugin' }),
       );
     });
+
+    it('reports failed host UI registration as failed activation', async () => {
+      registerSidePanelButtonSpy.and.throwError('Side panel could not be registered');
+
+      const instance = await service.loadPlugin(
+        { ...mockManifest, sidePanel: true },
+        '',
+        mockBaseCfg,
+      );
+
+      expect(instance.loaded).toBeFalse();
+      expect(instance.error).toBe('Side panel could not be registered');
+    });
   });
 
   describe('unloadPlugin', () => {

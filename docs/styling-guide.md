@@ -508,7 +508,7 @@ Use labeled category navigation on the left: 40px rows, the open category in the
 tonal "selected" role like the side nav's active row. On small screens it is a
 full-screen drill-down, described next.
 
-Settings and Plugins & integrations are that drill-down (the category list, then
+Settings and Marketplace are that drill-down (the category list, then
 one category at a time) below the `xs` breakpoint, where the shell is a phone, and
 in a short touch window (`mq-short-touch`: `(max-height: 500px) and (pointer:
 coarse)`, a phone in landscape or with the keyboard up, where the two-pane window
@@ -566,12 +566,12 @@ Place less-used options in a local disclosure within their group. Search must
 open that disclosure and locate the matching option without enabling a feature.
 Use the existing setting keys and save behavior when regrouping fields.
 
-The Plugins & integrations window separates Installed from Discover. Keep search,
+The Marketplace window separates Installed from Discover. Keep search,
 type filters, and page navigation outside the scrolling results. Use compact rows
 for installed items, with secondary metadata in Details, and a responsive grid for
 discovery. Render at most 24 results per page; reset to page one after a search or
 filter changes. Empty results must offer a way to clear filters. The window is
-titled "Plugins & integrations" wherever it is entered, "Choose plugin file" is a
+titled "Marketplace" wherever it is entered, "Choose plugin file" is a
 flat button, and in a short touch window (which cannot spare a pinned 155px
 toolbar) the toolbar is one row, wrapping where it is narrow, that scrolls away
 with the results.

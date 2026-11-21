@@ -215,6 +215,18 @@
     </button>
   }
 
+  @if (hasTaskSummaries()) {
+    <button
+      (click)="openTaskSummaries()"
+      mat-menu-item
+    >
+      <span class="menuItemLeft">
+        <mat-icon>summarize</mat-icon>
+        {{ T.PLUGINS.SUBMISSIONS.TASK_SUMMARIES | translate }}
+      </span>
+    </button>
+  }
+
   <mat-divider></mat-divider>
 
   <button

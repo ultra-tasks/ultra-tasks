@@ -1,7 +1,8 @@
 import { Injectable } from '@angular/core';
 import { PluginLog } from '../core/log';
+import { LinkedPluginRelease } from './plugin-state.model';
 
-export interface CachedPlugin {
+interface CachedPluginFiles {
   id: string;
   manifest: string;
   code: string;
@@ -11,6 +12,23 @@ export interface CachedPlugin {
   configSchema?: string;
   uploadDate: number;
 }
+
+export interface CachedLinkedPlugin extends CachedPluginFiles {
+  linkedRelease: LinkedPluginRelease;
+  linkedEnabled: boolean;
+}
+
+export interface CachedPlugin extends CachedPluginFiles {
+  linkedRelease?: LinkedPluginRelease;
+  linkedEnabled?: boolean;
+  previousLinkedVersion?: CachedLinkedPlugin;
+}
+
+/** Never let an approval cross a repository transfer or a different repository. */
+export const sameLinkedPluginSource = (
+  a: LinkedPluginRelease,
+  b: LinkedPluginRelease,
+): boolean => a.repositoryId === b.repositoryId && a.ownerId === b.ownerId;
 
 /**
  * Simplified plugin cache service following KISS principles.
@@ -124,6 +142,68 @@ export class PluginCacheService {
         );
         reject(new Error(`Failed to store plugin ${pluginId}`));
       };
+    });
+  }
+
+  async storeLinkedPlugin(
+    plugin: CachedLinkedPlugin,
+    expectedSha256?: string,
+  ): Promise<void> {
+    await this._modifyLinkedPlugin(plugin.id, (current) => {
+      if (expectedSha256 === undefined && !current) return plugin;
+      if (
+        !current?.linkedRelease ||
+        expectedSha256 !== current.linkedRelease.sha256 ||
+        !sameLinkedPluginSource(current.linkedRelease, plugin.linkedRelease)
+      ) {
+        throw new Error('The installed plugin source or release has changed');
+      }
+      const previous = { ...current };
+      delete previous.previousLinkedVersion;
+      return {
+        ...plugin,
+        previousLinkedVersion: {
+          ...previous,
+          linkedRelease: current.linkedRelease,
+          linkedEnabled: current.linkedEnabled === true,
+        },
+      };
+    });
+  }
+
+  async setLinkedPluginEnabled(
+    id: string,
+    sha256: string,
+    enabled: boolean,
+  ): Promise<void> {
+    await this._modifyLinkedPlugin(id, (current) => {
+      if (!current?.linkedRelease || current.linkedRelease.sha256 !== sha256) {
+        throw new Error('The installed plugin release has changed');
+      }
+      return { ...current, linkedEnabled: enabled };
+    });
+  }
+
+  private async _modifyLinkedPlugin(
+    id: string,
+    update: (current: CachedPlugin | undefined) => CachedPlugin,
+  ): Promise<void> {
+    const db = await this._getDB();
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction(this.STORE_NAME, 'readwrite');
+      const store = transaction.objectStore(this.STORE_NAME);
+      const get = store.get(id);
+      let error: unknown;
+      get.onsuccess = () => {
+        try {
+          store.put(update(get.result));
+        } catch (updateError) {
+          error = updateError;
+          transaction.abort();
+        }
+      };
+      transaction.oncomplete = () => resolve();
+      transaction.onabort = () => reject(error ?? transaction.error);
     });
   }
 

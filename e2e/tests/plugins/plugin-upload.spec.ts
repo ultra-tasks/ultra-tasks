@@ -2,10 +2,7 @@ import { test, expect } from '../../fixtures/test.fixture';
 import type { Page } from '@playwright/test';
 import * as path from 'path';
 
-import { waitForPluginManagementInit } from '../../helpers/plugin-test.helpers';
-
 // Plugin-related selectors
-const UPLOAD_PLUGIN_BTN = 'plugin-management button[mat-flat-button]'; // The "Choose Plugin File" button
 const FILE_INPUT = 'input[type="file"][accept=".zip"]';
 const PLUGIN_CARD = 'plugin-management .installed-plugin';
 
@@ -24,29 +21,17 @@ test.describe.serial('Plugin Upload', () => {
     await workViewPage.waitForTaskList();
   });
 
-  test('upload and manage plugin lifecycle', async ({ page, workViewPage }) => {
+  test('upload and manage plugin lifecycle', async ({ page }) => {
     // Give the plugin pipeline more breathing room on slower machines/CI
     test.setTimeout(process.env.CI ? 90000 : 60000);
     await page.goto('/#/plugins');
-    await expect(page.locator('plugin-management')).toBeVisible();
-    await page.locator('.install-card summary').click();
+    const marketplace = page.getByRole('dialog', { name: 'Marketplace', exact: true });
+    await expect(
+      marketplace.getByRole('button', { name: 'Install from a ZIP file' }),
+    ).toBeVisible();
 
     // Upload plugin ZIP file
     const testPluginPath = path.resolve(__dirname, '../../../src/assets/test-plugin.zip');
-
-    await expect(page.locator(UPLOAD_PLUGIN_BTN)).toBeVisible();
-
-    // Make file input visible for testing
-    await page.evaluate(() => {
-      const input = document.querySelector(
-        'input[type="file"][accept=".zip"]',
-      ) as HTMLElement;
-      if (input) {
-        input.style.display = 'block';
-        input.style.position = 'relative';
-        input.style.opacity = '1';
-      }
-    });
 
     await page.locator(FILE_INPUT).setInputFiles(testPluginPath);
     await confirmInstall(page);
@@ -313,7 +298,10 @@ test.describe.serial('Plugin Upload', () => {
 
   test('remove all uploaded plugins asks before removing them', async ({ page }) => {
     test.setTimeout(process.env.CI ? 90000 : 60000);
-    expect(await waitForPluginManagementInit(page)).toBe(true);
+    await page.goto('/#/plugins');
+    await expect(
+      page.getByRole('dialog', { name: 'Marketplace', exact: true }),
+    ).toBeVisible();
 
     await page
       .locator(FILE_INPUT)

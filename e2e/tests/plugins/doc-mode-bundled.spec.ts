@@ -1,31 +1,34 @@
 import { expect, test } from '../../fixtures/test.fixture';
-import {
-  waitForPluginAssets,
-  waitForPluginManagementInit,
-} from '../../helpers/plugin-test.helpers';
+import { openDocModeSetting } from '../../helpers/plugin-test.helpers';
 
 // Smoke test for the BUNDLED_PLUGIN_PATHS entry added in commit 199e816479.
 // A typo or accidental removal of 'assets/bundled-plugins/doc-mode'
 // would silently regress this; the test fails loudly instead.
 test.describe('Doc Mode bundled plugin', () => {
-  test('appears in plugin management list', async ({ page, workViewPage }) => {
-    test.setTimeout(60000);
-
-    const assetsAvailable = await waitForPluginAssets(page);
-    if (!assetsAvailable) {
-      throw new Error('Plugin assets not available — run `npm run prebuild`');
-    }
-
+  test('starts off and stays off when its Today opt-in is canceled', async ({
+    page,
+    workViewPage,
+  }) => {
     await workViewPage.waitForTaskList();
+    const toggle = await openDocModeSetting(page);
+    await expect(toggle).toBeVisible();
+    await expect(toggle).not.toBeChecked();
 
-    const pluginReady = await waitForPluginManagementInit(page);
-    expect(pluginReady).toBeTruthy();
+    await page
+      .getByRole('dialog', { name: 'Settings', exact: true })
+      .getByRole('button', { name: 'Close', exact: true })
+      .click();
+    await page
+      .locator('project-view-menu')
+      .getByRole('button', { name: 'View', exact: true })
+      .click();
+    await page.getByRole('menuitemradio', { name: 'Doc Mode' }).click();
+    const optIn = page.locator('dialog-confirm');
+    await expect(
+      optIn.getByRole('button', { name: 'Turn on', exact: true }),
+    ).toBeVisible();
+    await optIn.getByRole('button', { name: 'Cancel', exact: true }).click();
 
-    // Manifest declares the user-visible name as "Doc Mode (Alpha)".
-    // Match on the prefix so a future Alpha→Beta label change doesn't break.
-    await page.getByRole('searchbox').fill('Doc Mode');
-    await expect(page.locator('.installed-plugin .plugin-summary h3')).toContainText(
-      'Doc Mode',
-    );
+    await expect(await openDocModeSetting(page)).not.toBeChecked();
   });
 });

@@ -121,9 +121,7 @@
               >{{ category.label | translate }}
             </button>
           }
-          <!-- Windows of their own, reached from here: Plugins & integrations on
-               every screen size, Account on a phone (the drawer has no row for
-               either). -->
+          <!-- Keep integrations reachable before any connection is configured. -->
           @if (!isAccount) {
             @for (link of visibleWindowLinks(); track link.path; let first = $first) {
               <button
@@ -184,6 +182,16 @@
               <h2 class="section-title">
                 {{ T.PS.REDESIGN.TASKS | translate }}
               </h2>
+              <built-in-features
+                class="config-section"
+                [heading]="T.PLUGINS.BUILT_IN.CAPTURE"
+                [ids]="builtInGroups.capture"
+              />
+              <built-in-features
+                class="config-section"
+                [heading]="T.PLUGINS.BUILT_IN.VIEWS"
+                [ids]="builtInGroups.views"
+              />
               @for (section of globalTasksFormCfg; track section.key) {
                 <section class="config-section section-{{ section.key }}">
                   <config-section
@@ -194,9 +202,18 @@
                     [cfg]="getGlobalCfgSection(section.key)"
                     [isExpanded]="isSectionExpanded(section)"
                     [section]="section"
-                  ></config-section>
+                  >
+                    @if (section.key === 'reminder') {
+                      <built-in-features [ids]="builtInGroups.reminders" />
+                    }
+                  </config-section>
                 </section>
               }
+              <built-in-features
+                class="config-section"
+                [heading]="T.PLUGINS.BUILT_IN.OPTIONAL_FEATURES"
+                [ids]="builtInGroups.taskOptions"
+              />
             </div>
           }
 
@@ -215,9 +232,18 @@
                     [cfg]="getGlobalCfgSection(section.key)"
                     [isExpanded]="isSectionExpanded(section)"
                     [section]="section"
-                  ></config-section>
+                  >
+                    @if (section.key === 'timeTracking') {
+                      <built-in-features [ids]="builtInGroups.tracking" />
+                    }
+                  </config-section>
                 </section>
               }
+              <built-in-features
+                class="config-section"
+                [heading]="T.PLUGINS.BUILT_IN.OPTIONAL_FEATURES"
+                [ids]="builtInGroups.timeOptions"
+              />
             </div>
           }
 
@@ -240,6 +266,11 @@
                   ></config-section>
                 </section>
               }
+              <built-in-features
+                class="config-section"
+                [heading]="T.PLUGINS.BUILT_IN.FILE_INTEGRATIONS"
+                [ids]="builtInGroups.files"
+              />
             </div>
           }
 

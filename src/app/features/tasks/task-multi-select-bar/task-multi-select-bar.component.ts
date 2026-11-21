@@ -44,6 +44,8 @@ import { getCommonProjectId } from '../task-bulk-action.util';
 import { KeyboardConfig } from '@sp/keyboard-config';
 import { isTouchActive } from '../../../util/input-intent';
 import { MenuTouchFixDirective } from '../task-context-menu/menu-touch-fix.directive';
+import { MarketplaceInstallationsService } from '../../../plugins/marketplace-installations.service';
+import { MarketplaceSummaryDialogComponent } from '../../../plugins/ui/marketplace-summary-dialog/marketplace-summary-dialog.component';
 
 const EMPTY_KB = {} as KeyboardConfig;
 
@@ -88,6 +90,8 @@ export class TaskMultiSelectBarComponent {
   private readonly _translateStore = inject(TranslateStore);
   private readonly _router = inject(Router);
   private readonly _taskFocusService = inject(TaskFocusService);
+  private readonly _marketplace = inject(MarketplaceInstallationsService);
+  readonly hasTaskSummaries = computed(() => this._marketplace.runnable().length > 0);
   private readonly _closeBulkMenu = (): void => {
     this.actionsTrigger()?.closeMenu();
     this.positionedTrigger()?.closeMenu();
@@ -171,6 +175,20 @@ export class TaskMultiSelectBarComponent {
 
   clear(): void {
     this.multiSelect.clear();
+  }
+
+  openTaskSummaries(): void {
+    const selected = this.bulk.selectedTasks();
+    if (!selected.length || !this.hasTaskSummaries()) return;
+
+    const rolledUp = new Set(selected.flatMap(({ subTaskIds }) => subTaskIds));
+    const tasks = selected.map(({ id, title, timeEstimate, timeSpent }) => ({
+      title,
+      timeEstimate,
+      timeSpent,
+      ...(rolledUp.has(id) ? { coveredBySelectedParent: true } : {}),
+    }));
+    this._matDialog.open(MarketplaceSummaryDialogComponent, { data: tasks });
   }
 
   /**

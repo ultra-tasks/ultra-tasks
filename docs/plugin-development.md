@@ -88,6 +88,38 @@ PluginAPI.registerHeaderButton({
 
 ## Plugin Manifest
 
+### Package a GitHub release for personal linking
+
+Use the same ZIP layout as a manual install, with `manifest.json` and the plugin
+entry files at the root. Add the Ultra Tasks compatibility fields to the manifest
+for repository installs. An example for the GitHub owner `studio-tools` follows.
+
+```json
+{
+  "id": "studio-tools.focus-snapshot",
+  "name": "Focus Snapshot",
+  "version": "0.2.0",
+  "manifestVersion": 1,
+  "minSupVersion": "19.0.0",
+  "hooks": [],
+  "permissions": [],
+  "ultraTasks": {
+    "formatVersion": 1,
+    "apiVersion": 1,
+    "platforms": ["desktop"]
+  }
+}
+```
+
+- Use the lowercase GitHub owner followed by a dot and a stable plugin ID. Keep that ID across releases so settings remain attached to the plugin.
+- Create a stable release tagged `v0.2.0` (or `0.2.0`), matching the manifest version. Attach your built archive with the exact name `plugin.zip`. Use the release body for notes users should review before approval.
+- Paste the public repo URL or release URL into **Settings → Marketplace → Installed → Add from repository** in the desktop app. The compatibility check uses `ultraTasks`. The inherited `minSupVersion` is available for legacy ZIP consumers.
+- Use a new version for new bytes. The repository flow verifies GitHub’s archive digest and checks repository and owner identity before offering an update. Plugins that declare `nodeExecution` use the manual ZIP flow and its existing system-access consent.
+
+Repository linking is device-local. It installs the selected build disabled and
+requires approval for each update. The community listing workflow appears in
+[Get Listed in the App](#get-listed-in-the-app).
+
 The `manifest.json` file is required for all plugins and defines the plugin's metadata and configuration.
 
 Use
@@ -906,7 +938,7 @@ the desktop app grants the plugin `nodeExecution` permission.
 
 ### 1. Local Development
 
-1. Build the plugin ZIP and install it from **Plugins & integrations** → **Install from a ZIP file**
+1. Build the plugin ZIP and install it from **Settings → Marketplace → Install from a ZIP file**
 2. Open DevTools (F12 or Ctrl+Shift+i) to see console logs
 3. Use the API Test Plugin as reference
 
@@ -963,7 +995,7 @@ async function testAPI() {
 - **Plugin API Types**: [`packages/plugin-api`](../packages/plugin-api) (published upstream as [@super-productivity/plugin-api](https://www.npmjs.com/package/@super-productivity/plugin-api))
 - **Plugin Boilerplate**: [boilerplate-solid-js](../packages/plugin-dev/boilerplate-solid-js)
 - **Example Plugins**: [plugin-dev](../packages/plugin-dev)
-- **Community Plugins**: [community-plugins.json](../src/assets/community-plugins.json), also listed in Plugins & integrations → Discover
+- **Community plugins** — [community-plugins.json](../src/assets/community-plugins.json), listed in Marketplace → Discover
 
 ## Contributing
 
@@ -974,52 +1006,88 @@ If you create a useful plugin, consider:
 
 ### Get Listed in the App
 
-Plugins & integrations → Discover shows a **Community Plugins** list read from
-[community-plugins.json](../src/assets/community-plugins.json), which ships with
-the app. To be listed, open a PR that adds an entry:
+The reviewed desktop Marketplace supports local summaries of selected tasks. Use
+the [Focus Snapshot starter](../packages/plugin-dev/marketplace-examples/focus-snapshot/README.md)
+to package your first report.
+
+Place `manifest.json` and `summary.json` at the root of your public GitHub
+repository and include those two files in `plugin.zip`. The manifest uses the
+lowercase GitHub owner as the ID prefix, a stable version matching the tag,
+`manifestVersion: 1`, and the following public report metadata:
 
 ```json
 {
-  "name": "My Plugin",
-  "shortDescription": "One or two sentences on what it does.",
-  "url": "https://github.com/you/my-plugin",
-  "author": "you",
-  "authorUrl": "https://github.com/you",
-  "id": "my-plugin",
-  "release": {
-    "version": "1.0.0",
-    "downloadUrl": "https://github.com/you/my-plugin/releases/download/v1.0.0/plugin.zip",
-    "sha256": "<output of: sha256sum plugin.zip>"
-  }
+  "ultraTasks": {
+    "formatVersion": 1,
+    "apiVersion": 1,
+    "platforms": ["desktop"],
+    "publicCapability": "selected-tasks-summary"
+  },
+  "hooks": [],
+  "permissions": ["getSelectedTasks"]
 }
 ```
 
-- `id` and `release` are optional. Without them the entry links to your page and
-  users install the ZIP by hand (Plugins & integrations → Install from a ZIP file).
-- `category` is optional: use `integration` for connections to another service,
-  or `plugin` (the default) for other functionality. This drives the discovery
-  type filter; it does not change the plugin manifest or certify compatibility.
-- Ultra Tasks listings exclude themes and replacements or restyling of the host
-  interface. A plugin's own functional view is distinct from changing the app's
-  interface. Review this when adding a listing; catalog metadata cannot enforce
-  the behavior of arbitrary uploaded code.
-- `id` must equal the `id` in your `manifest.json`. With it, the list shows
-  **Installed** for users who have the plugin.
-- With `release`, the list shows an **Install** button. The app downloads
-  `downloadUrl`, refuses the file unless its SHA-256 matches `sha256`, then
-  installs it with the usual risk warning. `version` must equal the manifest
-  `version` and be numeric (`1.2.0`).
-- To ship an update, open a PR that bumps `version`, `downloadUrl` and
-  `sha256`. Users who have an older version see **Update** once the app release
-  that contains the new listing reaches them.
-- The `Community Plugins` CI check downloads each release and verifies its size
-  (10 MB max), hash, and manifest `id` and `version`; `npm run lint` checks the
-  file's shape.
-- The desktop and mobile apps install in-app. The web app shows a **Download**
-  link to `downloadUrl` instead, because release hosts such as GitHub and
-  Codeberg send no CORS headers; the user then installs the ZIP by hand.
-- A listing is not a review: the list says that community plugins are not
-  reviewed, and the hash only proves the file is the one listed.
+A report definition has a heading, an ordered list of columns, and a totals
+setting. Choose from `title`, `estimate`, and `tracked`. Include `title` once and
+use each other column at most once.
+
+```json
+{
+  "schemaVersion": 1,
+  "heading": "Focus snapshot",
+  "columns": ["title", "estimate", "tracked"],
+  "includeTotals": true
+}
+```
+
+Supply a plugin name and description, release notes, and a recognizable SPDX
+license at the tagged commit. The build packages both files as committed. The
+review workflow compares each archive member against that exact source commit.
+The app verifies the published ZIP digest before installation. Ultra Tasks
+renders reports as plain text using only the selected tasks' titles, estimates,
+and tracked time. The public archive contains configuration data. The report
+runs locally, with no access to network, credentials, files, or app APIs.
+
+Submit from **Settings → Marketplace → Discover → Submit a release** and finish
+creating the review issue on GitHub. In **My submissions**, track the automated
+checks and the maintainer's decision. The maintainer verifies authorship or
+consent, the license, report scope, and behavior with a clean desktop profile.
+When approved, use **Review publication → Publish release** and post the copied
+command in the issue using the submitting GitHub account. Every new version
+receives a fresh review.
+
+#### Port an upstream plugin
+
+Start with a feature that can report on user-selected tasks. For a print or
+report plugin, extract its title, time columns, and totals into `summary.json`.
+Ultra Tasks owns the preview and copy action, while the plugin author owns the
+report's layout and wording. Keep the upstream license and attribution and
+confirm repository ownership or maintainer permission before submitting.
+
+The public format covers selected-task reports. Existing JavaScript plugins
+that use broader task access, connectors, native access, custom application
+views, or background hooks can still be tested in the personal plugin workflow
+when compatible. The starter includes a separate personal ZIP example. Existing
+ZIP and repository-linked installations remain in **Installed**, where any
+previously listed version update is also managed. Discover uses the reviewed
+catalog.
+
+#### Maintainer setup
+
+Deploy the [Marketplace workflow](../.github/workflows/marketplace-releases.yml)
+and [issue template](../.github/ISSUE_TEMPLATE/marketplace_release.md) on the
+repository's default `main` branch. Enable GitHub Actions and public issues.
+Configure the `marketplace-catalog` environment for deployments from `main` and
+restrict writes to the `marketplace-catalog` branch to trusted automation. The
+first publication creates that branch.
+
+An independent maintainer records the decision. Run **Marketplace releases** in
+Actions with the issue number and exact ZIP digest. Select **approve** after
+attesting to review, or **changes** and provide feedback. Select **revoke** with
+the exact digest and feedback to remove a published release. The catalog records
+the revoked digest so the desktop app stops using it after refresh and across
+offline restarts. Retest a new release in a clean profile before approving it.
 
 Happy plugin development! 🚀
 

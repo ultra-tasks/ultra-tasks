@@ -437,6 +437,7 @@ describe('MainHeaderComponent action placement', () => {
     phase: signal<AccountPhase>('signed-out'),
     error: signal(''),
     busy: signal(false),
+    syncStage: signal<ReturnType<NativeSyncService['syncStage']>>(null),
     offline: signal(false),
     emptyAccount: signal(false),
     lastSyncedAt: signal<number | null>(null),
@@ -608,6 +609,7 @@ describe('MainHeaderComponent action placement', () => {
       phase: signal<AccountPhase>('signed-out'),
       error: signal(''),
       busy: signal(false),
+      syncStage: signal<ReturnType<NativeSyncService['syncStage']>>(null),
       offline: signal(false),
       emptyAccount: signal(false),
       lastSyncedAt: signal<number | null>(null),
@@ -1168,6 +1170,7 @@ describe('MainHeaderComponent action placement', () => {
         native.configured.set(true);
         native.unlocked.set(phase !== 'locked' && phase !== 'reauth');
         native.phase.set(phase);
+        if (phase === 'synced') native.lastSyncedAt.set(Date.now());
       };
       const withPreference = (isSyncIconEnabled: boolean): void => {
         appFeatures = signal({
@@ -1248,7 +1251,9 @@ describe('MainHeaderComponent action placement', () => {
 
         expect(button(host)!.classList).toContain('is-offline');
         expect(button(host)!.classList).not.toContain('is-attention');
-        expect(button(host)!.getAttribute('aria-label')).toBe(T.ACCOUNT_STATUS.OFFLINE);
+        expect(button(host)!.getAttribute('aria-label')).toContain(
+          T.ACCOUNT_STATUS.OFFLINE,
+        );
       });
 
       it('spins the ring while syncing, and says so', async () => {
@@ -1264,6 +1269,10 @@ describe('MainHeaderComponent action placement', () => {
         connect();
         component = createComponent();
         expect(component.syncConfirmation()).toBe('remote');
+
+        native.pendingChanges.set(1);
+        expect(component.syncConfirmation()).toBeNull();
+        expect(component.isSyncIconSpinning()).toBeFalse();
 
         native.phase.set('syncing');
         expect(component.syncConfirmation()).toBeNull();

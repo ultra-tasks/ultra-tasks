@@ -1,5 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
+import { MatDialog } from '@angular/material/dialog';
 import { JSONSchema7 } from 'json-schema';
 import { PluginManifest } from './plugin-api.model';
 import { PluginUserPersistenceService } from './plugin-user-persistence.service';
@@ -19,6 +20,15 @@ export class PluginConfigService {
   private readonly _http = inject(HttpClient);
   private readonly _pluginUserPersistenceService = inject(PluginUserPersistenceService);
   private readonly _pluginCacheService = inject(PluginCacheService);
+  private readonly _dialog = inject(MatDialog);
+
+  async openPluginConfigDialog(manifest: PluginManifest, path: string): Promise<void> {
+    const [schema, { PluginConfigDialogComponent }] = await Promise.all([
+      this.loadPluginConfigSchema(manifest, path),
+      import('./ui/plugin-config-dialog/plugin-config-dialog.component'),
+    ]);
+    this._dialog.open(PluginConfigDialogComponent, { data: { manifest, schema } });
+  }
 
   /**
    * Load the JSON schema configuration file for a plugin

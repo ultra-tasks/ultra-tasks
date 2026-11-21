@@ -1,9 +1,5 @@
 import { expect, test } from '../../fixtures/test.fixture';
-import {
-  enablePluginWithVerification,
-  waitForPluginAssets,
-  waitForPluginManagementInit,
-} from '../../helpers/plugin-test.helpers';
+import { openDocModeSetting } from '../../helpers/plugin-test.helpers';
 
 /**
  * End-to-end coverage of the Stage A keyed persistence migration in the
@@ -83,17 +79,10 @@ test.describe('Doc Mode Stage A migration', () => {
   test('stamps migration success on a fresh install', async ({ page, workViewPage }) => {
     test.setTimeout(60000);
 
-    const assetsAvailable = await waitForPluginAssets(page);
-    if (!assetsAvailable) {
-      throw new Error('Plugin assets not available — run `npm run prebuild`');
-    }
-
     await workViewPage.waitForTaskList();
-    const pluginReady = await waitForPluginManagementInit(page);
-    expect(pluginReady).toBeTruthy();
-
-    const enabled = await enablePluginWithVerification(page, 'Doc Mode');
-    expect(enabled).toBeTruthy();
+    const toggle = await openDocModeSetting(page);
+    await toggle.click();
+    await expect(toggle).toBeChecked();
 
     // The migration runs once the plugin's background.js executes init().
     // Poll until the keyed stamp lands.
@@ -119,11 +108,6 @@ test.describe('Doc Mode Stage A migration', () => {
     workViewPage,
   }) => {
     test.setTimeout(60000);
-
-    const assetsAvailable = await waitForPluginAssets(page);
-    if (!assetsAvailable) {
-      throw new Error('Plugin assets not available — run `npm run prebuild`');
-    }
 
     await workViewPage.waitForTaskList();
 
@@ -158,11 +142,9 @@ test.describe('Doc Mode Stage A migration', () => {
     const seeded = findEntry(await readPluginState(page), PLUGIN_ID);
     expect(seeded?.data).toBe(LEGACY_BLOB);
 
-    const pluginReady = await waitForPluginManagementInit(page);
-    expect(pluginReady).toBeTruthy();
-
-    const enabled = await enablePluginWithVerification(page, 'Doc Mode');
-    expect(enabled).toBeTruthy();
+    const toggle = await openDocModeSetting(page);
+    await toggle.click();
+    await expect(toggle).toBeChecked();
 
     // Wait for the migration to stamp success. The full sequence is:
     // attempted stamp → write each doc → write meta → tombstone legacy →
