@@ -20,7 +20,9 @@
     "ASSIGNEE": "Assignee",
     "DUE_DATE": "Due Date",
     "PRIORITY": "Priority",
-    "DESCRIPTION": "Description"
+    "DESCRIPTION": "Description",
+    "ACCEPTANCE_CRITERIA": "Acceptance Criteria",
+    "SYSTEM_INFO": "System Info"
   },
   "FORM_HELP": "<p>Here you can configure Ultra Tasks to list Azure DevOps work items for a project in the task creation panel. They are shown as suggestions and link back to the work item.</p><p>In addition, you can automatically import open work items. Provide a Personal Access Token with work-item read access.</p>"
 }
