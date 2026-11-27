@@ -508,7 +508,6 @@ export const TaskSharedActions = createActionGroup({
       startOfNextDayDiffMs?: number;
       parentTaskMap?: { [taskId: string]: string | undefined };
       isShowSnack?: boolean;
-      isSkipRemoveReminder?: boolean;
       isClearScheduledTime?: boolean;
       /**
        * Pass the planned root task (single-task intents only) to also state the
