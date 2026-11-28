@@ -154,18 +154,64 @@ describe('privacyExport', () => {
       expect(privacyExport(input)).not.toContain('github.example.com');
     });
 
-    it('should mask the CalDAV server URL of a plugin provider', () => {
+    it('masks CalDAV calendar selections and event links in anonymized backups', () => {
+      const calendar = 'https://dav.example.test/calendars/sample-account/work/';
+      const path = '/calendars/sample-account/personal/';
+      const eventId = `${calendar}::${path}sample-event.ics#occ=12345`;
       const input = {
         issueProvider: {
           entities: {
             cal1: {
               issueProviderKey: 'plugin:caldav-calendar-provider',
-              pluginConfig: { serverUrl: 'https://dav.example.com/remote.php/dav' },
+              pluginConfig: {
+                serverUrl: 'https://dav.example.test/remote.php/dav',
+                calendarId: path,
+                readCalendarIds: [calendar, path, ''],
+                writeCalendarId: calendar,
+                timeBlockCalendarId: path,
+                workSessionCalendarId: path,
+              },
             },
           },
         },
+        task: {
+          entities: {
+            t1: { issueType: 'plugin:caldav-calendar-provider', issueId: eventId },
+            t2: { issueType: 'GITHUB', issueId: '42' },
+          },
+        },
+        archive: {
+          tasks: [{ issueType: 'plugin:caldav-calendar-provider', issueId: eventId }],
+        },
       };
-      expect(privacyExport(input)).not.toContain('dav.example.com');
+      const exported = privacyExport(input);
+      expect(exported).not.toContain('dav.example.test');
+      expect(exported).not.toContain('sample-account');
+      expect(exported).not.toContain('sample-event.ics');
+      const data = JSON.parse(exported);
+      const config = data.issueProvider.entities.cal1.pluginConfig;
+      for (const key of [
+        'calendarId',
+        'writeCalendarId',
+        'timeBlockCalendarId',
+        'workSessionCalendarId',
+      ]) {
+        expect(config[key]).toMatch(new RegExp(`^${key}__\\d+$`));
+      }
+      expect(config.readCalendarIds).toEqual([
+        jasmine.stringMatching(/^readCalendarIds__\d+$/),
+        jasmine.stringMatching(/^readCalendarIds__\d+$/),
+        '',
+      ]);
+      expect(data.task.entities.t1.issueId).toMatch(/^issueId__\d+$/);
+      expect(data.archive.tasks[0].issueId).toMatch(/^issueId__\d+$/);
+      expect(data.task.entities.t2.issueId).toBe('42');
+      expect(input.task.entities.t1.issueId).toBe(eventId);
+      expect(input.issueProvider.entities.cal1.pluginConfig.readCalendarIds).toEqual([
+        calendar,
+        path,
+        '',
+      ]);
     });
   });
 

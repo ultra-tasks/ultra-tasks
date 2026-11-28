@@ -33,6 +33,10 @@ const KEY_TO_REPLACE = [
   'filterUserName',
   'filterUsername',
   'caldavUrl',
+  'calendarId',
+  'writeCalendarId',
+  'timeBlockCalendarId',
+  'workSessionCalendarId',
   'api_key',
 
   // Issue #6020: Additional PII fields
@@ -64,17 +68,26 @@ const recurse = (obj: unknown): void => {
 
   for (const key in obj) {
     if (Object.prototype.hasOwnProperty.call(obj, key)) {
-      const val = (obj as Record<string, unknown>)[key];
+      const record = obj as Record<string, unknown>;
+      const val = record[key];
       if (Array.isArray(val)) {
-        val.forEach((arrVal) => {
-          if (typeof arrVal === 'object' && arrVal !== null) {
+        val.forEach((arrVal, index) => {
+          if (key === 'readCalendarIds' && typeof arrVal === 'string' && arrVal.length) {
+            val[index] = `${key}__${i++}`;
+          } else if (typeof arrVal === 'object' && arrVal !== null) {
             recurse(arrVal);
           }
         });
       } else if (typeof val === 'object' && val !== null) {
         recurse(val);
       } else if (typeof val === 'string') {
-        (obj as Record<string, unknown>)[key] = maskString(key, val, i);
+        // CalDAV links include calendar and event paths; other providers keep their IDs.
+        record[key] =
+          key === 'issueId' &&
+          record['issueType'] === 'plugin:caldav-calendar-provider' &&
+          val
+            ? `${key}__${i}`
+            : maskString(key, val, i);
       }
     }
     i++;
