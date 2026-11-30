@@ -4,7 +4,13 @@ import { DataInitStateService } from '../../core/data-init/data-init-state.servi
 import { IS_ELECTRON_TOKEN } from '../../app.constants';
 import { IPC } from '../../../../electron/shared-with-frontend/ipc-events.const';
 import { NativeSyncService } from './native-sync.service';
-import { NativeSessionStoreService } from './native-session-store.service';
+import {
+  NativeSessionStoreService,
+  type StoredAccountSession,
+  type StoredSessionState,
+} from './native-session-store.service';
+
+type IosSessionReader = () => Promise<StoredAccountSession | null>;
 
 /**
  * How the last attempt to bring the remembered session back ended.
@@ -47,13 +53,17 @@ export class NativeSessionRestoreService {
   readonly restoreSettled = computed(() => this.outcome() !== 'pending');
   private started = false;
   private attempt?: Promise<SessionRestoreOutcome>;
+  private readIos?: IosSessionReader;
 
   /** Call from trusted startup code (the app component): claims the one-shot store API. */
   initialize(): void {
     if (this.started) return;
     this.started = true;
     this.store.initialize();
-    if (!this.store.supported) {
+    this.readIos = (
+      window as Window & { consumeIosAccountRestore?: () => IosSessionReader | undefined }
+    ).consumeIosAccountRestore?.();
+    if (!this.store.supported && !this.readIos) {
       this.outcome.set('none');
       return;
     }
@@ -62,6 +72,11 @@ export class NativeSessionRestoreService {
         // The OS woke up. The engine waits for the network to settle, then syncs once.
         if (this.native.unlocked()) this.native.resume();
         else if (this.outcome() === 'unavailable') void this.retry();
+      });
+    if (this.readIos)
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && this.outcome() === 'unavailable')
+          void this.retry();
       });
     void this.restore();
   }
@@ -81,7 +96,7 @@ export class NativeSessionRestoreService {
     // The op-log baseline and the sync client need the app's own data loaded first.
     await firstValueFrom(this.dataInit.isAllDataLoadedInitially$);
     if (this.native.unlocked() || this.native.signingIn()) return this.outcome();
-    const stored = await this.store.load();
+    const stored = await this.load();
     if (stored.state === 'unavailable') {
       // Say so, keep the configured account and every local edit, and clear nothing.
       if (this.native.configured()) this.native.markStorageUnavailable();
@@ -98,5 +113,15 @@ export class NativeSessionRestoreService {
   private finish(outcome: SessionRestoreOutcome): SessionRestoreOutcome {
     this.outcome.set(outcome);
     return outcome;
+  }
+
+  private async load(): Promise<StoredSessionState> {
+    if (!this.readIos) return this.store.load();
+    try {
+      const session = await this.readIos();
+      return session ? { state: 'found', session } : { state: 'none' };
+    } catch {
+      return { state: 'unavailable' };
+    }
   }
 }

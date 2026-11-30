@@ -499,12 +499,14 @@ export class NativeSyncService {
                 await client.syncScope(scope.info.id);
           },
           refresh,
+          this.restoring,
         );
         this.unsubscribePlatform = client.subscribeLocal(() => {
           this.health.refreshPending(client);
           void this.updatePlatform();
         });
-      } catch {
+      } catch (error) {
+        if (this.restoring && Capacitor.getPlatform() === 'ios') throw error;
         this.backgroundError.set('NATIVE_SYNC.ERROR_NATIVE');
       }
       if (account.tokens) await this.cache();
@@ -553,7 +555,9 @@ export class NativeSyncService {
       await this.updatePlatform();
       if (!this.linked()) await this.dataConnection.connect(!this.restoring);
     } catch (error) {
-      await this.teardown();
+      await this.teardown(
+        this.restoring && Capacitor.getPlatform() === 'ios' && !this.reauth(),
+      );
       throw error;
     }
   }
@@ -1088,13 +1092,14 @@ export class NativeSyncService {
   private async forgetSession(): Promise<void> {
     this.rememberedToken = undefined;
     try {
+      if (Capacitor.getPlatform() === 'ios') await this.platform.forgetIosSession();
       await this.sessions.clear();
     } catch {
       this.backgroundError.set('ACCOUNT_DATA.ERROR_STORAGE_CLEAR');
     }
   }
   /** Closes the vault and stops every timer. Keeps the configured identity and cached session. */
-  private async teardown(): Promise<void> {
+  private async teardown(preserveNativeSession = false): Promise<void> {
     this.closing = true;
     this.localChanges?.unsubscribe();
     this.localChanges = undefined;
@@ -1116,7 +1121,7 @@ export class NativeSyncService {
     this.unsubscribePlatform?.();
     this.unsubscribePlatform = undefined;
     try {
-      const latest = await this.platform.clear();
+      const latest = await this.platform.clear(preserveNativeSession);
       if (latest && this.account?.unlocked) {
         this.account.adoptTokens(latest);
         await this.cache();

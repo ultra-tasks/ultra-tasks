@@ -38,6 +38,22 @@
       const run = async () => {
         const identity = { serverId: 'ios-test-server', accountId: 'ios-test-account' };
         const baseUrl = 'https://example.invalid';
+        const masterKey = 'A'.repeat(43);
+        const restore = window.consumeIosAccountRestore();
+        assert(typeof restore === 'function' && !window.consumeIosAccountRestore());
+        if (localStorage.getItem('check-cold-start')) {
+          // A new process, with an expired access token and no reachable server.
+          const saved = await restore();
+          assert(saved.v === 1 && saved.serverUrl === baseUrl &&
+            saved.accountId === identity.accountId && saved.serverId === identity.serverId &&
+            saved.masterKey === masterKey && saved.refreshToken === 'offline-cache');
+          await command('resume-session', { ...identity, baseUrl });
+          assert((await command('detach', identity)).refreshToken === 'offline-cache');
+          assert((await restore()) === null);
+          localStorage.removeItem('check-cold-start');
+          document.getElementById('result').textContent = 'ULTRA NATIVE KEYCHAIN PASS';
+          return;
+        }
         await command('clear');
         await command('configure', {
           ...identity,
@@ -95,7 +111,12 @@
           expiredRejected = true;
         }
         assert(expiredRejected);
-        document.getElementById('result').textContent = 'ULTRA NATIVE KEYCHAIN PASS';
+        await command('bootstrap', { ...identity, baseUrl, refreshToken: 'offline-cache', masterKey });
+        let denied = false;
+        try { await command('restore-session'); } catch { denied = true; }
+        assert(denied);
+        localStorage.setItem('check-cold-start', '1');
+        document.getElementById('result').textContent = 'ULTRA NATIVE KEYCHAIN READY';
       };
       const start = async () => {
         for (let attempt = 0; attempt < 40; attempt++) {

@@ -13,6 +13,7 @@ request.recognitionLanguages = ["en-US"]
 try VNImageRequestHandler(cgImage: cgImage).perform([request])
 let text = (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }.joined()
     .filter { !$0.isWhitespace }.uppercased()
+if text.contains("ULTRANATIVEKEYCHAINREADY") { exit(3) }
 if text.contains("ULTRANATIVEKEYCHAINPASS") { print("iOS native Keychain/session smoke passed"); exit(0) }
 // The fixture renders only a command number/name and a sanitized error code.
 if text.contains("ULTRANATIVEKEYCHAINFAILED") { print("iOS native session smoke reported failure: \(text)"); exit(2) }

@@ -85,6 +85,7 @@ jobs:
         run: |
           set -euxo pipefail
           xcrun simctl launch "$ULTRA_NATIVE_SIM_ID" app.ultratasks
+          relaunched=false
           for attempt in {1..30}; do
             xcrun simctl io "$ULTRA_NATIVE_SIM_ID" screenshot /tmp/ultra-native-smoke.png
             if /tmp/verify-ios-native-session /tmp/ultra-native-smoke.png; then
@@ -92,6 +93,11 @@ jobs:
             else
               status=$?
               if [ "$status" -eq 2 ]; then exit 1; fi
+              if [ "$status" -eq 3 ] && [ "$relaunched" = false ]; then
+                xcrun simctl terminate "$ULTRA_NATIVE_SIM_ID" app.ultratasks
+                xcrun simctl launch "$ULTRA_NATIVE_SIM_ID" app.ultratasks
+                relaunched=true
+              fi
             fi
             sleep 2
           done

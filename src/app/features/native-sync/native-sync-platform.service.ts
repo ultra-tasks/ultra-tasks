@@ -10,6 +10,7 @@ import {
   nativeScopeCredentials,
   sharedReminderProjection,
   type AccountClient,
+  type Capabilities,
   type SyncClient,
   type Tokens,
   type Transport,
@@ -51,10 +52,22 @@ export class NativeSyncPlatformService {
     );
   }
   transport(base: Transport): Transport {
-    return (path, body, token, method) =>
-      path === '/sessions/refresh' && this.bound
-        ? this.command('refresh', this.bound.identity())
-        : base(path, body, token, method);
+    let offerIosKeychain = false;
+    return async (path, body, token, method) => {
+      if (path === '/sessions/refresh' && this.bound)
+        return this.command('refresh', this.bound.identity());
+      if (
+        offerIosKeychain &&
+        (path === '/login/finish' || path === '/browser-login/poll')
+      ) {
+        const features = (body as { clientFeatures?: string[] }).clientFeatures ?? [];
+        body = { ...body, clientFeatures: [...features, 'iosKeychain'] };
+      }
+      const result = await base(path, body, token, method);
+      if (path === '/capabilities' && Capacitor.getPlatform() === 'ios')
+        offerIosKeychain = (result as Capabilities).features?.['iosKeychain'] === true;
+      return result;
+    };
   }
   private command(method: string, input: object): Promise<unknown> {
     const bridge = android();
@@ -102,6 +115,9 @@ export class NativeSyncPlatformService {
       }
     });
   }
+  async forgetIosSession(): Promise<void> {
+    await this.command('clear', {});
+  }
   async loginStore(
     method: 'load' | 'save' | 'clear',
     value?: string,
@@ -118,14 +134,22 @@ export class NativeSyncPlatformService {
     resume: () => void,
     flushBeforeExit: () => Promise<void>,
     cachedRefreshToken?: string,
+    restoring = false,
   ): Promise<void> {
     const account = client.account;
     if (this.supported) {
-      if (account.tokens)
+      const ios = Capacitor.getPlatform() === 'ios';
+      const vault = ios ? { masterKey: account.unlocked!.masterKey } : {};
+      if (ios && restoring)
+        // The Keychain owns the most recent rotation, including one committed just
+        // before process termination. Never configure it from a renderer snapshot.
+        await this.command('resume-session', { ...account.identity(), baseUrl });
+      else if (account.tokens)
         await this.command('configure', {
           ...account.identity(),
           baseUrl,
           tokens: account.tokens,
+          ...vault,
           // Session refresh can bind before the explicit personal-data choice.
           // Content keys follow through update() only after that choice.
           scopes: [],
@@ -135,6 +159,7 @@ export class NativeSyncPlatformService {
           ...account.identity(),
           baseUrl,
           refreshToken: cachedRefreshToken,
+          ...vault,
           scopes: [],
         });
       this.bound = account;
@@ -248,7 +273,7 @@ export class NativeSyncPlatformService {
     else if ('Notification' in window && Notification.permission === 'default')
       await Notification.requestPermission();
   }
-  async clear(): Promise<Tokens | undefined> {
+  async clear(preserveSession = false): Promise<Tokens | undefined> {
     this.generation++;
     await this.updates;
     await this.listener?.remove();
@@ -264,7 +289,7 @@ export class NativeSyncPlatformService {
         })),
       });
     this.reminders.clear();
-    if (this.supported) {
+    if (this.supported && !preserveSession) {
       if (account?.unlocked)
         return this.command('detach', account.identity()) as Promise<Tokens>;
       await this.command('clear', {});

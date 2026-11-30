@@ -15,6 +15,7 @@ public class NativeAccountPlugin: CAPPlugin, CAPBridgedPlugin, URLSessionTaskDel
         case unreachable = "REFRESH_UNREACHABLE"
         case invalidResponse = "REFRESH_INVALID_RESPONSE"
     }
+    let restoreCapability = UUID().uuidString
     private lazy var session: URLSession = {
         let config = URLSessionConfiguration.ephemeral
         config.timeoutIntervalForRequest = 20
@@ -63,6 +64,7 @@ public class NativeAccountPlugin: CAPPlugin, CAPBridgedPlugin, URLSessionTaskDel
               let old = profile["tokens"] as? [String: Any], let refresh = old["refreshToken"] as? String else { throw failure() }
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
+        request.setValue("ios-keychain", forHTTPHeaderField: "X-Ultra-Session")
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = try JSONSerialization.data(withJSONObject: ["refreshToken": refresh])
         let done = DispatchSemaphore(value: 0)
@@ -103,6 +105,22 @@ public class NativeAccountPlugin: CAPPlugin, CAPBridgedPlugin, URLSessionTaskDel
         guard let method = call.getString("method"), let input = call.getObject("input") else { call.reject("Invalid native account command"); return }
         queue.async {
             do {
+                if method == "restore-session" {
+                    guard input["capability"] as? String == self.restoreCapability else { throw self.failure() }
+                    let profile: [String: Any]
+                    do { profile = try self.read() }
+                    catch let error as NSError where error.domain == self.service && error.code == Int(errSecItemNotFound) {
+                        call.resolve(["session": NSNull()]); return
+                    }
+                    // Older builds saved tokens but could not reopen the encrypted vault.
+                    guard let key = profile["masterKey"] as? String else { call.resolve(["session": NSNull()]); return }
+                    guard let base = profile["baseUrl"] as? String, let server = profile["serverId"] as? String,
+                          let account = profile["accountId"] as? String, let tokens = profile["tokens"] as? [String: Any],
+                          let refresh = tokens["refreshToken"] as? String else { throw self.failure() }
+                    call.resolve(["session": ["v": 1, "serverUrl": base, "serverId": server,
+                                              "accountId": account, "masterKey": key, "refreshToken": refresh] as JSObject])
+                    return
+                }
                 if method == "login-clear" { try self.clear("pending-login"); call.resolve(["cleared": true]); return }
                 if method == "login-save" {
                     guard let value = input["value"] as? String, value.utf8.count <= 16384,
@@ -129,8 +147,20 @@ public class NativeAccountPlugin: CAPPlugin, CAPBridgedPlugin, URLSessionTaskDel
                           let base = input["baseUrl"] as? String, let url = URL(string: base),
                           url.user == nil, url.password == nil, url.query == nil, url.fragment == nil,
                           url.scheme == "https" || url.scheme == "http" && ["localhost", "127.0.0.1", "[::1]"].contains(url.host ?? "") else { throw self.failure() }
-                    if method == "bootstrap", let prior = try? self.read(), prior["serverId"] as? String == server, prior["accountId"] as? String == account {
-                        call.resolve(["configured": true]); return
+                    let masterKey = input["masterKey"] as? String
+                    if let key = masterKey, key.range(of: "^[A-Za-z0-9_-]{43}$", options: .regularExpression) == nil { throw self.failure() }
+                    if method == "bootstrap" {
+                        do {
+                            var prior = try self.read()
+                            if prior["serverId"] as? String == server, prior["accountId"] as? String == account,
+                               prior["baseUrl"] as? String == base {
+                                if let key = masterKey, prior["masterKey"] as? String != key {
+                                    prior["masterKey"] = key
+                                    try self.write(prior)
+                                }
+                                call.resolve(["configured": true]); return
+                            }
+                        } catch let error as NSError where error.domain == self.service && error.code == Int(errSecItemNotFound) {}
                     }
                     let rawTokens: [String: Any]
                     if method == "configure", let supplied = input["tokens"] as? [String: Any] { rawTokens = supplied }
@@ -139,13 +169,20 @@ public class NativeAccountPlugin: CAPPlugin, CAPBridgedPlugin, URLSessionTaskDel
                     let issued = try self.tokens(rawTokens)
                     let lifetime = (issued["expiresIn"] as? NSNumber)?.doubleValue ?? 0
                     let expiry = Date().timeIntervalSince1970 * 1000 + max(0, min(600, lifetime)) * 1000
-                    try self.write(["serverId": server, "accountId": account, "baseUrl": base,
-                                    "tokens": issued, "expiresAt": method == "configure" ? expiry : 0])
+                    var profile: [String: Any] = ["serverId": server, "accountId": account, "baseUrl": base,
+                                    "tokens": issued, "expiresAt": method == "configure" ? expiry : 0]
+                    profile["masterKey"] = masterKey
+                    try self.write(profile)
                     call.resolve(["configured": true]); return
                 }
                 var profile = try self.read()
                 guard profile["serverId"] as? String == input["serverId"] as? String,
                       profile["accountId"] as? String == input["accountId"] as? String else { throw self.failure() }
+                if method == "resume-session" {
+                    guard profile["baseUrl"] as? String == input["baseUrl"] as? String,
+                          profile["masterKey"] is String else { throw self.failure() }
+                    call.resolve(["configured": true]); return
+                }
                 if method == "detach" {
                     guard let stored = profile["tokens"] as? [String: Any] else { throw self.failure() }
                     // JSONSerialization returns Foundation objects. Convert the
