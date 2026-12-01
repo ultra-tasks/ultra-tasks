@@ -88,7 +88,25 @@ describe('NativeSessionRestoreService', () => {
     window.ea = oldEa;
   });
 
-  it('does nothing where sessions are not remembered (web, mobile)', async () => {
+  it('opens the iOS Keychain session on cold start without a desktop store', async () => {
+    store.supported = false;
+    const load = jasmine.createSpy('Keychain load').and.resolveTo(stored);
+    const host = window as Window & { consumeIosAccountRestore?: () => typeof load };
+    host.consumeIosAccountRestore = () => load;
+    try {
+      const service = create();
+      service.initialize();
+      loaded.next(true);
+      await settle();
+      expect(native.restoreSession).toHaveBeenCalledOnceWith(stored);
+      expect(service.outcome()).toBe('restored');
+      expect(store.load).not.toHaveBeenCalled();
+    } finally {
+      delete host.consumeIosAccountRestore;
+    }
+  });
+
+  it('does nothing where sessions are not remembered', async () => {
     store.supported = false;
     const service = create();
     service.initialize();

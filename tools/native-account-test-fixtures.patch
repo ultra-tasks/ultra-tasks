@@ -28,7 +28,7 @@ index daef70b..91028d4 100644
      harness.app.put<{ Body: { available: boolean } }>(
        '/provider-database-availability',
        async (request, reply) => {
-@@ -74,6 +84,20 @@ it('serves synthetic accounts to the provider migration browser tests', async ()
+@@ -74,6 +84,22 @@ it('serves synthetic accounts to the provider migration browser tests', async ()
        'sessionoutage',
      ])
        await harness.register(`${username}@example.test`, username);
@@ -41,6 +41,8 @@ index daef70b..91028d4 100644
 +        await client.setNewDeviceEmailVerification(false);
 +      }
 +    } else {
++      await harness.register('personaleditcompletion@example.test', 'personaleditcompletion');
++      await harness.register('recoverysettings@example.test', 'recoverysettings');
 +      for (let i = 1; i <= 24; i += 1) {
 +        await harness.register(`first${i}@example.test`, `first${i}`);
 +        await harness.register(`restore${i}@example.test`, `restore${i}`);

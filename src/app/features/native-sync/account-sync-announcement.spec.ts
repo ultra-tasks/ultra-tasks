@@ -31,8 +31,18 @@ describe('nextAnnouncement', () => {
   });
 
   it('never announces routine syncing, nor the "up to date" that ends it', () => {
-    const seen = run(['up-to-date', 'pending', 'syncing', 'up-to-date', 'up-to-date']);
+    const seen = run(['up-to-date', 'queued', 'syncing', 'up-to-date', 'up-to-date']);
     expect(seen.map((s) => s.labelKey)).toEqual([null, null, null, null, null]);
+  });
+
+  it('is silent while a session that just opened verifies its first sync', () => {
+    const seen = run(['unverified', 'syncing', 'up-to-date']);
+    expect(seen.map((s) => s.labelKey)).toEqual([null, null, null]);
+  });
+
+  it('still announces a storage limit reached while changes are queued', () => {
+    const seen = run(['up-to-date', 'queued', 'syncing', 'quota-blocked']);
+    expect(seen[3].labelKey).toBe('LABEL.quota-blocked');
   });
 
   it('announces a state that needs the user when it begins', () => {

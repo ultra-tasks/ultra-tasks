@@ -12,6 +12,7 @@ import {
   type Transport,
 } from '@sp/sync-providers/ultra-tasks';
 import { NativeSyncPlatformService } from './native-sync-platform.service';
+import { NativeRefreshRefusedError } from './native-session-renewal';
 import { NativeSyncService } from './native-sync.service';
 import { NativePersonalBridgeService } from './native-personal-bridge.service';
 import { CertTrustService } from '../issue/cert-trust.service';
@@ -284,7 +285,22 @@ describe('NativeSyncService', () => {
     expect(TestBed.inject(NativePersonalBridgeService).unlink).toHaveBeenCalledTimes(1);
     expect(localStorage.getItem('ultra-native-account:http://localhost:1900')).toBeNull();
   });
-  const preparePrivateClient = (): SyncClient => {
+  const downloadedPersonal = (): SyncClient['state']['scopes'] => ({
+    personal: {
+      downloaded: true,
+      info: {
+        id: 'personal',
+        kind: 'personal',
+        state: 'active',
+      } as SyncClient['state']['scopes'][string]['info'],
+      key: '',
+      counter: 0,
+      heads: {},
+      intents: [],
+      conflicts: [],
+    },
+  });
+  const preparePrivateClient = (hasPersonal = false): SyncClient => {
     const account = new AccountClient(async () => ({}));
     account.capabilities = {
       protocol: 2,
@@ -297,7 +313,9 @@ describe('NativeSyncService', () => {
       load: async () => null,
       save: async () => undefined,
     });
-    client.state = { scopes: {} } as SyncClient['state'];
+    client.state = {
+      scopes: hasPersonal ? downloadedPersonal() : {},
+    } as SyncClient['state'];
     service.client = client;
     service.unlocked.set(true);
     spyOn(client, 'refreshScopes').and.resolveTo([]);
@@ -609,7 +627,7 @@ describe('NativeSyncService', () => {
     expect(TestBed.inject(NativePersonalBridgeService).migrate).not.toHaveBeenCalled();
   });
   it('captures only after pending operation writes finish and repeats for edits arriving during a sync', async () => {
-    const client = preparePrivateClient();
+    const client = preparePrivateClient(true);
     service.linked.set(true);
     let release!: () => void;
     const durable = new Promise<void>((resolve) => {
@@ -699,7 +717,7 @@ describe('NativeSyncService', () => {
     });
 
     it('success sets the last sync only once everything including the apply finished', async () => {
-      const client = preparePrivateClient();
+      const client = preparePrivateClient(true);
       service.linked.set(true);
       const apply = spyOn(TestBed.inject(NativePersonalBridgeService), 'apply');
       let finish!: () => void;
@@ -714,11 +732,24 @@ describe('NativeSyncService', () => {
       await syncing;
       expect(service.lastSyncedAt()).toEqual(jasmine.any(Number));
       expect(service.status()).toBe('NATIVE_SYNC.SYNCED');
+      expect(service.verifiedPass()).toBe(1);
       expect(service.error()).toBe('');
     });
 
+    it('does not count a clean SDK call without a downloaded personal scope', async () => {
+      const client = preparePrivateClient(true);
+      client.state.scopes['personal'].downloaded = false;
+      service.linked.set(true);
+      spyOn(client, 'syncAll').and.resolveTo({});
+      const apply = spyOn(TestBed.inject(NativePersonalBridgeService), 'apply');
+      await service.syncNow();
+      expect(apply).not.toHaveBeenCalled();
+      expect(service.verifiedPass()).toBe(0);
+      expect(service.lastSyncedAt()).toBeNull();
+    });
+
     it('clears a stale success when new work starts and shows a failure ahead of it', async () => {
-      const client = preparePrivateClient();
+      const client = preparePrivateClient(true);
       service.linked.set(true);
       const upload = spyOn(client, 'syncAll');
       upload.and.resolveTo({});
@@ -735,7 +766,7 @@ describe('NativeSyncService', () => {
     });
 
     it('an unreachable server is "offline": calm, nothing lost, never a revocation', async () => {
-      const client = preparePrivateClient();
+      const client = preparePrivateClient(true);
       service.linked.set(true);
       spyOn(client, 'syncAll').and.rejectWith(new TypeError('Failed to fetch'));
       await service.syncNow();
@@ -751,7 +782,7 @@ describe('NativeSyncService', () => {
     });
 
     it('the app’s own loops do not try while the browser says there is no network', async () => {
-      const client = preparePrivateClient();
+      const client = preparePrivateClient(true);
       service.linked.set(true);
       const upload = spyOn(client, 'syncAll').and.resolveTo({});
       spyOnProperty(navigator, 'onLine', 'get').and.returnValue(false);
@@ -762,7 +793,7 @@ describe('NativeSyncService', () => {
     });
 
     it('a person pressing Sync now always reaches the server, whatever the browser claims', async () => {
-      const client = preparePrivateClient();
+      const client = preparePrivateClient(true);
       service.linked.set(true);
       const upload = spyOn(client, 'syncAll').and.resolveTo({});
       // The flag is unreliable (Linux, Electron) and is exactly what the person is checking.
@@ -774,7 +805,7 @@ describe('NativeSyncService', () => {
     });
 
     it('keeps a person’s request a real one when it is folded into a sync that is already running', async () => {
-      const client = preparePrivateClient();
+      const client = preparePrivateClient(true);
       service.linked.set(true);
       let release!: () => void;
       const upload = spyOn(client, 'syncAll').and.callFake(
@@ -795,7 +826,7 @@ describe('NativeSyncService', () => {
     });
 
     it('success after an offline period clears offline and the error', async () => {
-      const client = preparePrivateClient();
+      const client = preparePrivateClient(true);
       service.linked.set(true);
       const upload = spyOn(client, 'syncAll');
       upload.and.rejectWith(new TypeError('Failed to fetch'));
@@ -809,7 +840,7 @@ describe('NativeSyncService', () => {
     });
 
     it('counts unsent intents (bounded, no content) after a failed attempt', async () => {
-      const client = preparePrivateClient();
+      const client = preparePrivateClient(true);
       service.linked.set(true);
       client.state.scopes = {
         personal: {
@@ -824,7 +855,7 @@ describe('NativeSyncService', () => {
     });
 
     it('a refused session (HTTP 401) keeps the identity and local edits and says "sign in again"', async () => {
-      const client = preparePrivateClient();
+      const client = preparePrivateClient(true);
       service.linked.set(true);
       service.configured.set(true);
       spyOn(client, 'syncAll').and.rejectWith(new AccountApiError(401, 'Unauthorized'));
@@ -843,7 +874,7 @@ describe('NativeSyncService', () => {
     });
 
     it('a failed connection retries from a manual or periodic sync, but an idle unconnected device does not', async () => {
-      preparePrivateClient();
+      preparePrivateClient(true);
       const connect = spyOn(internals().dataConnection, 'connect').and.resolveTo();
       await service.syncNow();
       expect(connect).not.toHaveBeenCalled();
@@ -1263,8 +1294,41 @@ describe('NativeSyncService', () => {
       expect(service.reauth()).toBeFalse();
       expect(service.unlocked()).toBeTrue();
       expect(service.phase()).toBe('synced');
-      expect(service.lastSyncedAt()).toEqual(jasmine.any(Number));
+      // This mock server has no personal dataset; transport renewal is not a completed sync.
+      expect(service.lastSyncedAt()).toBeNull();
       expect(service.error()).toBe('');
+    });
+
+    it('does not adopt a still-valid native access token over a forced renewal', async () => {
+      const platform = TestBed.inject(NativeSyncPlatformService);
+      const getCurrent = spyOn(platform, 'current').and.resolveTo({
+        accessToken: 'access-0',
+        refreshToken: 'refresh-1',
+        expiresIn: 600,
+      });
+      spyOn(
+        service as unknown as { cache: () => Promise<void> },
+        'cache',
+      ).and.resolveTo();
+      stepClockBack();
+      await service.syncNow();
+      await settle();
+      expect(getCurrent).toHaveBeenCalledTimes(1);
+      expect(refreshes).toEqual(['refresh-1']);
+      expect(service.reauth()).toBeFalse();
+      expect(service.error()).toBe('');
+    });
+
+    it('does not attempt SDK renewal after the native owner says refresh was refused', async () => {
+      const platform = TestBed.inject(NativeSyncPlatformService);
+      const getCurrent = spyOn(platform, 'current').and.rejectWith(
+        new NativeRefreshRefusedError(),
+      );
+      await service.syncNow();
+      await settle();
+      expect(getCurrent).toHaveBeenCalledTimes(1);
+      expect(refreshes).toEqual([]);
+      expect(service.reauth()).toBeTrue();
     });
 
     it('is armed again after it worked: a later refusal is renewed too', async () => {

@@ -19,10 +19,10 @@ import { NativePersonalBridgeService } from './native-personal-bridge.service';
 import {
   detachPersonal,
   HISTORY_CHANGED,
-  isHistoryFailure,
   personalRecoveryScope,
   supportsRecovery,
 } from './native-personal-recovery';
+import { syncPersonalPass } from './native-sync-pass';
 import { NativeSyncPlatformService } from './native-sync-platform.service';
 import { normalizeServerUrl } from './native-server-url.util';
 import { Capacitor } from '@capacitor/core';
@@ -135,15 +135,13 @@ export class NativeSyncService {
   private readonly health = new NativeSyncHealth();
   /** One renewal for a refused access token, never for a refused refresh credential. */
   private readonly renewal = new NativeSessionRenewal();
-  /** The last attempt failed because the device or the server was unreachable. */
   readonly offline = this.health.offline;
-  /** Last fully successful sync (including the apply), in ms since epoch. */
   readonly lastSyncedAt = this.health.lastSyncedAt;
-  /** Number of local change intents not yet uploaded (bounded count, never content). */
+  readonly verifiedPass = this.health.verifiedPass;
+  readonly quotaBlocked = this.health.quotaBlocked;
+  readonly timedOut = this.health.timedOut;
   readonly pendingChanges = this.health.pendingChanges;
-  /** The last complete fetch found no tasks in the account. */
   readonly emptyAccount = this.health.emptyAccount;
-  /** The server refused the session: only a new sign-in helps. The identity is kept. */
   readonly reauth = this.health.reauth;
   /** Password, browser return, two-factor step or session restore in progress. */
   readonly signingIn = signal(false);
@@ -310,13 +308,10 @@ export class NativeSyncService {
   private transport(): Transport {
     return this.renewal.guard(this.platform.transport(httpTransport(this.serverUrl)));
   }
-  private normalizeServerUrl(serverUrl: string): string {
-    return normalizeServerUrl(serverUrl);
-  }
   /** Opens the account website; `signup` lands on its create-account view. */
   async openAccount(serverUrl: string, view?: 'signup'): Promise<void> {
     const url =
-      this.normalizeServerUrl(serverUrl) + '/account' + (view ? '?view=' + view : '');
+      normalizeServerUrl(serverUrl) + '/account' + (view ? '?view=' + view : '');
     if (Capacitor.isNativePlatform()) await Browser.open({ url });
     else if (IS_ELECTRON) window.ea.openExternalUrl(url);
     else window.open(url, '_blank', 'noopener,noreferrer');
@@ -339,7 +334,7 @@ export class NativeSyncService {
     this.mfaMethods.set([]);
     this.deviceCheck.reset();
     this.signInIdentifier = identifier.trim();
-    this.serverUrl = this.normalizeServerUrl(serverUrl);
+    this.serverUrl = normalizeServerUrl(serverUrl);
     return this.signingInWhile(async () => {
       try {
         await this.certTrust.setPendingConfig(this, { baseUrl: this.serverUrl });
@@ -353,14 +348,14 @@ export class NativeSyncService {
   async createBrowserAccount(serverUrl: string): Promise<AccountClient> {
     if (this.unlocked()) throw new Error('NATIVE_SYNC.ERROR_TAB');
     await this.teardown();
-    this.serverUrl = this.normalizeServerUrl(serverUrl);
+    this.serverUrl = normalizeServerUrl(serverUrl);
     await this.certTrust.setPendingConfig(this, { baseUrl: this.serverUrl });
     return new AccountClient(this.transport());
   }
   async finishBrowserAccount(account: AccountClient, serverUrl: string): Promise<void> {
     if (this.unlocked() || !account.unlocked || !account.tokens)
       throw new Error('NATIVE_SYNC.ERROR_TAB');
-    this.serverUrl = this.normalizeServerUrl(serverUrl);
+    this.serverUrl = normalizeServerUrl(serverUrl);
     this.account = account;
     await this.signingInWhile(async () => {
       try {
@@ -493,20 +488,25 @@ export class NativeSyncService {
         await this.platform.bind(
           client,
           this.serverUrl,
-          () => this.syncNow(true),
+          this.resume,
           async () => {
-            if (this.client !== client) return;
+            if (this.client !== client || this.closing) return;
+            await this.writeFlush.flushPendingWrites();
+            if (Capacitor.getPlatform() === 'ios' && this.linked())
+              return this.syncNow(true);
             for (const scope of Object.values(client.state.scopes))
               if (scope.info.kind === 'project' && !scope.revoked)
                 await client.syncScope(scope.info.id);
           },
           refresh,
+          this.restoring,
         );
         this.unsubscribePlatform = client.subscribeLocal(() => {
           this.health.refreshPending(client);
           void this.updatePlatform();
         });
-      } catch {
+      } catch (error) {
+        if (this.restoring && Capacitor.getPlatform() === 'ios') throw error;
         this.backgroundError.set('NATIVE_SYNC.ERROR_NATIVE');
       }
       if (account.tokens) await this.cache();
@@ -555,7 +555,9 @@ export class NativeSyncService {
       await this.updatePlatform();
       if (!this.linked()) await this.dataConnection.connect(!this.restoring);
     } catch (error) {
-      await this.teardown();
+      await this.teardown(
+        this.restoring && Capacitor.getPlatform() === 'ios' && !this.reauth(),
+      );
       throw error;
     }
   }
@@ -635,6 +637,8 @@ export class NativeSyncService {
     if (this.backgroundError() === only) this.backgroundError.set('');
   }
   private async adoptNativeSession(): Promise<void> {
+    // Do not replace the SDK's forced expiry with the same rejected native token.
+    if (this.renewal.pending) return;
     const native = await this.platform.current(this.account!);
     if (native) {
       this.account!.adoptTokens(native);
@@ -776,7 +780,6 @@ export class NativeSyncService {
     this.syncStage.set('preparing');
     this.busy.set(true);
     this.error.set('');
-    // Stale success ends the moment new work starts.
     this.status.set('ACCOUNT_DATA.SYNCING');
     try {
       if (automatic && typeof navigator !== 'undefined' && navigator.onLine === false)
@@ -790,19 +793,21 @@ export class NativeSyncService {
       }
       await this.adoptNativeSession();
       this.syncStage.set('transferring');
-      const errors = await this.client!.syncAll();
-      const personalError = this.bridge.scopeId && errors[this.bridge.scopeId];
-      if (personalError && isHistoryFailure(personalError))
-        throw new Error(HISTORY_CHANGED);
-      if (this.linked() && !errors[this.bridge.scopeId!]) {
+      const pass = await syncPersonalPass(this.client!, this.bridge.scopeId);
+      if (pass.canApply && this.linked()) {
         this.syncStage.set('applying');
         await this.bridge.apply();
         await this.platform.personalSynced(this.account!, reminderBarrier);
       }
       await this.refresh();
-      if (Object.keys(errors).length) throw new Error(Object.values(errors).join('; '));
+      if (pass.error) throw pass.error;
+      this.renewal.succeeded();
       await this.updatePlatform();
-      this.syncSucceeded();
+      if (pass.canApply && this.linked() && !pass.quotaBlocked) this.syncSucceeded();
+      else {
+        this.health.unverified(pass.quotaBlocked);
+        this.status.set('NATIVE_SYNC.READY');
+      }
     } catch (error) {
       this.failure(error);
     } finally {
@@ -842,6 +847,7 @@ export class NativeSyncService {
         this.linked.set(false);
         this.localFlags.write('synced', null);
         this.health.lastSyncedAt.set(null);
+        this.health.unverified();
       });
       if (detached) {
         this.localFlags.write('recovering', null);
@@ -860,7 +866,6 @@ export class NativeSyncService {
   private syncSucceeded(): void {
     const at = Date.now();
     this.status.set('NATIVE_SYNC.SYNCED');
-    this.renewal.succeeded();
     this.health.succeeded(at);
     if (hasUploadDrafts(this.client)) this.error.set('NATIVE_SYNC.UPLOAD_DRAFTS');
     this.localFlags.write('synced', String(at));
@@ -876,7 +881,7 @@ export class NativeSyncService {
    */
   private failure(error: unknown, connecting = false): FailureKind {
     const kind = classifyFailure(error);
-    if (kind === 'auth' && this.renewal.renew(this.account)) {
+    if (kind === 'auth' && this.renewal.renew(this.account, error)) {
       // The refresh credential was not refused: the access token only looked fine on this
       // device. The SDK renews it on its next request; try again, once.
       this.status.set('ACCOUNT_DATA.SYNCING');
@@ -936,16 +941,12 @@ export class NativeSyncService {
     if (this.router.url.split(/[?#]/)[0].startsWith('/native-sync'))
       void this.router.navigateByUrl('/');
   }
-  /**
-   * Opens the account from the OS-protected session of a trusted desktop device, without
-   * the password: the vault opens locally with the protected key, and the first request
-   * renews the credential (and keeps working offline, with the status saying so).
-   */
+  /** Reopens the vault locally with its device-protected key. The first online request renews access. */
   async restoreSession(
     session: StoredAccountSession,
   ): Promise<'restored' | 'reauth' | 'invalid'> {
     if (this.unlocked() || this.signingIn()) return 'invalid';
-    this.serverUrl = this.normalizeServerUrl(session.serverUrl);
+    this.serverUrl = normalizeServerUrl(session.serverUrl);
     const raw = localStorage.getItem(accountCacheKey(this.serverUrl));
     if (!raw) return 'invalid';
     const cached = JSON.parse(raw) as CachedAccount;
@@ -1091,13 +1092,14 @@ export class NativeSyncService {
   private async forgetSession(): Promise<void> {
     this.rememberedToken = undefined;
     try {
+      if (Capacitor.getPlatform() === 'ios') await this.platform.forgetIosSession();
       await this.sessions.clear();
     } catch {
       this.backgroundError.set('ACCOUNT_DATA.ERROR_STORAGE_CLEAR');
     }
   }
   /** Closes the vault and stops every timer. Keeps the configured identity and cached session. */
-  private async teardown(): Promise<void> {
+  private async teardown(preserveNativeSession = false): Promise<void> {
     this.closing = true;
     this.localChanges?.unsubscribe();
     this.localChanges = undefined;
@@ -1119,7 +1121,7 @@ export class NativeSyncService {
     this.unsubscribePlatform?.();
     this.unsubscribePlatform = undefined;
     try {
-      const latest = await this.platform.clear();
+      const latest = await this.platform.clear(preserveNativeSession);
       if (latest && this.account?.unlocked) {
         this.account.adoptTokens(latest);
         await this.cache();

@@ -19,6 +19,16 @@
     >
       {{ T.FILE_IMEX.IMPORT_FROM_TICKTICK | translate }}
     </button>
+    @if (isMsTodoImportAvailable) {
+      <button
+        mat-stroked-button
+        type="button"
+        [disabled]="isImporting"
+        (click)="openMsTodoImport()"
+      >
+        {{ T.FILE_IMEX.IMPORT_FROM_MS_TODO | translate }}
+      </button>
+    }
   </div>
   <div class="setting-row">
     <h3 class="setting-control">{{ T.PS.REFINEMENT.IMPORT | translate }}</h3>

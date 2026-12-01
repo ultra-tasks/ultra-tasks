@@ -4,6 +4,7 @@ import { T } from '../../t.const';
 import { IMEX_FORM } from './form-cfgs/imex-form.const';
 import { IS_ELECTRON } from '../../app.constants';
 import { ASSISTANT_ACCESS_SETTING_ID } from './settings-form.util';
+import { MS_TODO_OAUTH_CONFIG } from '../../plugins/oauth/ms-todo-import-oauth';
 
 /** A single search hit — everything needed to render the row and jump to it. */
 export interface SettingsSearchTarget {
@@ -126,6 +127,18 @@ const CUSTOM_TARGETS: readonly SettingsSearchTarget[] = [
     scrollSelector: `.section-${IMEX_FORM.key}`,
     sectionKey: IMEX_FORM.key,
   },
+  // Show the search result only when the import can actually sign in.
+  ...(MS_TODO_OAUTH_CONFIG
+    ? [
+        {
+          labelKey: T.FILE_IMEX.IMPORT_FROM_MS_TODO,
+          tabLabelKey: T.PS.REFINEMENT.DATA,
+          tabIndex: SETTINGS_SYNC_BACKUP_TAB_INDEX,
+          scrollSelector: `.section-${IMEX_FORM.key}`,
+          sectionKey: IMEX_FORM.key,
+        },
+      ]
+    : []),
 ];
 
 /** Every field of a section, with `fieldGroup` wrappers (sync providers) flattened out. */
