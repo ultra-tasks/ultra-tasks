@@ -1,0 +1,122 @@
+name: Verify TestFlight tester for build 2353
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/verify-2353-tester.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    steps:
+      - id: channel
+        name: Prepare private input for this runner
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const crypto = require('node:crypto');
+          const key = crypto.createECDH('prime256v1');
+          key.generateKeys();
+          fs.writeFileSync(process.env.RUNNER_TEMP + '/tester-lookup-key', key.getPrivateKey(), { mode: 0o600 });
+          fs.writeFileSync(process.env.RUNNER_TEMP + '/tester-lookup-public', 'One-time public key for this run.');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'public=' + key.getPublicKey(undefined, 'compressed').toString('base64url') + '\n');
+          NODE
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: public-${{ steps.channel.outputs.public }}
+          path: ${{ runner.temp }}/tester-lookup-public
+          retention-days: 1
+      - name: Receive the encrypted lookup request
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          node <<'NODE'
+          (async()=>{
+          const path = process.env.RUNNER_TEMP + '/tester-request';
+          const url = 'https://api.github.com/repos/ultra-tasks/ultra-tasks/contents/.github/testflight-2353-request.txt?ref=main';
+          for (let i = 0; i < 68; i++) {
+            const res = await fetch(url, { headers: { Authorization: 'Bearer ' + process.env.GITHUB_TOKEN, Accept: 'application/vnd.github.raw+json' } });
+            if (res.ok) { require('node:fs').writeFileSync(path, await res.text(), {mode: 0o600}); return; }
+            if (res.status !== 404) throw Error('GitHub input status ' + res.status);
+            await new Promise(done => setTimeout(done, 5000));
+          }
+          throw Error('Private lookup input timed out');
+          })().catch(e=>{console.error(e.message);process.exitCode=1;});
+          NODE
+      - name: Check tester eligibility and current build access with Apple
+        env:
+          KEY_ID: ${{ secrets.mac_api_key_id }}
+          ISSUER: ${{ secrets.mac_api_key_issuer_id }}
+          KEY: ${{ secrets.mac_api_key }}
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const c = require('node:crypto');
+          const k = c.createECDH('prime256v1');
+          const tmp = process.env.RUNNER_TEMP;
+          k.setPrivateKey(fs.readFileSync(tmp + '/tester-lookup-key'));
+          fs.unlinkSync(tmp + '/tester-lookup-key');
+          const packet = JSON.parse(fs.readFileSync(tmp + '/tester-request','utf8'));
+          const dec = x => Buffer.from(x, 'base64url');
+          const shared = k.computeSecret(dec(packet.sender));
+          const aad = 'ultra-tasks/testflight/2353/' + process.env.GITHUB_RUN_ID;
+          const cipher = c.createDecipheriv('aes-256-gcm', c.hkdfSync('sha256', shared, Buffer.alloc(0), Buffer.from(aad), 32), dec(packet.iv));
+          cipher.setAAD(Buffer.from(aad));
+          cipher.setAuthTag(dec(packet.tag));
+          const input = JSON.parse(Buffer.concat([cipher.update(dec(packet.data)), cipher.final()]).toString('utf8'));
+          if (c.createHash('sha256').update(input.salt + '|' + input.email).digest('hex') !== 'c184f087cf8ab1f444862d0e1c5ac2489d021f68708ca4c96e41bd4757ec385c') throw Error('Lookup target did not match');
+          const email = input.email;
+          const enc = x => Buffer.from(JSON.stringify(x)).toString('base64url');
+          const now = Math.floor(Date.now()/1000);
+          const claim = enc({alg:'ES256',kid:process.env.KEY_ID,typ:'JWT'}) + '.' + enc({iss:process.env.ISSUER,aud:'appstoreconnect-v1',iat:now,exp:now+300});
+          const token = claim + '.' + c.sign('sha256', Buffer.from(claim), {key:process.env.KEY, dsaEncoding:'ieee-p1363'}).toString('base64url');
+          const appId = '6835702550';
+          async function apple(resource, query = {}, body) {
+            const url = new URL('/v1/' + resource, 'https://api.appstoreconnect.apple.com');
+            url.search = new URLSearchParams(query);
+            const resp = await fetch(url, { method:body?'POST':'GET', headers:{Authorization:'Bearer '+token, 'Content-Type':'application/json'}, redirect:'error', ...(body?{body:JSON.stringify(body)}:{}) });
+            if (resp.status === 204) return {};
+            const result = await resp.json();
+            if (!resp.ok) throw Error(resource.split('/')[0] + ' status=' + resp.status + ' code=' + (result.errors||[]).map(e=>e.code).join(','));
+            return result;
+          }
+          async function findTester() {
+            const testers = await apple('betaTesters', {'filter[email]':email,include:'betaGroups,apps'});
+            return testers.data.find(t => t.attributes.email?.toLowerCase() === email);
+          }
+          async function main() {
+            const groupList = await apple('apps/'+appId+'/betaGroups',{limit:'200'});
+            const groups = groupList.data.filter(g=>g.attributes.isInternalGroup);
+            if (groups.length !== 1 || groupList.links.next) throw Error('Cannot identify the internal group');
+            const groupId = groups[0].id;
+            const builds = await apple('builds',{'filter[app]':appId,'filter[version]':'202611302353',include:'betaGroups,buildBetaDetail'});
+            if (builds.data.length !== 1 || builds.data[0].attributes.expired || !builds.data[0].relationships.betaGroups.data.some(g=>g.id===groupId)) throw Error('Expected active internal build');
+            const tester = await findTester();
+            console.log('RESULT existing beta tester:', Boolean(tester));
+            console.log('RESULT existing tester for Ultra Tasks:', Boolean(tester?.relationships.apps?.data.some(a=>a.id===appId)));
+            console.log('RESULT existing member of internal group:', Boolean(tester?.relationships.betaGroups?.data.some(g=>g.id===groupId)));
+            let member;
+            try {
+              const users = await apple('users', {'filter[username]':email});
+              member = users.data.find(u=>u.attributes.username?.toLowerCase()===email);
+              console.log('RESULT existing team user:', Boolean(member));
+              if (!member) return;
+            } catch(error) {
+              console.log('RESULT team lookup:', error.message);
+              if (!tester) return;
+            }
+            if (!tester) {
+              await apple('betaTesters', {}, {data:{type:'betaTesters',attributes:{email},relationships:{betaGroups:{data:[{type:'betaGroups',id:groupId}]}}}});
+            } else if (!tester.relationships.betaGroups.data.some(g=>g.id===groupId)) {
+              await apple('betaGroups/'+groupId+'/relationships/betaTesters', {}, {data:[{type:'betaTesters',id:tester.id}]});
+            }
+            const actual = await findTester();
+            const assigned = actual?.relationships.betaGroups.data.some(g=>g.id===groupId);
+            console.log('RESULT verified tester membership:', Boolean(assigned));
+            if (!assigned) throw Error('Apple has not confirmed the assignment');
+            const status=await apple('builds/'+builds.data[0].id+'/buildBetaDetail');
+            console.log('RESULT internal build state:', status.data.attributes.internalBuildState);
+          }
+          main().catch(e=>{console.error('RESULT Apple lookup:', e.message);process.exitCode=1;});
+          NODE
