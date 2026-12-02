@@ -9,7 +9,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
-      - name: Compare the internal availability of builds 2126 and 2353
+      - name: Assign the verified internal group and check availability
         env:
           ASC_KEY_ID: ${{ secrets.mac_api_key_id }}
           ASC_ISSUER_ID: ${{ secrets.mac_api_key_issuer_id }}
@@ -34,24 +34,41 @@ jobs:
             return json;
           }
           async function main() {
-            const appGroups = await get('apps/' + app + '/betaGroups', { limit: '200' });
-            if (appGroups.links.next) throw new Error('Incomplete group list');
-            const internal = appGroups.data.filter(g => g.attributes.isInternalGroup);
-            console.log('AVAILABILITY internal groups:', internal.length, 'automatic:', internal.filter(g => g.attributes.hasAccessToAllBuilds).length);
-            const memberships = [];
-            for (const v of versions) {
-              const found = await get('builds', { 'filter[app]': app, 'filter[version]': v, include: 'buildBetaDetail,betaGroups', 'limit[betaGroups]': '50' });
-              if (found.data.length !== 1 || found.data[0].attributes.version !== v) throw new Error('Could not identify ' + v);
+            const groups = await get('apps/' + app + '/betaGroups', { limit: '200' });
+            const internal = groups.data.filter(g => g.attributes.isInternalGroup === true);
+            if (groups.links.next || internal.length !== 1) throw new Error('Expected the single verified internal group');
+            const group = internal[0];
+            const version = '202611302353';
+            async function readBuild() {
+              const found = await get('builds', { 'filter[app]': app, 'filter[version]': version, include: 'buildBetaDetail,betaGroups' });
               const build = found.data[0];
-              const detail = found.included.find(x => x.type === 'buildBetaDetails');
-              if (!detail || !Array.isArray(build.relationships.betaGroups.data)) throw new Error('Incomplete build metadata');
-              const groupIds = build.relationships.betaGroups.data.map(x => x.id);
-              if (build.relationships.betaGroups.meta?.paging?.total > groupIds.length) throw new Error('Incomplete build group membership');
-              const assigned = internal.filter(g => groupIds.includes(g.id));
-              memberships.push(assigned.map(g => g.id));
-              console.log('AVAILABILITY build', v, JSON.stringify({ processing: build.attributes.processingState, expired: build.attributes.expired, minOS: build.attributes.minOsVersion, internalState: detail.attributes.internalBuildState, externalState: detail.attributes.externalBuildState, assignedInternalGroups: assigned.length, assignedExternalGroups: groupIds.length - assigned.length }));
+              if (found.data.length !== 1 || build.attributes.version !== version || build.attributes.expired || build.attributes.processingState !== 'VALID') throw new Error('Expected the valid session-fix build');
+              const detail = found.included.find(x => x.type === 'buildBetaDetails').attributes;
+              const assigned = build.relationships.betaGroups.data.map(g => g.id);
+              return { id: build.id, assigned: assigned.includes(group.id), internalState: detail.internalBuildState, externalState: detail.externalBuildState };
             }
-            console.log('AVAILABILITY previous internal groups missing the new build:', memberships[0].filter(id => !memberships[1].includes(id)).length);
+            const before = await readBuild();
+            if (!before.assigned) {
+              const response = await fetch('https://api.appstoreconnect.apple.com/v1/betaGroups/' + group.id + '/relationships/builds', {
+                method: 'POST', redirect: 'error',
+                headers: { Authorization: 'Bearer ' + payload + '.' + proof, 'Content-Type': 'application/json' },
+                body: JSON.stringify({ data: [{ type: 'builds', id: before.id }] }),
+              });
+              if (!response.ok) {
+                const error = await response.json();
+                throw new Error('Assign internal group: ' + response.status + ' ' + error.errors.map(e => e.code + ' ' + e.detail).join(', '));
+              }
+              console.log('AVAILABILITY Apple accepted internal group assignment:', response.status);
+            }
+            let verified = await readBuild();
+            for (let i = 0; i < 10 && (!verified.assigned || verified.internalState !== 'IN_BETA_TESTING'); i++) {
+              await new Promise(done => setTimeout(done, 3500));
+              verified = await readBuild();
+            }
+            console.log('AVAILABILITY build', version, 'assignedInternal:', verified.assigned, 'internalState:', verified.internalState, 'externalState:', verified.externalState);
+            if (!verified.assigned) throw new Error('Apple did not confirm the assignment');
+            const testers = await get('betaGroups/' + group.id + '/relationships/betaTesters', { limit: '1' });
+            console.log('AVAILABILITY internal group tester count:', testers.meta?.paging?.total ?? ('at least ' + testers.data.length));
           }
           main().catch(error => { console.error(error.message); process.exitCode = 1; });
           NODE
