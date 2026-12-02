@@ -1,0 +1,57 @@
+name: Check internal TestFlight availability
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/check-testflight-2353.yml']
+permissions: {}
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Compare the internal availability of builds 2126 and 2353
+        env:
+          ASC_KEY_ID: ${{ secrets.mac_api_key_id }}
+          ASC_ISSUER_ID: ${{ secrets.mac_api_key_issuer_id }}
+          ASC_KEY_CONTENT: ${{ secrets.mac_api_key }}
+        run: |
+          node <<'NODE'
+          const { sign } = require('node:crypto');
+          const app = '6835702550';
+          const versions = ['202611232126', '202611302353'];
+          const encode = value => Buffer.from(JSON.stringify(value)).toString('base64url');
+          const now = Math.floor(Date.now() / 1000);
+          const header = encode({ alg: 'ES256', kid: process.env.ASC_KEY_ID, typ: 'JWT' });
+          const body = encode({ iss: process.env.ASC_ISSUER_ID, aud: 'appstoreconnect-v1', iat: now, exp: now + 300 });
+          const payload = header + '.' + body;
+          const proof = sign('sha256', Buffer.from(payload), { key: process.env.ASC_KEY_CONTENT, dsaEncoding: 'ieee-p1363' }).toString('base64url');
+          async function get(path, query = {}) {
+            const url = new URL('/v1/' + path, 'https://api.appstoreconnect.apple.com');
+            url.search = new URLSearchParams(query);
+            const response = await fetch(url, { headers: { Authorization: 'Bearer ' + payload + '.' + proof }, redirect: 'error' });
+            const json = await response.json();
+            if (!response.ok) throw new Error(path + ': ' + response.status + ' ' + (json.errors || []).map(e => e.code + ' ' + e.detail).join(', '));
+            return json;
+          }
+          async function main() {
+            const appGroups = await get('apps/' + app + '/betaGroups', { limit: '200' });
+            if (appGroups.links.next) throw new Error('Incomplete group list');
+            const internal = appGroups.data.filter(g => g.attributes.isInternalGroup);
+            console.log('AVAILABILITY internal groups:', internal.length, 'automatic:', internal.filter(g => g.attributes.hasAccessToAllBuilds).length);
+            const memberships = [];
+            for (const v of versions) {
+              const found = await get('builds', { 'filter[app]': app, 'filter[version]': v, include: 'buildBetaDetail,betaGroups', 'limit[betaGroups]': '50' });
+              if (found.data.length !== 1 || found.data[0].attributes.version !== v) throw new Error('Could not identify ' + v);
+              const build = found.data[0];
+              const detail = found.included.find(x => x.type === 'buildBetaDetails');
+              if (!detail || !Array.isArray(build.relationships.betaGroups.data)) throw new Error('Incomplete build metadata');
+              const groupIds = build.relationships.betaGroups.data.map(x => x.id);
+              if (build.relationships.betaGroups.meta?.paging?.total > groupIds.length) throw new Error('Incomplete build group membership');
+              const assigned = internal.filter(g => groupIds.includes(g.id));
+              memberships.push(assigned.map(g => g.id));
+              console.log('AVAILABILITY build', v, JSON.stringify({ processing: build.attributes.processingState, expired: build.attributes.expired, minOS: build.attributes.minOsVersion, internalState: detail.attributes.internalBuildState, externalState: detail.attributes.externalBuildState, assignedInternalGroups: assigned.length, assignedExternalGroups: groupIds.length - assigned.length }));
+            }
+            console.log('AVAILABILITY previous internal groups missing the new build:', memberships[0].filter(id => !memberships[1].includes(id)).length);
+          }
+          main().catch(error => { console.error(error.message); process.exitCode = 1; });
+          NODE
