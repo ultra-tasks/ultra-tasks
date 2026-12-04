@@ -31,6 +31,20 @@ describe('JiraToMarkdownPipe', () => {
     });
   });
 
+  describe('strikethrough and named links', () => {
+    it('converts strikethrough', () => {
+      expect(pipe.transform('a -bc- c')).toBe('a ~~bc~~ c');
+    });
+
+    it('converts a named link', () => {
+      expect(pipe.transform('[text|http://x]')).toBe('[text](http://x)');
+    });
+
+    it('preserves an outer bracket around a named link', () => {
+      expect(pipe.transform('[a[b|c]')).toBe('[a[b](c)');
+    });
+  });
+
   describe('table headers', () => {
     it('converts a header row and adds a separator row', () => {
       expect(pipe.transform('||a||b||')).toBe('\n|a|b|\n| --- | --- |');
