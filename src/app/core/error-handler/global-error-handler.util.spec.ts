@@ -1,4 +1,5 @@
 import {
+  _cleanHtml,
   getGithubErrorUrl,
   getSimpleMeta,
   logAdvancedStacktrace,
@@ -31,6 +32,19 @@ describe('global-error-handler.util', () => {
       expect(url.searchParams.get('template')).toBe('internal_error_report.yml');
       expect(url.searchParams.get('console-output')).toContain('at function1');
       expect(url.searchParams.get('body')).toBeNull();
+    });
+  });
+
+  describe('_cleanHtml', () => {
+    it('returns plain text, preserving spacing and decoding entities', () => {
+      expect(_cleanHtml('HTTP 500 - <b>Server</b> &amp; client')).toBe(
+        'HTTP 500 - Server & client',
+      );
+    });
+
+    it('does not insert the parsed markup into the document', () => {
+      expect(_cleanHtml('<span id="clean-html-test">details</span>')).toBe('details');
+      expect(document.getElementById('clean-html-test')).toBeNull();
     });
   });
 
