@@ -1,4 +1,4 @@
-name: Provision the private iOS release beta group
+name: Verify private iOS beta distribution on approved build
 on:
   push:
     branches: [main]
@@ -8,110 +8,24 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 9
+    timeout-minutes: 4
     steps:
-      - id: channel
-        name: Prepare private input for this runner
-        run: |
-          node <<'NODE'
-          const fs = require('node:fs');
-          const crypto = require('node:crypto');
-          const key = crypto.createECDH('prime256v1');
-          key.generateKeys();
-          fs.writeFileSync(process.env.RUNNER_TEMP + '/tester-lookup-key', key.getPrivateKey(), { mode: 0o600 });
-          fs.writeFileSync(process.env.RUNNER_TEMP + '/tester-lookup-public', 'One-time public key for this run.');
-          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'public=' + key.getPublicKey(undefined, 'compressed').toString('base64url') + '\n');
-          NODE
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          name: public-${{ steps.channel.outputs.public }}
-          path: ${{ runner.temp }}/tester-lookup-public
-          retention-days: 1
-      - name: Receive the encrypted lookup request
+          persist-credentials: false
+      - name: Assign the approved session fix to the private release group
         env:
-          GITHUB_TOKEN: ${{ github.token }}
-        run: |
-          node <<'NODE'
-          (async()=>{
-          const path = process.env.RUNNER_TEMP + '/tester-request';
-          const url = 'https://api.github.com/repos/ultra-tasks/ultra-tasks/contents/.github/testflight-2353-request.txt?ref=main';
-          for (let i = 0; i < 68; i++) {
-            const res = await fetch(url, { headers: { Authorization: 'Bearer ' + process.env.GITHUB_TOKEN, Accept: 'application/vnd.github.raw+json' } });
-            if (res.ok) { require('node:fs').writeFileSync(path, await res.text(), {mode: 0o600}); return; }
-            if (res.status !== 404) throw Error('GitHub input status ' + res.status);
-            await new Promise(done => setTimeout(done, 5000));
-          }
-          throw Error('Private lookup input timed out');
-          })().catch(e=>{console.error(e.message);process.exitCode=1;});
-          NODE
-      - name: Create and verify the private beta group
+          ASC_KEY_ID: ${{ secrets.mac_api_key_id }}
+          ASC_ISSUER_ID: ${{ secrets.mac_api_key_issuer_id }}
+          ASC_KEY_CONTENT: ${{ secrets.mac_api_key }}
+          PRIVATE_IOS_BETA_GROUP_ID: '358c2625-7af3-48f3-bda9-c5efb2820236'
+          PRIVATE_IOS_BETA_TESTER_DIGEST: '84da145039fe473da620df01b588fde7c939ca6afc494cefd988f9e9238522bf'
+        run: node tools/distribute-private-ios-beta.js 202611302353 /dev/null
+      - name: Verify reassignment is safe on retry
         env:
-          KEY_ID: ${{ secrets.mac_api_key_id }}
-          ISSUER: ${{ secrets.mac_api_key_issuer_id }}
-          KEY: ${{ secrets.mac_api_key }}
-        run: |
-          node <<'NODE'
-          const fs = require('node:fs');
-          const c = require('node:crypto');
-          const k = c.createECDH('prime256v1');
-          const tmp = process.env.RUNNER_TEMP;
-          k.setPrivateKey(fs.readFileSync(tmp + '/tester-lookup-key'));
-          fs.unlinkSync(tmp + '/tester-lookup-key');
-          const packet = JSON.parse(fs.readFileSync(tmp + '/tester-request','utf8'));
-          const dec = x => Buffer.from(x, 'base64url');
-          const shared = k.computeSecret(dec(packet.sender));
-          const aad = 'ultra-tasks/testflight/2353/' + process.env.GITHUB_RUN_ID;
-          const cipher = c.createDecipheriv('aes-256-gcm', c.hkdfSync('sha256', shared, Buffer.alloc(0), Buffer.from(aad), 32), dec(packet.iv));
-          cipher.setAAD(Buffer.from(aad));
-          cipher.setAuthTag(dec(packet.tag));
-          const input = JSON.parse(Buffer.concat([cipher.update(dec(packet.data)), cipher.final()]).toString('utf8'));
-          if (c.createHash('sha256').update(input.salt + '|' + input.email).digest('hex') !== '13b61618fd21ef62db86b10f11860a99ef52b748544d2c2a99d96b100b5bfbc4') throw Error('Lookup target did not match');
-          const email = input.email;
-          const enc = x => Buffer.from(JSON.stringify(x)).toString('base64url');
-          const now = Math.floor(Date.now()/1000);
-          const claim = enc({alg:'ES256',kid:process.env.KEY_ID,typ:'JWT'}) + '.' + enc({iss:process.env.ISSUER,aud:'appstoreconnect-v1',iat:now,exp:now+300});
-          const token = claim + '.' + c.sign('sha256', Buffer.from(claim), {key:process.env.KEY, dsaEncoding:'ieee-p1363'}).toString('base64url');
-          const appId = '6835702550';
-          async function apple(resource, query = {}, body, method) {
-            const url = new URL('/v1/' + resource, 'https://api.appstoreconnect.apple.com');
-            url.search = new URLSearchParams(query);
-            const resp = await fetch(url, { method:method || (body?'POST':'GET'), headers:{Authorization:'Bearer '+token, 'Content-Type':'application/json'}, redirect:'error', ...(body?{body:JSON.stringify(body)}:{}) });
-            if (resp.status === 204) return {};
-            const result = await resp.json();
-            if (!resp.ok) throw Error(resource.split('/')[0] + ' status=' + resp.status + ' code=' + (result.errors||[]).map(e=>e.code).join(','));
-            return result;
-          }
-          async function findTester() {
-            const testers = await apple('betaTesters', {'filter[email]':email,include:'betaGroups,apps'});
-            return testers.data.find(t => t.attributes.email?.toLowerCase() === email);
-          }
-          async function main() {
-            const name = 'Private Release Betas';
-            const tester = await findTester();
-            if (!tester?.relationships.apps.data.some(app=>app.id===appId)) throw Error('The verified tester is missing from the app');
-            const all = await apple('apps/'+appId+'/betaGroups',{limit:'200'});
-            if (all.links.next) throw Error('Incomplete group list');
-            const matching = all.data.filter(group=>group.attributes.name===name);
-            if (matching.length>1) throw Error('Duplicate private beta group names');
-            const group = matching[0] ?? (await apple('betaGroups',{},{
-              data:{
-                type:'betaGroups',
-                attributes:{name,isInternalGroup:false,publicLinkEnabled:false},
-                relationships:{app:{data:{type:'apps',id:appId}}},
-              },
-            })).data;
-            if (group.attributes.isInternalGroup!==false || group.attributes.publicLinkEnabled!==false || group.attributes.hasAccessToAllBuilds===true) throw Error('Expected a private external group');
-            const path = 'betaGroups/'+group.id+'/relationships/betaTesters';
-            const users = await apple(path,{limit:'2'});
-            if (users.links.next || users.data.some(user=>user.id!==tester.id)) throw Error('Unexpected existing private-group membership');
-            if (users.data.length===0) {
-              await apple(path,{}, {data:[{type:'betaTesters',id: tester.id}]});
-            }
-            const actual = await apple(path,{limit:'2'});
-            if (actual.data.length!==1 || actual.data[0].id!==tester.id || actual.links.next) throw Error('Cannot verify sole tester');
-            console.log('RESULT private external group verified; public link disabled; one tester');
-            console.log('RESULT group ID:',group.id);
-            console.log('RESULT tester ID digest:',c.createHash('sha256').update(tester.id).digest('hex'));
-          }
-          main().catch(e=>{console.error('RESULT Apple lookup:', e.message);process.exitCode=1;});
-          NODE
+          ASC_KEY_ID: ${{ secrets.mac_api_key_id }}
+          ASC_ISSUER_ID: ${{ secrets.mac_api_key_issuer_id }}
+          ASC_KEY_CONTENT: ${{ secrets.mac_api_key }}
+          PRIVATE_IOS_BETA_GROUP_ID: '358c2625-7af3-48f3-bda9-c5efb2820236'
+          PRIVATE_IOS_BETA_TESTER_DIGEST: '84da145039fe473da620df01b588fde7c939ca6afc494cefd988f9e9238522bf'
+        run: node tools/distribute-private-ios-beta.js 202611302353 /dev/null
