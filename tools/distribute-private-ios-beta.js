@@ -93,11 +93,13 @@ async function distribute(
     );
   }
 
-  const result = await apple('GET', 'builds', {
-    'filter[app]': APP_ID,
-    'filter[version]': buildNumber,
-    include: 'preReleaseVersion,betaGroups,individualTesters',
-  });
+  const readBuild = () =>
+    apple('GET', 'builds', {
+      'filter[app]': APP_ID,
+      'filter[version]': buildNumber,
+      include: 'preReleaseVersion,betaGroups,individualTesters',
+    });
+  const result = await readBuild();
   const build = result.data[0];
   if (
     result.data.length !== 1 ||
@@ -220,11 +222,10 @@ async function distribute(
     );
   }
   for (let attempt = 0; attempt < 6; attempt++) {
-    const current = await readState();
-    const assigned = await apple('GET', `${buildPath}/relationships/betaGroups`, {
-      limit: '200',
-    });
-    if (REVIEW_STATES.has(current) && assigned.data.some(({ id }) => id === groupId)) {
+    const [current, verification] = await Promise.all([readState(), readBuild()]);
+    const verifiedBuild = verification.data.find(({ id }) => id === build.id);
+    const assigned = verifiedBuild?.relationships.betaGroups.data;
+    if (REVIEW_STATES.has(current) && assigned?.some(({ id }) => id === groupId)) {
       return current;
     }
     if (attempt === 5)
