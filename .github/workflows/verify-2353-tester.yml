@@ -1,0 +1,135 @@
+name: Deliver TestFlight 2353 to one existing tester
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/verify-2353-tester.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    steps:
+      - id: channel
+        name: Prepare private input for this runner
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const crypto = require('node:crypto');
+          const key = crypto.createECDH('prime256v1');
+          key.generateKeys();
+          fs.writeFileSync(process.env.RUNNER_TEMP + '/tester-lookup-key', key.getPrivateKey(), { mode: 0o600 });
+          fs.writeFileSync(process.env.RUNNER_TEMP + '/tester-lookup-public', 'One-time public key for this run.');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'public=' + key.getPublicKey(undefined, 'compressed').toString('base64url') + '\n');
+          NODE
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: public-${{ steps.channel.outputs.public }}
+          path: ${{ runner.temp }}/tester-lookup-public
+          retention-days: 1
+      - name: Receive the encrypted lookup request
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          node <<'NODE'
+          (async()=>{
+          const path = process.env.RUNNER_TEMP + '/tester-request';
+          const url = 'https://api.github.com/repos/ultra-tasks/ultra-tasks/contents/.github/testflight-2353-request.txt?ref=main';
+          for (let i = 0; i < 68; i++) {
+            const res = await fetch(url, { headers: { Authorization: 'Bearer ' + process.env.GITHUB_TOKEN, Accept: 'application/vnd.github.raw+json' } });
+            if (res.ok) { require('node:fs').writeFileSync(path, await res.text(), {mode: 0o600}); return; }
+            if (res.status !== 404) throw Error('GitHub input status ' + res.status);
+            await new Promise(done => setTimeout(done, 5000));
+          }
+          throw Error('Private lookup input timed out');
+          })().catch(e=>{console.error(e.message);process.exitCode=1;});
+          NODE
+      - name: Verify the recipient and publish the individual TestFlight assignment
+        env:
+          KEY_ID: ${{ secrets.mac_api_key_id }}
+          ISSUER: ${{ secrets.mac_api_key_issuer_id }}
+          KEY: ${{ secrets.mac_api_key }}
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const c = require('node:crypto');
+          const k = c.createECDH('prime256v1');
+          const tmp = process.env.RUNNER_TEMP;
+          k.setPrivateKey(fs.readFileSync(tmp + '/tester-lookup-key'));
+          fs.unlinkSync(tmp + '/tester-lookup-key');
+          const packet = JSON.parse(fs.readFileSync(tmp + '/tester-request','utf8'));
+          const dec = x => Buffer.from(x, 'base64url');
+          const shared = k.computeSecret(dec(packet.sender));
+          const aad = 'ultra-tasks/testflight/2353/' + process.env.GITHUB_RUN_ID;
+          const cipher = c.createDecipheriv('aes-256-gcm', c.hkdfSync('sha256', shared, Buffer.alloc(0), Buffer.from(aad), 32), dec(packet.iv));
+          cipher.setAAD(Buffer.from(aad));
+          cipher.setAuthTag(dec(packet.tag));
+          const input = JSON.parse(Buffer.concat([cipher.update(dec(packet.data)), cipher.final()]).toString('utf8'));
+          if (c.createHash('sha256').update(input.salt + '|' + input.email).digest('hex') !== 'c36c44e023275fbcb6e4bda9fd56fba84de7709b313a34574f7731df3080dbc2') throw Error('Lookup target did not match');
+          const email = input.email;
+          const enc = x => Buffer.from(JSON.stringify(x)).toString('base64url');
+          const now = Math.floor(Date.now()/1000);
+          const claim = enc({alg:'ES256',kid:process.env.KEY_ID,typ:'JWT'}) + '.' + enc({iss:process.env.ISSUER,aud:'appstoreconnect-v1',iat:now,exp:now+300});
+          const token = claim + '.' + c.sign('sha256', Buffer.from(claim), {key:process.env.KEY, dsaEncoding:'ieee-p1363'}).toString('base64url');
+          const appId = '6835702550';
+          async function apple(resource, query = {}, body, method) {
+            const url = new URL('/v1/' + resource, 'https://api.appstoreconnect.apple.com');
+            url.search = new URLSearchParams(query);
+            const resp = await fetch(url, { method:method || (body?'POST':'GET'), headers:{Authorization:'Bearer '+token, 'Content-Type':'application/json'}, redirect:'error', ...(body?{body:JSON.stringify(body)}:{}) });
+            if (resp.status === 204) return {};
+            const result = await resp.json();
+            if (!resp.ok) throw Error(resource.split('/')[0] + ' status=' + resp.status + ' code=' + (result.errors||[]).map(e=>e.code).join(','));
+            return result;
+          }
+          async function findTester() {
+            const testers = await apple('betaTesters', {'filter[email]':email,include:'betaGroups,apps'});
+            return testers.data.find(t => t.attributes.email?.toLowerCase() === email);
+          }
+          async function main() {
+            const tester = await findTester();
+            if (!tester?.relationships.apps.data.some(x=>x.id===appId)) throw Error('Expected the existing Ultra Tasks tester');
+          
+            async function getBuild() {
+              const result = await apple('builds', {'filter[app]':appId, 'filter[version]':'202611302353', include:'betaGroups,individualTesters,buildBetaDetail'});
+              if (result.data.length!==1) throw Error('Build lookup did not return one result');
+              const build=result.data[0];
+              if (build.attributes.version!=='202611302353' || build.attributes.expired || build.attributes.processingState!=='VALID') throw Error('Expected the valid session fix build');
+              if (build.attributes.buildAudienceType==='INTERNAL_ONLY') throw Error('Apple marked this build as internal only');
+              const individual=build.relationships.individualTesters;
+              const groups=build.relationships.betaGroups;
+              if ((individual.meta?.paging?.total ?? 0)>individual.data.length || (groups.meta?.paging?.total ?? 0)>groups.data.length) throw Error('Incomplete audience data');
+              if (result.included.some(x=>x.type==='betaGroups' && x.attributes.isInternalGroup!==true) || individual.data.some(x=>x.id!==tester.id)) throw Error('Build already has another external audience');
+              return {id:build.id, attached:individual.data.some(x=>x.id===tester.id), state:result.included.find(x=>x.type==='buildBetaDetails').attributes.externalBuildState};
+            }
+          
+            let build=await getBuild();
+            if (!build.attached) {
+              await apple('builds/'+build.id+'/relationships/individualTesters', {}, {data:[{type:'betaTesters',id:tester.id}]});
+              console.log('RESULT Apple accepted the individual tester assignment');
+            }
+            build=await getBuild();
+            if (!build.attached) throw Error('Tester assignment is unverified');
+            console.log('RESULT verified tester assignment and no external groups');
+            console.log('RESULT initial external build state:',build.state);
+          
+            if (['READY_FOR_BETA_SUBMISSION','MISSING_EXPORT_COMPLIANCE'].includes(build.state)) {
+              const descriptions=await apple('builds/'+build.id+'/betaBuildLocalizations',{limit:'200'});
+              const note='Test that Ultra Tasks stays signed in when you close and reopen the app, including when offline. The first launch after updating may ask for one unlock.';
+              const en=descriptions.data.find(l=>l.attributes.locale==='en-US');
+              if (!en) await apple('betaBuildLocalizations',{}, {data:{type:'betaBuildLocalizations',attributes:{locale:'en-US',whatsNew:note},relationships:{build:{data:{type:'builds',id:build.id}}}}});
+              else if (!en.attributes.whatsNew?.trim()) await apple('betaBuildLocalizations/'+en.id,{}, {data:{type:'betaBuildLocalizations',id:en.id,attributes:{whatsNew:note}}}, 'PATCH');
+              build=await getBuild();
+              if (build.state==='READY_FOR_BETA_SUBMISSION') {
+                const submitted=await apple('betaAppReviewSubmissions',{}, {data:{type:'betaAppReviewSubmissions',relationships:{build:{data:{type:'builds',id:build.id}}}}});
+                console.log('RESULT Beta App Review submission:', submitted.data.attributes.betaReviewState);
+              }
+            }
+            for (let i=0;i<6;i++) {
+              build=await getBuild();
+              if (build.state==='IN_BETA_TESTING') break;
+              await new Promise(done=>setTimeout(done,3000));
+            }
+            console.log('RESULT Apple external build state:',build.state,'individual assignment:',build.attached);
+          }
+          main().catch(e=>{console.error('RESULT Apple lookup:', e.message);process.exitCode=1;});
+          NODE
