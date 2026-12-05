@@ -243,15 +243,17 @@ jobs:
 
       # Upload the IPA to App Store Connect and (for final release tags) submit
       # it for review with automatic release on approval. Pre-release tags (any
-      # version containing "-", e.g. -rc.0/-beta.1) and manual runs only upload the
-      # build (TestFlight). Classification ignores hyphens in the product prefix.
-      - name: Upload beta to TestFlight or submit stable release
+      # version containing "-", e.g. -rc.0/-beta.1) and manual App Store Connect
+      # uploads go to the private TestFlight group after Apple processes them.
+      - name: Distribute private TestFlight beta or submit stable release
         if: inputs.distribution != 'ad-hoc' && !inputs.build_only
         env:
           ASC_KEY_ID: ${{ secrets.mac_api_key_id }}
           ASC_ISSUER_ID: ${{ secrets.mac_api_key_issuer_id }}
           ASC_KEY_CONTENT: ${{ secrets.mac_api_key }}
           SUBMIT_FOR_REVIEW: ${{ steps.release-version.outputs.stable == 'true' }}
+          PRIVATE_IOS_BETA_GROUP_ID: '358c2625-7af3-48f3-bda9-c5efb2820236'
+          PRIVATE_IOS_BETA_TESTER_DIGEST: '84da145039fe473da620df01b588fde7c939ca6afc494cefd988f9e9238522bf'
         run: |
           set -euo pipefail
           shopt -s nullglob
@@ -279,4 +281,6 @@ jobs:
           NODE
             bundle exec fastlane pilot upload --api_key_path "$asc_key" \
               --ipa "$IPA_PATH" --app_identifier app.ultratasks --skip_submission
+            node tools/distribute-private-ios-beta.js "$IOS_BUILD_NUMBER"
           fi
+
