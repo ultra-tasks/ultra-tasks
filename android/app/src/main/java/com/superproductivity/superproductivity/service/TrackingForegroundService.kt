@@ -175,6 +175,10 @@ class TrackingForegroundService : Service() {
         }
     }
 
+    // Newest start delivered to this instance; every stop passes it to
+    // stopSelf(startId) so a start queued meanwhile survives (#12047).
+    private var lastStartId = 0
+
     override fun onCreate() {
         super.onCreate()
         Log.d(TAG, "Service created")
@@ -183,6 +187,7 @@ class TrackingForegroundService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         Log.d(TAG, "onStartCommand: action=${intent?.action}")
+        lastStartId = startId
         // A fresh process (after a kill) has an empty companion: reload the
         // persisted session so ACTION_UPDATE/STOP act on it and the
         // notification shows the task again.
@@ -205,7 +210,7 @@ class TrackingForegroundService : Service() {
                 if (taskId == null) {
                     Log.w(TAG, "ACTION_START without taskId")
                     if (!isTracking) {
-                        stopForegroundAndSelf()
+                        stopForegroundAndSelf(TAG, lastStartId)
                     }
                     return START_NOT_STICKY
                 }
@@ -222,7 +227,7 @@ class TrackingForegroundService : Service() {
             ACTION_UPDATE -> {
                 if (!isTracking) {
                     Log.d(TAG, "Ignoring ACTION_UPDATE - service not tracking")
-                    stopForegroundAndSelf()
+                    stopForegroundAndSelf(TAG, lastStartId)
                     return START_NOT_STICKY
                 }
                 val timeSpentMs = intent.getLongExtra(EXTRA_TIME_SPENT, accumulatedMs)
@@ -234,13 +239,13 @@ class TrackingForegroundService : Service() {
                     stopTracking()
                 } else {
                     Log.d(TAG, "Ignoring STOP action - service not tracking")
-                    stopForegroundAndSelf()
+                    stopForegroundAndSelf(TAG, lastStartId)
                 }
             }
 
             else -> {
                 Log.d(TAG, "Service started without action, stopping")
-                stopForegroundAndSelf()
+                stopForegroundAndSelf(TAG, lastStartId)
             }
         }
 
@@ -276,11 +281,6 @@ class TrackingForegroundService : Service() {
             return false
         }
         return startForegroundSpecialUse(TrackingNotificationHelper.NOTIFICATION_ID, notification)
-    }
-
-    private fun stopForegroundAndSelf() {
-        stopForeground(STOP_FOREGROUND_REMOVE)
-        stopSelf()
     }
 
     private fun stopAfterForegroundFailure(startId: Int) {
@@ -348,8 +348,7 @@ class TrackingForegroundService : Service() {
 
         clearState(this)
 
-        stopForeground(STOP_FOREGROUND_REMOVE)
-        stopSelf()
+        stopForegroundAndSelf(TAG, lastStartId)
     }
 
     private fun updateNotification(): Boolean {
