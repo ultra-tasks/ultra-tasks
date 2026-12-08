@@ -964,6 +964,15 @@ export class ScheduleWeekDragService {
   }
 }
 
+/**
+ * Length of what a drop moves. A calendar event crossing midnight is rendered as
+ * one entry per day, but dropping any part moves the whole event.
+ */
+export const getDraggedEventHours = (event: ScheduleEvent): number =>
+  isScheduleCalendarEvent(event)
+    ? event.data.duration / HOUR_IN_MS
+    : event.timeLeftInHours;
+
 const getDragPreviewHours = (event: ScheduleEvent): number => {
   const data = event.data;
   if (
@@ -979,5 +988,5 @@ const getDragPreviewHours = (event: ScheduleEvent): number => {
     );
   }
 
-  return event.timeLeftInHours;
+  return getDraggedEventHours(event);
 };
