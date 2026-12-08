@@ -254,14 +254,13 @@
       </intent-filter>
     </receiver>
 
-    <!-- Home screen widget. exported="true" is required for APPWIDGET_UPDATE from
-         the launcher; the custom click/done actions are deliberately NOT listed here —
-         they are delivered via explicit-component PendingIntents, and listing them
-         would let any app on the device trigger them. -->
+    <!-- Keep system widget updates and app-created PendingIntents working,
+         while restricting broadcasts from other apps. -->
     <receiver
       android:name=".widget.TaskListWidgetProvider"
       android:exported="true"
-      android:label="@string/widget_title">
+      android:label="@string/widget_title"
+      android:permission="android.permission.BIND_APPWIDGET">
       <intent-filter>
         <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
       </intent-filter>
