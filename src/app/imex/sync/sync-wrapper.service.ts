@@ -10,7 +10,7 @@ import {
   switchMap,
   timeout,
 } from 'rxjs/operators';
-import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import {
   SyncAlreadyInProgressError,
   LockAcquisitionTimeoutError,
@@ -156,10 +156,11 @@ export class SyncWrapperService {
     map((cfg) => toSyncProviderId(cfg.syncProvider)),
   );
 
+  private _activeProviderId = toSignal(this._providerManager.activeProviderId$);
   private _destroyRef = inject(DestroyRef);
 
   // Disconnect WebSocket when sync provider changes away from SuperSync or sync is disabled
-  private _wsProviderCleanup = this.syncProviderId$
+  private _wsProviderCleanup = this._providerManager.activeProviderId$
     .pipe(distinctUntilChanged(), takeUntilDestroyed(this._destroyRef))
     .subscribe((providerId) => {
       if (providerId !== SyncProviderId.SuperSync) {
@@ -464,8 +465,7 @@ export class SyncWrapperService {
    * Called after a successful SuperSync sync cycle.
    */
   async connectWebSocket(): Promise<void> {
-    const providerId = await firstValueFrom(this.syncProviderId$);
-    if (providerId !== SyncProviderId.SuperSync) {
+    if (this._activeProviderId() !== SyncProviderId.SuperSync) {
       return;
     }
 
@@ -493,22 +493,25 @@ export class SyncWrapperService {
       return;
     }
 
+    // Settings can change while the provider credentials are loading.
+    if (this._activeProviderId() !== SyncProviderId.SuperSync) {
+      return;
+    }
+
     await this._superSyncWsService.connect(wsParams.baseUrl, wsParams.accessToken);
-    this._wsDownloadService.start();
+    if (this._activeProviderId() === SyncProviderId.SuperSync) {
+      this._wsDownloadService.start();
+    }
   }
 
   /**
-   * Starts/stops tracking presence per the experimental opt-in. Runs after
-   * EVERY SuperSync sync cycle (not just on connect — the socket stays up for
-   * days), so toggling the setting takes effect on the next sync. Both
-   * start() and stop() are idempotent.
-   *
-   * The opt-in lives in the SuperSync provider's private config (the same
-   * per-device store the checkbox reads/writes, never uploaded), NOT the
-   * global config: it is a per-device choice — a device syncing global config
-   * from a device that opted in must not silently start broadcasting too.
+   * Reapply each SuperSync cycle; a long-lived socket need not reconnect.
+   * Read only this client's private opt-in so it never follows synced settings.
    */
   private async _applyTrackingPresenceGate(): Promise<void> {
+    if (this._activeProviderId() !== SyncProviderId.SuperSync) {
+      return;
+    }
     let isEnabled = false;
     try {
       const provider = await this._providerManager.getProviderById(
@@ -519,6 +522,9 @@ export class SyncWrapperService {
         ?.isTrackingPresenceEnabled;
     } catch (err) {
       SyncLog.warn('SyncWrapperService: Failed to read presence opt-in', err);
+    }
+    if (this._activeProviderId() !== SyncProviderId.SuperSync) {
+      return;
     }
     if (isEnabled) {
       this._trackingPresenceService.start();
