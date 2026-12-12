@@ -102,10 +102,11 @@ export const logAdvancedStacktrace = (
     })
     .catch((err) => Log.err(err));
 
-const _cleanHtml = (str: string): string => {
-  const div = document.createElement('div');
-  div.innerHTML = str;
-  return div.textContent || div.innerText || '';
+// A template keeps the supplied markup inert and out of the live document.
+export const _cleanHtml = (str: string): string => {
+  const template = document.createElement('template');
+  template.innerHTML = str;
+  return template.content.textContent || '';
 };
 
 export const createErrorAlert = (
