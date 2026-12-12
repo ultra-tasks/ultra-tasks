@@ -104,7 +104,9 @@
   !firstRunSetup.isOpen() &&
   (onboardingHintService.currentStep() || quickTourService.currentStep())
 ) {
-  <onboarding-hint></onboarding-hint>
+  @defer (on immediate) {
+    <onboarding-hint></onboarding-hint>
+  }
 }
 
 <!-- Background context menu -->

@@ -103,6 +103,7 @@ interface PluginConfigData {
     `,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  providers: [FormlyJsonschema],
   imports: [
     MatButton,
     MatIcon,

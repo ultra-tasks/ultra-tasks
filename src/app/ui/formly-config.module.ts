@@ -9,7 +9,6 @@ import { InputTimeFormlyComponent } from './input-time/input-time-formly/input-t
 import { ValidationModule } from './validation/validation.module';
 import { TranslateService } from '@ngx-translate/core';
 import { FormlyMaterialModule } from '@ngx-formly/material';
-import { FormlyJsonschema } from '@ngx-formly/core/json-schema';
 import { registerTranslateExtension } from './formly-translate-extension/formly-translate-extension';
 import { FormlyTranslatedTemplateComponent } from './formly-translated-template/formly-translated-template.component';
 import { FormlyMatToggleModule } from '@ngx-formly/material/toggle';
@@ -204,7 +203,6 @@ import { FormlyLabelledGroupWrapperComponent } from './formly-labelled-group/for
       useFactory: registerTranslateExtension,
       deps: [TranslateService],
     },
-    FormlyJsonschema,
   ],
 })
 export class FormlyConfigModule {}
