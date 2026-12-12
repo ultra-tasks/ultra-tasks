@@ -14,11 +14,13 @@ This opt-in testing release expands desktop assistant access, shows each stage o
 
 - During account sync, the status shows when the app is preparing, transferring, or applying updates.
 - Find connections by provider in Integrations. Settings gives built-in features their own controls and keeps downloaded plugins in Marketplace.
+- On mobile, long project menus scroll, Settings clears the system status bar, and the new-task card stands out while you type. The floating Add task button leaves the inline subtask field clear.
+- On desktop, dragging across text in an inline subtask draft selects it.
 
 ### Plugin marketplace pilot (Electron desktop app)
 
 - Link a public GitHub release, review its version and declared access, and install it disabled. You approve each update yourself. Linked plugins stay on your own device, separate from the public catalog. ZIP import remains available.
-- The public catalog is limited to releases accepted through maintainer review. After you install and turn on a reviewed report, select tasks and choose **Actions → Task summaries** to preview and copy its text. [Plugin guide](https://github.com/ultra-tasks/ultra-tasks/blob/main/docs/wiki/2.21-Manage-Plugins.md)
+- The public catalog is limited to releases accepted through maintainer review. After you install and turn on a reviewed report, select tasks and choose **Task summaries** in the **Actions** menu to preview and copy its text. [Plugin guide](https://github.com/ultra-tasks/ultra-tasks/blob/main/docs/wiki/2.21-Manage-Plugins.md)
 
 ### Privacy and security fixes
 
@@ -37,7 +39,7 @@ Tauri is a separate, opt-in app. Standard desktop downloads use Electron. The pr
 
 ## Before you install
 
-1. Wait for sync to finish. In **Settings → Import & export**, turn on **Encrypt this export** and export an **Ultra Tasks backup (.json)**. Keep the file, its passphrase, and your account recovery key somewhere safe.
+1. Wait for sync to finish. Open **Import & export** in Settings, turn on **Encrypt this export**, and export an **Ultra Tasks backup (.json)**. Keep the file, its passphrase, and your account recovery key somewhere safe.
 2. Keep your 0.4.0 installer. If you try Tauri, keep the original Electron app and profile too.
 
 ## Return to 0.4.0
@@ -56,4 +58,10 @@ Tauri is a separate, opt-in app. Standard desktop downloads use Electron. The pr
 - Linux x64 AppImage, DEB, and RPM.
 - Tauri preview for Windows x64, as a separately named, unsigned installer.
 
-This beta is not distributed through app stores. Verify direct downloads against `SHA256SUMS.txt`. [Full changelog from 0.4.0](https://github.com/ultra-tasks/ultra-tasks/compare/ultra-tasks-v0.4.0...ultra-tasks-v0.5.0-beta.1)
+## Mobile and web
+
+- Android builds are distributed through Google Play Beta and as signed APKs.
+- iOS builds are distributed to the private TestFlight group.
+- A standalone web archive is available for self-hosting.
+
+Verify direct downloads against `SHA256SUMS.txt`. [Full changelog from 0.4.0](https://github.com/ultra-tasks/ultra-tasks/compare/ultra-tasks-v0.4.0...ultra-tasks-v0.5.0-beta.1)

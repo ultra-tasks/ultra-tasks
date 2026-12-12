@@ -15,11 +15,13 @@ This opt-in testing release expands desktop assistant access, shows each stage o
 - During account sync, the status shows when the app is preparing, transferring, or applying updates.
 - On iOS, a remembered account can reopen offline after the system closes the app. After upgrading an older installation, sign in or unlock with your password once to turn this on.
 - Find connections by provider in Integrations. Settings gives built-in features their own controls and keeps downloaded plugins in Marketplace.
+- On mobile, long project menus scroll, Settings clears the system status bar, and the new-task card stands out while you type. The floating Add task button leaves the inline subtask field clear.
+- On desktop, dragging across text in an inline subtask draft selects it.
 
 ### Plugin marketplace pilot (Electron desktop app)
 
 - Link a public GitHub release, review its version and declared access, and install it disabled. You approve each update yourself. Linked plugins stay on your own device, separate from the public catalog. ZIP import remains available.
-- The public catalog is limited to releases accepted through maintainer review. After you install and turn on a reviewed report, select tasks and choose **Actions → Task summaries** to preview and copy its text. [Plugin guide](https://github.com/ultra-tasks/ultra-tasks/blob/main/docs/wiki/2.21-Manage-Plugins.md)
+- The public catalog is limited to releases accepted through maintainer review. After you install and turn on a reviewed report, select tasks and choose **Task summaries** in the **Actions** menu to preview and copy its text. [Plugin guide](https://github.com/ultra-tasks/ultra-tasks/blob/main/docs/wiki/2.21-Manage-Plugins.md)
 
 ### Privacy and security fixes
 
