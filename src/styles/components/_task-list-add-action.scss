@@ -53,6 +53,11 @@
 @include media-queries.mq(xs, max) {
   add-task-inline.pin-above-nav {
     display: block;
+  }
+
+  // While a subtask draft is open, keep the main add row in the list so it
+  // cannot float over the parent or the subtask input above the keyboard.
+  add-task-inline.pin-above-nav:not(:where(work-view:has(task add-subtask-input) *)) {
     position: sticky;
     // The scroller's own bottom padding already clears the nav, and a sticky
     // offset is measured from inside that padding.
@@ -60,26 +65,20 @@
     z-index: var(--z-pinned-add-row);
     // Lets the row ask whether it is pinned (below); no layout effect.
     container-type: scroll-state;
-  }
+    // Rows scroll under a pinned row, so it needs a surface of its own. Browsers
+    // with scroll-state queries show it only while the row is pinned.
+    @at-root :where(#{&}) > .task-list-add-action {
+      background: var(--card-bg);
+      box-shadow: var(--elev-1);
 
-  // Rows scroll under a pinned row, so it needs a surface of its own. Browsers
-  // without scroll-state queries keep the surface on; the others show it only
-  // while the row is pinned. :where() keeps the hover state of the row working.
-  :where(add-task-inline.pin-above-nav) > .task-list-add-action {
-    background: var(--card-bg);
-    box-shadow: var(--elev-1);
-  }
+      @supports (container-type: scroll-state) {
+        background: transparent;
+        box-shadow: none;
 
-  @supports (container-type: scroll-state) {
-    :where(add-task-inline.pin-above-nav) > .task-list-add-action {
-      background: transparent;
-      box-shadow: none;
-    }
-
-    @container scroll-state(stuck: bottom) {
-      :where(add-task-inline.pin-above-nav) > .task-list-add-action {
-        background: var(--card-bg);
-        box-shadow: var(--elev-1);
+        @container scroll-state(stuck: bottom) {
+          background: var(--card-bg);
+          box-shadow: var(--elev-1);
+        }
       }
     }
   }

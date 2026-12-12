@@ -199,7 +199,10 @@
 </div>
 
 <!-------------- Menus ------------------->
-<mat-menu #projectMenu="matMenu">
+<mat-menu
+  #projectMenu="matMenu"
+  class="mat-menu-scrollable"
+>
   @for (project of allProjects(); track project.id) {
     <button
       mat-menu-item

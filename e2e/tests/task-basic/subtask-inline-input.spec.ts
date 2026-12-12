@@ -1,6 +1,36 @@
 import { test, expect } from '../../fixtures/test.fixture';
 
 test.describe('Subtask inline input', () => {
+  test('can select subtask draft text with the mouse', async ({
+    page,
+    workViewPage,
+    taskPage,
+  }) => {
+    await workViewPage.waitForTaskList();
+    await workViewPage.addTask('Parent with a draft');
+    const parent = taskPage.getTaskByText('Parent with a draft');
+    await parent.focus();
+    await page.keyboard.press('a');
+
+    const draft = parent.locator('input.e2e-add-subtask-input');
+    await expect(draft).toBeFocused();
+    await draft.fill('Choose words from this draft');
+    const bounds = (await draft.boundingBox())!;
+    const halfHeight = bounds.height / 2;
+    const y = bounds.y + halfHeight;
+    await page.mouse.move(bounds.x + 20, y);
+    await page.mouse.down();
+    await page.mouse.move(bounds.x + 125, y, { steps: 8 });
+    const dragPreviewCount = await page.locator('.cdk-drag-preview').count();
+    await page.mouse.up();
+
+    expect(dragPreviewCount).toBe(0);
+    const selectedText = await draft.evaluate((input: HTMLInputElement) =>
+      input.value.slice(input.selectionStart ?? 0, input.selectionEnd ?? 0),
+    );
+    expect(selectedText).toContain('words');
+  });
+
   test('offers visible subtask creation beneath expanded lists', async ({
     page,
     workViewPage,

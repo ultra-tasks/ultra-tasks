@@ -291,7 +291,7 @@ body.isIOS.isKeyboardVisible .cdk-global-overlay-wrapper {
 
 // Constrain menu panels to safe area so content scrolls instead of
 // extending behind the status bar when CDK pushes the overlay up.
-body.isNativeMobile .mat-mdc-menu-panel {
+body.isNativeMobile .mat-mdc-menu-panel:not(.mat-menu-scrollable) {
   max-height: calc(
     100vh - var(--safe-area-top) - var(--safe-area-bottom) - 16px
   ) !important;
@@ -1154,6 +1154,11 @@ body .mat-mdc-slide-toggle {
 }
 
 // Bounded pickers share the same scrolling surface and selected-row treatment.
+.cdk-overlay-pane:has(> .mat-menu-scrollable) {
+  // Let the panel shrink inside the room CDK finds above or below the trigger.
+  flex-direction: column;
+}
+
 .mat-mdc-menu-panel.mat-menu-scrollable {
   // `vh` first for WebViews older than Chrome 108, which do not know `dvh`.
   max-height: min(60vh, 360px);
@@ -1161,6 +1166,18 @@ body .mat-mdc-slide-toggle {
   overflow-y: auto;
   scrollbar-gutter: stable;
   overscroll-behavior-y: contain;
+
+  body.isNativeMobile & {
+    max-height: min(
+      360px,
+      calc(var(--visual-viewport-height) * 0.6),
+      calc(
+        var(--visual-viewport-height) - var(--safe-area-top) - var(
+            --safe-area-bottom
+          ) - var(--s2)
+      )
+    );
+  }
 }
 
 .mat-mdc-menu-panel .mat-mdc-menu-item.is-selected {

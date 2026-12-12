@@ -164,6 +164,16 @@
     height: 100dvh !important;
     max-height: 100vh !important;
     max-height: 100dvh !important;
+
+    // The native overlay wrapper already reserves the system bars. Keep the
+    // fullscreen pane inside that padded space so the header starts below them.
+    body.isNativeMobile & {
+      max-width: calc(100vw - var(--safe-area-left) - var(--safe-area-right)) !important;
+      max-height: calc(100vh - var(--safe-area-top) - var(--safe-area-bottom)) !important;
+      max-height: calc(
+        100dvh - var(--safe-area-top) - var(--safe-area-bottom)
+      ) !important;
+    }
   }
   .settings-window .mat-mdc-dialog-surface {
     border-radius: 0;

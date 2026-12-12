@@ -1,3 +1,4 @@
+import { Locator } from '@playwright/test';
 import { test, expect } from '../../fixtures/test.fixture';
 
 const TASK = 'task';
@@ -7,6 +8,45 @@ const SECOND_TASK = 'task:nth-child(2)';
 const TASK_DONE_BTN = 'done-toggle';
 
 test.describe('Task CRUD Operations', () => {
+  test('selects title text while creating and editing a task', async ({
+    page,
+    taskPage,
+    workViewPage,
+  }) => {
+    const expectMouseSelection = async (field: Locator): Promise<void> => {
+      const bounds = (await field.boundingBox())!;
+      const halfHeight = bounds.height / 2;
+      const y = bounds.y + halfHeight;
+
+      await page.mouse.move(bounds.x + 2, y);
+      await page.mouse.down();
+      await page.mouse.move(bounds.x + 145, y, { steps: 8 });
+      const dragPreviewCount = await page.locator('.cdk-drag-preview').count();
+      await page.mouse.up();
+
+      expect(dragPreviewCount).toBe(0);
+      const text = await field.evaluate((textarea: HTMLTextAreaElement) =>
+        textarea.value.slice(textarea.selectionStart, textarea.selectionEnd),
+      );
+      expect(text).toContain('words');
+    };
+
+    await workViewPage.waitForTaskList();
+    const title = 'Choose words from this task';
+    const addTask = page.locator('work-view add-task-inline.pin-above-nav');
+    await addTask.locator('[data-add-task-btn]').click();
+    const draft = addTask.locator('textarea.main-input');
+    await draft.fill(title);
+    await expectMouseSelection(draft);
+    await draft.press('Enter');
+
+    const taskTitle = taskPage.getTaskByText(title).locator('task-title');
+    await taskTitle.click();
+    const editor = taskTitle.locator('textarea');
+    await expect(editor).toBeFocused();
+    await expectMouseSelection(editor);
+  });
+
   test('should create, edit and delete tasks', async ({ page, workViewPage }) => {
     // Wait for work view to be ready
     await workViewPage.waitForTaskList();

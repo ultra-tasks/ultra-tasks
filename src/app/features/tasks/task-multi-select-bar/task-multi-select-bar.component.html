@@ -305,7 +305,10 @@
   </ng-template>
 </mat-menu>
 
-<mat-menu #projectMenu="matMenu">
+<mat-menu
+  #projectMenu="matMenu"
+  class="mat-menu-scrollable"
+>
   <ng-template matMenuContent>
     @if (moveToProjectList(); as list) {
       @for (project of list; track project.id) {
