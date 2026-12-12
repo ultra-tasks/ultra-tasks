@@ -196,6 +196,18 @@
       <mat-icon>close</mat-icon>
     </button>
   }
+
+  @if (showAddMultipleTasks()) {
+    <button
+      type="button"
+      mat-button
+      class="action-btn"
+      (click)="addMultipleTasks()"
+    >
+      <mat-icon>playlist_add</mat-icon>
+      <span>{{ T.PLUGINS.BUILT_IN.ADD_MULTIPLE_TASKS | translate }}</span>
+    </button>
+  }
 </div>
 
 <!-------------- Menus ------------------->

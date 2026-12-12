@@ -1,15 +1,15 @@
 {
   "manifest_version": "0.3",
   "name": "super-productivity",
-  "display_name": "Super Productivity",
-  "version": "1.0.0",
-  "description": "Lets Claude read your Super Productivity tasks or add tasks to your Inbox, limited to the permissions you grant in the app.",
-  "long_description": "Connects Claude Desktop to the Super Productivity desktop app running on this computer (Settings → Misc → Enable assistant access). The app decides what Claude may do: read task summaries, also read notes, and/or add tasks to the Inbox. This extension only relays messages to http://127.0.0.1:3876/mcp; it stores no data. Super Productivity must be running.",
+  "display_name": "Ultra Tasks",
+  "version": "1.1.0",
+  "description": "Connects Claude Desktop to Ultra Tasks so Claude can work with the tasks you allow.",
+  "long_description": "Keep Ultra Tasks running on this computer and enable Assistant access in its settings. Claude can read, add, edit, complete, or reopen tasks according to the projects and permissions you select in Ultra Tasks. The extension relays requests to the local Ultra Tasks app.",
   "author": {
-    "name": "Super Productivity",
-    "url": "https://super-productivity.com"
+    "name": "Ultra Tasks",
+    "url": "https://ultratasks.app"
   },
-  "homepage": "https://github.com/super-productivity/super-productivity",
+  "homepage": "https://github.com/ultra-tasks/ultra-tasks",
   "license": "MIT",
   "server": {
     "type": "node",
@@ -26,7 +26,7 @@
     "access_key": {
       "type": "string",
       "title": "Access key",
-      "description": "Generate it in Super Productivity: Settings → Misc → Assistant access → Generate access key.",
+      "description": "Copy the access key for your Claude Desktop connection from Assistant access in Ultra Tasks settings.",
       "sensitive": true,
       "required": true
     }

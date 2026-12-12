@@ -441,6 +441,7 @@
             }
             <div class="status-text">
               <p class="status-label">{{ status.labelKey | translate }}</p>
+              <p class="quiet">{{ T.ACCOUNT_STATUS.ENCRYPTED_SYNC | translate }}</p>
               @if (status.detailKey && !showDataCard()) {
                 <p class="quiet">{{ status.detailKey | translate }}</p>
               }

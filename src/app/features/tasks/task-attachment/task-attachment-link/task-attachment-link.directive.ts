@@ -1,5 +1,6 @@
 import { Directive, HostListener, inject, input } from '@angular/core';
-import { IS_ELECTRON } from '../../../../app.constants';
+import { IS_ELECTRON, IS_TAURI } from '../../../../app.constants';
+import { tauriDesktop } from '../../../../core/platform/tauri-desktop';
 import { TaskAttachmentType } from '../task-attachment.model';
 import { SnackService } from '../../../../core/snack/snack.service';
 import { T } from '../../../../t.const';
@@ -22,7 +23,8 @@ export class TaskAttachmentLinkDirective {
       el.blur();
     }
 
-    if (!IS_ELECTRON && this._isLocalFileUrl(href)) {
+    const type = this.type();
+    if (!IS_ELECTRON && (this._isLocalFileUrl(href) || (IS_TAURI && type === 'FILE'))) {
       ev.preventDefault();
       this._snackService.open({
         msg: T.F.ATTACHMENT.LOCAL_FILE_UNAVAILABLE,
@@ -31,12 +33,11 @@ export class TaskAttachmentLinkDirective {
       return;
     }
 
-    if (IS_ELECTRON) {
+    if (IS_ELECTRON || (IS_TAURI && type !== 'IMG')) {
       ev.preventDefault();
-      const type = this.type();
       if (!type || type === 'LINK') {
         this._openExternalUrl(href);
-      } else if (type === 'FILE') {
+      } else if (IS_ELECTRON && type === 'FILE') {
         window.ea.openPath(href);
       } else if (type === 'COMMAND') {
         // COMMAND attachments can no longer run shell commands: the exec IPC was
@@ -68,6 +69,10 @@ export class TaskAttachmentLinkDirective {
 
     if (IS_ELECTRON) {
       window.ea.openExternalUrl(url);
+    } else if (IS_TAURI) {
+      void tauriDesktop.openExternal(url).catch(() => {
+        this._snackService.open({ msg: T.APP.OPEN_LINK_FAILED, type: 'ERROR' });
+      });
     } else {
       const win = window.open(url, '_blank');
       if (win) {

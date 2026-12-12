@@ -38,7 +38,7 @@ Our E2E tests are built with Playwright and follow the Page Object Model (POM) p
 ### Basic Commands
 
 ```bash
-# Run regular browser tests (excludes SuperSync and WebDAV)
+# Run regular browser tests (excludes SuperSync, WebDAV, and private accounts)
 npm run e2e
 
 # Run tests in UI mode (interactive)
@@ -79,6 +79,24 @@ are working on. Provider tests still need their provider-specific commands.
 # Run WebDAV tests (starts Docker container)
 npm run e2e:webdav
 ```
+
+### Private account sync tests
+
+The scheduled workflow runs `@ultra` browser tests against a disposable account
+server built from the pinned server source. Build the E2E frontend before
+starting the account fixture on loopback.
+
+```bash
+npm run buildFrontend:e2e
+npm run ultra-accounts:harness
+```
+
+Set `E2E_BASE_URL` and `E2E_ULTRA_URL` to `http://127.0.0.1:4244` when running a
+focused account spec. For the device verification specs, start a fresh fixture
+with `ULTRA_MIGRATION_DEVICE_EMAIL=1` and set `E2E_ULTRA_VERIFY_DEVICE=1` when
+running Playwright. The mixed-version tests also need the older browser bundle
+used in the [scheduled workflow](../.github/workflows/e2e-scheduled.yml). Start a
+fresh fixture when rerunning scenarios that mutate their seeded accounts.
 
 ### Released-Client Compatibility Tests
 
@@ -263,9 +281,9 @@ await settingsPage.navigateToSettings();
 expect(await settingsPage.isOnSettingsPage()).toBeTruthy();
 ```
 
-Plugin management lives in `helpers/plugin-test.helpers.ts`
-(`waitForPluginManagementInit`, `enablePluginWithVerification`,
-`disablePluginWithVerification`, `waitForPluginInMenu`).
+Use the Marketplace for ZIP-installed extensions and feature settings for built-in
+features. `helpers/plugin-test.helpers.ts` provides `openDocModeSetting` and
+`setApiTestPluginEnabled` for the development-only API test fixture.
 
 #### 6. **DialogPage** (`dialog.page.ts`)
 
@@ -332,10 +350,10 @@ test('should create project and add tasks', async ({ projectPage, workViewPage }
 ### Pattern 3: Settings Configuration
 
 ```typescript
-test('should enable plugin', async ({ page }) => {
-  expect(await waitForPluginManagementInit(page)).toBe(true);
-  expect(await enablePluginWithVerification(page, 'My Plugin')).toBe(true);
-  expect(await waitForPluginInMenu(page, 'My Plugin')).toBe(true);
+test('enables Doc Mode from Settings', async ({ page }) => {
+  const toggle = await openDocModeSetting(page);
+  await toggle.click();
+  await expect(toggle).toBeChecked();
 });
 ```
 
@@ -659,12 +677,12 @@ test('should create project with tasks', async ({
 ### Example 3: Settings Test
 
 ```typescript
-test('should configure plugin', async ({ settingsPage, page }) => {
-  expect(await waitForPluginManagementInit(page)).toBe(true);
-  expect(await enablePluginWithVerification(page, 'Test Plugin')).toBe(true);
-
-  await settingsPage.navigateBackToWorkView();
-  await expect(page).toHaveURL(/tag\/TODAY/);
+test('loads the development API plugin fixture', async ({ page }) => {
+  await setApiTestPluginEnabled(page, true);
+  const plugin = page.locator('magic-side-nav nav-item button', {
+    hasText: 'API Test Plugin',
+  });
+  await expect(plugin).toBeVisible();
 });
 ```
 

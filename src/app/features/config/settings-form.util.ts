@@ -17,10 +17,14 @@ const PRIMARY_FIELDS: Record<string, readonly string[]> = {
 
 /** Set on a keyless field (e.g. a section's intro text) to keep it out of "More options". */
 export const SETTINGS_INTRO_PROP = 'isSettingsIntro';
+export const ASSISTANT_ACCESS_SETTING_ID = 'assistant-access';
 
 const containsKey = (fields: FormlyFieldConfig[], key: string): boolean =>
   fields.some(
-    (field) => String(field.key) === key || containsKey(field.fieldGroup ?? [], key),
+    (field) =>
+      String(field.key) === key ||
+      field.id === key ||
+      containsKey(field.fieldGroup ?? [], key),
   );
 
 export const prepareSettingsFields = (

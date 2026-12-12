@@ -5,12 +5,16 @@
   flex-direction: column;
   height: 100%;
   min-height: 0;
+  container-type: inline-size;
 }
 .plugin-browser-toolbar {
-  padding: var(--s2) var(--dialog-gutter) var(--s);
+  display: grid;
+  gap: var(--s1-5);
+  padding: var(--s1-5) var(--dialog-gutter);
   border-bottom: 1px solid var(--separator);
 }
-.plugin-views,
+.plugin-browser-navigation,
+.plugin-browser-filter-row,
 .plugin-search-controls,
 .plugin-controls,
 .plugin-actions,
@@ -19,10 +23,17 @@
   align-items: center;
   gap: var(--s);
 }
+.plugin-browser-navigation {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
 .plugin-views {
-  margin-bottom: var(--s2);
-  // a segmented control is as wide as its labels, not the toolbar
-  width: fit-content;
+  max-inline-size: 100%;
+  overflow-x: auto;
+}
+.plugin-search-controls {
+  flex: 1 1 auto;
+  min-inline-size: 0;
 }
 .plugin-search {
   flex: 1;
@@ -38,16 +49,13 @@
   margin-bottom: 0;
 }
 .result-count,
-.intro,
-.compatibility-note,
-.community-warning,
 .plugin-meta,
 .plugin-author {
   color: var(--text-color-muted);
   font: var(--type-meta);
 }
 .result-count {
-  margin: var(--s) 0 0;
+  margin: 0;
 }
 .plugin-browser-results {
   flex: 1;
@@ -55,11 +63,6 @@
   overflow: auto;
   padding: var(--s2) var(--dialog-gutter) var(--s3);
   scrollbar-gutter: stable;
-}
-.group-title {
-  margin: var(--s3) 0 var(--s);
-  font: var(--type-heading);
-  letter-spacing: 0;
 }
 .installed-plugin {
   padding: var(--s2) 0;
@@ -70,6 +73,40 @@
   align-items: flex-start;
   gap: var(--s2);
 }
+.plugin-avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: var(--s5);
+  min-block-size: var(--s5);
+}
+.reviewed-plugin {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--s1-5);
+}
+.reviewed-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s);
+}
+.reviewed-plugin .plugin-description {
+  margin-block-end: 0;
+}
+.reviewed-plugin .callout {
+  margin-block: var(--s) 0;
+}
+@container (max-width: 720px) {
+  .reviewed-plugin {
+    grid-template-columns: auto minmax(0, 1fr);
+    row-gap: var(--s);
+  }
+  .reviewed-controls {
+    grid-column: 2;
+  }
+}
 .plugin-summary {
   flex: 1;
   min-width: 0;
@@ -78,6 +115,14 @@
     font: var(--type-body-strong);
     letter-spacing: 0;
   }
+}
+.plugin-summary h3,
+.plugin-summary .plugin-meta,
+.feedback {
+  overflow-wrap: anywhere;
+}
+.feedback {
+  margin: 0 0 var(--s2);
 }
 .plugin-meta,
 .plugin-actions,
@@ -88,6 +133,7 @@
   display: flex;
   align-items: center;
   gap: var(--s);
+  margin: 0;
 }
 .plugin-description {
   margin: var(--s) 0;
@@ -109,6 +155,11 @@ td {
 .manual-install-content {
   margin-top: var(--s2);
 }
+.repo-status {
+  margin: 0;
+  color: var(--text-color-muted);
+  font: var(--type-meta);
+}
 .label {
   font: var(--type-body-strong);
 }
@@ -124,53 +175,11 @@ table {
   margin: var(--s) 0 0;
   padding-left: var(--s3);
 }
-.community-plugins-card h2 {
-  font: var(--type-heading);
-  letter-spacing: 0;
-  margin-top: 0;
-}
-.community-plugins-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
-  gap: var(--s2);
-  margin-top: var(--s2);
-}
-.community-plugin-item {
-  padding: var(--s2);
-  border: 1px solid var(--separator);
-  border-radius: var(--r-md);
-  display: flex;
-  flex-direction: column;
-  gap: var(--s);
-  min-width: 0;
-  h3,
-  p {
-    margin: 0;
-  }
-  // card titles are plain text until hovered, not underlined links
-  h3 {
-    font: var(--type-body-strong);
-    letter-spacing: 0;
-  }
-  h3 a {
-    text-decoration: none;
-    &:hover {
-      text-decoration: underline;
-    }
-  }
-  .community-plugin-action {
-    margin-top: auto;
-    padding-top: var(--s);
-  }
-}
-.community-plugin-status,
 mat-error {
   display: flex;
   align-items: center;
   gap: var(--s);
 }
-.catalog-contribute,
-.compatibility-note,
 .install-card {
   margin-top: var(--s3);
 }
@@ -192,6 +201,10 @@ mat-error {
   .plugin-search-controls {
     flex-wrap: wrap;
   }
+  .plugin-browser-filter-row {
+    align-items: stretch;
+    flex-direction: column;
+  }
   .plugin-search {
     flex-basis: 100%;
   }
@@ -209,34 +222,10 @@ mat-error {
   }
 }
 
-// A short touch window (a phone in landscape, or with the keyboard up) cannot spare
-// a toolbar that stays put above the results (155px of 360): it is one row,
-// wrapping where the window is narrow, and scrolls away with them.
-@include mq-short-touch {
+// Use one scroll surface when the window is too short for a fixed toolbar.
+@media (max-height: 500px) {
   :host {
     overflow-y: auto;
-  }
-  .plugin-browser-toolbar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--s);
-    padding-block: var(--s);
-    border-bottom: 0;
-  }
-  .plugin-views {
-    margin-bottom: 0;
-  }
-  // A row of its own on a narrow window, the rest of the toolbar row from xs up.
-  .plugin-search-controls {
-    flex: 1 1 100%;
-    @include mq(xs) {
-      flex: 1 1 0;
-      min-width: 0;
-    }
-  }
-  .result-count {
-    margin: 0;
   }
   .plugin-browser-results {
     flex: none;

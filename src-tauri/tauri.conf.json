@@ -1,0 +1,43 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Ultra Tasks Tauri",
+  "version": "../package.json",
+  "identifier": "app.ultratasks.tauri",
+  "build": {
+    "beforeDevCommand": "npm run tauri:frontend:dev",
+    "beforeBuildCommand": "npm run tauri:frontend:build",
+    "devUrl": "http://127.0.0.1:1420",
+    "frontendDist": "../dist/tauri/browser"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [],
+    "security": {
+      "capabilities": ["desktop", "account-vault"],
+      "dangerousDisableAssetCspModification": ["script-src", "style-src"],
+      "csp": {
+        "default-src": "'self'",
+        "script-src": "'self' 'unsafe-eval' 'unsafe-inline' blob:",
+        "style-src": "'self' 'unsafe-inline' https:",
+        "font-src": "'self' data: https:",
+        "connect-src": "'self' ipc: http://ipc.localhost https: http: wss: ws: data: blob:",
+        "img-src": "'self' data: blob: https: http:",
+        "media-src": "'self' data: blob: https: http:",
+        "worker-src": "'self' blob:",
+        "frame-src": "'self' data: blob: https: http:",
+        "base-uri": "'self'",
+        "object-src": "'none'"
+      }
+    }
+  },
+  "bundle": {
+    "active": true,
+    "icon": [
+      "../build/icons/32x32.png",
+      "../build/icons/128x128.png",
+      "../build/icons/256x256.png",
+      "../build/icon.icns",
+      "../build/icon.ico"
+    ]
+  }
+}

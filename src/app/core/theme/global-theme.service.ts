@@ -11,7 +11,7 @@ import {
   untracked,
 } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { BodyClass, IS_ELECTRON, IS_GNOME_WAYLAND } from '../../app.constants';
+import { BodyClass, IS_ELECTRON, IS_GNOME_WAYLAND, IS_TAURI } from '../../app.constants';
 import { IS_MAC } from '../../util/is-mac';
 import { distinctUntilChanged, map, startWith, switchMap, take } from 'rxjs/operators';
 import { IS_TOUCH_ONLY } from '../../util/is-touch-only';
@@ -381,6 +381,8 @@ export class GlobalThemeService {
       ipcLeaveFullScreen$.pipe(takeUntilDestroyed(this._destroyRef)).subscribe(() => {
         this.document.body.classList.remove(BodyClass.isFullScreen);
       });
+    } else if (IS_TAURI) {
+      this.document.body.classList.add(BodyClass.isTauri);
     } else {
       this.document.body.classList.add(BodyClass.isWeb);
       this._chromeExtensionInterfaceService.onReady$.pipe(take(1)).subscribe(() => {

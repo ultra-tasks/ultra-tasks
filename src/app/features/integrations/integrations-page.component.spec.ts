@@ -2,17 +2,21 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { By } from '@angular/platform-browser';
+import { MatDialog } from '@angular/material/dialog';
 import { TranslateModule } from '@ngx-translate/core';
 import { provideMockStore } from '@ngrx/store/testing';
 import { provideMockActions } from '@ngrx/effects/testing';
 import { EMPTY } from 'rxjs';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { IntegrationsPageComponent } from './integrations-page.component';
 import { IntegrationService } from './integration.service';
 import { IntegrationCapabilityService } from './integration-capability.service';
 import { IssueService } from '../issue/issue.service';
 import { IssueProvider } from '../issue/issue.model';
 import { selectProjectFeatureState } from '../project/store/project.selectors';
+import { PluginService } from '../../plugins/plugin.service';
+import { ISSUE_PROVIDER_DEFAULT_COMMON_CFG } from '../issue/issue.const';
+import { DialogEditIssueProviderComponent } from '../issue/dialog-edit-issue-provider/dialog-edit-issue-provider.component';
 
 const GITHUB_PROVIDER = {
   id: 'p1',
@@ -23,6 +27,7 @@ const GITHUB_PROVIDER = {
 
 describe('IntegrationsPageComponent', () => {
   let fixture: ComponentFixture<IntegrationsPageComponent>;
+  let openDialog: jasmine.Spy;
   const providers = signal<IssueProvider[]>([]);
   const el = (): HTMLElement => fixture.nativeElement;
   const text = (selector: string): string[] =>
@@ -30,6 +35,7 @@ describe('IntegrationsPageComponent', () => {
 
   beforeEach(async () => {
     providers.set([]);
+    openDialog = jasmine.createSpy('open');
     await TestBed.configureTestingModule({
       imports: [
         IntegrationsPageComponent,
@@ -38,6 +44,8 @@ describe('IntegrationsPageComponent', () => {
       ],
       providers: [
         provideRouter([]),
+        { provide: MatDialog, useValue: { open: openDialog } },
+        { provide: PluginService, useValue: { pluginStates: signal(new Map()) } },
         // the setup wizard's services reach for the action stream
         provideMockActions(() => EMPTY),
         provideMockStore({
@@ -56,7 +64,7 @@ describe('IntegrationsPageComponent', () => {
           provide: IntegrationCapabilityService,
           useValue: {
             name: (key: string) => key,
-            isCalendar: () => false,
+            isCalendar: (key: string) => key === 'plugin:google-calendar-provider',
             isReady: () => true,
             quirk: () => '',
           },
@@ -65,6 +73,14 @@ describe('IntegrationsPageComponent', () => {
       ],
     }).compileComponents();
     fixture = TestBed.createComponent(IntegrationsPageComponent);
+  });
+
+  it('opens Discover without preselecting an unsupported catalog type', async () => {
+    const navigate = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    await fixture.componentInstance.openMarketplace();
+    expect(navigate).toHaveBeenCalledOnceWith(['/plugins'], {
+      queryParams: { view: 'discover' },
+    });
   });
 
   describe('with nothing connected', () => {
@@ -125,6 +141,33 @@ describe('IntegrationsPageComponent', () => {
       expect(empty?.textContent).toContain('F.INTEGRATIONS.EMPTY');
       expect(empty?.textContent).not.toContain('EMPTY_NO_SOURCE');
       expect(empty?.querySelector('button')).toBeNull();
+    });
+  });
+
+  it('keeps paused connections and saved calendar settings in the connection list', () => {
+    const paused = { ...GITHUB_PROVIDER, isEnabled: false };
+    const googleCalendar: IssueProvider = {
+      ...ISSUE_PROVIDER_DEFAULT_COMMON_CFG,
+      id: 'calendar-1',
+      issueProviderKey: 'plugin:google-calendar-provider',
+      isEnabled: true,
+      pluginId: 'google-calendar-provider',
+      pluginConfig: { calendarId: 'Personal calendar', isAutoTimeBlock: false },
+    };
+    providers.set([paused, googleCalendar]);
+    fixture.detectChanges();
+
+    const connection = el().querySelector('[data-provider-id="p1"]');
+    const calendar = el().querySelector('[data-provider-id="calendar-1"]');
+    expect(connection?.textContent).toContain('F.INTEGRATIONS.CONNECTION_PAUSED');
+    expect(connection?.textContent).toContain('demo/app');
+    expect(calendar?.textContent).toContain('F.INTEGRATIONS.CALENDAR_RECEIVE_ONLY');
+    const [browse, settings] = Array.from(connection!.querySelectorAll('button'));
+    expect(browse.disabled).toBeTrue();
+    settings.click();
+    expect(openDialog).toHaveBeenCalledOnceWith(DialogEditIssueProviderComponent, {
+      data: { issueProvider: paused },
+      restoreFocus: true,
     });
   });
 });

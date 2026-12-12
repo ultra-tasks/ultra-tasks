@@ -19,6 +19,8 @@ import {
 } from '../../../features/project/project-layout.service';
 import { SelectOptionRowComponent } from '../../../ui/select-option-row/select-option-row.component';
 import { T } from '../../../t.const';
+import { TODAY_TAG } from '../../../features/tag/tag.const';
+import { BuiltInPluginLauncherService } from '../../../plugins/built-in-plugin-launcher.service';
 
 /**
  * The project layouts, in menu order. Shared by this control (the desktop
@@ -34,6 +36,10 @@ export const PROJECT_VIEW_OPTIONS: ReadonlyArray<{
   { id: 'calendar', labelKey: T.F.PROJECT.LAYOUT.CALENDAR, icon: 'calendar_view_week' },
   { id: 'upcoming', labelKey: T.F.PROJECT.LAYOUT.UPCOMING, icon: 'edit_calendar' },
 ];
+export const DOC_MODE_OPTION = {
+  labelKey: T.PLUGINS.BUILT_IN.DOC_MODE,
+  icon: 'description',
+};
 
 @Component({
   selector: 'project-view-menu',
@@ -84,14 +90,14 @@ export const PROJECT_VIEW_OPTIONS: ReadonlyArray<{
     }
   `,
   template: `
-    @if (isProjectView()) {
+    @if (isProjectView() || isTodayView()) {
       <button
         type="button"
         class="project-view-trigger"
         [class.is-compact]="compact()"
         [matMenuTriggerFor]="viewMenu"
-        [matTooltip]="T.F.PROJECT.LAYOUT.LABEL | translate"
-        [attr.aria-label]="T.F.PROJECT.LAYOUT.LABEL | translate"
+        [matTooltip]="label() | translate"
+        [attr.aria-label]="label() | translate"
       >
         <mat-icon [fontIcon]="activeOption().icon"></mat-icon>
         <span class="project-view-label">{{ activeOption().labelKey | translate }}</span>
@@ -102,23 +108,39 @@ export const PROJECT_VIEW_OPTIONS: ReadonlyArray<{
         >
       </button>
       <mat-menu #viewMenu="matMenu">
-        @for (option of options; track option.id) {
+        @for (option of availableOptions(); track option.id) {
           <button
             mat-menu-item
             role="menuitemradio"
-            [class.is-selected]="layout() === option.id"
-            [attr.aria-checked]="layout() === option.id"
-            (click)="setLayout(option.id)"
+            [class.is-selected]="!launcher.isDocMode() && layout() === option.id"
+            [attr.aria-checked]="!launcher.isDocMode() && layout() === option.id"
+            (click)="selectLayout(option.id)"
           >
             <select-option-row
               [title]="option.labelKey | translate"
               [icon]="option.icon"
-              [isSelected]="layout() === option.id"
+              [isSelected]="!launcher.isDocMode() && layout() === option.id"
               [showCheckmark]="true"
             ></select-option-row>
           </button>
         }
-        @if (layout() === 'calendar' || layout() === 'upcoming') {
+        <button
+          mat-menu-item
+          role="menuitemradio"
+          [class.is-selected]="launcher.isDocMode()"
+          [attr.aria-checked]="launcher.isDocMode()"
+          (click)="launcher.setDocMode(true)"
+        >
+          <select-option-row
+            [title]="docMode.labelKey | translate"
+            [icon]="docMode.icon"
+            [isSelected]="launcher.isDocMode()"
+            [showCheckmark]="true"
+          ></select-option-row>
+        </button>
+        @if (
+          !launcher.isDocMode() && (layout() === 'calendar' || layout() === 'upcoming')
+        ) {
           <hr />
           <button
             mat-menu-item
@@ -141,6 +163,7 @@ export const PROJECT_VIEW_OPTIONS: ReadonlyArray<{
 })
 export class ProjectViewMenuComponent {
   readonly T = T;
+  readonly launcher = inject(BuiltInPluginLauncherService);
   readonly compact = input(false);
   private readonly _router = inject(Router);
   private readonly _layouts = inject(ProjectLayoutService);
@@ -160,12 +183,32 @@ export class ProjectViewMenuComponent {
       !!this.projectId() &&
       /^\/(project\/[^/]+|active)\/tasks(?:[?;#]|$)/.test(this._url()),
   );
-  readonly prefs = computed(() => this._layouts.prefsFor(this.projectId() ?? ''));
-  readonly layout = computed(() => this.prefs().layout);
-  readonly options = PROJECT_VIEW_OPTIONS;
-  readonly activeOption = computed(
-    () => this.options.find((option) => option.id === this.layout()) ?? this.options[0],
+  readonly isTodayView = computed(
+    () => this._url().split(/[?;#]/, 1)[0] === `/tag/${TODAY_TAG.id}/tasks`,
   );
+  readonly label = computed(() =>
+    this.isTodayView() ? T.PLUGINS.BUILT_IN.VIEW : T.F.PROJECT.LAYOUT.LABEL,
+  );
+  readonly prefs = computed(() => this._layouts.prefsFor(this.projectId() ?? ''));
+  readonly layout = computed(() => (this.isTodayView() ? 'list' : this.prefs().layout));
+  readonly availableOptions = computed(() =>
+    this.isTodayView() ? PROJECT_VIEW_OPTIONS.slice(0, 1) : PROJECT_VIEW_OPTIONS,
+  );
+  readonly docMode = DOC_MODE_OPTION;
+  readonly activeOption = computed(() =>
+    this.launcher.isDocMode()
+      ? DOC_MODE_OPTION
+      : (this.availableOptions().find((option) => option.id === this.layout()) ??
+        PROJECT_VIEW_OPTIONS[0]),
+  );
+
+  async selectLayout(layout: ProjectLayout): Promise<void> {
+    const projectId = this.isProjectView() ? this.projectId() : null;
+    if (this.launcher.isDocMode() && !(await this.launcher.setDocMode(false))) return;
+    if (projectId && projectId === this.projectId() && this.isProjectView()) {
+      this.setLayout(layout);
+    }
+  }
 
   setLayout(layout: ProjectLayout): void {
     const projectId = this.projectId();

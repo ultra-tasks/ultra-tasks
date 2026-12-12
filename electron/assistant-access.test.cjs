@@ -16,6 +16,7 @@ test('the HTTP harness loads current TypeScript even after an Electron build', (
     'mcp/assistant-access',
     'mcp/mcp-http',
     'mcp/mcp-tools',
+    'mcp/mcp-task-write-tools',
     'mcp/mcp-tool-kit',
     'mcp/mcp-protocol',
   ]) {
@@ -169,6 +170,9 @@ const TASKS = [
   },
   { id: 't2', title: 'Sub', notes: '', isDone: true, parentId: 't1', tagIds: [] },
 ];
+const TASK_REVISION = 'a'.repeat(64);
+const CREATED_AT = 1_800_000_000_000;
+const COMPLETED_AT = CREATED_AT + 60_000;
 
 const fakeForward = (overrides = {}) => {
   const calls = [];
@@ -241,6 +245,32 @@ test('list_tasks returns summaries only and forwards filters', async () => {
     query: 'report',
     tagId: 'TODAY',
   });
+});
+
+test('project Done pagination preserves display order and requires a scoped project', async () => {
+  const { forward, calls } = fakeForward({
+    '/tasks': () => ({
+      status: 200,
+      body: {
+        ok: true,
+        data: ['z-first', 'a-middle', 'm-last'].map((id) => ({ id, title: id })),
+      },
+    }),
+  });
+  const args = { projectId: 'p1', order: 'project_done', limit: 1 };
+  const list = (changes, connection = 'named') =>
+    tools.runTool('list_tasks', { ...args, ...changes }, () => READ, forward, connection);
+
+  const first = await list({});
+  assert.equal(first.structuredContent.tasks[0].id, 'z-first');
+  assert.equal(first.structuredContent.nextCursor, 'z-first');
+  assert.equal(calls[0].query.order, 'project_done');
+  const next = await list({ cursor: 'z-first' });
+  assert.equal(next.structuredContent.tasks[0].id, 'a-middle');
+  assert.equal((await list({ cursor: 'vanished' })).isError, true);
+  assert.equal((await list({ projectId: undefined })).isError, true);
+  assert.equal((await list({}, null)).isError, true);
+  assert.equal(calls.length, 3);
 });
 
 test('arguments are validated strictly', async () => {
@@ -444,7 +474,8 @@ test('create_task never claims nothing happened when the outcome is unknown', as
 
 const originalModuleLoad = Module._load;
 const localRestApiModulePath = path.resolve(__dirname, 'local-rest-api.ts');
-const PORT = 3901;
+let PORT;
+let api;
 
 const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sp-assistant-test-'));
 const handleHandlers = new Map();
@@ -460,12 +491,26 @@ const win = {
     send: (_channel, payload) => {
       rendererCalls.push(payload);
       setTimeout(() => {
+        const dataByPath = {
+          '/tasks': TASKS,
+          '/assistant/tasks': TASKS,
+          '/assistant/tasks/t1': {
+            ...TASKS[0],
+            revision: TASK_REVISION,
+            isDone: true,
+            created: CREATED_AT,
+            doneOn: COMPLETED_AT,
+          },
+          '/assistant/capture': { status: 'created', id: 'new1' },
+        };
         const data =
-          payload.path === '/tasks'
-            ? TASKS
-            : payload.path === '/assistant/capture'
-              ? { status: 'created', id: 'new1' }
-              : { anything: true };
+          payload.path === '/assistant/task-command'
+            ? {
+                id: payload.body.id,
+                status: payload.body.command === 'create' ? 'created' : 'updated',
+                ignoredTaskData: TASKS[0],
+              }
+            : (dataByPath[payload.path] ?? { anything: true });
         const respond = () =>
           onHandlers.get('LOCAL_REST_API_RESPONSE')(
             {},
@@ -480,7 +525,7 @@ const win = {
   },
 };
 
-Module._load = function patchedLoad(request, parent, isMain) {
+const patchedLoad = (request, parent, isMain) => {
   if (request === 'electron') {
     return {
       app: {
@@ -516,8 +561,6 @@ Module._load = function patchedLoad(request, parent, isMain) {
   }
   return originalModuleLoad(request, parent, isMain);
 };
-const api = require(localRestApiModulePath);
-Module._load = originalModuleLoad;
 
 const ipc = (name, ...args) => handleHandlers.get(name)({}, ...args);
 
@@ -557,9 +600,23 @@ let credential;
 const auth = () => ({ Authorization: `Bearer ${credential}` });
 
 test.before(async () => {
+  const probe = http.createServer();
+  await new Promise((resolve, reject) => {
+    probe.on('error', reject);
+    probe.listen(0, '127.0.0.1', resolve);
+  });
+  PORT = probe.address().port;
+  await new Promise((resolve, reject) =>
+    probe.close((error) => (error ? reject(error) : resolve())),
+  );
+  Module._load = patchedLoad;
+  try {
+    api = require(localRestApiModulePath);
+  } finally {
+    Module._load = originalModuleLoad;
+  }
   api.initLocalRestApi();
-  // Let the startup reads of the (empty) settings finish.
-  await new Promise((resolve) => setTimeout(resolve, 50));
+  await ipc('ASSISTANT_ACCESS_GET_STATE');
 });
 
 test.after(() => {
@@ -575,6 +632,7 @@ test('assistant access starts off and nothing listens', async () => {
     isEnabled: false,
     scopes: [],
     hasCredential: false,
+    connections: [],
     isListening: false,
   });
 });
@@ -632,7 +690,7 @@ test('browsers, other methods and unsupported versions are refused', async () =>
   const get = await post(undefined, auth(), 'GET');
   assert.equal(get.status, 405);
   assert.equal(get.headers.allow, 'POST');
-  const badHost = await post(rpc('ping'), { ...auth(), Host: 'evil.test:3901' });
+  const badHost = await post(rpc('ping'), { ...auth(), Host: `evil.test:${PORT}` });
   assert.equal(badHost.status, 403);
   const version = await post(rpc('ping'), {
     ...auth(),
@@ -758,6 +816,193 @@ test('rotating the credential withholds a read already awaiting the renderer', a
   await ipc('ASSISTANT_ACCESS_SET_SCOPES', ['tasks:capture']);
 });
 
+const bearer = (key) => ({ Authorization: `Bearer ${key}` });
+const toolNames = (reply) => reply.body.result.tools.map((tool) => tool.name);
+const callNamed = (key, name, args) =>
+  post(rpc('tools/call', { name, arguments: args }), bearer(key));
+
+test('named credentials isolate scope, project access, rotation and revocation', async () => {
+  const input = {
+    name: 'Work agent',
+    client: 'codex',
+    scopes: ['tasks:read', 'tasks:read_notes', 'tasks:capture', 'tasks:edit'],
+    projectIds: ['work'],
+  };
+  const first = await ipc('ASSISTANT_ACCESS_CREATE_CONNECTION', input);
+  const other = await ipc('ASSISTANT_ACCESS_CREATE_CONNECTION', {
+    name: 'Inbox agent',
+    scopes: ['tasks:capture', 'tasks:complete', 'tasks:edit'],
+    projectIds: ['INBOX_PROJECT'],
+  });
+  assert.deepEqual(first.state.connections[0], { id: first.connectionId, ...input });
+  assert.deepEqual(other.state.connections[1].scopes, ['tasks:capture']);
+
+  const discover = (key) => post(rpc('tools/list'), bearer(key));
+  assert.deepEqual(toolNames(await discover(first.credential)), [
+    'get_status',
+    'list_tasks',
+    'get_task',
+    'list_projects',
+    'list_tags',
+    'update_task',
+  ]);
+  assert.deepEqual(toolNames(await discover(other.credential)), [
+    'get_status',
+    'create_task',
+  ]);
+  const rendererCount = rendererCalls.length;
+  const denied = await callNamed(first.credential, 'create_task', {
+    title: 'Private Inbox',
+  });
+  assert.equal(denied.body.error.code, protocol.INVALID_PARAMS);
+  assert.equal(rendererCalls.length, rendererCount);
+
+  const rotated = await ipc('ASSISTANT_ACCESS_ROTATE_CONNECTION', first.connectionId);
+  assert.equal(rotated.connectionId, first.connectionId);
+  assert.equal((await discover(first.credential)).status, 401);
+  assert.equal((await discover(rotated.credential)).status, 200);
+  assert.equal((await discover(other.credential)).status, 200);
+  let state = await ipc('ASSISTANT_ACCESS_GET_STATE');
+  assert.equal(
+    typeof state.connections.find((c) => c.id === first.connectionId).lastUsedAt,
+    'number',
+  );
+  assert.equal(state.scopes.includes('tasks:edit'), false);
+
+  const connectionFile = path.join(userDataDir, 'assistant-access-connections');
+  const persisted = fs.readFileSync(connectionFile, 'utf8');
+  assert.ok(!persisted.includes(rotated.credential));
+  assert.match(JSON.parse(persisted)[0].verifier, /^[a-f0-9]{64}$/);
+  assert.doesNotMatch(JSON.stringify(state), /verifier/);
+  if (process.platform !== 'win32') {
+    assert.equal(fs.statSync(connectionFile).mode & 0o777, 0o600);
+  }
+  state = await ipc('ASSISTANT_ACCESS_REVOKE_CONNECTION', first.connectionId);
+  assert.equal((await discover(rotated.credential)).status, 401);
+  assert.ok(!state.connections.some((c) => c.id === first.connectionId));
+  assert.equal((await discover(other.credential)).status, 200);
+  await ipc('ASSISTANT_ACCESS_REVOKE_CONNECTION', other.connectionId);
+});
+
+test('named reads paginate, pass project grants to private routes and stop after a grant change', async () => {
+  const input = {
+    name: 'Planner',
+    scopes: ['tasks:read', 'tasks:read_notes'],
+    projectIds: null,
+  };
+  const { credential: key, connectionId } = await ipc(
+    'ASSISTANT_ACCESS_CREATE_CONNECTION',
+    input,
+  );
+  const firstPage = await callNamed(key, 'list_tasks', { limit: 1 });
+  assert.equal(firstPage.body.result.structuredContent.nextCursor, 't1');
+  assert.equal(firstPage.body.result.structuredContent.tasks[0].id, 't1');
+  assert.equal(rendererCalls.at(-1).path, '/assistant/tasks');
+  assert.equal(rendererCalls.at(-1).source, 'mcp');
+  assert.deepEqual(rendererCalls.at(-1).assistantAccess, {
+    scopes: input.scopes,
+    projectIds: null,
+  });
+  const lastPage = await callNamed(key, 'list_tasks', { limit: 1, cursor: 't1' });
+  assert.equal(lastPage.body.result.structuredContent.tasks[0].id, 't2');
+  assert.equal(lastPage.body.result.structuredContent.truncated, false);
+
+  const task = await callNamed(key, 'get_task', { id: 't1', includeNotes: true });
+  assert.equal(task.body.result.structuredContent.task.notes, 'SECRET NOTES');
+  assert.equal(task.body.result.structuredContent.task.revision, TASK_REVISION);
+  assert.equal(task.body.result.structuredContent.task.created, CREATED_AT);
+  assert.equal(task.body.result.structuredContent.task.doneOn, COMPLETED_AT);
+  assert.equal(rendererCalls.at(-1).path, '/assistant/tasks/t1');
+  assert.equal(rendererCalls.at(-1).query.includeNotes, 'true');
+
+  const rendererWaiting = new Promise((resolve) => (onRendererResponse = resolve));
+  const response = callNamed(key, 'list_tasks', {});
+  const respond = await rendererWaiting;
+  await ipc('ASSISTANT_ACCESS_UPDATE_CONNECTION', connectionId, {
+    ...input,
+    projectIds: ['other'],
+  });
+  respond();
+  const revokedRead = await response;
+  assert.equal(revokedRead.body.result.isError, true);
+  assert.doesNotMatch(JSON.stringify(revokedRead.body), /Write report/);
+  await ipc('ASSISTANT_ACCESS_REVOKE_CONNECTION', connectionId);
+});
+
+test('named task mutations forward bounded inputs and return only status and id', async () => {
+  const { credential: key, connectionId } = await ipc(
+    'ASSISTANT_ACCESS_CREATE_CONNECTION',
+    {
+      name: 'Task editor',
+      scopes: ['tasks:read', 'tasks:create', 'tasks:edit', 'tasks:complete'],
+      projectIds: ['work'],
+    },
+  );
+  const args = { title: 'Draft report', projectId: 'work', requestId: 'task_req_001' };
+  const created = await callNamed(key, 'add_task', args);
+  const { id } = created.body.result.structuredContent;
+  assert.match(id, /^mcp_[a-f0-9]{64}$/);
+  assert.deepEqual(created.body.result.structuredContent, { id, status: 'created' });
+  assert.equal(rendererCalls.at(-1).path, '/assistant/task-command');
+  assert.deepEqual(rendererCalls.at(-1).assistantAccess.projectIds, ['work']);
+  assert.deepEqual(rendererCalls.at(-1).body, {
+    command: 'create',
+    id,
+    title: args.title,
+    projectId: 'work',
+  });
+  await callNamed(key, 'add_task', args);
+  assert.equal(rendererCalls.at(-1).body.id, id);
+
+  const count = rendererCalls.length;
+  const unsafe = await callNamed(key, 'update_task', {
+    id,
+    expectedRevision: TASK_REVISION,
+    changes: { projectId: 'elsewhere' },
+  });
+  assert.equal(unsafe.body.result.isError, true);
+  for (const field of ['created', 'doneOn']) {
+    const dateEdit = await callNamed(key, 'update_task', {
+      id,
+      expectedRevision: TASK_REVISION,
+      changes: { [field]: COMPLETED_AT },
+    });
+    assert.equal(dateEdit.body.result.isError, true);
+    assert.equal(
+      dateEdit.body.result.content[0].text,
+      `INVALID_ARGUMENTS: Unknown argument: ${field}`,
+    );
+  }
+  assert.equal(rendererCalls.length, count);
+
+  const changed = await callNamed(key, 'update_task', {
+    id,
+    expectedRevision: TASK_REVISION,
+    changes: { dueDay: null },
+  });
+  assert.deepEqual(changed.body.result.structuredContent, { id, status: 'updated' });
+  assert.deepEqual(rendererCalls.at(-1).body, {
+    command: 'update',
+    id,
+    expectedRevision: TASK_REVISION,
+    changes: { dueDay: null },
+  });
+
+  const completed = await callNamed(key, 'set_task_completed', {
+    id,
+    expectedRevision: TASK_REVISION,
+    isDone: true,
+  });
+  assert.deepEqual(completed.body.result.structuredContent, { id, status: 'updated' });
+  assert.deepEqual(rendererCalls.at(-1).body, {
+    command: 'set_completed',
+    id,
+    expectedRevision: TASK_REVISION,
+    isDone: true,
+  });
+  await ipc('ASSISTANT_ACCESS_REVOKE_CONNECTION', connectionId);
+});
+
 // A rejection escaping the listener's handler reaches start-app's
 // uncaughtException handler, which exits the app. Recorded here instead so the
 // tests below can assert that none escaped.
@@ -840,64 +1085,113 @@ test('switching REST off stops a request whose body was still arriving', async (
 const { spawn } = require('node:child_process');
 
 /** Runs the Claude Desktop stdio bridge against this listener. */
-const runBridge = (accessKey, lines, expectedReplies) =>
+const spawnBridge = (accessKey, messages, url = `http://127.0.0.1:${PORT}/mcp`) =>
   new Promise((resolve, reject) => {
     const child = spawn(
       process.execPath,
       [path.resolve(__dirname, '../tools/mcpb/server/index.js')],
       {
+        timeout: 5000,
         env: {
           ...process.env,
-          SP_MCP_URL: `http://127.0.0.1:${PORT}/mcp`,
+          SP_MCP_URL: url,
           SP_ACCESS_KEY: accessKey,
         },
       },
     );
-    const replies = [];
-    let buffer = '';
-    child.stdout.on('data', (chunk) => {
-      buffer += chunk;
-      let newline;
-      while ((newline = buffer.indexOf('\n')) >= 0) {
-        replies.push(JSON.parse(buffer.slice(0, newline)));
-        buffer = buffer.slice(newline + 1);
-        if (replies.length === expectedReplies) {
-          child.kill();
-          resolve(replies);
-        }
-      }
-    });
-    child.on('error', reject);
-    setTimeout(() => {
-      child.kill();
-      reject(new Error(`bridge answered ${replies.length}/${expectedReplies}`));
-    }, 5000);
-    for (const line of lines) {
-      child.stdin.write(JSON.stringify(line) + '\n');
-    }
+    let stdout = '';
+    let stderr = '';
+    child.stdout.setEncoding('utf8').on('data', (chunk) => (stdout += chunk));
+    child.stderr.setEncoding('utf8').on('data', (chunk) => (stderr += chunk));
+    child.once('error', reject);
+    child.stdin.once('error', reject);
+    child.once('close', (code, signal) => resolve({ code, signal, stdout, stderr }));
+    child.stdin.end(messages.map((message) => JSON.stringify(message) + '\n').join(''));
   });
 
+const runBridge = async (accessKey, messages) => {
+  const { code, signal, stdout, stderr } = await spawnBridge(accessKey, messages);
+  assert.equal(signal, null, `Bridge stopped before EOF with ${signal}`);
+  assert.equal(code, 0, stderr);
+  assert.equal(stderr, '');
+  return stdout
+    .trimEnd()
+    .split('\n')
+    .map((line) => JSON.parse(line));
+};
+
+test('the stdio bridge refuses overrides outside the local MCP endpoint', async () => {
+  const invalidUrls = [
+    `http://192.0.2.1:${PORT}/mcp`,
+    `https://127.0.0.1:${PORT}/mcp`,
+    `http://user:pass@127.0.0.1:${PORT}/mcp`,
+    `http://127.0.0.1:${PORT}/other`,
+    `http://127.0.0.1:${PORT}/mcp?`,
+    `http://127.0.0.1:${PORT}/mcp#`,
+    'http://127.0.0.1:0/mcp',
+    'http://127.0.0.1:65536/mcp',
+  ];
+  for (const url of invalidUrls) {
+    const { code, stdout, stderr } = await spawnBridge('sp_mcp_test', [], url);
+    assert.equal(code, 1, url);
+    assert.equal(stdout, '', url);
+    assert.match(stderr, /SP_MCP_URL must use/, url);
+    assert.ok(!stderr.includes(url), url);
+  }
+});
+
 test('the Claude Desktop stdio bridge relays a full session', async () => {
-  const replies = await runBridge(
-    credential,
-    [
-      rpc('initialize', { protocolVersion: '2025-06-18', capabilities: {} }, 1),
-      { jsonrpc: '2.0', method: 'notifications/initialized' },
-      rpc('tools/list', {}, 2),
-    ],
-    2,
+  const replies = await runBridge(credential, [
+    rpc('initialize', { protocolVersion: '2025-06-18', capabilities: {} }, 1),
+    { jsonrpc: '2.0', method: 'notifications/initialized' },
+    rpc('tools/list', {}, 2),
+    rpc('tools/call', { name: 'create_task', arguments: { title: 'Buy milk' } }, 'add'),
+  ]);
+  assert.deepEqual(
+    replies.map(({ id }) => id),
+    [1, 2, 'add'],
   );
-  assert.equal(replies[0].id, 1);
   assert.equal(replies[0].result.protocolVersion, '2025-06-18');
-  assert.equal(replies[1].id, 2);
   assert.deepEqual(
     replies[1].result.tools.map((t) => t.name),
     ['get_status', 'create_task'],
   );
+  assert.deepEqual(replies[2].result.structuredContent, {
+    id: 'new1',
+    status: 'created',
+  });
+});
+
+test('the stdio bridge enforces a named Claude Desktop connection through the listener', async () => {
+  const namedConnection = await ipc('ASSISTANT_ACCESS_CREATE_CONNECTION', {
+    name: 'Claude Desktop',
+    client: 'claude-desktop',
+    scopes: ['tasks:read'],
+    projectIds: ['p1'],
+  });
+  const replies = await runBridge(namedConnection.credential, [
+    rpc('initialize', { protocolVersion: '2025-11-25', capabilities: {} }, 'init'),
+    { jsonrpc: '2.0', method: 'notifications/initialized' },
+    rpc('tools/list', {}, 'list'),
+    rpc('tools/call', { name: 'get_status', arguments: {} }, 'status'),
+    rpc('tools/call', { name: 'list_tasks', arguments: {} }, 'tasks'),
+    rpc('tools/call', { name: 'update_task', arguments: {} }, 'edit'),
+  ]);
+  assert.deepEqual(
+    replies.map(({ id }) => id),
+    ['init', 'list', 'status', 'tasks', 'edit'],
+  );
+  assert.equal(replies[0].result.serverInfo.name, 'ultra-tasks');
+  assert.ok(replies[1].result.tools.some(({ name }) => name === 'list_tasks'));
+  assert.ok(!replies[1].result.tools.some(({ name }) => name === 'update_task'));
+  assert.deepEqual(replies[2].result.structuredContent.grantedScopes, ['tasks:read']);
+  assert.equal(replies[3].result.structuredContent.tasks[0].id, 't1');
+  assert.deepEqual(rendererCalls.at(-1).assistantAccess.projectIds, ['p1']);
+  assert.equal(replies[4].error.message, 'Unknown tool');
 });
 
 test('the bridge answers a rejected key with an error for the pending request', async () => {
-  const [reply] = await runBridge('sp_mcp_wrong', [rpc('tools/list', {}, 'x')], 1);
+  const [reply] = await runBridge('sp_mcp_wrong', [rpc('tools/list', {}, 'x')]);
   assert.equal(reply.id, 'x');
   assert.match(reply.error.message, /access key/);
 });

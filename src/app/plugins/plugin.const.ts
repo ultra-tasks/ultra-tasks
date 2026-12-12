@@ -7,3 +7,6 @@ export const MAX_PLUGIN_CODE_SIZE = 5 * 1024 * 1024; // 5MB - let them build com
 // Combined cap for all of a plugin's translation files; bounds what one upload
 // adds to the IndexedDB cache. Real plugins ship all languages in well under 200KB.
 export const MAX_PLUGIN_TRANSLATIONS_TOTAL_SIZE = 5 * 1024 * 1024;
+
+export const ACCOUNT_PROFILE_PLUGIN_ERROR =
+  'Plugin execution is disabled in the Tauri account profile';

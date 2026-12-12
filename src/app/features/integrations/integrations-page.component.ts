@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
   inject,
   signal,
 } from '@angular/core';
@@ -32,6 +33,10 @@ import { DialogConfirmComponent } from '../../ui/dialog-confirm/dialog-confirm.c
 import { getIssueProviderTooltip } from '../issue/mapping-helper/get-issue-provider-tooltip';
 import { T } from '../../t.const';
 import { PlainspaceReconnectNoticeComponent } from '../plainspace/reconnect-notice/plainspace-reconnect-notice.component';
+import { PluginService } from '../../plugins/plugin.service';
+import { integrationPluginProviders } from './integration-provider-catalog';
+import { IS_ELECTRON } from '../../app.constants';
+import { ASSISTANT_ACCESS_SETTING_ID } from '../config/settings-form.util';
 
 type IntegrationFilter = 'all' | 'sync' | 'import' | 'hidden' | 'stopped';
 
@@ -53,11 +58,15 @@ type IntegrationFilter = 'all' | 'sync' | 'import' | 'hidden' | 'stopped';
 export class IntegrationsPageComponent {
   readonly T = T;
   readonly I = T.F.INTEGRATIONS;
+  readonly assistantAccess = T.GCF.MISC.ASSISTANT_ACCESS;
+  readonly isElectron = IS_ELECTRON;
   readonly providerScope = getIssueProviderTooltip;
   readonly data = inject(IntegrationService);
   readonly capabilities = inject(IntegrationCapabilityService);
   private readonly _issues = inject(IssueService);
   private readonly _dialog = inject(MatDialog);
+  private readonly _destroyRef = inject(DestroyRef);
+  private readonly _plugins = inject(PluginService);
   private readonly _projects = inject(Store).selectSignal(selectProjectFeatureState);
   private readonly _router = inject(Router);
   readonly setup = signal(false);
@@ -73,6 +82,48 @@ export class IntegrationsPageComponent {
   readonly busy = signal(false);
   readonly error = signal(false);
   readonly result = signal(false);
+  readonly enablingConnector = signal(false);
+  readonly connections = computed(() => {
+    const states = this._plugins.pluginStates();
+    const pluginProviders = integrationPluginProviders(states);
+    return this.data.providers().map((provider) => {
+      const plugin = pluginProviders.find(
+        (entry) =>
+          entry.key === provider.issueProviderKey &&
+          (!('pluginId' in provider) ||
+            !provider.pluginId ||
+            entry.pluginId === provider.pluginId),
+      );
+      const ready = this.capabilities.isReady(provider.issueProviderKey);
+      const calendar =
+        plugin?.isCalendar || this.capabilities.isCalendar(provider.issueProviderKey);
+      const connectorOff = plugin && !states.get(plugin.pluginId)?.isEnabled;
+      let status: string = T.F.ISSUE.DIALOG.CONNECTED;
+      let settingsLabel: string = this.I.SETTINGS;
+      if (!ready) {
+        status = connectorOff ? this.I.CONNECTOR_DISABLED : this.I.CONNECTOR_UNAVAILABLE;
+        settingsLabel = plugin?.isBundled
+          ? this.I.ENABLE_CONNECTOR
+          : this.I.MANAGE_IN_MARKETPLACE;
+      } else if (!provider.isEnabled) {
+        status = this.I.CONNECTION_PAUSED;
+      } else if (calendar) {
+        status =
+          'pluginConfig' in provider && provider.pluginConfig?.['isAutoTimeBlock']
+            ? this.I.CALENDAR_TIME_BLOCKING
+            : this.I.CALENDAR_RECEIVE_ONLY;
+      }
+      return {
+        provider,
+        name: plugin?.name || this.capabilities.name(provider.issueProviderKey),
+        plugin,
+        ready,
+        status,
+        settingsLabel,
+        icon: calendar ? 'calendar_month' : 'hub',
+      };
+    });
+  });
   readonly browseProvider = signal<IssueProvider | null>(null);
   readonly sourceSearch = signal('');
   readonly sourceItems = signal<SearchResultItem[]>([]);
@@ -253,16 +304,62 @@ export class IntegrationsPageComponent {
   policy(task: Task, provider: IssueProvider): void {
     this._dialog.open(IntegrationItemDialogComponent, { data: { task, provider } });
   }
-  settings(provider: IssueProvider): void {
+  async settings(provider: IssueProvider): Promise<void> {
+    if (!this.capabilities.isReady(provider.issueProviderKey)) {
+      const plugin = this.connections().find(
+        (entry) => entry.provider.id === provider.id,
+      )?.plugin;
+      if (!plugin?.isBundled) {
+        await this._router.navigate(['/plugins'], {
+          queryParams: { view: 'installed', type: 'integration' },
+        });
+        return;
+      }
+      if (this.enablingConnector()) return;
+      this.enablingConnector.set(true);
+      this.error.set(false);
+      try {
+        const confirmed = await firstValueFrom(
+          this._dialog
+            .open<DialogConfirmComponent, unknown, boolean>(DialogConfirmComponent, {
+              data: {
+                message: this.I.ENABLE_CONNECTOR_HELP,
+                okTxt: this.I.ENABLE_CONNECTOR,
+              },
+            })
+            .afterClosed(),
+        );
+        if (!confirmed || this._destroyRef.destroyed) return;
+        if (!this.capabilities.isReady(provider.issueProviderKey)) {
+          await this._plugins.enableAndActivatePlugin(plugin.pluginId);
+        }
+        if (!this.capabilities.isReady(provider.issueProviderKey)) {
+          this.error.set(true);
+          return;
+        }
+      } catch {
+        this.error.set(true);
+        return;
+      } finally {
+        this.enablingConnector.set(false);
+      }
+    }
+    // Re-read the connection after confirmation in case it changed elsewhere.
+    const current = this.data.providers().find((entry) => entry.id === provider.id);
+    if (!current || this._destroyRef.destroyed) return;
     this._dialog.open(DialogEditIssueProviderComponent, {
-      data: { issueProvider: provider },
+      data: { issueProvider: current },
       restoreFocus: true,
     });
   }
-  /** The catalog is the Marketplace; Integrations only links into its integration listings. */
   openMarketplace(): Promise<boolean> {
     return this._router.navigate(['/plugins'], {
-      queryParams: { view: 'discover', type: 'integration' },
+      queryParams: { view: 'discover' },
+    });
+  }
+  openAssistantAccess(): Promise<boolean> {
+    return this._router.navigate(['/config'], {
+      queryParams: { section: ASSISTANT_ACCESS_SETTING_ID },
     });
   }
   connected(provider: IssueProvider): void {

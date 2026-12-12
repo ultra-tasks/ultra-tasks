@@ -1,48 +1,33 @@
-For all current downloads, package links, and platform-specific notes: [check the releases](https://github.com/ac9492/ultra-tasks/releases).
+# Ultra Tasks 0.5.0-beta.1
 
-Upstream base: [Super Productivity 25cce3b3](https://github.com/super-productivity/super-productivity/commit/25cce3b318e0609cfd93f55236da70d0917c501b).
+This opt-in testing release expands desktop assistant access, shows each stage of account sync, and introduces previews of the plugin marketplace and the Tauri desktop app. Export an encrypted backup and keep your account recovery key before upgrading.
 
-### Features
+## What's new
 
-- **release:** consolidate worktrees for 0.4.0-beta.1
-- **integrations:** complete four-provider sign-in and write-back
-- **calendar:** publish opt-in account calendar subscriptions
-- **oauth:** add a native redirect URI and an allowlisted https hand-off redirect
-- **undo:** undo and redo deleting one ordinary task
-- **undo:** undo and redo adding an unscheduled task to Today
-- **undo:** undo and redo completing or reopening one ordinary task
-- **web:** keep server-owned paths away from the service worker
-- **shortcuts:** one paste placement rule, subtask promotion and Undo/Redo entry
-- **sync:** add Sign in with Nextcloud and plan OAuth-first connections
-- **web:** add standalone no-sync web build
-- **onboarding:** offer a sync path on first run, and open Settings by name
-- **ui:** hide the header sync button until sync is set up
-- **ui:** implement Zen shell WP3-WP4 (search command bar, Calendar polish)
-- **ui:** implement Zen shell WP0-WP2 (first run, Focus, nav, Upcoming panel)
-- **sync:** present UltraSync as the UltraTasks Account in the UI
-- **integrations:** separate the Marketplace catalog from the Integrations workspace
-- **shortcuts:** add task clipboard and guarded undo
-- refine core productivity views
-- **sync:** switch providers with recovery points
+### Assistant access (Electron desktop app)
 
-### Fixes
+- Create separate assistant connections and choose which projects and actions each can access. You can replace or revoke each connection's key independently. Existing assistant keys keep their original permissions.
+- Turn on advanced permissions for a named connection to let it organize tasks and reminders, track time, manage recurrence and attachments, or archive and restore tasks. Deleting tasks and bulk edits need your approval in the app.
+- Connect local assistants directly. For cloud assistants, run a self-hosted HTTPS relay and the desktop companion. The app and companion must stay open, and the relay and assistant provider can see the task data you choose to share. [Assistant setup guide](https://github.com/ultra-tasks/ultra-tasks/blob/main/docs/wiki/3.01-API.md#assistant-access-mcp)
 
-- **integrations:** load enabled connectors received through sync
-- **integrations:** wait for connectors before refreshing
-- **calendar:** keep publication moving during tracking and reconnect
-- **issue:** point token help links at this repo and add the missing ones
-- integrate upstream reliability fixes and optional schedule tray
-- **clipboard:** act on the review of the task clipboard commit
-- **ui:** act on the validation pass over the changed screens
-- **sync:** keep a concurrent edit across a delete and its restore
-- **sync:** keep Add to Today and concurrent edits of the same task
-- **tasks:** keep a manual done order across a reload
-- **web:** hide the first-run sync option and Search sync command without sync
-- **electron:** always create the macOS window with vibrancy
-- **sync:** warn before unloading pending local writes
-- **sync:** guard provider setup and repair CI checks
-- **sync:** preserve provider setup when switching
-- **e2ee:** harden Android storage and bridge, fix token handling, auth before body parse
-- **ios:** convert stored session tokens for the Capacitor bridge
-- **ci:** run Keychain smoke on the stable iOS simulator
-- **ci:** sign and open the iOS simulator smoke app locally
+### Accounts and everyday work
+
+- During account sync, the status shows when the app is preparing, transferring, or applying updates.
+- On iOS, a remembered account can reopen offline after the system closes the app. After upgrading an older installation, sign in or unlock with your password once to turn this on.
+- Find connections by provider in Integrations. Settings gives built-in features their own controls and keeps downloaded plugins in Marketplace.
+
+### Plugin marketplace pilot (Electron desktop app)
+
+- Link a public GitHub release, review its version and declared access, and install it disabled. You approve each update yourself. Linked plugins stay on your own device, separate from the public catalog. ZIP import remains available.
+- The public catalog is limited to releases accepted through maintainer review. After you install and turn on a reviewed report, select tasks and choose **Actions → Task summaries** to preview and copy its text. [Plugin guide](https://github.com/ultra-tasks/ultra-tasks/blob/main/docs/wiki/2.21-Manage-Plugins.md)
+
+### Privacy and security fixes
+
+- Anonymized exports now mask custom provider addresses such as GitHub Enterprise and CalDAV servers, along with CalDAV calendar and linked event identifiers. Exported logs also hide usernames in `/var/home` paths. Normal backups are unchanged.
+- Jira text with unusual markup no longer triggers the slow pattern matching found in two formatting rules.
+
+### Tauri desktop preview
+
+Tauri is a separate, opt-in preview for Windows x64. Standard desktop downloads use Electron. The preview keeps its own profile, starts with sync off, and can import an encrypted Electron migration file. A separate account-sync pilot uses its own profile and protected session storage. [Tauri evaluation guide](https://github.com/ultra-tasks/ultra-tasks/blob/main/docs/tauri-desktop-evaluation.md)
+
+This release incorporates upstream changes from Super Productivity. [Upstream base 25cce3b3](https://github.com/super-productivity/super-productivity/commit/25cce3b318e0609cfd93f55236da70d0917c501b)

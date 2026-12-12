@@ -1,4 +1,35 @@
 <section class="import-section">
+  <h3>{{ T.PS.IMPORTER.ONE_TIME_IMPORTS | translate }}</h3>
+  <div class="setting-row">
+    <button
+      mat-stroked-button
+      type="button"
+      [disabled]="isImporting"
+      [attr.aria-pressed]="importSource === 'todoist'"
+      (click)="selectCsvSource('todoist')"
+    >
+      {{ T.FILE_IMEX.IMPORT_FROM_TODOIST | translate }}
+    </button>
+    <button
+      mat-stroked-button
+      type="button"
+      [disabled]="isImporting"
+      [attr.aria-pressed]="importSource === 'ticktick'"
+      (click)="selectCsvSource('ticktick')"
+    >
+      {{ T.FILE_IMEX.IMPORT_FROM_TICKTICK | translate }}
+    </button>
+    @if (isMsTodoImportAvailable) {
+      <button
+        mat-stroked-button
+        type="button"
+        [disabled]="isImporting"
+        (click)="openMsTodoImport()"
+      >
+        {{ T.FILE_IMEX.IMPORT_FROM_MS_TODO | translate }}
+      </button>
+    }
+  </div>
   <div class="setting-row">
     <h3 class="setting-control">{{ T.PS.REFINEMENT.IMPORT | translate }}</h3>
     <setting-help
@@ -69,17 +100,6 @@
     type="file"
     [accept]="isCsvImport ? '.csv,text/csv' : '.json,application/json'"
   />
-  @if (isMsTodoImportAvailable) {
-    <button
-      (click)="openMsTodoImport()"
-      [disabled]="isImporting"
-      mat-stroked-button
-      type="button"
-    >
-      <mat-icon>move_to_inbox</mat-icon>
-      {{ T.FILE_IMEX.IMPORT_FROM_MS_TODO | translate }}
-    </button>
-  }
   @if (importError) {
     <p
       class="callout callout--danger"
@@ -181,6 +201,16 @@
     <mat-icon>download</mat-icon>{{ T.PS.REFINEMENT.NATIVE | translate }}
   </button>
 </section>
+@if (hasProfileMigration) {
+  <section>
+    <div class="setting-row">
+      <h3 class="setting-control">
+        {{ T.FILE_IMEX.PROFILE_MIGRATION.TITLE | translate }}
+      </h3>
+    </div>
+    <profile-migration />
+  </section>
+}
 <section class="recovery-section">
   <div class="setting-row">
     <h3 class="setting-control">{{ T.PS.REFINEMENT.RECOVERY | translate }}</h3>

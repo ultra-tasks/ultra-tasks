@@ -102,7 +102,11 @@ export class PluginSidePanelBtnsComponent {
 
   private _store = inject(Store);
 
-  sidePanelButtons = this._pluginBridge.sidePanelButtons;
+  readonly sidePanelButtons = computed(() =>
+    this._pluginBridge
+      .sidePanelButtons()
+      .filter(({ pluginId }) => pluginId !== 'yesterday-tasks'),
+  );
 
   activePluginId = toSignal(this._store.select(selectActivePluginId));
   isShowPanel = toSignal(this._store.select(selectIsShowPluginPanel));

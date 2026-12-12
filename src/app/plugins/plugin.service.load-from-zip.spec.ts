@@ -8,8 +8,9 @@ import { of } from 'rxjs';
 import { GlobalThemeService } from '../core/theme/global-theme.service';
 import { SnackService } from '../core/snack/snack.service';
 import { IssueSyncAdapterRegistryService } from '../features/issue/two-way-sync/issue-sync-adapter-registry.service';
+import { LockService } from '../op-log/sync/lock.service';
 import { T } from '../t.const';
-import { PluginCacheService } from './plugin-cache.service';
+import { CachedLinkedPlugin, PluginCacheService } from './plugin-cache.service';
 import { PluginCleanupService } from './plugin-cleanup.service';
 import { MAX_PLUGIN_TRANSLATIONS_TOTAL_SIZE } from './plugin.const';
 import { PluginHooksService } from './plugin-hooks';
@@ -22,7 +23,9 @@ import { PluginMetaPersistenceService } from './plugin-meta-persistence.service'
 import { PluginRunner } from './plugin-runner';
 import { PluginSecurityService } from './plugin-security';
 import { PluginService } from './plugin.service';
+import { LinkedPluginRelease } from './plugin-state.model';
 import { PluginUserPersistenceService } from './plugin-user-persistence.service';
+import { PluginSecretService } from './secret/plugin-secret.service';
 
 describe('PluginService loadPluginFromZip iframe-only plugins', () => {
   let service: PluginService;
@@ -83,7 +86,10 @@ describe('PluginService loadPluginFromZip iframe-only plugins', () => {
     pluginCache = jasmine.createSpyObj<PluginCacheService>('PluginCacheService', [
       'storePlugin',
       'getPlugin',
+      'getAllPlugins',
       'removePlugin',
+      'storeLinkedPlugin',
+      'setLinkedPluginEnabled',
     ]);
     pluginCache.storePlugin.and.resolveTo();
 
@@ -126,10 +132,19 @@ describe('PluginService loadPluginFromZip iframe-only plugins', () => {
         { provide: GlobalThemeService, useValue: { darkMode: () => 'light' } },
         { provide: PluginMetaPersistenceService, useValue: pluginMetaPersistence },
         { provide: PluginUserPersistenceService, useValue: {} },
+        {
+          provide: PluginSecretService,
+          useValue: { removeSecretsForPlugin: async () => undefined },
+        },
         { provide: PluginCacheService, useValue: pluginCache },
         { provide: MatDialog, useValue: {} },
         { provide: PluginCleanupService, useValue: {} },
-        { provide: PluginLoaderService, useValue: {} },
+        {
+          provide: PluginLoaderService,
+          useValue: jasmine.createSpyObj<PluginLoaderService>('PluginLoaderService', [
+            'loadPluginAssets',
+          ]),
+        },
         {
           provide: PluginBridgeService,
           useValue: jasmine.createSpyObj<PluginBridgeService>('PluginBridgeService', [
@@ -139,6 +154,7 @@ describe('PluginService loadPluginFromZip iframe-only plugins', () => {
             'revokeNodeExecutionGrantToken',
             'revokeNodeExecutionGrant',
             'clearNodeExecutionConsent',
+            'clearOAuthTokens',
           ]),
         },
         { provide: TranslateService, useValue: translateService },
@@ -149,11 +165,197 @@ describe('PluginService loadPluginFromZip iframe-only plugins', () => {
           useValue: pluginIssueProviderRegistry,
         },
         { provide: IssueSyncAdapterRegistryService, useValue: issueSyncAdapterRegistry },
-        { provide: SnackService, useValue: {} },
+        { provide: SnackService, useValue: jasmine.createSpyObj(SnackService, ['open']) },
       ],
     });
 
     service = TestBed.inject(PluginService);
+  });
+
+  describe('repository installs', () => {
+    const manifest: PluginManifest = {
+      ...iframeManifest,
+      id: 'studio-tools.focus-snapshot',
+      iFrame: false,
+    };
+    const zip = (version: string, permissions: string[] = []): File =>
+      createZipFile(
+        Object.fromEntries([
+          ['manifest.json', JSON.stringify({ ...manifest, version, permissions })],
+          ['plugin.js', 'const sample = true;'],
+        ]),
+      );
+    const release = (sha256: string, tag = 'v1.0.0'): LinkedPluginRelease => ({
+      repositoryId: 10,
+      ownerId: 20,
+      owner: 'studio-tools',
+      repository: 'focus-snapshot',
+      releaseId: 30,
+      assetId: 40,
+      tag,
+      sha256,
+    });
+    let stored: CachedLinkedPlugin | undefined;
+
+    beforeEach(() => {
+      stored = undefined;
+      const runtime = service as unknown as { _isElectronRuntime: () => boolean };
+      spyOn(runtime, '_isElectronRuntime').and.returnValue(true);
+      const lock = TestBed.inject(LockService);
+      const fallback = (
+        lock as unknown as {
+          _fallbackRequest: LockService['request'];
+        }
+      )._fallbackRequest.bind(lock);
+      spyOn(lock, 'request').and.callFake(<T>(name: string, work: () => Promise<T>) =>
+        fallback(name, work, 1000),
+      );
+      pluginCache.getPlugin.and.callFake(async () => stored ?? null);
+      pluginCache.getAllPlugins.and.callFake(async () => (stored ? [stored] : []));
+      pluginCache.removePlugin.and.callFake(async () => {
+        stored = undefined;
+      });
+      pluginCache.storeLinkedPlugin.and.callFake(async (record) => {
+        stored = record;
+      });
+      pluginCache.setLinkedPluginEnabled.and.callFake(async (_id, _sha256, enabled) => {
+        if (stored) stored = { ...stored, linkedEnabled: enabled };
+      });
+      const loader = TestBed.inject(
+        PluginLoaderService,
+      ) as jasmine.SpyObj<PluginLoaderService>;
+      loader.loadPluginAssets.and.callFake(async () => {
+        if (!stored) throw new Error('Fixture not installed');
+        return { manifest: JSON.parse(stored.manifest), code: stored.code };
+      });
+    });
+
+    it('previews without running code, installs off, and enables only on this device', async () => {
+      const prepared = await service.previewLinkedPluginZip(zip('1.0.0'));
+      expect(prepared.manifest.id).toBe(manifest.id);
+      expect(prepared.sha256).toMatch(/^[0-9a-f]{64}$/);
+      expect(pluginRunner.loadPlugin).not.toHaveBeenCalled();
+      expect(pluginCache.storeLinkedPlugin).not.toHaveBeenCalled();
+
+      await service.installLinkedPlugin(prepared, release(prepared.sha256));
+      expect(stored?.linkedEnabled).toBeFalse();
+      expect(pluginRunner.loadPlugin).not.toHaveBeenCalled();
+      expect(await service.activatePlugin(manifest.id, true)).toBeNull();
+
+      expect((await service.enableAndActivatePlugin(manifest.id))?.loaded).toBeTrue();
+      expect(stored?.linkedEnabled).toBeTrue();
+      await service.disablePlugin(manifest.id);
+      expect(stored?.linkedEnabled).toBeFalse();
+      expect(pluginMetaPersistence.setPluginEnabled).not.toHaveBeenCalled();
+    });
+
+    it('keeps the prior accepted package and restores its runtime after failed activation', async () => {
+      const initial = await service.previewLinkedPluginZip(zip('1.0.0'));
+      await service.installLinkedPlugin(initial, release(initial.sha256));
+      await service.enableAndActivatePlugin(manifest.id);
+      const next = await service.previewLinkedPluginZip(zip('2.0.0'));
+      pluginRunner.triggerReady.and.callFake(async () => {
+        if (pluginRunner.loadPlugin.calls.mostRecent().args[0].version === '2.0.0') {
+          throw new Error('Release startup failed');
+        }
+      });
+
+      await expectAsync(
+        service.installLinkedPlugin(next, release(next.sha256, 'v2.0.0'), initial.sha256),
+      ).toBeRejectedWithError('Release startup failed');
+      expect(pluginCache.storeLinkedPlugin).toHaveBeenCalledTimes(1);
+      expect(stored?.linkedRelease.sha256).toBe(initial.sha256);
+      expect(service.getAllPluginStates().get(manifest.id)?.manifest.version).toBe(
+        '1.0.0',
+      );
+      expect(service.getAllPluginStates().get(manifest.id)?.status).toBe('loaded');
+    });
+
+    it('does not remember a failed first enable of a linked plugin', async () => {
+      const prepared = await service.previewLinkedPluginZip(zip('1.0.0'));
+      await service.installLinkedPlugin(prepared, release(prepared.sha256));
+      pluginRunner.triggerReady.and.rejectWith(new Error('Initial startup failed'));
+      expect(await service.enableAndActivatePlugin(manifest.id)).toBeNull();
+      expect(pluginCache.setLinkedPluginEnabled).not.toHaveBeenCalled();
+      expect(stored?.linkedEnabled).toBeFalse();
+      expect(service.getAllPluginStates().get(manifest.id)?.isEnabled).toBeFalse();
+    });
+
+    it('does not resurrect a linked plugin removed while its startup is pending', async () => {
+      const prepared = await service.previewLinkedPluginZip(zip('1.0.0'));
+      await service.installLinkedPlugin(prepared, release(prepared.sha256));
+      await service.enableAndActivatePlugin(manifest.id);
+      service.unloadPlugin(manifest.id); // Keep the persisted opt-in for startup.
+
+      let beginReady!: () => void;
+      let finishReady!: () => void;
+      const started = new Promise<void>((resolve) => {
+        beginReady = resolve;
+      });
+      const pending = new Promise<void>((resolve) => {
+        finishReady = resolve;
+      });
+      pluginRunner.triggerReady.and.callFake(() => {
+        beginReady();
+        return pending;
+      });
+      const startup = service.initializePlugins();
+      await started;
+
+      const removal = service.removeUploadedPlugin(manifest.id);
+      // Let an unqueued removal finish before startup, without deadlocking a
+      // correctly queued removal behind the paused startup.
+      await Promise.race([removal, new Promise((resolve) => setTimeout(resolve, 0))]);
+      finishReady();
+      await Promise.all([startup, removal]);
+
+      expect(stored).toBeUndefined();
+      expect(service.pluginStates().has(manifest.id)).toBeFalse();
+      expect(service.getLoadedPlugins()).toEqual([]);
+    });
+
+    it('shares startup between concurrent entry points', async () => {
+      await Promise.all([service.initializePlugins(), service.initializePlugins()]);
+      expect(pluginCache.getAllPlugins).toHaveBeenCalledTimes(1);
+    });
+
+    it('rejects a changed digest, a repository transfer, and manual replacement of a linked ID', async () => {
+      const initial = await service.previewLinkedPluginZip(zip('1.0.0'));
+      await expectAsync(
+        service.installLinkedPlugin(initial, release('0'.repeat(64))),
+      ).toBeRejectedWithError('The prepared plugin does not match the approved release');
+      await service.installLinkedPlugin(initial, release(initial.sha256));
+      const next = await service.previewLinkedPluginZip(zip('2.0.0'));
+      await expectAsync(
+        service.installLinkedPlugin(
+          next,
+          { ...release(next.sha256, 'v2.0.0'), ownerId: 21 },
+          initial.sha256,
+        ),
+      ).toBeRejectedWithError('The installed plugin source or release has changed');
+      await expectAsync(service.loadPluginFromZip(zip('2.0.0'))).toBeRejected();
+      expect(pluginCache.storePlugin).not.toHaveBeenCalled();
+      expect(pluginRunner.loadPlugin).not.toHaveBeenCalled();
+    });
+
+    it('refuses repo-linked Node.js execution and over-limit archives before staging', async () => {
+      const native = await service.previewLinkedPluginZip(
+        zip('1.0.0', ['nodeExecution']),
+      );
+      await expectAsync(
+        service.installLinkedPlugin(native, release(native.sha256)),
+      ).toBeRejected();
+      const oversized = createZipFile(
+        Object.fromEntries([
+          ['manifest.json', JSON.stringify(manifest)],
+          ['plugin.js', 'const sample = true;'],
+          ['large.txt', 'x'.repeat(21 * 1024 * 1024)],
+        ]),
+      );
+      await expectAsync(service.previewLinkedPluginZip(oversized)).toBeRejected();
+      expect(pluginCache.storeLinkedPlugin).not.toHaveBeenCalled();
+      expect(pluginRunner.loadPlugin).not.toHaveBeenCalled();
+    });
   });
 
   it('loads an iframe plugin zip without plugin.js when index.html exists', async () => {

@@ -9,7 +9,6 @@ import { of } from 'rxjs';
 import { GlobalConfigService } from '../../../features/config/global-config.service';
 import { SnackService } from '../../../core/snack/snack.service';
 import { PluginBridgeService } from '../../plugin-bridge.service';
-import { PluginCacheService } from '../../plugin-cache.service';
 import { PluginConfigService } from '../../plugin-config.service';
 import { PluginMetaPersistenceService } from '../../plugin-meta-persistence.service';
 import { PluginInstance, PluginManifest, PluginHooks } from '../../plugin-api.model';
@@ -17,15 +16,42 @@ import { PluginService } from '../../plugin.service';
 import { PluginState } from '../../plugin-state.model';
 import {
   getInitialPluginBrowserState,
-  isPluginListed,
   PluginManagementComponent,
 } from './plugin-management.component';
 import { T } from '../../../t.const';
 import { DialogConfirmComponent } from '../../../ui/dialog-confirm/dialog-confirm.component';
 import { CommunityPlugin } from '../../util/community-plugin.util';
 import { strToU8, zipSync } from 'fflate';
+import { RepoPluginPreview, RepoPluginService } from '../../repo-plugin.service';
+import { RepoPluginDialogComponent } from '../repo-plugin-dialog/repo-plugin-dialog.component';
+import { MarketplaceCatalogEntry } from '../../marketplace-catalog.model';
+import { MarketplaceCatalogService } from '../../marketplace-catalog.service';
+import {
+  MarketplaceInstallation,
+  MarketplaceInstallationsService,
+} from '../../marketplace-installations.service';
 
 type PluginManifestWithAuthor = PluginManifest & { author?: string };
+
+const reviewedEntry: MarketplaceCatalogEntry = {
+  id: 'studio-tools.focus-snapshot',
+  name: 'Focus Snapshot',
+  description: 'Make a local summary of selected tasks.',
+  owner: 'studio-tools',
+  repository: 'focus-snapshot',
+  version: '1.0.0',
+  tag: 'v1.0.0',
+  commit: 'b'.repeat(40),
+  sha256: 'a'.repeat(64),
+  issueNumber: 42,
+  reviewedAt: '2026-11-18T12:00:00.000Z',
+  publishedAt: '2026-11-18T13:00:00.000Z',
+  capability: 'selected-tasks-summary',
+  artifactUrl:
+    'https://raw.githubusercontent.com/ultra-tasks/ultra-tasks/marketplace-catalog/marketplace/artifacts/' +
+    'a'.repeat(64) +
+    '.zip',
+};
 
 describe('PluginManagementComponent', () => {
   let fixture: ComponentFixture<PluginManagementComponent>;
@@ -34,10 +60,24 @@ describe('PluginManagementComponent', () => {
   let pluginsWindowRef: { close: jasmine.Spy };
   let loadPluginFromZipSpy: jasmine.Spy;
   let snackOpenSpy: jasmine.Spy;
+  let repoCheckUpdateSpy: jasmine.Spy;
+  let catalogEntries: WritableSignal<readonly MarketplaceCatalogEntry[]>;
+  let catalogRefresh: jasmine.Spy;
+  let reviewed: WritableSignal<readonly MarketplaceInstallation[]>;
+  let reviewedInstall: jasmine.Spy;
+  let reviewedUpdate: jasmine.Spy;
 
   beforeEach(() => {
     loadPluginFromZipSpy = jasmine.createSpy('loadPluginFromZip');
     snackOpenSpy = jasmine.createSpy('open');
+    repoCheckUpdateSpy = jasmine.createSpy('checkUpdate');
+    catalogEntries = signal([]);
+    reviewed = signal([]);
+    reviewedInstall = jasmine.createSpy('reviewedInstall').and.resolveTo(undefined);
+    reviewedUpdate = jasmine.createSpy('reviewedUpdate').and.resolveTo(undefined);
+    catalogRefresh = jasmine
+      .createSpy('refresh')
+      .and.callFake(async () => catalogEntries());
     routerNavigateSpy = jasmine
       .createSpy('navigate')
       .and.returnValue(Promise.resolve(true));
@@ -50,6 +90,7 @@ describe('PluginManagementComponent', () => {
           useValue: {
             pluginStates: signal(new Map()),
             loadPluginFromZip: loadPluginFromZipSpy,
+            getPluginIconsSignal: () => signal(new Map()),
           },
         },
         {
@@ -57,8 +98,21 @@ describe('PluginManagementComponent', () => {
           useValue: {},
         },
         {
-          provide: PluginCacheService,
-          useValue: {},
+          provide: RepoPluginService,
+          useValue: { checkUpdate: repoCheckUpdateSpy },
+        },
+        {
+          provide: MarketplaceCatalogService,
+          useValue: { entries: catalogEntries, refresh: catalogRefresh },
+        },
+        {
+          provide: MarketplaceInstallationsService,
+          useValue: {
+            installations: reviewed,
+            revoked: signal(new Set()),
+            install: reviewedInstall,
+            update: reviewedUpdate,
+          },
         },
         {
           provide: PluginConfigService,
@@ -87,7 +141,7 @@ describe('PluginManagementComponent', () => {
         },
         {
           provide: PluginBridgeService,
-          useValue: {},
+          useValue: { hasConfigHandler: () => false },
         },
         {
           provide: SnackService,
@@ -109,7 +163,101 @@ describe('PluginManagementComponent', () => {
     });
   });
 
-  it('opens Discover filtered to integrations from the Integrations page link', () => {
+  it('offers public submission only on desktop', () => {
+    component.openMarketplaceSubmission();
+    expect(component.view()).toBe('installed');
+    (component as { supportsRepoLink: boolean }).supportsRepoLink = true;
+    component.openMarketplaceSubmission();
+    expect(component.view()).toBe('submissions');
+    expect(component.startSubmission()).toBeTrue();
+  });
+
+  it('opens only the digest selected by a submission in Discover', () => {
+    (component as { supportsRepoLink: boolean }).supportsRepoLink = true;
+    const entry = reviewedEntry;
+    catalogEntries.set([entry]);
+    component.openApprovedMarketplaceListing({ id: entry.id, sha256: 'c'.repeat(64) });
+    expect(component.view()).toBe('discover');
+    expect(component.selectedMarketplaceListing()).toBeNull();
+    component.openApprovedMarketplaceListing(entry);
+    expect(component.selectedMarketplaceListing()).toBe(entry);
+    expect(component.visibleMarketplaceListings()).toContain(entry);
+    component.setTypeFilter('integration');
+    expect(component.visibleMarketplaceListings()).not.toContain(entry);
+  });
+
+  it('hands the selected reviewed release to installation without using the ZIP importer', async () => {
+    (component as { supportsRepoLink: boolean }).supportsRepoLink = true;
+    await component.acceptReviewedRelease(reviewedEntry);
+    expect(reviewedInstall).toHaveBeenCalledOnceWith(
+      reviewedEntry,
+      jasmine.any(AbortSignal),
+    );
+    expect(loadPluginFromZipSpy).not.toHaveBeenCalled();
+    expect(component.view()).toBe('installed');
+  });
+
+  it('keeps the ZIP action and omits empty management options for reviewed reports', () => {
+    (component as { supportsRepoLink: boolean }).supportsRepoLink = true;
+    reviewed.set([
+      {
+        entry: reviewedEntry,
+        definition: {
+          schemaVersion: 1,
+          heading: 'Focus',
+          columns: ['title'],
+          includeTotals: false,
+        },
+        enabled: true,
+      },
+    ]);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain(T.PLUGINS.BROWSER.MANUAL_INSTALL);
+    expect(fixture.nativeElement.querySelector('details.install-card')).toBeNull();
+  });
+
+  it('keeps the ZIP import disclosure in Discover on the web', () => {
+    component.setView('discover');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('details.install-card')).not.toBeNull();
+  });
+
+  it('omits the ZIP import disclosure from Discover on desktop', () => {
+    (component as { supportsRepoLink: boolean }).supportsRepoLink = true;
+    component.setView('discover');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('details.install-card')).toBeNull();
+  });
+
+  it('updates a reviewed report only after explicit confirmation against the installed digest', async () => {
+    (component as { supportsRepoLink: boolean }).supportsRepoLink = true;
+    reviewed.set([
+      {
+        entry: reviewedEntry,
+        definition: {
+          schemaVersion: 1,
+          heading: 'Focus',
+          columns: ['title'],
+          includeTotals: false,
+        },
+        enabled: true,
+      },
+    ]);
+    const candidate = { ...reviewedEntry, version: '1.1.0', sha256: 'c'.repeat(64) };
+    stubConfirmDialog(false);
+    await component.acceptReviewedRelease(candidate);
+    expect(reviewedUpdate).not.toHaveBeenCalled();
+    stubConfirmDialog(true);
+    await component.acceptReviewedRelease(candidate);
+    expect(reviewedUpdate).toHaveBeenCalledOnceWith(
+      candidate,
+      reviewedEntry.sha256,
+      jasmine.any(AbortSignal),
+    );
+  });
+
+  it('honors an explicitly requested Discover filter', () => {
     expect(
       getInitialPluginBrowserState({ view: 'discover', type: 'integration' }),
     ).toEqual({ view: 'discover', type: 'integration' });
@@ -264,6 +412,73 @@ describe('PluginManagementComponent', () => {
     permissions: [],
   };
 
+  it('checks a linked release without applying it and keeps review openable after dismissal', async () => {
+    (component as { supportsRepoLink: boolean }).supportsRepoLink = true;
+    const linkedRelease = {
+      repositoryId: 41,
+      ownerId: 23,
+      owner: 'studio-tools',
+      repository: 'focus-snapshot',
+      releaseId: 42,
+      assetId: 43,
+      tag: 'v1.0.0',
+      sha256: 'a'.repeat(64),
+    };
+    const plugin = { manifest: baseManifest, loaded: false, isEnabled: false };
+    const states = TestBed.inject(PluginService).pluginStates as WritableSignal<
+      Map<string, PluginState>
+    >;
+    states.set(
+      new Map([
+        [
+          baseManifest.id,
+          {
+            manifest: baseManifest,
+            status: 'not-loaded' as const,
+            path: `uploaded://${baseManifest.id}`,
+            type: 'uploaded' as const,
+            isEnabled: false,
+            linkedRelease,
+          },
+        ],
+      ]),
+    );
+    const candidate: RepoPluginPreview = {
+      release: {
+        ...linkedRelease,
+        repositoryUrl: 'https://github.com/studio-tools/focus-snapshot',
+        releaseId: 44,
+        assetId: 45,
+        tag: 'v1.1.0',
+        notes: '',
+        size: 500,
+      },
+      manifest: { ...baseManifest, version: '1.1.0' },
+    };
+    repoCheckUpdateSpy.and.resolveTo(candidate);
+    const open = stubConfirmDialog(undefined);
+
+    await component.checkRepoUpdate(plugin);
+
+    expect(repoCheckUpdateSpy).toHaveBeenCalledOnceWith(
+      baseManifest.id,
+      jasmine.any(AbortSignal),
+    );
+    expect(open).not.toHaveBeenCalled();
+    expect(component.repoUpdate()?.state).toBe('ready');
+
+    await component.reviewRepoUpdate(plugin);
+
+    expect(open).toHaveBeenCalledOnceWith(
+      RepoPluginDialogComponent,
+      jasmine.objectContaining({
+        data: { kind: 'update', current: baseManifest, enabled: false, candidate },
+      }),
+    );
+    expect(component.repoUpdate()?.state).toBe('ready');
+    expect(states().get(baseManifest.id)?.manifest.version).toBe('1.0.0');
+  });
+
   it('detects issue-provider plugins', () => {
     expect(
       component.isIssueProviderPlugin({
@@ -333,154 +548,90 @@ describe('PluginManagementComponent', () => {
     ).toEqual(['http']);
   });
 
-  describe('community plugins card', () => {
-    const normalize = (text: string | null | undefined): string =>
-      (text ?? '').replace(/\s+/g, ' ').trim();
-    const plugin = {
-      name: 'X',
-      shortDescription: '',
-      url: 'https://example.com',
-      author: 'someone',
-      authorUrl: 'https://example.com/someone',
-      id: 'x',
-      release: { version: '2.0.0', downloadUrl: 'https://example.com/x.zip', sha256: '' },
-    };
+  it('retires unreviewed Discover listings while keeping the legacy update metadata', () => {
+    component.communityPlugins.set([
+      {
+        name: 'Legacy fixture',
+        shortDescription: 'An inherited link',
+        url: 'https://example.com/legacy',
+        author: 'someone',
+      },
+    ]);
+    component.setView('discover');
+    fixture.detectChanges();
 
-    beforeEach(() => {
-      // A non-English language, so the test fails if a string stays hardcoded.
-      const translateService = TestBed.inject(TranslateService);
-      translateService.setTranslation('tr', {
-        PLUGINS: {
-          AUTHORED_BY: '{{author}} tarafından',
-          COMMUNITY_GET_LISTED: 'Eklentinizi burada listeleyin',
-          COMMUNITY_DOWNLOAD: 'v{{version}} indir',
-          COMMUNITY_INSTALL: 'v{{version}} yükle',
-          COMMUNITY_PLUGINS: 'Topluluk eklentileri',
-          COMMUNITY_WARNING: 'Topluluk eklentileri incelenmez.',
-        },
-      });
-      translateService.use('tr');
-      // A fixture instead of the real community-plugins.json, whose first entry
-      // may lack the optional authorUrl or release.
-      (component as { isInAppInstall: boolean }).isInAppInstall = true;
-      component.communityPlugins.set([plugin]);
-      component.setView('discover');
-      fixture.detectChanges();
-    });
-
-    const card = (): HTMLElement =>
-      fixture.nativeElement.querySelector('.community-plugins-card');
-
-    it('translates the title, warning and add-your-plugin link', () => {
-      expect(normalize(card().querySelector('h2')?.textContent)).toBe(
-        'Topluluk eklentileri',
-      );
-      expect(normalize(card().querySelector('.community-warning')?.textContent)).toBe(
-        'Topluluk eklentileri incelenmez.',
-      );
-      const addYoursLink = card().querySelector<HTMLAnchorElement>(
-        'a[href$="#get-listed-in-the-app"]',
-      );
-      expect(normalize(addYoursLink?.textContent)).toBe(
-        'open_in_new Eklentinizi burada listeleyin',
-      );
-    });
-
-    it('links the translated author line to the author', () => {
-      const authorLink = card().querySelector('.community-plugin-item .plugin-author a');
-
-      expect(normalize(authorLink?.textContent)).toBe(`${plugin.author} tarafından`);
-      expect(authorLink?.getAttribute('href')).toBe(plugin.authorUrl);
-    });
-
-    it('offers a translated install button for an entry with a release', () => {
-      const button = card().querySelector('.community-plugin-item button');
-
-      expect(normalize(button?.textContent)).toBe('download v2.0.0 yükle');
-    });
-
-    it('links to the ZIP instead on web, where release hosts block the download', () => {
-      (component as { isInAppInstall: boolean }).isInAppInstall = false;
-      // A new list, so the OnPush view re-renders with the flag.
-      component.communityPlugins.set([{ ...plugin }]);
-      fixture.detectChanges();
-      const item = card().querySelector('.community-plugin-item');
-      const link = item?.querySelector<HTMLAnchorElement>('.community-plugin-action a');
-
-      expect(item?.querySelector('button')).toBeNull();
-      expect(link?.getAttribute('href')).toBe(plugin.release.downloadUrl);
-      expect(normalize(link?.textContent)).toBe('download v2.0.0 indir');
-    });
-
-    it('offers no install button for a link-only entry', () => {
-      component.communityPlugins.set([{ ...plugin, id: undefined, release: undefined }]);
-      fixture.detectChanges();
-
-      expect(card().querySelector('.community-plugin-item button')).toBeNull();
-    });
+    expect(fixture.nativeElement.textContent).not.toContain('Legacy fixture');
+    expect(fixture.nativeElement.textContent).toContain(
+      T.PLUGINS.SUBMISSIONS.CATALOG_DESKTOP_ONLY,
+    );
+    expect(component.communityPluginRows().length).toBe(1);
   });
 
-  describe('catalog browsing at scale', () => {
+  describe('reviewed catalog browsing at scale', () => {
     beforeEach(() => {
-      component.communityPlugins.set(
-        Array.from({ length: 500 }, (_, index) => ({
-          name: `Catalog ${String(index).padStart(3, '0')}`,
-          shortDescription: index % 2 === 0 ? 'Connect your notes' : 'Plan your tasks',
-          author: index === 499 ? 'Last Author' : 'Community',
-          url: `https://example.com/plugin-${index}`,
-          category: index % 2 === 0 ? 'integration' : 'plugin',
-        })),
+      (component as { supportsRepoLink: boolean }).supportsRepoLink = true;
+      catalogEntries.set(
+        Array.from({ length: 500 }, (_, index) => {
+          const suffix = String(index).padStart(3, '0');
+          return {
+            ...reviewedEntry,
+            id: 'studio-tools.catalog-' + suffix,
+            name: 'Catalog ' + suffix,
+            issueNumber: index + 1,
+            description: index % 2 === 0 ? 'Summarize estimates' : 'Report tracked tasks',
+            owner: index === 499 ? 'last-author' : 'studio-tools',
+          };
+        }),
       );
       component.setView('discover');
     });
 
-    it('renders bounded pages and can reach the last entry', () => {
+    it('renders bounded pages and reaches the last reviewed release', () => {
       fixture.detectChanges();
       expect(
-        fixture.nativeElement.querySelectorAll('.community-plugin-item').length,
+        fixture.nativeElement.querySelectorAll('marketplace-catalog article').length,
       ).toBe(24);
       expect(component.pageCount()).toBe(21);
       component.goToPage(20);
       fixture.detectChanges();
       expect(
-        fixture.nativeElement.querySelectorAll('.community-plugin-item').length,
+        fixture.nativeElement.querySelectorAll('marketplace-catalog article').length,
       ).toBe(20);
       expect(fixture.nativeElement.textContent).toContain('Catalog 499');
       expect(fixture.nativeElement.textContent).not.toContain('Catalog 000');
     });
 
-    it('searches name, purpose and author together, and resets a later page', () => {
+    it('searches purpose and author and resets a later page', async () => {
       component.goToPage(20);
       component.setSearch('  LAST   tasks  ');
       expect(component.currentPage()).toBe(0);
-      expect(component.visibleCommunityRows().map((row) => row.plugin.name)).toEqual([
+      expect(component.visibleMarketplaceListings().map(({ name }) => name)).toEqual([
         'Catalog 499',
       ]);
-      component.setSearch('connect');
-      component.setTypeFilter('integration');
-      expect(component.resultCount()).toBe(250);
+      component.setSearch('estimate');
       component.setTypeFilter('plugin');
+      expect(component.resultCount()).toBe(250);
+      component.setTypeFilter('integration');
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('.empty-state')).toBeNull();
+      await fixture.whenStable();
       fixture.detectChanges();
       expect(component.resultCount()).toBe(0);
       expect(fixture.nativeElement.querySelector('.empty-state')).not.toBeNull();
       expect(fixture.nativeElement.querySelector('.catalog-pagination')).toBeNull();
     });
 
-    it('keeps installed and discover results separate while preserving the search', () => {
+    it('keeps installed results separate and clamps after the catalog shrinks', () => {
       component.setSearch('Catalog 499');
       component.setView('installed');
-      fixture.detectChanges();
-      expect(fixture.nativeElement.querySelector('.community-plugins-card')).toBeNull();
       expect(component.resultCount()).toBe(0);
       component.setView('discover');
       expect(component.resultCount()).toBe(1);
-    });
-
-    it('clamps the last page after catalog contents shrink', () => {
+      component.setSearch('');
       component.goToPage(20);
-      component.communityPlugins.update((entries) => entries.slice(0, 30));
+      catalogEntries.update((entries) => entries.slice(0, 30));
       expect(component.currentPage()).toBe(1);
-      expect(component.visibleCommunityRows().length).toBe(6);
+      expect(component.visibleMarketplaceListings().length).toBe(6);
     });
   });
 
@@ -566,7 +717,7 @@ describe('PluginManagementComponent', () => {
     return openSpy;
   };
 
-  it('groups uploaded plugins, then built-in integrations, then other built-ins', () => {
+  it('lists only ZIP-installed plugins, including ones that are turned off', () => {
     const state = (
       id: string,
       type: PluginState['type'],
@@ -587,21 +738,24 @@ describe('PluginManagementComponent', () => {
         ['github', state('github', 'built-in', 'issueProvider')],
         ['uploaded-a', state('uploaded-a', 'uploaded', 'issueProvider')],
         ['builtin-b', state('builtin-b', 'built-in')],
+        ['api-test-plugin', { ...state('api-test-plugin', 'built-in'), isEnabled: true }],
       ]),
     );
 
+    fixture.detectChanges();
+    const host = fixture.nativeElement as HTMLElement;
+    expect(component.installedCount()).toBe(1);
     expect(
-      component
-        .pluginGroups()
-        .map((g) => [g.titleKey, g.plugins.map((p) => p.manifest.id)]),
-    ).toEqual([
-      [T.PLUGINS.GROUP_UPLOADED, ['uploaded-a']],
-      [T.PLUGINS.GROUP_INTEGRATIONS, ['github']],
-      [T.PLUGINS.GROUP_OTHER, ['builtin-a', 'builtin-b']],
-    ]);
-    // Empty again so the template (rendered on teardown) needs no further stubs.
-    pluginStates.set(new Map());
-    expect(component.pluginGroups()).toEqual([]);
+      Array.from(host.querySelectorAll('.installed-plugin h3'), (el) => el.textContent),
+    ).toEqual(['uploaded-a']);
+
+    pluginStates.update(
+      (states) => new Map([...states].filter(([id]) => id !== 'uploaded-a')),
+    );
+    fixture.detectChanges();
+    expect(component.installedCount()).toBe(0);
+    expect(host.querySelector('.installed-plugin')).toBeNull();
+    expect(host.querySelector('.empty-state button[mat-stroked-button]')).not.toBeNull();
   });
 
   describe('listed community plugins', () => {
@@ -773,7 +927,6 @@ describe('PluginManagementComponent', () => {
   });
 
   describe('clearPluginCache', () => {
-    let clearCacheSpy: jasmine.Spy;
     let clearUploadedSpy: jasmine.Spy;
     let pluginStates: WritableSignal<Map<string, PluginState>>;
 
@@ -786,11 +939,9 @@ describe('PluginManagementComponent', () => {
     });
 
     beforeEach(() => {
-      clearCacheSpy = jasmine.createSpy('clearCache').and.resolveTo();
       clearUploadedSpy = jasmine
         .createSpy('clearUploadedPluginsFromMemory')
         .and.resolveTo();
-      Object.assign(TestBed.inject(PluginCacheService), { clearCache: clearCacheSpy });
       const pluginService = TestBed.inject(PluginService);
       Object.assign(pluginService, { clearUploadedPluginsFromMemory: clearUploadedSpy });
       pluginStates = pluginService.pluginStates as WritableSignal<
@@ -823,7 +974,6 @@ describe('PluginManagementComponent', () => {
           okTxt: T.PLUGINS.REMOVE_ALL_UPLOADED_PLUGINS,
         },
       });
-      expect(clearCacheSpy).toHaveBeenCalledTimes(1);
       expect(clearUploadedSpy).toHaveBeenCalledTimes(1);
     });
 
@@ -833,7 +983,6 @@ describe('PluginManagementComponent', () => {
       await component.clearPluginCache();
 
       expect(openSpy).toHaveBeenCalledTimes(1);
-      expect(clearCacheSpy).not.toHaveBeenCalled();
       expect(clearUploadedSpy).not.toHaveBeenCalled();
     });
 
@@ -843,7 +992,6 @@ describe('PluginManagementComponent', () => {
       await component.clearPluginCache();
 
       expect(openSpy).toHaveBeenCalledTimes(1);
-      expect(clearCacheSpy).not.toHaveBeenCalled();
       expect(clearUploadedSpy).not.toHaveBeenCalled();
     });
 
@@ -854,7 +1002,6 @@ describe('PluginManagementComponent', () => {
       await component.clearPluginCache();
 
       expect(openSpy).not.toHaveBeenCalled();
-      expect(clearCacheSpy).toHaveBeenCalledTimes(1);
       expect(clearUploadedSpy).toHaveBeenCalledTimes(1);
     });
   });
@@ -1059,15 +1206,15 @@ describe('PluginManagementComponent', () => {
 
   describe('openConfigDialog', () => {
     const plugin = { manifest: baseManifest, loaded: true, isEnabled: true };
-    let loadSchemaSpy: jasmine.Spy;
+    let openConfigSpy: jasmine.Spy;
 
     beforeEach(() => {
-      loadSchemaSpy = jasmine.createSpy('loadPluginConfigSchema');
+      openConfigSpy = jasmine.createSpy('openPluginConfigDialog');
       Object.assign(TestBed.inject(PluginService), {
         getPluginPath: () => 'uploaded://github-issue-provider',
       });
       Object.assign(TestBed.inject(PluginConfigService), {
-        loadPluginConfigSchema: loadSchemaSpy,
+        openPluginConfigDialog: openConfigSpy,
       });
     });
 
@@ -1076,7 +1223,7 @@ describe('PluginManagementComponent', () => {
       { label: 'a non-Error value', thrown: 'boom' },
     ].forEach(({ label, thrown }) => {
       it(`shows a translated error snack, not the Install Plugin card, for ${label}`, async () => {
-        loadSchemaSpy.and.rejectWith(thrown);
+        openConfigSpy.and.rejectWith(thrown);
 
         await component.openConfigDialog(plugin);
 
@@ -1087,41 +1234,5 @@ describe('PluginManagementComponent', () => {
         expect(component.uploadError()).toBeNull();
       });
     });
-  });
-});
-
-describe('isPluginListed', () => {
-  const instance = (id: string, isEnabled: boolean): PluginInstance => ({
-    manifest: {
-      id,
-      name: id,
-      manifestVersion: 1,
-      version: '1.0.0',
-      minSupVersion: '1.0.0',
-      hooks: [],
-      permissions: [],
-    },
-    loaded: false,
-    isEnabled,
-  });
-
-  it('always lists regular plugins', () => {
-    expect(isPluginListed(instance('brain-dump', false), false, new Set())).toBe(true);
-  });
-
-  it('hides a disabled dev-only plugin unless dev plugins are shown', () => {
-    expect(isPluginListed(instance('api-test-plugin', false), false, new Set())).toBe(
-      false,
-    );
-    expect(isPluginListed(instance('api-test-plugin', false), true, new Set())).toBe(
-      true,
-    );
-  });
-
-  it('keeps listing a dev-only plugin seen enabled after it is disabled', () => {
-    const shown = new Set<string>();
-
-    expect(isPluginListed(instance('api-test-plugin', true), false, shown)).toBe(true);
-    expect(isPluginListed(instance('api-test-plugin', false), false, shown)).toBe(true);
   });
 });

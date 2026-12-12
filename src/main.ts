@@ -15,7 +15,7 @@ import {
 import { registerLocaleData } from '@angular/common';
 
 import { environment } from './environments/environment';
-import { IS_SYNC_AVAILABLE, IS_ELECTRON } from './app/app.constants';
+import { IS_DESKTOP, IS_SYNC_AVAILABLE } from './app/app.constants';
 import { DEFAULT_LANGUAGE, LocaleImportFns } from './app/core/locale.constants';
 import {
   registerDefaultLocale,
@@ -225,7 +225,7 @@ bootstrapApplication(AppComponent, {
       ReactiveFormsModule,
       ServiceWorkerModule.register('sw.js', {
         enabled:
-          !IS_ELECTRON &&
+          !IS_DESKTOP &&
           !IS_NATIVE_PLATFORM &&
           (environment.production || environment.stage),
         // Register the ServiceWorker as soon as the application is stable
@@ -452,6 +452,23 @@ bootstrapApplication(AppComponent, {
         hydrationState: appRef.injector.get(m.HydrationStateService),
         flushPendingWrites: () =>
           appRef.injector.get(OperationWriteFlushService).flushPendingWrites(),
+        setApiTestPluginEnabled: async (enabled: boolean): Promise<boolean> => {
+          const { PluginService } = await import('./app/plugins/plugin.service');
+          const plugins = appRef.injector.get(PluginService);
+          const id = 'api-test-plugin';
+          const fixture = plugins.pluginStates().get(id);
+          if (!fixture) {
+            return false;
+          }
+          if (enabled) {
+            if (fixture.isEnabled && fixture.status === 'loaded') {
+              return true;
+            }
+            return !!(await plugins.enableAndActivatePlugin(id));
+          }
+          await plugins.disablePlugin(id);
+          return true;
+        },
         compact: async () => {
           const { OperationLogCompactionService } =
             await import('./app/op-log/persistence/operation-log-compaction.service');
@@ -554,12 +571,10 @@ bootstrapApplication(AppComponent, {
     );
   }
 
-  // TODO make asset caching work for electron
-
   if (
     'serviceWorker' in navigator &&
     (environment.production || environment.stage) &&
-    !IS_ELECTRON &&
+    !IS_DESKTOP &&
     !IS_NATIVE_PLATFORM
   ) {
     Log.log('Registering Service worker');
@@ -569,7 +584,7 @@ bootstrapApplication(AppComponent, {
         Log.log('Service Worker Registration Error');
         Log.err(err);
       });
-  } else if ('serviceWorker' in navigator && (IS_ELECTRON || IS_NATIVE_PLATFORM)) {
+  } else if ('serviceWorker' in navigator && (IS_DESKTOP || IS_NATIVE_PLATFORM)) {
     navigator.serviceWorker
       .getRegistrations()
       .then((registrations) => {

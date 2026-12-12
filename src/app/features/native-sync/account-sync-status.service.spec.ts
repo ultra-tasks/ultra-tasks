@@ -14,6 +14,7 @@ describe('AccountSyncStatusService', () => {
   let configured: ReturnType<typeof signal<boolean>>;
   let unlocked: ReturnType<typeof signal<boolean>>;
   let phase: ReturnType<typeof signal<AccountPhase>>;
+  let syncStage: NativeSyncService['syncStage'];
   let error: ReturnType<typeof signal<string>>;
   let busy: ReturnType<typeof signal<boolean>>;
   let lockReason: ReturnType<typeof signal<'storage-unavailable' | null>>;
@@ -35,6 +36,7 @@ describe('AccountSyncStatusService', () => {
     configured = signal(false);
     unlocked = signal(false);
     phase = signal<AccountPhase>('signed-out');
+    syncStage = signal(null);
     error = signal('');
     busy = signal(false);
     lockReason = signal<'storage-unavailable' | null>(null);
@@ -65,6 +67,7 @@ describe('AccountSyncStatusService', () => {
             configured,
             unlocked,
             phase,
+            syncStage,
             error,
             busy,
             lockReason,
@@ -218,6 +221,12 @@ describe('AccountSyncStatusService', () => {
     expect(service.status().id).toBe('applying');
     phase.set('syncing');
     expect(service.status().id).toBe('syncing');
+    syncStage.set('preparing');
+    expect(service.status().labelKey).toBe(T.ACCOUNT_STATUS.PREPARING);
+    syncStage.set('transferring');
+    expect(service.status().labelKey).toBe(T.ACCOUNT_STATUS.SYNCING);
+    syncStage.set('applying');
+    expect(service.status().labelKey).toBe(T.ACCOUNT_STATUS.APPLYING);
   });
 
   it('ranks a failure ahead of an earlier "up to date"', () => {

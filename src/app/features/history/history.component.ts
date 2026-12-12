@@ -1,4 +1,10 @@
-import { ChangeDetectionStrategy, Component, effect, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  effect,
+  inject,
+  Injector,
+} from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { expandFadeAnimation } from '../../ui/animations/expand.ani';
 import { SimpleCounter } from '../simple-counter/simple-counter.model';
@@ -38,6 +44,7 @@ import { TaskSharedActions } from '../../root-store/meta/task-shared.actions';
 import { parseDbDateStr } from '../../util/parse-db-date-str';
 import { WorklogDay, WorklogMonth, WorklogYear } from '../worklog/worklog.model';
 import { DialogRecentlyDeletedComponent } from '../tasks/recently-deleted/dialog-recently-deleted/dialog-recently-deleted.component';
+import { BuiltInPluginLauncherService } from '../../plugins/built-in-plugin-launcher.service';
 
 @Component({
   selector: 'history',
@@ -62,6 +69,7 @@ import { DialogRecentlyDeletedComponent } from '../tasks/recently-deleted/dialog
   ],
 })
 export class HistoryComponent {
+  private readonly _injector = inject(Injector);
   private readonly _worklogService = inject(WorklogService);
   private readonly _workContextService = inject(WorkContextService);
   private readonly _simpleCounterService = inject(SimpleCounterService);
@@ -78,6 +86,7 @@ export class HistoryComponent {
 
   T: typeof T = T;
   readonly worklogData = toSignal(this._worklogService.worklogData$);
+  readonly isTodayHistory = this._workContextService.isTodayListSignal;
   readonly enabledSimpleCounters = toSignal(
     this._simpleCounterService.enabledSimpleCounters$,
     { initialValue: [] as SimpleCounter[] },
@@ -115,6 +124,10 @@ export class HistoryComponent {
         : getDateRangeForMonth(+year, +month);
 
     this._openExportDialog(rangeStart, rangeEnd);
+  }
+
+  showYesterdaysTasks(): void {
+    void this._injector.get(BuiltInPluginLauncherService).showYesterdaysTasks();
   }
 
   exportAllData(): void {

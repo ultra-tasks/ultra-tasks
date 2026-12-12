@@ -1,1 +1,1 @@
-ultra-tasks-v0.3.0
+ultra-tasks-v0.4.0

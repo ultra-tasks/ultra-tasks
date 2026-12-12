@@ -7,6 +7,7 @@ import { ProjectService } from '../../../features/project/project.service';
 import { Project } from '../../../features/project/project.model';
 import { ProjectLayoutService } from '../../../features/project/project-layout.service';
 import { LS } from '../../../core/persistence/storage-keys.const';
+import { BuiltInPluginLauncherService } from '../../../plugins/built-in-plugin-launcher.service';
 
 describe('ProjectViewMenuComponent', () => {
   let fixture: ComponentFixture<ProjectViewMenuComponent>;
@@ -20,6 +21,7 @@ describe('ProjectViewMenuComponent', () => {
       imports: [ProjectViewMenuComponent, TranslateModule.forRoot()],
       providers: [
         { provide: ProjectService, useValue: { currentProject$: project$ } },
+        { provide: BuiltInPluginLauncherService, useValue: { isDocMode: () => false } },
         {
           provide: Router,
           useValue: { url: '/project/p1/tasks', events: navigation$ },
@@ -35,7 +37,7 @@ describe('ProjectViewMenuComponent', () => {
     for (const id of ['p1', 'p2']) localStorage.removeItem(`${LS.PROJECT_LAYOUT}:${id}`);
   });
 
-  it('offers a compact project control only on project task routes', () => {
+  it('offers the view control on project task routes and Today', () => {
     expect(fixture.nativeElement.querySelector('button')).toBeTruthy();
     navigation$.next(new NavigationEnd(1, '/schedule', '/schedule'));
     fixture.detectChanges();
@@ -46,6 +48,9 @@ describe('ProjectViewMenuComponent', () => {
     project$.next(null);
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('button')).toBeNull();
+    navigation$.next(new NavigationEnd(3, '/tag/TODAY/tasks', '/tag/TODAY/tasks'));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('button')).toBeTruthy();
   });
 
   it('changes only the current project and keeps its calendar-event preference', () => {

@@ -1,0 +1,57 @@
+.summary-content,
+.report-chooser {
+  display: grid;
+  gap: var(--s2);
+  min-width: 0;
+
+  p {
+    margin: 0;
+  }
+}
+
+.summary-content {
+  container-type: inline-size;
+}
+
+.report-chooser {
+  gap: var(--s);
+}
+
+.report-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s);
+  min-width: 0;
+}
+
+.report-option {
+  max-inline-size: 100%;
+}
+
+.report-option-name {
+  display: block;
+  max-inline-size: calc(100cqi - var(--s4));
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.report-output {
+  margin: 0;
+  padding: var(--s2);
+  border: 1px solid var(--palette-border);
+  border-radius: var(--r-md);
+  background: var(--palette-hover);
+  font: var(--type-body);
+  font-family: var(--font-mono-stack);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.copy-status {
+  flex: 1 1 auto;
+  margin: 0;
+  font: var(--type-meta);
+  color: var(--text-color-muted);
+  overflow-wrap: anywhere;
+}

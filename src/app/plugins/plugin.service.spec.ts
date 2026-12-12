@@ -145,6 +145,7 @@ describe('PluginService', () => {
             'getPlugin',
             'storePlugin',
             'removePlugin',
+            'clearCache',
           ]),
         },
         {

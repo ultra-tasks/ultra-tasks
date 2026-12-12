@@ -63,6 +63,12 @@ import { SyncConfigService } from '../../imex/sync/sync-config.service';
 import { AccountSyncSummaryComponent } from '../../features/native-sync/account-sync-summary/account-sync-summary.component';
 import { AccountAttentionBadgeComponent } from '../../features/native-sync/account-attention-badge/account-attention-badge.component';
 import { PluginBridgeService } from '../../plugins/plugin-bridge.service';
+import { BuiltInPluginService } from '../../plugins/built-in-plugin.service';
+import {
+  BUILT_IN_FEATURE_GROUPS,
+  BUILT_IN_FEATURES,
+} from '../../plugins/built-in-features.const';
+import { BuiltInFeaturesComponent } from '../../features/config/built-in-features/built-in-features.component';
 import { createPluginShortcutFormItems } from '../../features/config/form-cfgs/plugin-keyboard-shortcuts';
 import { PluginShortcutCfg } from '../../plugins/plugin-api.model';
 import { ThemeSelectorComponent } from '../../core/theme/theme-selector/theme-selector.component';
@@ -80,7 +86,7 @@ import {
 import { SyncProviderId } from '../../op-log/sync-providers/provider.const';
 import { MatIcon } from '@angular/material/icon';
 import { MatTooltip } from '@angular/material/tooltip';
-import { MatButton, MatIconButton } from '@angular/material/button';
+import { MatIconButton } from '@angular/material/button';
 import { LocalBackupService } from '../../imex/local-backup/local-backup.service';
 import { DialogBackupsListComponent } from '../../imex/local-backup/dialog-backups-list/dialog-backups-list.component';
 import { FormsModule } from '@angular/forms';
@@ -88,10 +94,16 @@ import { MatFormField, MatPrefix, MatSuffix } from '@angular/material/form-field
 import { MatInput } from '@angular/material/input';
 import { MatAutocomplete, MatAutocompleteTrigger } from '@angular/material/autocomplete';
 import { MatOption } from '@angular/material/core';
+import { Store } from '@ngrx/store';
+import { INBOX_PROJECT } from '../../features/project/project.const';
+import { selectUnarchivedProjects } from '../../features/project/store/project.selectors';
+import { ASSISTANT_ACCESS_PROJECTS } from '../../ui/formly-assistant-access-settings/assistant-access-projects.token';
 import {
   searchSettings,
+  SETTINGS_ASSISTANT_ACCESS_TARGET,
   SettingsSearchTarget,
 } from '../../features/config/settings-search.util';
+import { ASSISTANT_ACCESS_SETTING_ID } from '../../features/config/settings-form.util';
 import {
   ABOUT_CATEGORY_INDEX,
   getSettingsCategories,
@@ -126,6 +138,15 @@ const FEEDBACK_URL =
   templateUrl: './config-page.component.html',
   styleUrls: ['./config-page.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  providers: [
+    {
+      provide: ASSISTANT_ACCESS_PROJECTS,
+      useFactory: () => ({
+        inboxId: INBOX_PROJECT.id,
+        projects: inject(Store).selectSignal(selectUnarchivedProjects),
+      }),
+    },
+  ],
   imports: [
     ThemeSelectorComponent,
     GlassSettingsComponent,
@@ -134,7 +155,6 @@ const FEEDBACK_URL =
     TranslatePipe,
     MatIcon,
     MatTooltip,
-    MatButton,
     MatIconButton,
     MatDialogClose,
     FormsModule,
@@ -148,6 +168,7 @@ const FEEDBACK_URL =
     NgTemplateOutlet,
     AccountSyncSummaryComponent,
     AccountAttentionBadgeComponent,
+    BuiltInFeaturesComponent,
   ],
 })
 export class ConfigPageComponent implements OnInit {
@@ -159,6 +180,7 @@ export class ConfigPageComponent implements OnInit {
   private readonly _route = inject(ActivatedRoute);
   private readonly _providerManager = inject(SyncProviderManager);
   private readonly _pluginBridgeService = inject(PluginBridgeService);
+  private readonly _builtInPlugins = inject(BuiltInPluginService);
   private readonly _snackService = inject(SnackService);
   private readonly _shareService = inject(ShareService);
   private readonly _matDialog = inject(MatDialog);
@@ -168,6 +190,7 @@ export class ConfigPageComponent implements OnInit {
   private readonly _updateCheckService = inject(UpdateCheckService);
 
   readonly configService = inject(GlobalConfigService);
+  readonly builtInGroups = BUILT_IN_FEATURE_GROUPS;
   readonly syncSettingsService = inject(SyncConfigService);
   readonly taskWidgetSettingsService = inject(TaskWidgetSettingsService);
   readonly focusModeLocalSettingsService = inject(FocusModeLocalSettingsService);
@@ -279,15 +302,21 @@ export class ConfigPageComponent implements OnInit {
   /** The `history.state` of the entry that category entry sits on: Back returns to exactly it. */
   private _stateBeneathCategory: unknown = null;
   /**
-   * Windows of their own that Settings points to. Plugins & integrations has no
-   * sidebar row on any screen size; Account has one on desktop, so it is a
-   * Settings row on a phone only.
+   * Integrations has an entry here even before a connection adds it to the sidebar.
+   * Account is a Settings row on phones, where the sidebar has no Account row.
    */
   readonly windowLinks = [
     {
+      path: '/integrations',
+      label: T.F.INTEGRATIONS.TITLE,
+      icon: 'hub',
+      isPhoneOnly: false,
+      hasAccountAttention: false,
+    },
+    {
       path: '/plugins',
-      label: T.PS.REDESIGN.PLUGINS,
-      icon: 'extension',
+      label: T.PLUGINS.MARKETPLACE,
+      icon: 'storefront',
       isPhoneOnly: false,
       hasAccountAttention: false,
     },
@@ -463,6 +492,10 @@ export class ConfigPageComponent implements OnInit {
     (this._dialogData ? of(this._dialogData) : this._route.queryParams)
       .pipe(takeUntilDestroyed(this._destroyRef))
       .subscribe((params) => {
+        if (IS_ELECTRON && params['section'] === ASSISTANT_ACCESS_SETTING_ID) {
+          this.goToSearchResult(SETTINGS_ASSISTANT_ACCESS_TARGET);
+          return;
+        }
         if (params['tab'] !== undefined) {
           const tabIndex = parseInt(params['tab'], 10);
           if (
@@ -659,6 +692,45 @@ export class ConfigPageComponent implements OnInit {
       ],
       this.searchQuery,
       (key) => this._translateService.instant(key),
+      this._builtInSearchTargets(),
+    );
+  }
+
+  private _builtInSearchTargets(): SettingsSearchTarget[] {
+    const groups = this.builtInGroups;
+    const tabs = [
+      {
+        index: 1,
+        labelKey: T.PS.REDESIGN.TASKS,
+        ids: [
+          ...groups.capture,
+          ...groups.views,
+          ...groups.reminders,
+          ...groups.taskOptions,
+        ],
+      },
+      {
+        index: 2,
+        labelKey: T.PS.REDESIGN.TIME,
+        ids: [...groups.tracking, ...groups.timeOptions],
+      },
+      { index: 5, labelKey: T.PS.REFINEMENT.DATA, ids: groups.files },
+    ];
+    const states = this._builtInPlugins.states();
+    return tabs.flatMap(({ index, labelKey, ids }) =>
+      ids
+        .filter(
+          (id) =>
+            states.has(id) &&
+            (this._builtInPlugins.supports(id) || states.get(id)?.isEnabled),
+        )
+        .map((id) => ({
+          labelKey: BUILT_IN_FEATURES[id].label,
+          descriptionKey: BUILT_IN_FEATURES[id].description,
+          tabLabelKey: labelKey,
+          tabIndex: index,
+          scrollSelector: `[data-plugin-id="${id}"]`,
+        })),
     );
   }
 
@@ -786,11 +858,11 @@ export class ConfigPageComponent implements OnInit {
           : null;
         const destination = field ?? section;
         destination?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        destination
-          ?.querySelector<HTMLElement>(
-            'input, select, textarea, button, [role="combobox"], [role="switch"]',
-          )
-          ?.focus({ preventScroll: true });
+        const focusTarget =
+          destination?.querySelector<HTMLElement>(
+            ':is(input, select, textarea, button, [role="combobox"], [role="switch"]):not(:disabled)',
+          ) ?? destination;
+        focusTarget?.focus({ preventScroll: true });
       },
       { injector: this._injector },
     );

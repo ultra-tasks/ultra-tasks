@@ -13,6 +13,7 @@ import {
 import { DEFAULT_TASK, Task, TaskState } from '../task.model';
 import { WorkContextService } from '../../work-context/work-context.service';
 import { LOCAL_ACTIONS } from '../../../util/local-actions.token';
+import { markAssistantTaskAction } from '../../../util/assistant-task-origin';
 import { DEFAULT_GLOBAL_CONFIG } from '../../config/default-global-config.const';
 import { GlobalConfigState, TasksConfig } from '../../config/global-config.model';
 import { WorkContextType } from '../../work-context/work-context.model';
@@ -334,6 +335,26 @@ describe('TaskInternalEffects', () => {
   });
 
   describe('onAllSubTasksDone$', () => {
+    it('keeps assistant completion scoped to the requested subtask', () => {
+      const parent = createTask('parent', { subTaskIds: ['subtask'] });
+      const subtask = createTask('subtask', { parentId: parent.id, isDone: true });
+      store.overrideSelector(selectTaskFeatureState, createTaskState([parent, subtask]));
+      store.refreshState();
+      const emitted = jasmine.createSpy('emitted');
+      const subscription = effects.onAllSubTasksDone$.subscribe(emitted);
+
+      actions$.next(
+        markAssistantTaskAction(
+          TaskSharedActions.updateTask({
+            task: { id: subtask.id, changes: { isDone: true } },
+          }),
+        ),
+      );
+
+      expect(emitted).not.toHaveBeenCalled();
+      subscription.unsubscribe();
+    });
+
     it('should mark parent as done when all subtasks are done and config enabled', (done) => {
       const parentTask = createTask('parent', {
         subTaskIds: ['sub1', 'sub2'],
@@ -905,6 +926,39 @@ describe('TaskInternalEffects', () => {
   });
 
   describe('autoSetNextTask$', () => {
+    it('stops the current task on assistant completion without starting the next task', () => {
+      const current = createTask('current', { isDone: true });
+      const next = createTask('next');
+      store.overrideSelector(
+        selectTaskFeatureState,
+        createTaskState([current, next], current.id),
+      );
+      store.overrideSelector(
+        selectConfigFeatureState,
+        createConfigState({
+          timeTracking: {
+            ...DEFAULT_GLOBAL_CONFIG.timeTracking,
+            isAutoStartNextTask: true,
+          },
+        }),
+      );
+      mainListTaskIds$.next([current.id, next.id]);
+      store.refreshState();
+      const emitted = jasmine.createSpy('emitted');
+      const subscription = effects.autoSetNextTask$.subscribe(emitted);
+
+      actions$.next(
+        markAssistantTaskAction(
+          TaskSharedActions.updateTask({
+            task: { id: current.id, changes: { isDone: true } },
+          }),
+        ),
+      );
+
+      expect(emitted).toHaveBeenCalledOnceWith(unsetCurrentTask());
+      subscription.unsubscribe();
+    });
+
     it('should find next task on toggleStart when no current task', (done) => {
       const task1 = createTask('task1', { isDone: false });
       const task2 = createTask('task2', { isDone: false });

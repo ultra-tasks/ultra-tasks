@@ -27,7 +27,7 @@ import { NativeSyncPlatformService } from './native-sync-platform.service';
 import { normalizeServerUrl } from './native-server-url.util';
 import { Capacitor } from '@capacitor/core';
 import { Browser } from '@capacitor/browser';
-import { IS_ELECTRON } from '../../app.constants';
+import { IS_ELECTRON, IS_TAURI_TOKEN } from '../../app.constants';
 import { CertTrustService } from '../issue/cert-trust.service';
 import { auditTime, filter, type Subscription } from 'rxjs';
 import { LOCAL_ACTIONS } from '../../util/local-actions.token';
@@ -94,11 +94,13 @@ export class NativeSyncService {
   private readonly summary = inject(AccountDataSummaryService);
   private readonly sessions = inject(NativeSessionStoreService);
   private readonly deviceTrust = inject(NativeDeviceTrustService);
+  private readonly isTauri = inject(IS_TAURI_TOKEN);
   readonly platform = inject(NativeSyncPlatformService);
   readonly backgroundError = signal('');
   readonly status = signal('NATIVE_SYNC.LOCKED');
   readonly error = signal('');
   readonly busy = signal(false);
+  readonly syncStage = signal<'preparing' | 'transferring' | 'applying' | null>(null);
   readonly unlocked = signal(false);
   readonly canRecoverPersonal = computed(
     () =>
@@ -306,13 +308,10 @@ export class NativeSyncService {
   private transport(): Transport {
     return this.renewal.guard(this.platform.transport(httpTransport(this.serverUrl)));
   }
-  private normalizeServerUrl(serverUrl: string): string {
-    return normalizeServerUrl(serverUrl);
-  }
   /** Opens the account website; `signup` lands on its create-account view. */
   async openAccount(serverUrl: string, view?: 'signup'): Promise<void> {
     const url =
-      this.normalizeServerUrl(serverUrl) + '/account' + (view ? '?view=' + view : '');
+      normalizeServerUrl(serverUrl) + '/account' + (view ? '?view=' + view : '');
     if (Capacitor.isNativePlatform()) await Browser.open({ url });
     else if (IS_ELECTRON) window.ea.openExternalUrl(url);
     else window.open(url, '_blank', 'noopener,noreferrer');
@@ -335,7 +334,7 @@ export class NativeSyncService {
     this.mfaMethods.set([]);
     this.deviceCheck.reset();
     this.signInIdentifier = identifier.trim();
-    this.serverUrl = this.normalizeServerUrl(serverUrl);
+    this.serverUrl = normalizeServerUrl(serverUrl);
     return this.signingInWhile(async () => {
       try {
         await this.certTrust.setPendingConfig(this, { baseUrl: this.serverUrl });
@@ -349,14 +348,14 @@ export class NativeSyncService {
   async createBrowserAccount(serverUrl: string): Promise<AccountClient> {
     if (this.unlocked()) throw new Error('NATIVE_SYNC.ERROR_TAB');
     await this.teardown();
-    this.serverUrl = this.normalizeServerUrl(serverUrl);
+    this.serverUrl = normalizeServerUrl(serverUrl);
     await this.certTrust.setPendingConfig(this, { baseUrl: this.serverUrl });
     return new AccountClient(this.transport());
   }
   async finishBrowserAccount(account: AccountClient, serverUrl: string): Promise<void> {
     if (this.unlocked() || !account.unlocked || !account.tokens)
       throw new Error('NATIVE_SYNC.ERROR_TAB');
-    this.serverUrl = this.normalizeServerUrl(serverUrl);
+    this.serverUrl = normalizeServerUrl(serverUrl);
     this.account = account;
     await this.signingInWhile(async () => {
       try {
@@ -436,6 +435,7 @@ export class NativeSyncService {
         this.serverUrl,
         () => this.account,
         () => this.finishLogin(),
+        this.isTauri,
       ),
     );
   }
@@ -777,6 +777,7 @@ export class NativeSyncService {
     return this.inFlight;
   }
   private async sync(automatic: boolean): Promise<void> {
+    this.syncStage.set('preparing');
     this.busy.set(true);
     this.error.set('');
     this.status.set('ACCOUNT_DATA.SYNCING');
@@ -791,8 +792,10 @@ export class NativeSyncService {
         this.health.captured(this.client);
       }
       await this.adoptNativeSession();
+      this.syncStage.set('transferring');
       const pass = await syncPersonalPass(this.client!, this.bridge.scopeId);
       if (pass.canApply && this.linked()) {
+        this.syncStage.set('applying');
         await this.bridge.apply();
         await this.platform.personalSynced(this.account!, reminderBarrier);
       }
@@ -809,6 +812,7 @@ export class NativeSyncService {
       this.failure(error);
     } finally {
       this.health.refreshPending(this.client);
+      this.syncStage.set(null);
       this.busy.set(false);
       this.revision.update((n) => n + 1);
     }
@@ -937,16 +941,12 @@ export class NativeSyncService {
     if (this.router.url.split(/[?#]/)[0].startsWith('/native-sync'))
       void this.router.navigateByUrl('/');
   }
-  /**
-   * Opens the account from the OS-protected session of a trusted desktop device, without
-   * the password: the vault opens locally with the protected key, and the first request
-   * renews the credential (and keeps working offline, with the status saying so).
-   */
+  /** Reopens the vault locally with its device-protected key. The first online request renews access. */
   async restoreSession(
     session: StoredAccountSession,
   ): Promise<'restored' | 'reauth' | 'invalid'> {
     if (this.unlocked() || this.signingIn()) return 'invalid';
-    this.serverUrl = this.normalizeServerUrl(session.serverUrl);
+    this.serverUrl = normalizeServerUrl(session.serverUrl);
     const raw = localStorage.getItem(accountCacheKey(this.serverUrl));
     if (!raw) return 'invalid';
     const cached = JSON.parse(raw) as CachedAccount;

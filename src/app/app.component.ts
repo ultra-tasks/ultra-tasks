@@ -21,7 +21,7 @@ import { GlobalConfigService } from './features/config/global-config.service';
 import { TaskWidgetSettingsService } from './features/config/task-widget-settings.service';
 import { LayoutService } from './core-ui/layout/layout.service';
 import { SnackService } from './core/snack/snack.service';
-import { IS_ELECTRON } from './app.constants';
+import { IS_DESKTOP, IS_ELECTRON } from './app.constants';
 import { IS_MAC } from './util/is-mac';
 import { expandAnimation } from './ui/animations/expand.ani';
 import { warpRouteAnimation } from './ui/animations/warp-route';
@@ -285,7 +285,9 @@ export class AppComponent implements OnDestroy, AfterViewInit {
     this._accountLogin.initialize();
     // Trusted desktop devices reopen their account from OS-protected storage.
     this._sessionRestore.initialize();
-    this._startupService.init();
+    void this._startupService.init(() =>
+      this._shortcutService.showAddTaskBarFromDesktopCommand(),
+    );
     this._iosShareService.start();
     this._agentCaptureService.start();
     void this._materialIconsLoaderService.ensureFontReady();
@@ -439,7 +441,7 @@ export class AppComponent implements OnDestroy, AfterViewInit {
     e: BeforeInstallPromptEvent,
   ): void {
     if (
-      IS_ELECTRON ||
+      IS_DESKTOP ||
       localStorage.getItem(LS.WEB_APP_INSTALL) ||
       OnboardingHintService.isOnboardingInProgress()
     ) {

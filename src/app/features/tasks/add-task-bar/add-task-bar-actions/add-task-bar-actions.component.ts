@@ -5,6 +5,7 @@ import {
   computed,
   DestroyRef,
   inject,
+  Injector,
   input,
   output,
   signal,
@@ -44,6 +45,7 @@ import { buildRepeatQuickSettingOptions } from '../../../task-repeat-cfg/dialog-
 import { DateService } from '../../../../core/date/date.service';
 import { MenuTreeService } from '../../../menu-tree/menu-tree.service';
 import { SelectOptionRowComponent } from '../../../../ui/select-option-row/select-option-row.component';
+import { BuiltInPluginLauncherService } from '../../../../plugins/built-in-plugin-launcher.service';
 
 type MenuType = 'project' | 'tags' | 'estimate' | 'repeat';
 
@@ -76,6 +78,7 @@ const INTERVAL_LABEL_KEYS: Record<RepeatCycleOption, string> = {
   ],
 })
 export class AddTaskBarActionsComponent {
+  private readonly _injector = inject(Injector);
   private _destroyRef = inject(DestroyRef);
   private _projectService = inject(ProjectService);
   private _tagService = inject(TagService);
@@ -92,6 +95,7 @@ export class AddTaskBarActionsComponent {
   // Inputs
   isHideDueBtn = input<boolean>(false);
   isHideTagBtn = input<boolean>(false);
+  readonly showAddMultipleTasks = input(false);
 
   // Outputs
   estimateChanged = output<string>();
@@ -129,6 +133,10 @@ export class AddTaskBarActionsComponent {
 
   // Constants
   readonly ESTIMATE_OPTIONS = ESTIMATE_OPTIONS;
+
+  addMultipleTasks(): void {
+    void this._injector.get(BuiltInPluginLauncherService).addMultipleTasks();
+  }
 
   // View children
   projectMenuTrigger = viewChild('projectMenuTrigger', { read: MatMenuTrigger });

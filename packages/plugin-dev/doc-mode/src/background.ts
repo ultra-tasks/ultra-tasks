@@ -102,9 +102,7 @@ PluginAPI.registerWorkContextHeaderButton({
   label: 'Doc Mode',
   icon: 'description',
   showFor: ['PROJECT', 'TODAY'],
-  onClick: (ctx) => {
-    void onButtonClick(ctx);
-  },
+  onClick: onButtonClick,
 });
 
 const onPersistedDataChanged = async (): Promise<void> => {
@@ -126,4 +124,8 @@ PluginAPI.registerHook(PluginHooks.PERSISTED_DATA_CHANGED, () => {
   void onPersistedDataChanged();
 });
 
-void init();
+if (PluginAPI.onReady) {
+  PluginAPI.onReady(init);
+} else {
+  void init();
+}

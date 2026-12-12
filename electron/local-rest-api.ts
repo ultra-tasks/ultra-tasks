@@ -305,6 +305,9 @@ const mcpDeps: McpHttpDeps = {
           query: request.query ?? {},
           body: request.body,
           ...(request.source ? { source: request.source } : {}),
+          ...(request.assistantAccess
+            ? { assistantAccess: request.assistantAccess }
+            : {}),
         },
         request.timeoutMs,
       );

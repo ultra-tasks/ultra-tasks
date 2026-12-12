@@ -17,6 +17,7 @@
   </div>
   <button
     mat-button
+    [disabled]="busy()"
     (click)="setupCanceled.emit()"
   >
     {{ I.CANCEL | translate }}
@@ -42,36 +43,35 @@
   </p>
 }
 @if (step() === 0) {
-  <div class="setup-grid">
-    <section class="surface">
-      <h2>{{ I.CHOOSE_PLATFORM | translate }}</h2>
-      <div class="provider-grid">
-        @for (choice of choices(); track choice.key) {
-          <button
-            class="provider-choice focus-ring"
-            [disabled]="busy()"
-            (click)="connect(choice)"
-          >
-            <mat-icon aria-hidden="true">{{
-              capabilities.isCalendar(choice.key) ? 'calendar_month' : 'extension'
-            }}</mat-icon
-            ><span>{{ choice.name }}</span>
-          </button>
-        }
-      </div>
-    </section>
-    <aside class="surface">
-      <h3>{{ I.CONNECT | translate }}</h3>
-      <p>{{ I.AUTH_NOTE | translate }}</p>
-      <p class="muted">{{ I.PREVIEW_NOTE | translate }}</p>
+  <div class="stack">
+    @for (group of choiceGroups(); track group.title) {
+      <section>
+        <h2>{{ group.title | translate }}</h2>
+        <div class="provider-grid">
+          @for (choice of group.choices; track choice.key) {
+            <button
+              type="button"
+              class="provider-choice focus-ring"
+              [disabled]="busy()"
+              (click)="connect(choice)"
+            >
+              <mat-icon aria-hidden="true">{{ group.icon }}</mat-icon>
+              <span>{{ choice.name }}</span>
+            </button>
+          }
+        </div>
+      </section>
+    }
+    <div class="actions marketplace-help">
       <p class="muted">{{ I.MARKETPLACE_HELP | translate }}</p>
       <button
         mat-button
+        [disabled]="busy()"
         (click)="marketplace.emit()"
       >
         <mat-icon>storefront</mat-icon>{{ I.BROWSE_MARKETPLACE | translate }}
       </button>
-    </aside>
+    </div>
   </div>
 } @else if (draft(); as provider) {
   <div class="setup-grid">
@@ -178,7 +178,8 @@
       <footer class="actions between">
         <button
           mat-button
-          (click)="step.set(step() - 1)"
+          [disabled]="busy()"
+          (click)="back()"
         >
           {{ I.BACK | translate }}
         </button>
@@ -193,6 +194,7 @@
         } @else {
           <button
             mat-flat-button
+            [disabled]="busy()"
             (click)="save()"
           >
             {{ I.SAVE_CONNECTION | translate }}

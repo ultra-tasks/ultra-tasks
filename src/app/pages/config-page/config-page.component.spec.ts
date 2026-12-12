@@ -11,6 +11,7 @@ import {
 } from '../../features/config/global-config.model';
 import { ActivatedRoute, Router } from '@angular/router';
 import { PluginBridgeService } from '../../plugins/plugin-bridge.service';
+import { BuiltInPluginService } from '../../plugins/built-in-plugin.service';
 import { EMPTY, of } from 'rxjs';
 import { signal } from '@angular/core';
 import { SyncWrapperService } from '../../imex/sync/sync-wrapper.service';
@@ -110,6 +111,7 @@ describe('ConfigPageComponent', () => {
         },
         { provide: ActivatedRoute, useValue: { queryParams: of(queryParams) } },
         { provide: PluginBridgeService, useValue: { shortcuts: signal([]) } },
+        { provide: BuiltInPluginService, useValue: { states: signal(new Map()) } },
         { provide: SyncWrapperService, useValue: mockSyncWrapperService },
         { provide: ShareService, useValue: {} },
         { provide: MatDialog, useValue: mockMatDialog },
@@ -177,8 +179,9 @@ describe('ConfigPageComponent', () => {
     expect(component.syncStatus().needsAuth).toBe(false);
   });
 
-  it('lists Plugins & integrations and Account as the windows Settings points to', () => {
+  it('lists Integrations, Marketplace and Account as separate destinations', () => {
     expect(component.windowLinks.map((link) => link.path)).toEqual([
+      '/integrations',
       '/plugins',
       '/account',
     ]);
@@ -192,9 +195,12 @@ describe('ConfigPageComponent', () => {
     ).toEqual(['/account']);
   });
 
-  it('shows Plugins & integrations on every screen size and Account on a phone only', () => {
+  it('shows Integrations and Marketplace on desktop Settings', () => {
     // Desktop (the default in this suite): Account has its own sidebar row.
-    expect(component.visibleWindowLinks().map((link) => link.path)).toEqual(['/plugins']);
+    expect(component.visibleWindowLinks().map((link) => link.path)).toEqual([
+      '/integrations',
+      '/plugins',
+    ]);
   });
 
   it('openWindow() closes Settings and opens the other window', () => {

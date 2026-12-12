@@ -627,7 +627,7 @@ describe('NativeSyncService', () => {
     expect(TestBed.inject(NativePersonalBridgeService).migrate).not.toHaveBeenCalled();
   });
   it('captures only after pending operation writes finish and repeats for edits arriving during a sync', async () => {
-    const client = preparePrivateClient();
+    const client = preparePrivateClient(true);
     service.linked.set(true);
     let release!: () => void;
     const durable = new Promise<void>((resolve) => {
@@ -637,13 +637,18 @@ describe('NativeSyncService', () => {
       TestBed.inject(OperationWriteFlushService),
       'flushPendingWrites',
     ).and.returnValues(durable, Promise.resolve());
-    const capture = spyOn(
-      TestBed.inject(NativePersonalBridgeService),
-      'capture',
-    ).and.resolveTo();
-    const upload = spyOn(client, 'syncAll').and.resolveTo({});
+    const bridge = TestBed.inject(NativePersonalBridgeService);
+    const capture = spyOn(bridge, 'capture').and.resolveTo();
+    const upload = spyOn(client, 'syncAll').and.callFake(async () => {
+      expect(service.syncStage()).toBe('transferring');
+      return {};
+    });
+    const apply = spyOn(bridge, 'apply').and.callFake(async () => {
+      expect(service.syncStage()).toBe('applying');
+    });
     const first = service.syncNow();
     await Promise.resolve();
+    expect(service.syncStage()).toBe('preparing');
     expect(capture).not.toHaveBeenCalled();
     const coalesced = service.syncNow();
     expect(coalesced).toBe(first);
@@ -651,6 +656,8 @@ describe('NativeSyncService', () => {
     await first;
     expect(capture).toHaveBeenCalledTimes(2);
     expect(upload).toHaveBeenCalledTimes(2);
+    expect(apply).toHaveBeenCalledTimes(2);
+    expect(service.syncStage()).toBeNull();
   });
 
   describe('what every surface can read: phase, offline, last sync, pending changes', () => {

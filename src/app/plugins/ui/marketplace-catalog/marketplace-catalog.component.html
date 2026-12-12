@@ -1,0 +1,207 @@
+@if (loading()) {
+  <p
+    class="meta"
+    role="status"
+  >
+    {{ L.REFRESHING | translate }}
+  </p>
+}
+@if (failed()) {
+  <div class="callout callout--warning">
+    <p role="status">{{ L.CATALOG_CHECK_FAILED | translate }}</p>
+    <button
+      type="button"
+      mat-button
+      [disabled]="loading()"
+      (click)="refresh.emit()"
+    >
+      {{ L.CATALOG_REFRESH | translate }}
+    </button>
+  </div>
+}
+
+@if (selected(); as listing) {
+  <section class="stack">
+    <header class="stack">
+      <div>
+        <button
+          type="button"
+          mat-button
+          (click)="back.emit()"
+        >
+          <mat-icon>arrow_back</mat-icon>
+          {{ T.PLUGINS.BROWSER.DISCOVER | translate }}
+        </button>
+      </div>
+      <div>
+        <h2
+          #detailHeading
+          tabindex="-1"
+        >
+          {{ listing.name }}
+        </h2>
+        <p class="meta">{{ L.CATALOG_PUBLIC_LISTING | translate }}</p>
+      </div>
+    </header>
+
+    <div class="columns">
+      <div class="card stack">
+        <div class="row">
+          <mat-icon aria-hidden="true">extension</mat-icon>
+          <p class="meta">
+            {{ T.PLUGINS.AUTHORED_BY | translate: { author: listing.owner } }}
+          </p>
+        </div>
+        <p>{{ listing.description }}</p>
+        <ng-container
+          *ngTemplateOutlet="reviewed; context: { $implicit: listing.version }"
+        />
+        <dl>
+          <div>
+            <dt>{{ T.PLUGINS.REPO.COMPATIBILITY | translate }}</dt>
+            <dd>{{ L.DESKTOP | translate }}</dd>
+          </div>
+          <div>
+            <dt>{{ L.CATALOG_DATA_ACCESS | translate }}</dt>
+            <dd>{{ L.SELECTED_TASKS | translate }}</dd>
+          </div>
+          <div>
+            <dt>{{ L.NETWORK_ACCESS | translate }}</dt>
+            <dd>{{ L.NO_NETWORK | translate }}</dd>
+          </div>
+        </dl>
+        @if (installAction(); as action) {
+          @if (action === 'installed') {
+            <p class="meta">{{ L.REVIEWED_CURRENT | translate }}</p>
+          } @else {
+            <div>
+              <button
+                mat-flat-button
+                type="button"
+                [disabled]="working() || loading()"
+                (click)="acceptRelease.emit(listing)"
+              >
+                {{
+                  (action === 'update'
+                    ? T.PLUGINS.REPO.REVIEW_UPDATE
+                    : L.INSTALL_REVIEWED
+                  ) | translate
+                }}
+              </button>
+            </div>
+            @if (action === 'install') {
+              <p class="meta">{{ L.REVIEWED_ENABLE_HELP | translate }}</p>
+            }
+          }
+        }
+        <details class="release-identity">
+          <summary>{{ L.RELEASE_IDENTITY | translate }}</summary>
+          <dl>
+            <div>
+              <dt>{{ L.SOURCE_COMMIT | translate }}</dt>
+              <dd>
+                <code>{{ listing.commit }}</code>
+              </dd>
+            </div>
+            <div>
+              <dt>{{ L.ZIP_DIGEST | translate }}</dt>
+              <dd>
+                <code>{{ listing.sha256 }}</code>
+              </dd>
+            </div>
+          </dl>
+        </details>
+      </div>
+
+      <div class="card stack">
+        <h3>{{ L.CATALOG_SECURITY_REVIEW | translate }}</h3>
+        <p>{{ L.CATALOG_REVIEW_SCOPE | translate }}</p>
+        <dl>
+          <div>
+            <dt>{{ L.CATALOG_REVIEWED_ON | translate }}</dt>
+            <dd>
+              <time [attr.datetime]="listing.reviewedAt">{{
+                listing.reviewedAt | date: 'mediumDate'
+              }}</time>
+            </dd>
+          </div>
+        </dl>
+        <div class="row">
+          <a
+            mat-button
+            [href]="reviewUrl()"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <mat-icon>open_in_new</mat-icon>
+            {{ L.OPEN_GITHUB_REVIEW | translate }}
+          </a>
+          <a
+            mat-button
+            [href]="publisherUrl()"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {{ L.CATALOG_PUBLISHER_SUPPORT | translate }}
+          </a>
+          <a
+            mat-button
+            [href]="securityUrl"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {{ L.CATALOG_SECURITY_REPORT | translate }}
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+} @else {
+  <section class="stack">
+    <h2
+      #catalogHeading
+      tabindex="-1"
+    >
+      {{ L.CATALOG_HEADING | translate }}
+    </h2>
+    @for (entry of entries(); track entry.id) {
+      <article class="listing-row">
+        <div class="listing-summary">
+          <h3>{{ entry.name }}</h3>
+          <p class="meta">
+            {{ T.PLUGINS.AUTHORED_BY | translate: { author: entry.owner } }}
+          </p>
+          <p>{{ entry.description }}</p>
+        </div>
+        <div class="row">
+          <ng-container
+            *ngTemplateOutlet="reviewed; context: { $implicit: entry.version }"
+          />
+          <button
+            #listingButton
+            type="button"
+            mat-stroked-button
+            [attr.aria-label]="(L.CATALOG_OPEN_LISTING | translate) + ' — ' + entry.name"
+            (click)="selectEntry.emit(entry.id)"
+          >
+            {{ L.CATALOG_OPEN_LISTING | translate }}
+          </button>
+        </div>
+      </article>
+    } @empty {
+      @if (!loading() && !failed()) {
+        <p class="meta">{{ L.CATALOG_EMPTY | translate }}</p>
+      }
+    }
+  </section>
+}
+
+<ng-template
+  #reviewed
+  let-version
+>
+  <p class="reviewed">
+    <mat-icon aria-hidden="true">verified</mat-icon>
+    {{ L.REVIEWED | translate }} v{{ version }}
+  </p>
+</ng-template>

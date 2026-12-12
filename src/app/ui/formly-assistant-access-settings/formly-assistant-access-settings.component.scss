@@ -16,6 +16,101 @@
   color: var(--color-danger);
 }
 
+.connections {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+}
+
+.connection {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--s);
+  padding: var(--s) 0;
+  border-bottom: 1px solid var(--extra-border-color);
+}
+
+.connection-info,
+.field,
+.connection-panel,
+.legacy-content {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.connection-info {
+  gap: var(--s-half);
+  overflow-wrap: anywhere;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-half);
+}
+
+.connection-panel,
+.legacy-access {
+  margin-top: var(--s);
+  width: 100%;
+}
+
+.connection-panel {
+  align-items: flex-start;
+  gap: var(--s2);
+}
+
+.connection-panel :is(h3, p) {
+  margin: 0;
+}
+
+.field {
+  gap: var(--s-half);
+  width: min(100%, 28rem);
+}
+
+.field :is(input, select) {
+  min-height: 40px;
+  width: 100%;
+  padding: var(--s);
+  border: 1px solid var(--extra-border-color);
+  border-radius: var(--radius-xs);
+  background: var(--bg);
+  color: inherit;
+  font: inherit;
+}
+
+.options summary,
+.legacy-access summary {
+  cursor: pointer;
+}
+
+.options mat-checkbox,
+.project-options mat-checkbox {
+  display: block;
+}
+
+.legacy-content {
+  align-items: flex-start;
+  gap: var(--s);
+  margin-top: var(--s);
+}
+
+.hosted-instructions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s2);
+  margin-top: var(--s2);
+  min-width: 0;
+  width: 100%;
+}
+
 .key-value,
 .snippet {
   width: 100%;
@@ -27,6 +122,12 @@
   color: inherit;
 }
 
-.snippet {
+textarea.snippet {
   resize: vertical;
+}
+
+pre.snippet {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }

@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { CapacitorPlatformService } from './capacitor-platform.service';
 import { IS_ANDROID_WEB_VIEW_TOKEN } from '../../util/is-android-web-view';
-import { IS_ELECTRON_TOKEN } from '../../app.constants';
+import { IS_ELECTRON_TOKEN, IS_TAURI_TOKEN } from '../../app.constants';
 
 describe('CapacitorPlatformService', () => {
   let service: CapacitorPlatformService;
@@ -15,7 +15,7 @@ describe('CapacitorPlatformService', () => {
 
   it('should detect platform type', () => {
     expect(service.platform).toBeDefined();
-    expect(['ios', 'android', 'web', 'electron']).toContain(service.platform);
+    expect(['ios', 'android', 'web', 'electron', 'tauri']).toContain(service.platform);
   });
 
   it('should have capabilities object', () => {
@@ -31,6 +31,7 @@ describe('CapacitorPlatformService', () => {
       service.isIOS(),
       service.isAndroid(),
       service.isElectron(),
+      service.isTauri(),
       service.isWeb(),
     ];
     const trueCount = platformChecks.filter((x) => x).length;
@@ -109,6 +110,22 @@ describe('CapacitorPlatformService', () => {
       expect(platform.capabilities.localFileSync).toBe(true);
       expect(platform.capabilities.scheduledNotifications).toBe(true);
     });
+  });
+
+  it('detects Tauri without enabling Electron or Capacitor services', () => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [{ provide: IS_TAURI_TOKEN, useValue: true }],
+    });
+
+    const platform = TestBed.inject(CapacitorPlatformService);
+
+    expect(platform.isTauri()).toBe(true);
+    expect(platform.isElectron()).toBe(false);
+    expect(platform.isWeb()).toBe(false);
+    expect(platform.isNative).toBe(false);
+    expect(platform.capabilities.localFileSync).toBe(false);
+    expect(platform.capabilities.scheduledNotifications).toBe(false);
   });
 
   describe('isLegacyAndroidWebView', () => {

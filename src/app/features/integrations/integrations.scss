@@ -142,6 +142,12 @@ input[type='radio'] {
   min-width: 0;
   overflow-wrap: anywhere;
 }
+.assistant-access-discovery {
+  margin-bottom: var(--s3);
+}
+.assistant-access-discovery :is(h3, p) {
+  margin: 0;
+}
 .section-heading {
   display: flex;
   flex-wrap: wrap;
@@ -194,10 +200,29 @@ input[type='radio'] {
 .between {
   justify-content: space-between;
 }
-.connection {
-  border-top: 1px solid var(--palette-border);
-  padding-top: var(--s2);
-  margin-top: var(--s2);
+.connection-list {
+  display: grid;
+  gap: var(--s);
+  margin-bottom: var(--s3);
+}
+.connection-list .surface {
+  padding: var(--s1-5) var(--s2);
+}
+.connection-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s1-5);
+}
+.connection-label {
+  flex: 1 1 16ch;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.connection-label h3,
+.connection-label p,
+.marketplace-help p {
+  margin: 0;
 }
 .source-browser {
   margin-top: var(--s3);
@@ -205,7 +230,7 @@ input[type='radio'] {
 }
 .provider-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr));
   gap: var(--s1-5);
 }
 .provider-choice {
@@ -221,6 +246,9 @@ input[type='radio'] {
   padding: var(--s2);
   min-height: var(--ctl-lg);
   cursor: pointer;
+}
+.provider-choice span {
+  overflow-wrap: anywhere;
 }
 .steps {
   display: flex;

@@ -8,6 +8,8 @@ import {
   DestroyRef,
   effect,
   inject,
+  Injector,
+  resource,
   signal,
   viewChild,
 } from '@angular/core';
@@ -44,6 +46,7 @@ import { getCommonProjectId } from '../task-bulk-action.util';
 import { KeyboardConfig } from '@sp/keyboard-config';
 import { isTouchActive } from '../../../util/input-intent';
 import { MenuTouchFixDirective } from '../task-context-menu/menu-touch-fix.directive';
+import { IS_ELECTRON_TOKEN } from '../../../app.constants';
 
 const EMPTY_KB = {} as KeyboardConfig;
 
@@ -88,6 +91,8 @@ export class TaskMultiSelectBarComponent {
   private readonly _translateStore = inject(TranslateStore);
   private readonly _router = inject(Router);
   private readonly _taskFocusService = inject(TaskFocusService);
+  private readonly _injector = inject(Injector);
+  private readonly _isElectron = inject(IS_ELECTRON_TOKEN);
   private readonly _closeBulkMenu = (): void => {
     this.actionsTrigger()?.closeMenu();
     this.positionedTrigger()?.closeMenu();
@@ -100,6 +105,23 @@ export class TaskMultiSelectBarComponent {
   readonly DEFAULT_PROJECT_ICON = DEFAULT_PROJECT_ICON;
 
   readonly count = this.multiSelect.count;
+  private readonly _marketplace = resource({
+    params: () => (this._isElectron && this.count() > 0 ? true : undefined),
+    loader: async () => {
+      const [{ MarketplaceInstallationsService }, { MarketplaceSummaryDialogComponent }] =
+        await Promise.all([
+          import('../../../plugins/marketplace-installations.service'),
+          import('../../../plugins/ui/marketplace-summary-dialog/marketplace-summary-dialog.component'),
+        ]);
+      return {
+        reports: this._injector.get(MarketplaceInstallationsService).runnable,
+        dialog: MarketplaceSummaryDialogComponent,
+      };
+    },
+  });
+  readonly hasTaskSummaries = computed(
+    () => this._marketplace.hasValue() && this._marketplace.value().reports().length > 0,
+  );
   readonly tasksTitleKey = computed(() =>
     getPluralKey(
       this._translateService,
@@ -171,6 +193,22 @@ export class TaskMultiSelectBarComponent {
 
   clear(): void {
     this.multiSelect.clear();
+  }
+
+  openTaskSummaries(): void {
+    const selected = this.bulk.selectedTasks();
+    if (!selected.length || !this._marketplace.hasValue()) return;
+    const { reports, dialog } = this._marketplace.value();
+    if (!reports().length) return;
+
+    const rolledUp = new Set(selected.flatMap(({ subTaskIds }) => subTaskIds));
+    const tasks = selected.map(({ id, title, timeEstimate, timeSpent }) => ({
+      title,
+      timeEstimate,
+      timeSpent,
+      ...(rolledUp.has(id) ? { coveredBySelectedParent: true } : {}),
+    }));
+    this._matDialog.open(dialog, { data: tasks });
   }
 
   /**

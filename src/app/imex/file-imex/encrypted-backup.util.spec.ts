@@ -24,6 +24,19 @@ describe('encrypted backup files', () => {
     expect(encrypted).not.toContain('Private café task');
     expect(await decryptBackupFile(JSON.parse(encrypted), passphrase)).toBe(plain);
   });
+  it('requires the expected encrypted file format before decrypting a migration', async () => {
+    const migrationFormat = 'ultra-tasks-electron-profile';
+    const migration = JSON.parse(
+      await encryptBackupFile(plain, passphrase, migrationFormat),
+    );
+    const backup = JSON.parse(await encryptBackupFile(plain, passphrase));
+
+    await expectAsync(decryptBackupFile(migration, passphrase)).toBeRejected();
+    await expectAsync(
+      decryptBackupFile(backup, passphrase, migrationFormat),
+    ).toBeRejected();
+    expect(await decryptBackupFile(migration, passphrase, migrationFormat)).toBe(plain);
+  });
   it('rejects a wrong passphrase, changed ciphertext, and future file versions', async () => {
     const envelope = JSON.parse(await encryptBackupFile(plain, passphrase));
     await expectAsync(decryptBackupFile(envelope, 'wrong passphrase')).toBeRejected();

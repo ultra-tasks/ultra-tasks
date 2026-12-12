@@ -1,0 +1,40 @@
+:host {
+  display: block;
+}
+
+:host(:empty) {
+  display: none;
+}
+
+h3 {
+  display: flex;
+  align-items: center;
+  min-height: var(--ctl-md);
+  margin: 0 0 var(--s);
+  font: var(--type-heading);
+}
+
+.feature-row {
+  align-items: center;
+  min-height: var(--ctl-lg);
+  padding-block: var(--s);
+  border-bottom: 1px solid var(--separator);
+}
+
+.setting-control {
+  font: var(--type-body);
+  overflow-wrap: anywhere;
+}
+
+.feature-description {
+  color: var(--text-color-muted);
+  font: var(--type-meta);
+}
+
+.feature-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--s);
+}

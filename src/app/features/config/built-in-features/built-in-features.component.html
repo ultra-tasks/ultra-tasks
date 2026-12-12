@@ -1,0 +1,50 @@
+@if (rows().length) {
+  @if (heading(); as label) {
+    <h3>{{ label | translate }}</h3>
+  }
+  @for (row of rows(); track row.id) {
+    <div
+      class="setting-row feature-row"
+      [attr.data-plugin-id]="row.id"
+    >
+      <div class="setting-control">
+        <div>{{ row.label | translate }}</div>
+        <div class="feature-description">{{ row.description | translate }}</div>
+      </div>
+      @if (row.supported) {
+        <div class="feature-actions">
+          @if (row.actionLabel) {
+            <button
+              mat-button
+              type="button"
+              [disabled]="row.pending"
+              (click)="features.open(row.id)"
+            >
+              {{ row.actionLabel | translate }}
+            </button>
+          }
+          @if (row.retryLabel) {
+            <button
+              mat-button
+              type="button"
+              [disabled]="row.pending"
+              (click)="features.enable(row.id)"
+            >
+              {{ row.retryLabel | translate }}
+            </button>
+          }
+          <mat-slide-toggle
+            [aria-label]="row.label | translate"
+            [checked]="row.enabled"
+            [disabled]="row.pending"
+            (toggleChange)="toggle(row.id, row.enabled)"
+          />
+        </div>
+      } @else {
+        <div class="feature-description">
+          {{ T.PLUGINS.BUILT_IN.UNAVAILABLE | translate }}
+        </div>
+      }
+    </div>
+  }
+}

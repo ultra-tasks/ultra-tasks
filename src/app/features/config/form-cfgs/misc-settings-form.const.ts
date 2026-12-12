@@ -7,6 +7,7 @@ import { T } from '../../../t.const';
 import { IS_ELECTRON, IS_GNOME_WAYLAND } from '../../../app.constants';
 import { isValidSplitTime } from '../../../util/is-valid-split-time';
 import { isUpdateCheckPossible } from '../../../core/update-check/is-update-check-possible.util';
+import { ASSISTANT_ACCESS_SETTING_ID } from '../settings-form.util';
 
 export const MISC_SETTINGS_FORM_CFG: ConfigFormSection<MiscConfig> = {
   title: T.GCF.MISC.TITLE,
@@ -64,6 +65,7 @@ export const MISC_SETTINGS_FORM_CFG: ConfigFormSection<MiscConfig> = {
           {
             // Keyless for the same reason: device-local, owned by main.
             type: 'assistant-access-settings',
+            id: ASSISTANT_ACCESS_SETTING_ID,
           },
         ]
       : []) as LimitedFormlyFieldConfig<MiscConfig>[]),

@@ -44,9 +44,14 @@
         if (localStorage.getItem('check-cold-start')) {
           // A new process, with an expired access token and no reachable server.
           const saved = await restore();
-          assert(saved.v === 1 && saved.serverUrl === baseUrl &&
-            saved.accountId === identity.accountId && saved.serverId === identity.serverId &&
-            saved.masterKey === masterKey && saved.refreshToken === 'offline-cache');
+          assert(
+            saved.v === 1 &&
+              saved.serverUrl === baseUrl &&
+              saved.accountId === identity.accountId &&
+              saved.serverId === identity.serverId &&
+              saved.masterKey === masterKey &&
+              saved.refreshToken === 'offline-cache',
+          );
           await command('resume-session', { ...identity, baseUrl });
           assert((await command('detach', identity)).refreshToken === 'offline-cache');
           assert((await restore()) === null);
@@ -111,9 +116,18 @@
           expiredRejected = true;
         }
         assert(expiredRejected);
-        await command('bootstrap', { ...identity, baseUrl, refreshToken: 'offline-cache', masterKey });
+        await command('bootstrap', {
+          ...identity,
+          baseUrl,
+          refreshToken: 'offline-cache',
+          masterKey,
+        });
         let denied = false;
-        try { await command('restore-session'); } catch { denied = true; }
+        try {
+          await command('restore-session');
+        } catch {
+          denied = true;
+        }
         assert(denied);
         localStorage.setItem('check-cold-start', '1');
         document.getElementById('result').textContent = 'ULTRA NATIVE KEYCHAIN READY';

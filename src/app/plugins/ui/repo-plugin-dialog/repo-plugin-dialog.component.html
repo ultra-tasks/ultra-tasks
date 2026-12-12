@@ -1,0 +1,222 @@
+<h2
+  #dialogTitle
+  mat-dialog-title
+  tabindex="-1"
+  [attr.cdkFocusInitial]="preview() ? '' : null"
+>
+  {{
+    (current ? labels.REVIEW_UPDATE : preview() ? labels.PREVIEW : labels.ADD) | translate
+  }}
+</h2>
+<mat-dialog-content>
+  @if (preview(); as candidate) {
+    <div class="release-heading">
+      <mat-icon aria-hidden="true">extension</mat-icon>
+      <div>
+        <h3>{{ candidate.manifest.name }}</h3>
+        @if (candidate.manifest.description) {
+          <p>{{ candidate.manifest.description }}</p>
+        }
+      </div>
+    </div>
+    @if (current; as currentManifest) {
+      <dl class="versions">
+        <div>
+          <dt>{{ labels.INSTALLED_VERSION | translate }}</dt>
+          <dd>v{{ currentManifest.version }}</dd>
+        </div>
+        <div class="available">
+          <dt>{{ labels.AVAILABLE_VERSION | translate }}</dt>
+          <dd>v{{ candidate.manifest.version }}</dd>
+        </div>
+      </dl>
+    }
+    <dl class="release-metadata">
+      <div>
+        <dt>{{ labels.REPOSITORY | translate }}</dt>
+        <dd>{{ candidate.release.owner }}/<wbr />{{ candidate.release.repository }}</dd>
+      </div>
+      <div>
+        <dt>{{ labels.OWNER | translate }}</dt>
+        <dd>{{ candidate.release.owner }}</dd>
+      </div>
+      @if (!current) {
+        <div>
+          <dt>{{ labels.VERSION | translate }}</dt>
+          <dd>v{{ candidate.manifest.version }}</dd>
+        </div>
+        <div>
+          <dt>{{ labels.ARCHIVE | translate }}</dt>
+          <dd>plugin.zip</dd>
+        </div>
+      }
+      <div>
+        <dt>{{ labels.COMPATIBILITY | translate }}</dt>
+        <dd>{{ (current ? labels.SAME_SOURCE : labels.COMPATIBLE) | translate }}</dd>
+      </div>
+    </dl>
+    @if (candidate.release.notes) {
+      <section>
+        <h3>{{ labels.RELEASE_NOTES | translate }}</h3>
+        <p class="release-notes">{{ candidate.release.notes }}</p>
+      </section>
+    }
+    @if (access(); as declared) {
+      @if (declared.checked.length || declared.other.length || declared.newHosts.length) {
+        <section>
+          <h3>
+            {{ (current ? labels.NEW_ACCESS : labels.DECLARED_ACCESS) | translate }}
+          </h3>
+          <ul>
+            @for (entry of declared.checked; track entry.permission) {
+              <li>{{ entry.key | translate: entry.params }}</li>
+            }
+            @for (permission of declared.other; track permission) {
+              <li>{{ permission }}</li>
+            }
+            @if (declared.newHosts.length) {
+              <li>
+                {{
+                  labels.NEW_HOSTS | translate: { hosts: declared.newHosts.join(', ') }
+                }}
+              </li>
+            }
+          </ul>
+        </section>
+      } @else if (!current) {
+        <p class="section">{{ labels.NO_DECLARED_ACCESS | translate }}</p>
+      }
+    }
+    <div class="callout callout--warning">
+      <mat-icon aria-hidden="true">warning</mat-icon>
+      <p>{{ labels.TRUST | translate }}</p>
+    </div>
+    <details>
+      <summary>{{ labels.RELEASE_DETAILS | translate }}</summary>
+      <dl class="release-metadata">
+        <div>
+          <dt>{{ T.PLUGINS.ID | translate }}</dt>
+          <dd>{{ candidate.manifest.id }}</dd>
+        </div>
+        <div>
+          <dt>{{ labels.TAG | translate }}</dt>
+          <dd>{{ candidate.release.tag }}</dd>
+        </div>
+        <div>
+          <dt>{{ T.PLUGINS.SUBMISSIONS.ZIP_DIGEST | translate }}</dt>
+          <dd>
+            <code>{{ candidate.release.sha256 }}</code>
+          </dd>
+        </div>
+        @if (current) {
+          <div>
+            <dt>{{ labels.ARCHIVE | translate }}</dt>
+            <dd>plugin.zip</dd>
+          </div>
+        }
+      </dl>
+    </details>
+    <p class="hint">
+      {{ installHelp | translate }}
+    </p>
+  } @else {
+    <p>{{ labels.LINK_HELP | translate }}</p>
+    <form
+      [id]="formId"
+      [attr.aria-busy]="isFinding()"
+      (submit)="findRelease($event)"
+    >
+      <mat-form-field subscriptSizing="dynamic">
+        <mat-label>{{ labels.URL | translate }}</mat-label>
+        <input
+          #repoUrl
+          matInput
+          type="text"
+          inputmode="url"
+          autocapitalize="off"
+          autocorrect="off"
+          enterkeyhint="go"
+          autocomplete="off"
+          spellcheck="false"
+          maxlength="2048"
+          [value]="url()"
+          (input)="url.set(repoUrl.value)"
+          [readonly]="isFinding()"
+          cdkFocusInitial
+        />
+        <mat-hint>{{ labels.URL_HELP | translate }}</mat-hint>
+      </mat-form-field>
+    </form>
+  }
+  @if (error(); as message) {
+    <div
+      class="callout callout--danger"
+      role="alert"
+    >
+      <p>{{ message | translate }}</p>
+    </div>
+  }
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  @if (current; as currentManifest) {
+    <button
+      mat-button
+      type="button"
+      [disabled]="isApplying()"
+      (click)="cancel()"
+    >
+      {{ labels.KEEP_VERSION | translate: { version: currentManifest.version } }}
+    </button>
+  } @else if (preview()) {
+    <button
+      mat-button
+      type="button"
+      [disabled]="isApplying()"
+      (click)="editUrl()"
+    >
+      {{ T.G.BACK | translate }}
+    </button>
+  } @else {
+    <button
+      mat-stroked-button
+      class="dialog-action-start"
+      type="button"
+      (click)="openZipPicker()"
+    >
+      {{ T.PLUGINS.BROWSER.MANUAL_INSTALL | translate }}
+    </button>
+    <button
+      mat-button
+      type="button"
+      (click)="cancel()"
+    >
+      {{ T.G.CANCEL | translate }}
+    </button>
+  }
+  @if (preview()) {
+    <button
+      mat-flat-button
+      type="button"
+      [disabled]="isApplying() || needsFreshPreview()"
+      (click)="approve()"
+    >
+      {{
+        (isApplying()
+          ? T.PLUGINS.INSTALLING
+          : current
+            ? labels.APPROVE_UPDATE
+            : labels.INSTALL_DISABLED
+        ) | translate
+      }}
+    </button>
+  } @else {
+    <button
+      mat-flat-button
+      type="submit"
+      [attr.form]="formId"
+      [disabled]="isFinding() || !url().trim()"
+    >
+      {{ (isFinding() ? labels.FINDING : labels.FIND) | translate }}
+    </button>
+  }
+</mat-dialog-actions>

@@ -1,0 +1,73 @@
+<h2 mat-dialog-title>{{ L.TASK_SUMMARIES | translate }}</h2>
+<mat-dialog-content>
+  <div class="summary-content">
+    @if (reports().length) {
+      <div class="report-chooser">
+        <p>{{ L.CHOOSE_TASK_SUMMARY | translate }}</p>
+        <div class="report-options">
+          @for (report of reports(); track report.entry.id) {
+            @let selected = result()?.id === report.entry.id;
+            <button
+              class="report-option"
+              [matButton]="selected ? 'tonal' : 'outlined'"
+              [attr.aria-pressed]="selected"
+              type="button"
+              (click)="run(report)"
+            >
+              <span
+                class="report-option-name"
+                [attr.title]="report.entry.name"
+              >
+                {{ report.entry.name }}
+              </span>
+            </button>
+          }
+        </div>
+      </div>
+    } @else {
+      <p role="status">{{ L.NO_TASK_SUMMARIES | translate }}</p>
+    }
+    @if (message(); as error) {
+      <div
+        class="callout callout--danger"
+        role="alert"
+      >
+        <p>{{ error | translate }}</p>
+      </div>
+    }
+    @if (result(); as summary) {
+      <pre
+        class="report-output focus-ring"
+        tabindex="0"
+        [textContent]="summary.text"
+      ></pre>
+    }
+  </div>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <p
+    class="copy-status"
+    [class.cdk-visually-hidden]="!result() || !copyStatus()"
+    role="status"
+  >
+    @if (result() && copyStatus(); as status) {
+      {{ status | translate }}
+    }
+  </p>
+  <button
+    mat-button
+    type="button"
+    mat-dialog-close
+  >
+    {{ T.G.CLOSE | translate }}
+  </button>
+  @if (result()) {
+    <button
+      mat-flat-button
+      type="button"
+      (click)="copy()"
+    >
+      {{ L.COPY_SUMMARY | translate }}
+    </button>
+  }
+</mat-dialog-actions>

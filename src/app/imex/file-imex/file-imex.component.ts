@@ -42,6 +42,9 @@ import { AppDataComplete } from '../../op-log/model/model-config';
 import { BackupService } from '../../op-log/backup/backup.service';
 import { LocalDraftService } from '../../core/draft/local-draft.service';
 import { IS_NATIVE_PLATFORM } from '../../util/is-native-platform';
+import { IS_TAURI, IS_TAURI_ACCOUNT_SYNC } from '../../core/platform/tauri-desktop';
+import { IS_ELECTRON } from '../../app.constants';
+import { ProfileMigrationComponent } from './profile-migration.component';
 import { ImportEncryptionHandlerService } from '../sync/import-encryption-handler.service';
 import { first } from 'rxjs/operators';
 import { firstValueFrom } from 'rxjs';
@@ -64,6 +67,7 @@ import { alertDialog } from '../../util/native-dialogs';
 import {
   BuiltinImportService,
   BuiltinImportPreview,
+  BuiltinImportSource,
 } from '../importers/builtin-import.service';
 import { ImportResult } from '../../../../packages/plugin-dev/todoist-import/src/map/run-import';
 
@@ -90,6 +94,7 @@ import {
     MatOption,
     MatSlideToggle,
     SettingHelpComponent,
+    ProfileMigrationComponent,
   ],
 })
 export class FileImexComponent implements OnInit {
@@ -107,6 +112,7 @@ export class FileImexComponent implements OnInit {
   readonly isMsTodoImportAvailable = !!MS_TODO_OAUTH_CONFIG;
 
   readonly fileInputRef = viewChild<ElementRef>('fileInput');
+  readonly hasProfileMigration = IS_ELECTRON || (IS_TAURI && !IS_TAURI_ACCOUNT_SYNC);
   T: typeof T = T;
   importSource = 'ultra';
   encryptExport = false;
@@ -155,6 +161,13 @@ export class FileImexComponent implements OnInit {
     const input = this.fileInputRef()?.nativeElement;
     if (input) input.value = '';
   }
+
+  selectCsvSource(source: BuiltinImportSource): void {
+    if (this.importSource === source) return;
+    this.importSource = source;
+    this.resetImport();
+  }
+
   async importSelected(): Promise<void> {
     if (this.importSource === 'url') this.openUrlImportDialog();
     else this.fileInputRef()?.nativeElement.click();
@@ -462,7 +475,7 @@ export class FileImexComponent implements OnInit {
     const contents = passphrase ? await encryptBackupFile(json, passphrase) : json;
     const fileName = `${BACKUP_FILENAME_PREFIX}_${getBackupTimestamp()}.json`;
     const result = await download(fileName, contents);
-    if ((IS_NATIVE_PLATFORM && !result.wasCanceled) || result.isSnap) {
+    if (((IS_NATIVE_PLATFORM || IS_TAURI) && !result.wasCanceled) || result.isSnap) {
       this._snackService.open({
         type: 'SUCCESS',
         msg: result.path
@@ -476,7 +489,7 @@ export class FileImexComponent implements OnInit {
     const data = await this._backupService.loadCompleteBackup(true);
     const fileName = `${BACKUP_FILENAME_PREFIX_ANONYMIZED}_${getBackupTimestamp()}.json`;
     const result = await download(fileName, privacyExport(data));
-    if ((IS_NATIVE_PLATFORM && !result.wasCanceled) || result.isSnap) {
+    if (((IS_NATIVE_PLATFORM || IS_TAURI) && !result.wasCanceled) || result.isSnap) {
       this._snackService.open({
         type: 'SUCCESS',
         msg: result.path

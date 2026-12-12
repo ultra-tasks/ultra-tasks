@@ -20,7 +20,9 @@ import {
   parseAccountLoginCallback,
   type AccountLoginCallback,
 } from '../../core/account-login-callback';
-import { IS_ELECTRON_TOKEN } from '../../app.constants';
+import { IS_ELECTRON_TOKEN, IS_TAURI_TOKEN } from '../../app.constants';
+import { tauriDesktop } from '../../core/platform/tauri-desktop';
+import { T } from '../../t.const';
 import { IPC } from '../../../../electron/shared-with-frontend/ipc-events.const';
 import { type AccountLoginStoreApi } from '../../../../electron/shared-with-frontend/account-login-api';
 import { Router } from '@angular/router';
@@ -34,6 +36,7 @@ export class NativeAccountLoginService {
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   private readonly isElectron = inject(IS_ELECTRON_TOKEN);
+  private readonly isTauri = inject(IS_TAURI_TOKEN);
   readonly active = signal(false);
   readonly completing = signal(false);
   readonly code = signal('');
@@ -166,11 +169,21 @@ export class NativeAccountLoginService {
     await this.open();
   }
   async open(): Promise<void> {
-    if (!this.flow) return;
-    const url = await browserLoginUrl(this.flow.request);
+    const flow = this.flow;
+    if (!flow) return;
+    const url = await browserLoginUrl(flow.request);
+    if (this.flow !== flow) return;
     if (Capacitor.isNativePlatform()) await Browser.open({ url });
     else if (this.isElectron) window.ea.openExternalUrl(url);
-    else window.open(url, '_blank', 'noopener,noreferrer');
+    else if (this.isTauri) {
+      try {
+        await tauriDesktop.openExternal(url);
+      } catch {
+        if (this.flow !== flow) return;
+        await this.cancel();
+        throw new Error(T.APP.OPEN_LINK_FAILED);
+      }
+    } else window.open(url, '_blank', 'noopener,noreferrer');
   }
   async handleCallback(callback: AccountLoginCallback): Promise<void> {
     await this.initialization;

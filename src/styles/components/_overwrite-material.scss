@@ -1108,6 +1108,19 @@ body .mat-mdc-slide-toggle {
   --mat-slide-toggle-selected-with-icon-handle-horizontal-margin: 0 var(--s-quarter);
   --mat-slide-toggle-unselected-with-icon-handle-horizontal-margin: 0 var(--s-quarter);
   --mat-slide-toggle-track-outline-width: 1px;
+  --mat-slide-toggle-unselected-track-color: var(--palette-border);
+  --mat-slide-toggle-unselected-hover-track-color: var(--palette-border);
+  --mat-slide-toggle-unselected-focus-track-color: var(--palette-border);
+  --mat-slide-toggle-unselected-pressed-track-color: var(--palette-border);
+  --mat-slide-toggle-unselected-handle-color: var(--palette-ink-muted);
+  --mat-slide-toggle-unselected-hover-handle-color: var(--palette-surface-ink);
+  --mat-slide-toggle-unselected-focus-handle-color: var(--palette-surface-ink);
+  --mat-slide-toggle-unselected-pressed-handle-color: var(--palette-surface-ink);
+}
+
+// Match Material's dark-mode accent selector specificity so the thumb uses
+// the contrasting palette ink in both appearances.
+:root .mat-mdc-slide-toggle:not(.mat-warn) {
   --mat-slide-toggle-selected-track-color: var(--palette-accent);
   --mat-slide-toggle-selected-hover-track-color: var(--palette-accent);
   --mat-slide-toggle-selected-focus-track-color: var(--palette-accent);
@@ -1116,6 +1129,7 @@ body .mat-mdc-slide-toggle {
   --mat-slide-toggle-selected-hover-handle-color: var(--palette-accent-ink);
   --mat-slide-toggle-selected-focus-handle-color: var(--palette-accent-ink);
   --mat-slide-toggle-selected-pressed-handle-color: var(--palette-accent-ink);
+  --mat-slide-toggle-selected-icon-color: var(--palette-accent);
 }
 
 // Toggle hit areas. The switch is a 32x20 pill; a label ends where its text does.

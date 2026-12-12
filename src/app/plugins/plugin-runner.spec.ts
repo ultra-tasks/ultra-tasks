@@ -7,6 +7,8 @@ import { SnackService } from '../core/snack/snack.service';
 import { PluginCleanupService } from './plugin-cleanup.service';
 import { PluginManifest, PluginBaseCfg } from './plugin-api.model';
 import { PluginI18nService } from './plugin-i18n.service';
+import { IS_TAURI_ACCOUNT_SYNC_TOKEN } from '../app.constants';
+import { ACCOUNT_PROFILE_PLUGIN_ERROR } from './plugin.const';
 
 describe('PluginRunner', () => {
   let service: PluginRunner;
@@ -33,6 +35,21 @@ describe('PluginRunner', () => {
     appVersion: '1.0.0',
     platform: 'web',
     isDev: true,
+  };
+
+  const buildRunner = (isAccountProfile: boolean): PluginRunner => {
+    TestBed.configureTestingModule({
+      providers: [
+        PluginRunner,
+        { provide: IS_TAURI_ACCOUNT_SYNC_TOKEN, useValue: isAccountProfile },
+        { provide: PluginBridgeService, useValue: mockPluginBridge },
+        { provide: PluginSecurityService, useValue: mockSecurityService },
+        { provide: SnackService, useValue: mockSnackService },
+        { provide: PluginCleanupService, useValue: mockCleanupService },
+        { provide: PluginI18nService, useValue: mockI18nService },
+      ],
+    });
+    return TestBed.inject(PluginRunner);
   };
 
   beforeEach(() => {
@@ -66,17 +83,24 @@ describe('PluginRunner', () => {
     mockI18nService.getCurrentLanguage.and.returnValue('en');
     mockI18nService.translate.and.callFake((_pluginId, key) => key);
 
-    TestBed.configureTestingModule({
-      providers: [
-        PluginRunner,
-        { provide: PluginBridgeService, useValue: mockPluginBridge },
-        { provide: PluginSecurityService, useValue: mockSecurityService },
-        { provide: SnackService, useValue: mockSnackService },
-        { provide: PluginCleanupService, useValue: mockCleanupService },
-        { provide: PluginI18nService, useValue: mockI18nService },
-      ],
-    });
-    service = TestBed.inject(PluginRunner);
+    service = buildRunner(false);
+  });
+
+  it('does not construct a plugin API or inspect plugin code in the account profile', async () => {
+    TestBed.resetTestingModule();
+    service = buildRunner(true);
+
+    const result = await service.loadPlugin(
+      mockManifest,
+      'throw new Error("plugin code ran")',
+      mockBaseCfg,
+    );
+
+    expect(result.loaded).toBeFalse();
+    expect(result.isEnabled).toBeFalse();
+    expect(result.error).toBe(ACCOUNT_PROFILE_PLUGIN_ERROR);
+    expect(mockPluginBridge.createBoundMethods).not.toHaveBeenCalled();
+    expect(mockSecurityService.analyzePluginCode).not.toHaveBeenCalled();
   });
 
   describe('Plugin variable injection', () => {
@@ -198,6 +222,19 @@ describe('PluginRunner', () => {
       expect(registerSidePanelButtonSpy).toHaveBeenCalledOnceWith(
         jasmine.objectContaining({ label: 'Test Plugin' }),
       );
+    });
+
+    it('reports failed host UI registration as failed activation', async () => {
+      registerSidePanelButtonSpy.and.throwError('Side panel could not be registered');
+
+      const instance = await service.loadPlugin(
+        { ...mockManifest, sidePanel: true },
+        '',
+        mockBaseCfg,
+      );
+
+      expect(instance.loaded).toBeFalse();
+      expect(instance.error).toBe('Side panel could not be registered');
     });
   });
 

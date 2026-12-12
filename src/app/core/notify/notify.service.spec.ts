@@ -4,6 +4,7 @@ import { NotifyService } from './notify.service';
 import { CapacitorNotificationService } from '../platform/capacitor-notification.service';
 import { CapacitorPlatformService } from '../platform/capacitor-platform.service';
 import { UiHelperService } from '../../features/ui-helper/ui-helper.service';
+import { tauriDesktop } from '../platform/tauri-desktop';
 
 describe('NotifyService', () => {
   let notificationServiceSpy: jasmine.SpyObj<CapacitorNotificationService>;
@@ -12,6 +13,7 @@ describe('NotifyService', () => {
   const setupPlatform = (props: {
     isLegacyAndroidWebView: boolean;
     isNative: boolean;
+    platform?: 'android' | 'tauri';
   }): NotifyService => {
     // Only the fields NotifyService actually branches on are mocked, to keep
     // the mock honest about what's exercised.
@@ -102,5 +104,19 @@ describe('NotifyService', () => {
         jasmine.objectContaining({ title: 'A title', body: 'A body' }),
       );
     });
+  });
+
+  it('uses the native notification for the Tauri desktop platform', async () => {
+    const showNotification = spyOn(tauriDesktop, 'showNotification').and.resolveTo();
+
+    await setupPlatform({
+      platform: 'tauri',
+      isLegacyAndroidWebView: false,
+      isNative: false,
+    }).notify({ title: 'A title', body: 'A body' });
+
+    expect(showNotification).toHaveBeenCalledOnceWith('A title', 'A body');
+    expect(notificationServiceSpy.schedule).not.toHaveBeenCalled();
+    expect(showToastSpy).not.toHaveBeenCalled();
   });
 });

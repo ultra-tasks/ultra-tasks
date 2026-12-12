@@ -2,6 +2,7 @@ import { Directory, Encoding, Filesystem, WriteFileResult } from '@capacitor/fil
 import { Share } from '@capacitor/share';
 import { IS_NATIVE_PLATFORM } from './is-native-platform';
 import { Log } from '../core/log';
+import { IS_TAURI, tauriDesktop } from '../core/platform/tauri-desktop';
 // Type definitions for window.ea are in ../core/window-ea.d.ts
 
 const isRunningInSnap = (): boolean => {
@@ -53,6 +54,9 @@ export const download = async (
       return { wasCanceled: false, path: fallback.uri };
     }
     return { wasCanceled: false };
+  } else if (IS_TAURI) {
+    const saved = await tauriDesktop.saveTextFile(filename, stringData);
+    return { wasCanceled: !saved };
   } else if (isRunningInSnap() && window.ea?.saveFileDialog) {
     // Use native dialog for snap to avoid AppArmor permission issues
     const result = await window.ea.saveFileDialog(filename, stringData);

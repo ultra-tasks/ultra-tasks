@@ -1,0 +1,630 @@
+@if (error(); as message) {
+  <div
+    class="callout callout--danger"
+    role="alert"
+  >
+    <mat-icon aria-hidden="true">error_outline</mat-icon>
+    <p>{{ message | translate }}</p>
+  </div>
+}
+
+@switch (page()) {
+  @case ('list') {
+    <header class="section-header">
+      <div>
+        <h3
+          #pageTitle
+          tabindex="-1"
+        >
+          {{ labels.MY_SUBMISSIONS | translate }}
+        </h3>
+        <p class="meta">{{ labels.SUBMISSIONS_INTRO | translate }}</p>
+      </div>
+      <div class="actions">
+        <button
+          mat-flat-button
+          type="button"
+          (click)="showSubmission()"
+        >
+          {{ labels.SUBMIT_RELEASE | translate }}
+        </button>
+      </div>
+    </header>
+
+    @if (tracked().length) {
+      <ul class="submissions">
+        @for (entry of tracked(); track entry.nonce) {
+          <li>
+            <div class="release-heading">
+              <mat-icon>extension</mat-icon>
+              <div>
+                <h4>{{ entry.name }} · {{ entry.version }}</h4>
+                <p class="meta">{{ entry.owner }}/{{ entry.repository }}</p>
+              </div>
+            </div>
+            <div class="actions">
+              <span
+                class="status"
+                [attr.data-phase]="entry.phase"
+                >{{ statusLabels[entry.phase] | translate }}</span
+              >
+              <button
+                mat-button
+                type="button"
+                (click)="showReview(entry.nonce)"
+              >
+                {{
+                  (entry.phase === 'awaiting-issue' ? labels.TRACK : labels.VIEW_REVIEW)
+                    | translate
+                }}
+              </button>
+            </div>
+          </li>
+        }
+      </ul>
+    } @else {
+      <div class="empty-state">
+        <mat-icon>rate_review</mat-icon>
+        <h4>{{ labels.EMPTY | translate }}</h4>
+        <p>{{ labels.EMPTY_HINT | translate }}</p>
+      </div>
+    }
+  }
+  @case ('submit') {
+    <header class="section-header">
+      <div>
+        <h3
+          #pageTitle
+          tabindex="-1"
+        >
+          {{ labels.SUBMIT_RELEASE | translate }}
+        </h3>
+        <p class="meta">{{ labels.SUBMIT_INTRO | translate }}</p>
+      </div>
+    </header>
+    <form
+      class="field-action"
+      (submit)="loadRelease($event)"
+    >
+      <mat-form-field subscriptSizing="dynamic">
+        <mat-label>{{ labels.RELEASE_URL | translate }}</mat-label>
+        <input
+          #urlInput
+          matInput
+          type="url"
+          autocomplete="off"
+          spellcheck="false"
+          maxlength="2048"
+          [value]="releaseUrl()"
+          [readonly]="busy()"
+          (input)="editReleaseUrl(urlInput.value)"
+        />
+        <mat-hint>{{ labels.RELEASE_URL_HINT | translate }}</mat-hint>
+      </mat-form-field>
+      <button
+        class="load-release"
+        mat-stroked-button
+        type="submit"
+        [disabled]="busy() || !releaseUrl().trim()"
+      >
+        {{ (busy() ? labels.LOAD_RELEASE_PENDING : labels.LOAD_RELEASE) | translate }}
+      </button>
+    </form>
+    <div class="columns submission-columns">
+      <section class="card stack release-preview">
+        <h4>{{ repoLabels.PREVIEW | translate }}</h4>
+        @if (preview(); as candidate) {
+          <div class="release-heading">
+            <mat-icon>extension</mat-icon>
+            <div>
+              <h4>{{ candidate.manifest.name }}</h4>
+              <p class="meta">
+                {{ candidate.release.owner }}/{{ candidate.release.repository }}
+              </p>
+            </div>
+          </div>
+          <dl>
+            <div>
+              <dt>{{ repoLabels.VERSION | translate }}</dt>
+              <dd>{{ candidate.release.tag }}</dd>
+            </div>
+            <div>
+              <dt>{{ repoLabels.ARCHIVE | translate }}</dt>
+              <dd><code>plugin.zip</code></dd>
+            </div>
+            <div>
+              <dt>{{ labels.LICENSE | translate }}</dt>
+              <dd>{{ candidate.license }}</dd>
+            </div>
+            <div>
+              <dt>{{ repoLabels.COMPATIBILITY | translate }}</dt>
+              <dd>{{ labels.DESKTOP | translate }}</dd>
+            </div>
+            <div>
+              <dt>{{ repoLabels.DECLARED_ACCESS | translate }}</dt>
+              <dd>{{ labels.SELECTED_TASKS | translate }}</dd>
+            </div>
+            <div>
+              <dt>{{ labels.NETWORK_ACCESS | translate }}</dt>
+              <dd>{{ labels.NO_NETWORK | translate }}</dd>
+            </div>
+          </dl>
+          @if (candidate.release.notes) {
+            <section>
+              <h4>{{ repoLabels.RELEASE_NOTES | translate }}</h4>
+              <p class="release-notes">{{ candidate.release.notes }}</p>
+            </section>
+          }
+          <ng-container
+            [ngTemplateOutlet]="releaseIdentity"
+            [ngTemplateOutletContext]="{
+              sourceCommit: candidate.sourceCommit,
+              digest: candidate.release.sha256,
+            }"
+          />
+        } @else {
+          <p class="meta">{{ labels.PREVIEW_HINT | translate }}</p>
+        }
+      </section>
+      <form
+        class="stack review-form"
+        (submit)="submitForReview($event)"
+      >
+        <mat-form-field subscriptSizing="dynamic">
+          <mat-label>{{ labels.REVIEW_STEPS | translate }}</mat-label>
+          <textarea
+            #stepsInput
+            matInput
+            rows="3"
+            maxlength="600"
+            [value]="steps()"
+            (input)="steps.set(stepsInput.value)"
+          ></textarea>
+          <mat-hint>{{ labels.REVIEW_STEPS_HINT | translate }}</mat-hint>
+        </mat-form-field>
+        <mat-checkbox
+          [checked]="hasPermission()"
+          (change)="hasPermission.set($event.checked)"
+        >
+          {{ labels.AUTHORSHIP | translate }}
+        </mat-checkbox>
+        <p class="meta">{{ labels.PUBLIC_ISSUE_NOTICE | translate }}</p>
+        <div class="actions">
+          <button
+            mat-button
+            type="button"
+            (click)="cancelSubmission()"
+          >
+            {{ T.G.CANCEL | translate }}
+          </button>
+          <button
+            mat-flat-button
+            type="submit"
+            [disabled]="busy() || !preview() || !steps().trim() || !hasPermission()"
+          >
+            {{ labels.SUBMIT_FOR_REVIEW | translate }}
+          </button>
+        </div>
+      </form>
+    </div>
+  }
+  @case ('track') {
+    <header class="section-header">
+      <div>
+        <h3
+          #pageTitle
+          tabindex="-1"
+        >
+          {{ labels.TRACK_REVIEW | translate }}
+        </h3>
+        <p class="meta">{{ labels.SUBMISSION_HANDOFF | translate }}</p>
+      </div>
+    </header>
+    <section class="card stack">
+      <div class="actions">
+        <button
+          mat-button
+          type="button"
+          [disabled]="busy()"
+          (click)="reopenDraft()"
+        >
+          <mat-icon>open_in_new</mat-icon>
+          {{ labels.OPEN_DRAFT | translate }}
+        </button>
+        <button
+          mat-stroked-button
+          type="button"
+          [disabled]="busy()"
+          (click)="findReview()"
+        >
+          {{ labels.FIND_REVIEW | translate }}
+        </button>
+      </div>
+      <form
+        class="stack"
+        (submit)="trackReview($event)"
+      >
+        <mat-form-field subscriptSizing="dynamic">
+          <mat-label>{{ labels.ISSUE_URL | translate }}</mat-label>
+          <input
+            #issueInput
+            matInput
+            type="url"
+            autocomplete="off"
+            spellcheck="false"
+            maxlength="2048"
+            [value]="issueUrl()"
+            [readonly]="busy()"
+            (input)="issueUrl.set(issueInput.value)"
+          />
+        </mat-form-field>
+        <div class="actions">
+          <button
+            mat-button
+            type="button"
+            [disabled]="busy()"
+            (click)="showList()"
+          >
+            {{ T.G.BACK | translate }}
+          </button>
+          <button
+            mat-flat-button
+            type="submit"
+            [disabled]="busy() || !issueUrl().trim()"
+          >
+            {{ (busy() ? labels.TRACKING : labels.TRACK) | translate }}
+          </button>
+        </div>
+      </form>
+    </section>
+  }
+  @case ('review') {
+    @if (selected(); as entry) {
+      <div class="actions">
+        <button
+          mat-button
+          type="button"
+          (click)="showList()"
+        >
+          <mat-icon>chevron_left</mat-icon>
+          {{ labels.MY_SUBMISSIONS | translate }}
+        </button>
+      </div>
+      <header class="section-header">
+        <div>
+          <h3
+            #pageTitle
+            tabindex="-1"
+          >
+            {{ entry.name }} · {{ entry.version }}
+          </h3>
+          <p class="meta">{{ entry.owner }}/{{ entry.repository }}</p>
+        </div>
+        <div class="actions">
+          <span
+            class="status"
+            [attr.data-phase]="entry.phase"
+            role="status"
+            >{{ statusLabels[entry.phase] | translate }}</span
+          >
+          <button
+            mat-button
+            type="button"
+            [disabled]="busy()"
+            (click)="refreshReview()"
+          >
+            <mat-icon>refresh</mat-icon>
+            {{ (busy() ? labels.REFRESHING : labels.REFRESH_STATUS) | translate }}
+          </button>
+        </div>
+      </header>
+      <div class="columns">
+        <section class="card stack">
+          <h4>{{ labels.AUTOMATED_CHECKS | translate }}</h4>
+          <p>{{ checkLabel() | translate }}</p>
+          <div
+            class="callout"
+            [class.callout--warning]="
+              entry.phase === 'changes' || entry.phase === 'revoked'
+            "
+            [class.callout--success]="
+              entry.phase === 'approved' || entry.phase === 'published'
+            "
+          >
+            <mat-icon aria-hidden="true">verified_user</mat-icon>
+            <div class="feedback-copy">
+              <h4>
+                {{
+                  (entry.phase === 'changes'
+                    ? labels.REVIEW_FEEDBACK
+                    : labels.MAINTAINER_REVIEW
+                  ) | translate
+                }}
+              </h4>
+              @if (entry.message) {
+                <p class="release-notes">{{ entry.message }}</p>
+              }
+              <p>
+                {{
+                  (entry.phase === 'published' && !entry.live
+                    ? labels.PUBLISHED_UNAVAILABLE
+                    : reviewLabels[entry.phase]
+                  ) | translate
+                }}
+              </p>
+            </div>
+          </div>
+          <div class="actions">
+            @switch (entry.phase) {
+              @case ('changes')
+              @case ('revoked') {
+                <button
+                  mat-flat-button
+                  type="button"
+                  (click)="showSubmission()"
+                >
+                  {{ labels.SUBMIT_NEW_RELEASE | translate }}
+                </button>
+              }
+              @case ('approved') {
+                <button
+                  mat-flat-button
+                  type="button"
+                  (click)="showPublication()"
+                >
+                  {{ labels.REVIEW_PUBLICATION | translate }}
+                </button>
+              }
+              @case ('published') {
+                @if (entry.live) {
+                  <button
+                    mat-flat-button
+                    type="button"
+                    (click)="
+                      viewListing.emit({ id: entry.pluginId, sha256: entry.sha256 })
+                    "
+                  >
+                    {{ labels.VIEW_LISTING | translate }}
+                  </button>
+                }
+              }
+            }
+          </div>
+        </section>
+        <div class="stack">
+          <section class="card stack">
+            <h4>{{ labels.REVIEW_ACTIVITY | translate }}</h4>
+            <ol class="activity">
+              @for (event of activity(); track event) {
+                <li>
+                  <mat-icon aria-hidden="true">{{ phaseIcons[event.phase] }}</mat-icon>
+                  <div>
+                    <p>{{ activityLabels[event.phase] | translate }}</p>
+                    <p class="meta">
+                      {{ event.date | date: 'medium' }}
+                      @if (event.reviewer) {
+                        · {{ event.reviewer }}
+                      }
+                    </p>
+                    @if (event.message && event.message !== entry.message) {
+                      <p class="meta release-notes">{{ event.message }}</p>
+                    }
+                  </div>
+                </li>
+              }
+            </ol>
+            @if (entry.issueUrl) {
+              <ng-container
+                [ngTemplateOutlet]="issueLink"
+                [ngTemplateOutletContext]="{
+                  url: entry.issueUrl,
+                  number: entry.issueNumber,
+                }"
+              />
+            }
+          </section>
+          <section class="card stack">
+            <h4>{{ labels.SUBMITTED_RELEASE | translate }}</h4>
+            <dl>
+              <div>
+                <dt>{{ repoLabels.VERSION | translate }}</dt>
+                <dd>{{ entry.version }}</dd>
+              </div>
+              <div>
+                <dt>{{ repoLabels.ARCHIVE | translate }}</dt>
+                <dd><code>plugin.zip</code></dd>
+              </div>
+            </dl>
+            <ng-container
+              [ngTemplateOutlet]="releaseIdentity"
+              [ngTemplateOutletContext]="{
+                sourceCommit: entry.sourceCommit,
+                digest: entry.sha256,
+              }"
+            />
+          </section>
+        </div>
+      </div>
+    }
+  }
+  @case ('publish') {
+    @if (selected(); as entry) {
+      <div class="actions">
+        <button
+          mat-button
+          type="button"
+          (click)="showReview(entry.nonce)"
+        >
+          <mat-icon>chevron_left</mat-icon>
+          {{ labels.VIEW_REVIEW | translate }}
+        </button>
+      </div>
+      <header class="section-header">
+        <div>
+          <h3
+            #pageTitle
+            tabindex="-1"
+          >
+            {{ labels.PUBLISH_TITLE | translate }}
+          </h3>
+          <p class="meta">{{ labels.PUBLISH_INTRO | translate }}</p>
+        </div>
+      </header>
+      <div class="columns publish-columns">
+        <section class="card stack approval-panel">
+          <h4>{{ labels.APPROVED_RELEASE | translate }}</h4>
+          <p
+            class="status"
+            [attr.data-phase]="entry.publishRequested ? 'publishing' : entry.phase"
+            role="status"
+          >
+            {{
+              (entry.publishRequested
+                ? labels.AWAITING_GITHUB
+                : statusLabels[entry.phase]
+              ) | translate
+            }}
+          </p>
+          <dl>
+            <div>
+              <dt>{{ repoLabels.REPOSITORY | translate }}</dt>
+              <dd>{{ entry.owner }}/{{ entry.repository }}</dd>
+            </div>
+            <div>
+              <dt>{{ repoLabels.ARCHIVE | translate }}</dt>
+              <dd>{{ entry.version }} · <code>plugin.zip</code></dd>
+            </div>
+          </dl>
+          <ng-container
+            [ngTemplateOutlet]="releaseIdentity"
+            [ngTemplateOutletContext]="{
+              sourceCommit: entry.sourceCommit,
+              digest: entry.sha256,
+            }"
+          />
+          @if (entry.publishRequested) {
+            <p>{{ labels.PUBLISH_HANDOFF | translate }}</p>
+            <div class="actions">
+              <button
+                mat-button
+                type="button"
+                [disabled]="busy()"
+                (click)="publishRelease()"
+              >
+                <mat-icon>content_copy</mat-icon>
+                {{ labels.COPY_REQUEST | translate }}
+              </button>
+              <button
+                mat-flat-button
+                type="button"
+                [disabled]="busy()"
+                (click)="refreshReview()"
+              >
+                {{ (busy() ? labels.REFRESHING : labels.REFRESH_STATUS) | translate }}
+              </button>
+            </div>
+          } @else {
+            @if (entry.phase === 'approved' && entry.message) {
+              <p
+                class="callout callout--warning"
+                role="status"
+              >
+                {{ entry.message }}
+              </p>
+            }
+            <p>{{ labels.PUBLISH_HELP | translate }}</p>
+            <div class="actions">
+              <button
+                mat-flat-button
+                type="button"
+                [disabled]="busy() || entry.phase !== 'approved'"
+                (click)="publishRelease()"
+              >
+                {{ labels.PUBLISH_RELEASE | translate }}
+              </button>
+            </div>
+          }
+        </section>
+        <section class="card stack listing-preview">
+          <h4>{{ labels.LISTING_PREVIEW | translate }}</h4>
+          <div class="release-heading">
+            <mat-icon>extension</mat-icon>
+            <div>
+              <h4>{{ entry.name }}</h4>
+              <p class="meta">
+                {{ entry.owner }}/{{ entry.repository }} · {{ entry.version }}
+              </p>
+            </div>
+          </div>
+          @if (entry.description) {
+            <p>{{ entry.description }}</p>
+          }
+          <p
+            class="status"
+            data-phase="approved"
+          >
+            {{ labels.REVIEWED | translate }} · {{ entry.version }}
+          </p>
+          <dl>
+            <div>
+              <dt>{{ repoLabels.COMPATIBILITY | translate }}</dt>
+              <dd>{{ labels.DESKTOP | translate }}</dd>
+            </div>
+            <div>
+              <dt>{{ repoLabels.DECLARED_ACCESS | translate }}</dt>
+              <dd>{{ labels.SELECTED_TASKS | translate }}</dd>
+            </div>
+            <div>
+              <dt>{{ labels.NETWORK_ACCESS | translate }}</dt>
+              <dd>{{ labels.NO_NETWORK | translate }}</dd>
+            </div>
+          </dl>
+        </section>
+      </div>
+    }
+  }
+}
+
+<ng-template
+  #releaseIdentity
+  let-sourceCommit="sourceCommit"
+  let-digest="digest"
+>
+  <details class="release-identity">
+    <summary>{{ labels.RELEASE_IDENTITY | translate }}</summary>
+    <dl>
+      <div>
+        <dt>{{ labels.SOURCE_COMMIT | translate }}</dt>
+        <dd>
+          <code>{{ sourceCommit }}</code>
+        </dd>
+      </div>
+      <div>
+        <dt>{{ labels.ZIP_DIGEST | translate }}</dt>
+        <dd>
+          <code>{{ digest }}</code>
+        </dd>
+      </div>
+    </dl>
+  </details>
+</ng-template>
+
+<ng-template
+  #issueLink
+  let-url="url"
+  let-number="number"
+>
+  <a
+    mat-button
+    class="self-start"
+    [href]="url"
+    target="_blank"
+    rel="noopener noreferrer"
+  >
+    <mat-icon>open_in_new</mat-icon>
+    {{ labels.OPEN_GITHUB_REVIEW | translate }}
+    @if (number) {
+      #{{ number }}
+    }
+  </a>
+</ng-template>
