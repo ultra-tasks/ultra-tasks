@@ -12,10 +12,10 @@ review.
 
 | Target                                               | Workflow                                                      | Output                                  |
 | ---------------------------------------------------- | ------------------------------------------------------------- | --------------------------------------- |
-| iOS App Store                                        | `.github/workflows/build-ios.yml`                             | `.ipa`  App Store Connect              |
+| iOS App Store                                        | `.github/workflows/build-ios.yml`                             | `.ipa` → App Store Connect              |
 | iOS registered-device testing (manual, `ad-hoc`)     | `.github/workflows/build-ios.yml`                             | Signed `.ipa` artifact, no store upload |
-| iOS TestFlight (public testers, label-triggered)     | `build-ios-testflight.yml`  `publish-ios-testflight.yml`     | `.ipa`  TestFlight (external)          |
-| Mac App Store                                        | `.github/workflows/build-publish-to-mac-store-on-release.yml` | MAS `.pkg`  App Store Connect          |
+| iOS TestFlight (public testers, label-triggered)     | `build-ios-testflight.yml` → `publish-ios-testflight.yml`     | `.ipa` → TestFlight (external)          |
+| Mac App Store                                        | `.github/workflows/build-publish-to-mac-store-on-release.yml` | MAS `.pkg` → App Store Connect          |
 | Mac direct download (notarized DMG/zip, auto-update) | `.github/workflows/build.yml` (`mac-bin`)                     | GitHub release asset                    |
 
 On a tag push each workflow builds and signs the artifact, then runs a fastlane
@@ -29,14 +29,14 @@ lane (`fastlane/Fastfile`, `ios release` / `mac release`) that:
    lane points `metadata_path` at a dir containing **only**
    `<locale>/release_notes.txt`; deliver reads just that file and skips every
    other field (no remote read-back), so the description, keywords, screenshots,
-   . curated by hand in App Store Connect are left untouched. (`skip_metadata`
-   is intentionally **not** set - it would make deliver upload no notes at all.)
+   … curated by hand in App Store Connect are left untouched. (`skip_metadata`
+   is intentionally **not** set — it would make deliver upload no notes at all.)
 3. Waits for App Store Connect to finish processing the build.
 4. Submits the version for review with **automatic release on approval**.
 
 `build/release-notes.md` is a committed snapshot regenerated at release time
 (see `tools/release-notes.js`). If a tag is pushed without that file refreshed
-for the new version, stale notes upload silently - make sure the release-notes
+for the new version, stale notes upload silently — make sure the release-notes
 commit lands before tagging.
 
 ### App Store and private TestFlight distribution
@@ -44,9 +44,9 @@ commit lands before tagging.
 `SUBMIT_FOR_REVIEW` uses `tools/release-version.js`: a stable fork tag must
 match `package.json`; hyphens in the `ultra-tasks-v` prefix are ignored.
 
-- **Final tag** (`ultra-tasks-vX.Y.Z`)  upload **and** submit for review.
+- **Final tag** (`ultra-tasks-vX.Y.Z`) → upload **and** submit for review.
 - **Pre-release tag** (e.g. `ultra-tasks-v0.3.0-rc.0`) or
-  **manual `workflow_dispatch`** with `distribution=app-store-connect` 
+  **manual `workflow_dispatch`** with `distribution=app-store-connect` →
   upload and distribute to **Private Release Betas** in TestFlight.
 
 The beta workflow waits for processing, checks that the configured external group
@@ -109,7 +109,7 @@ gh secret set APPLE_DISTRIBUTION_CERT_PASSWORD --repo ultra-tasks/ultra-tasks
 gh secret set APPLE_TEAM_ID --repo ultra-tasks/ultra-tasks
 ```
 
-Run **Actions  iOS Release and Device Testing  Run workflow** on `main`,
+Run **Actions → iOS Release and Device Testing → Run workflow** on `main`,
 select `distribution=ad-hoc` and `build_only=true`, or run:
 
 ```bash
@@ -131,8 +131,8 @@ from its embedded profiles, and stops working when its signing profile expires.
 
 ## Public TestFlight builds (label-triggered)
 
-A maintainer who wants outside testers to try a feature branch - e.g. one that
-touches native iOS code and so cannot be exercised in the web preview - applies
+A maintainer who wants outside testers to try a feature branch — e.g. one that
+touches native iOS code and so cannot be exercised in the web preview — applies
 the `ios-test-flight` label to a same-repo PR.
 `.github/workflows/build-ios-testflight.yml` builds an **unsigned** archive with
 no Apple credentials (ad-hoc signed only, to carry the entitlements). After it completes,
@@ -147,7 +147,7 @@ comments on the PR and removes the label so re-applying it starts a fresh build.
 
 - **Same-repo PRs targeting `main` only.** A fork PR must be pushed to a branch
   in this repo first. Labeling a fork PR is silently skipped (no comment, label
-  stays on) - remove the label by hand in that case.
+  stays on) — remove the label by hand in that case.
 - **PR code never receives Apple credentials.** npm lifecycle scripts, CocoaPods,
   Xcode project files, and build phases run only in the unsigned build workflow.
 - **Trusted publisher.** `workflow_run` loads the publisher from the default
@@ -158,7 +158,7 @@ comments on the PR and removes the label so re-applying it starts a fresh build.
 - **Human signing gate.** The publish job is bound to the protected
   `ios-testflight` environment. Approve only when its job name shows the intended
   PR number and full head SHA. No Apple secret is available before this gate.
-- **Upload only** - it never submits the app for App Store review.
+- **Upload only** — it never submits the app for App Store review.
 - The signing setup is shared with `build-ios.yml` through
   `.github/actions/setup-ios-signing`. Both reuse the same App Distribution
   certificate and App Manager API key, so this workflow carries the same
@@ -201,7 +201,7 @@ is available, then map both bundle IDs into `ExportOptions.plist`.
 
 ### One-time App Store Connect setup
 
-In **App Store Connect  Apps  Ultra Tasks  TestFlight**:
+In **App Store Connect → Apps → Ultra Tasks → TestFlight**:
 
 1. Complete the beta test information (description, feedback email, contact
    information, review notes, and demo credentials if sign-in is required).
@@ -221,7 +221,7 @@ approved the build for external testers.
 ### One-time GitHub setup
 
 Before merging or applying the label, create the environment under
-**Settings  Environments  New environment**:
+**Settings → Environments → New environment**:
 
 1. Name it exactly `ios-testflight`.
 2. Add only trusted release maintainers as **Required reviewers**. If more than
@@ -233,7 +233,7 @@ Before merging or applying the label, create the environment under
    automatically without protection, but without this environment-only marker
    the publish job stops before checkout or signing.
 
-Under **Settings  Secrets and variables  Actions**, verify the existing iOS
+Under **Settings → Secrets and variables → Actions**, verify the existing iOS
 release secrets and add the extension profile. They may remain repository
 secrets because only the protected publisher job references them; the unsigned
 PR workflow references none:
@@ -264,7 +264,7 @@ Create these repository variables:
 | `TESTFLIGHT_GROUP`       | No       | External group name; defaults to `Public Testers` |
 
 Finally, create the exact repository label `ios-test-flight`, for example with
-the description "Build and distribute this PR through public iOS TestFlight."
+the description “Build and distribute this PR through public iOS TestFlight.”
 
 ### Activate and operate
 
@@ -283,7 +283,7 @@ the description "Build and distribute this PR through public iOS TestFlight."
    a stale build is never signed.
 6. Review the PR and exact SHA shown in the protected publish job name, then
    approve the `ios-testflight` deployment.
-7. Follow the build under App Store Connect  TestFlight. After upload, the
+7. Follow the build under App Store Connect → TestFlight. After upload, the
    publisher comments with the stable public link and removes the label. Remove
    and re-apply the label after new commits to request another build.
 
@@ -336,7 +336,7 @@ app-specific password:
 
 ## Caveats
 
-- **Apple review is the only manual gate** - it is performed by humans (~1-2
+- **Apple review is the only manual gate** — it is performed by humans (~1–2
   days) and can be rejected. Everything up to and including submission is
   automated.
 - **`automatic_release: true`** ships the version to 100% of users the moment
@@ -346,7 +346,7 @@ app-specific password:
   `fastlane/Fastfile`.
 - **Build numbers are single-use.** If the lane fails _after_ the binary
   uploads but _before_ the submission completes (network drop, App-Manager-role
-  error, export-compliance pause), simply re-running won't work - App Store
+  error, export-compliance pause), simply re-running won't work — App Store
   Connect rejects a duplicate build number. Recovery means finishing the
   submission by hand in App Store Connect, or bumping the build number and
   re-tagging.
@@ -358,6 +358,5 @@ app-specific password:
   `ITSAppUsesNonExemptEncryption`, App Store Connect will pause the submission
   to ask the encryption question. Set it once to keep submission fully hands-off.
 - **Never enable fastlane verbose mode** (`--verbose` / `FASTLANE_VERBOSE`) in
-  these lanes - verbose output can dump the deliver options hash, which carries
+  these lanes — verbose output can dump the deliver options hash, which carries
   the API key material.
-
