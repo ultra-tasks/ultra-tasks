@@ -197,6 +197,18 @@ Releasing has two distinct boundaries:
 Do not publish the draft merely to test a build. Use a pre-release tag or a
 workflow's manual dispatch where supported.
 
+### Next release follow-up from 0.5.0-beta.1
+
+Include the Windows x64 Tauri build as a separately named, opt-in preview
+alongside the standard desktop downloads. Before attaching it, resolve the
+packaged WebView2 smoke-test failure and verify installation, encrypted
+Electron profile migration, and rollback on the release candidate. Record
+the installer signing status in the release notes and include the asset in
+`SHA256SUMS.txt`. Validate any additional Tauri targets individually before
+publishing them, including Linux prerelease RPM packaging and macOS ARM64.
+See the [Tauri evaluation guide](tauri-desktop-evaluation.md#adoption-sequence)
+and the [beta.1 candidate run](https://github.com/ultra-tasks/ultra-tasks/actions/runs/49422058306).
+
 ## Prepare a version
 
 Start from a clean, current release commit and choose the appropriate semantic
