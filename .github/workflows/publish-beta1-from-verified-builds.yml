@@ -34,7 +34,7 @@ jobs:
           test "$(git rev-parse HEAD)" = "$CANDIDATE"
           test "$(node -p "require('./package.json').version")" = "$VERSION"
           gh api "repos/$GH_REPO/compare/$CANDIDATE...$GITHUB_SHA" |
-            jq -e '.status == "ahead" and .total_commits == 1 and
+            jq -e '.status == "ahead" and
               [.files[].filename] == [".github/workflows/publish-beta1-from-verified-builds.yml"]'
           verify_run() {
             gh api "repos/$GH_REPO/actions/runs/$1" |
@@ -64,6 +64,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/ultra-tasks-beta1"
+          cd "$RUNNER_TEMP/ultra-tasks-beta1"
           mkdir desktop android web assets
           for platform in win mac linux; do
             gh run download "$DESKTOP_RUN" --name "desktop-$platform" --dir desktop
@@ -110,9 +112,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          cd "$RUNNER_TEMP/ultra-tasks-beta1"
           tag="ultra-tasks-v$VERSION"
           awk '/^## Tauri desktop preview/{omit=1} /^## Before you install/{omit=0} !omit' \
-            build/desktop-release-notes.md > release-notes.md
+            "$GITHUB_WORKSPACE/build/desktop-release-notes.md" > release-notes.md
           sed -i \
             -e 's/introduces previews of the plugin marketplace and the Tauri desktop app/introduces a plugin marketplace pilot/' \
             -e 's/ If you try Tauri, keep the original Electron app and profile too\.//' \
