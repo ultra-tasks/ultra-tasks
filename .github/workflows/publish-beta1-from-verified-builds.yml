@@ -141,7 +141,10 @@ jobs:
             digest="sha256:$(sha256sum < "$file" | cut -d ' ' -f 1)"
             jq -e --arg name "${file##*/}" --arg digest "$digest" \
               'any(.assets[]; .name == $name and .digest == $digest and .state == "uploaded")' \
-              release-state.json > /dev/null
+              release-state.json > /dev/null || {
+              echo "Package differs from the verified artifact: $file" >&2
+              return 1
+            }
           }
 
           read_release
@@ -151,6 +154,13 @@ jobs:
             read_release
           fi
           confirm_state
+          manifest_id=$(jq -r '.assets[] | select(.name == "SHA256SUMS.txt") | .id' release-state.json)
+          if [ -n "$manifest_id" ]; then
+            gh api -H 'Accept: application/octet-stream' \
+              "repos/$GH_REPO/releases/assets/$manifest_id" > previous-sha256sums.txt
+            cmp <(LC_ALL=C sort assets/SHA256SUMS.txt) <(LC_ALL=C sort previous-sha256sums.txt)
+            mv previous-sha256sums.txt assets/SHA256SUMS.txt
+          fi
           if jq -e '.draft == true' release-state.json > /dev/null; then
             missing=()
             for file in assets/*; do
@@ -174,3 +184,65 @@ jobs:
             jq -e --arg sha "$CANDIDATE" '.object.type == "commit" and .object.sha == $sha'
           gh api "repos/$GH_REPO/releases/latest" | jq -e --arg tag "$tag" '.tag_name != $tag'
           jq -r '.html_url' release-state.json
+
+  prepare-download-page:
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Prepare and verify the download page
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone --depth 1 https://github.com/ultra-tasks/website-landing.git \
+            "$RUNNER_TEMP/website-landing"
+          cd "$RUNNER_TEMP/website-landing"
+          npm run release:update
+          python3 - <<'PY'
+          import json
+          import re
+          import urllib.request
+          from pathlib import Path
+
+          tag = "ultra-tasks-v0.5.0-beta.1"
+          endpoint = "https://api.github.com/repos/ultra-tasks/ultra-tasks/releases/tags/" + tag
+          with urllib.request.urlopen(endpoint, timeout=30) as response:
+              release = json.load(response)
+          assert not release["draft"] and release["prerelease"] and release["tag_name"] == tag
+          assert len(release["assets"]) == 15
+          url = "https://github.com/ultra-tasks/ultra-tasks/releases/tag/" + tag
+          assert release["html_url"] == url
+
+          download = Path("download/index.html")
+          text = download.read_text(encoding="utf-8")
+          before = "          </div>\n          <aside class=\"dl-notes\""
+          link = (
+              '            <p class="dl-notes-link">\n'
+              f'              <a href="{url}">\n'
+              '                Try Ultra Tasks 0.5.0 Beta 1\n'
+              '              </a>\n'
+              '            </p>\n'
+          )
+          assert text.count(before) == 1 and url not in text
+          download.write_text(text.replace(before, link + before), encoding="utf-8")
+
+          sitemap = Path("sitemap.xml")
+          xml = sitemap.read_text(encoding="utf-8")
+          pattern = r"(<loc>https://ultratasks\.app/(?:download/)?</loc>\n    <lastmod>)[^<]+"
+          xml, replacements = re.subn(pattern, lambda m: m[1] + release["published_at"], xml)
+          assert replacements == 2
+          sitemap.write_text(xml, encoding="utf-8")
+          PY
+          npm run release:verify
+          npm run check
+          npm test
+          npm run build
+          git diff --check
+          git diff --binary > "$RUNNER_TEMP/ultra-tasks-beta1-website.patch"
+          test -s "$RUNNER_TEMP/ultra-tasks-beta1-website.patch"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: ultra-tasks-beta1-website-update
+          path: ${{ runner.temp }}/ultra-tasks-beta1-website.patch
+          if-no-files-found: error
