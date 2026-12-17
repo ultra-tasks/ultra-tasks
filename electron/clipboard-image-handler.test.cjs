@@ -82,3 +82,14 @@ test('CLIPBOARD_COPY_IMAGE_FILE copies an actual image file', async () => {
   assert.ok(result && typeof result.id === 'string');
   assert.equal(fs.readdirSync(imagesDir()).length, 1);
 });
+
+test('CLIPBOARD_COPY_IMAGE_FILE refuses a directory with an image extension', async () => {
+  const folder = path.join(externalDir, 'folder.png');
+  fs.mkdirSync(folder);
+  const result = await handlers['CLIPBOARD_COPY_IMAGE_FILE'](
+    {},
+    { basePath: imagesDir(), filePath: folder },
+  );
+  assert.equal(result, null);
+  assert.equal(fs.existsSync(imagesDir()), false);
+});
