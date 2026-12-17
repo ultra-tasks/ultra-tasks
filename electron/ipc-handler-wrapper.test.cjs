@@ -22,18 +22,23 @@ Module._load = function (request, parent, isMain) {
   return originalModuleLoad.call(this, request, parent, isMain);
 };
 
-const { createValidatedHandler, validatePathInUserData } = require(modPath);
+const { createValidatedHandler, validateClipboardImagesPath } = require(modPath);
 
 // A SAVE-like handler (no errorValue): validation failures must reject.
 const saveLike = createValidatedHandler(async () => 'WROTE', { validatePath: true });
 const call = (args) => saveLike({}, args);
 
-test('validatePathInUserData: containment, not bare startsWith', () => {
-  assert.equal(validatePathInUserData(path.join(USERDATA, 'clipboard-images')), true);
+test('validateClipboardImagesPath: accepts only the clipboard directory', () => {
+  assert.equal(
+    validateClipboardImagesPath(path.join(USERDATA, 'clipboard-images')),
+    true,
+  );
   // The userData root itself is not a valid write target (strict containment).
-  assert.equal(validatePathInUserData(USERDATA), false);
-  assert.equal(validatePathInUserData(USERDATA + '-evil'), false); // sibling prefix
-  assert.equal(validatePathInUserData(path.resolve('/etc')), false);
+  assert.equal(validateClipboardImagesPath(USERDATA), false);
+  assert.equal(validateClipboardImagesPath(path.join(USERDATA, 'other-images')), false);
+  assert.equal(validateClipboardImagesPath(undefined), false);
+  assert.equal(validateClipboardImagesPath(USERDATA + '-evil'), false); // sibling prefix
+  assert.equal(validateClipboardImagesPath(path.resolve('/etc')), false);
 });
 
 test('allows a normal clipboard image write', async () => {
