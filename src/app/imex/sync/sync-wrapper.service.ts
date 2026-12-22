@@ -67,6 +67,7 @@ import { ReminderService } from '../../features/reminder/reminder.service';
 import { DialogHandleDecryptErrorComponent } from './dialog-handle-decrypt-error/dialog-handle-decrypt-error.component';
 import { DialogEnterEncryptionPasswordComponent } from './dialog-enter-encryption-password/dialog-enter-encryption-password.component';
 import { SyncLog } from '../../core/log';
+import { getEffectiveSyncCfg } from './get-effective-sync-cfg.util';
 import { SyncUploadRejectionNoticeService } from './sync-upload-rejection-notice.service';
 import { promiseTimeout } from '../../util/promise-timeout';
 import { devError } from '../../util/dev-error';
@@ -150,7 +151,7 @@ export class SyncWrapperService {
   syncState$ = this._providerManager.syncStatus$;
 
   syncCfg$: Observable<SyncConfig> = this._globalConfigService.cfg$.pipe(
-    map((cfg) => cfg?.sync),
+    map((cfg) => getEffectiveSyncCfg(cfg?.sync)),
   );
   syncProviderId$: Observable<SyncProviderId | null> = this.syncCfg$.pipe(
     map((cfg) => toSyncProviderId(cfg.syncProvider)),
@@ -172,8 +173,7 @@ export class SyncWrapperService {
    * Sync interval in milliseconds.
    * - When WebSocket is connected: 5 minutes (health check only)
    * - When WebSocket is disconnected: 1 minute for SuperSync
-   * - Other providers: user-configured value
-   * - Return 0 when manual sync only is enabled to disable automatic triggers
+   * - Other providers: user-configured value, or 0 (no automatic triggers) for manual sync only
    */
   syncInterval$: Observable<number> = combineLatest([
     this.syncCfg$,
@@ -1395,8 +1395,7 @@ export class SyncWrapperService {
         // this flow's own writes pass the fence; only a FURTHER config change
         // (e.g. provider switch mid-force-upload) aborts it. The delegate
         // fences the coordinator's provider I/O; its local writes are not
-        // threaded — shortcut: flag+guard exclusion covers them, epoch
-        // threading through SyncImportConflictCoordinator is the upgrade path.
+        // threaded: flag+guard exclusion covers them.
         const fenceEpoch = this._providerManager.syncEpoch;
         const rawProvider = this._providerManager.getActiveProvider();
         const syncCapableProvider = await this._wrappedProvider.getOperationSyncCapable(
@@ -1413,6 +1412,7 @@ export class SyncWrapperService {
 
         const forceUploadResult =
           await this._opLogSyncService.forceUploadLocalState(syncCapableProvider);
+        this._providerManager.setLastSyncedProviderId(rawProvider!.id);
         this._providerManager.setSyncStatus(
           forceUploadResult.hasUnresolvedOps ? 'UNKNOWN_OR_CHANGED' : 'IN_SYNC',
         );
@@ -1729,8 +1729,6 @@ export class SyncWrapperService {
           this._providerManager.setSyncStatus('UNKNOWN_OR_CHANGED');
           return 'HANDLED_ERROR';
         }
-        this._providerManager.setSyncStatus('IN_SYNC');
-        return SyncStatus.InSync;
       } else if (resolution === 'USE_REMOTE') {
         // Read the validation latch after the forced download (#7330).
         SyncLog.log(
@@ -1745,14 +1743,16 @@ export class SyncWrapperService {
           this._providerManager.setSyncStatus('ERROR');
           return 'HANDLED_ERROR';
         }
-        this._providerManager.setSyncStatus('IN_SYNC');
-        return SyncStatus.InSync;
       } else {
         this._snackService.open({
           msg: T.F.SYNC.S.LOCAL_DATA_REPLACE_CANCELLED,
         });
         return 'HANDLED_ERROR';
       }
+      // Both sides are equal now, so the next sync is no provider switch (#12690).
+      this._providerManager.setLastSyncedProviderId(rawProvider!.id);
+      this._providerManager.setSyncStatus('IN_SYNC');
+      return SyncStatus.InSync;
     } catch (resolutionError) {
       if (resolutionError instanceof FileSyncTargetChangedError) {
         // Target switched during USE_LOCAL force upload; the guarded write was
@@ -2016,10 +2016,14 @@ export class SyncWrapperService {
           },
         );
 
-        this._encryptionRequiredDialog.afterClosed().subscribe((result) => {
+        this._encryptionRequiredDialog.afterClosed().subscribe(async (result) => {
           this._encryptionRequiredDialog = undefined;
           if (result?.success) {
-            this.sync();
+            const epoch = this._providerManager.syncEpoch;
+            await this._syncCycleGuard.waitUntilFree(SYNC_WAIT_TIMEOUT_MS);
+            if (this._providerManager.syncEpoch === epoch) {
+              this.sync();
+            }
           }
         });
       } finally {
