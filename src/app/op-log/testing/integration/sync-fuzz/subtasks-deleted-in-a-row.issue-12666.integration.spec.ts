@@ -1,6 +1,6 @@
 import { PlannerActions } from '../../../../features/planner/store/planner.actions';
-import { Task } from '../../../../features/tasks/task.model';
-import { moveSubTask } from '../../../../features/tasks/store/task.actions';
+import { DEFAULT_TASK, Task } from '../../../../features/tasks/task.model';
+import { addSubTask, moveSubTask } from '../../../../features/tasks/store/task.actions';
 import { TaskSharedActions } from '../../../../root-store/meta/task-shared.actions';
 import {
   executeIntent,
@@ -30,14 +30,22 @@ describe('subtasks removed one by one beside an edit of the last one (#12666)', 
   const taskOf = async (id: string): Promise<Task> =>
     viewOf(await harness.state()).tasks.find((t) => t.id === id) as Task;
 
-  /** Like TaskService.remove. */
+  const addSub = async (id: string): Promise<void> => {
+    const parent = await taskOf(PARENT);
+    await harness.dispatch(
+      addSubTask({
+        task: { ...DEFAULT_TASK, id, title: id, projectId: parent.projectId, created: Date.now() },
+        parentId: PARENT,
+      }),
+    );
+  };
+
+  /** Like TaskService.remove in this fork. */
   const remove = async (id: string): Promise<void> => {
     const task = await taskOf(id);
-    const parent = await taskOf(task.parentId as string);
     await harness.dispatch(
       TaskSharedActions.deleteTask({
         task: { ...task, subTasks: [] },
-        hadSiblings: parent.subTaskIds.length > 1,
       }),
     );
   };
@@ -72,8 +80,8 @@ describe('subtasks removed one by one beside an edit of the last one (#12666)', 
         editor = await harness.addDevice('B');
         await harness.as(remover, async () => {
           for (const step of SETUP_INTENTS) await act(step);
-          await act(['addSubTask', LAST, PARENT, null]);
-          await act(['addSubTask', OTHER, PARENT, null]);
+          await addSub(LAST);
+          await addSub(OTHER);
           await act(['track', LAST, 60_000]);
           await act(['track', OTHER, 30_000]);
         });
@@ -125,8 +133,8 @@ describe('subtasks removed one by one beside an edit of the last one (#12666)', 
     const receiver = await harness.addDevice('C');
     await harness.as(remover, async () => {
       for (const step of SETUP_INTENTS) await act(step);
-      await act(['addSubTask', LAST, PARENT, null]);
-      await act(['addSubTask', OTHER, PARENT, null]);
+      await addSub(LAST);
+      await addSub(OTHER);
     });
     for (const device of [remover, keeper, receiver]) await harness.sync(device);
 
@@ -160,8 +168,8 @@ describe('subtasks removed one by one beside an edit of the last one (#12666)', 
     editor = await harness.addDevice('B');
     await harness.as(remover, async () => {
       for (const step of SETUP_INTENTS) await act(step);
-      await act(['addSubTask', LAST, PARENT, null]);
-      await act(['addSubTask', OTHER, PARENT, null]);
+      await addSub(LAST);
+      await addSub(OTHER);
     });
     await harness.sync(remover);
     await harness.sync(editor);

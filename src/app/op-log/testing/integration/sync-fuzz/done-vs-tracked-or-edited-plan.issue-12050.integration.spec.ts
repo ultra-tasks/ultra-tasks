@@ -1,5 +1,4 @@
 import { TaskSharedActions } from '../../../../root-store/meta/task-shared.actions';
-import { SyncProviderId } from '../../../sync-providers/provider.const';
 import {
   executeIntent,
   fuzzDay,
@@ -25,7 +24,9 @@ type PhoneSide = 'track' | 'planThenRename';
 describe('#12050 a done crossing a tracked or edited "add to today"', () => {
   afterEach(() => SyncFuzzHarness.dispose());
 
-  for (const providerId of [undefined, SyncProviderId.Dropbox]) {
+  // UltraTasks' current integration harness exercises SuperSync only; the
+  // upstream Dropbox variants need the file-provider harness backport.
+  for (const provider of ['SuperSync']) {
     for (const phoneSide of ['track', 'planThenRename'] as PhoneSide[]) {
       for (const [doneIsNewer, desktopSyncsFirst] of [
         [true, true],
@@ -34,9 +35,9 @@ describe('#12050 a done crossing a tracked or edited "add to today"', () => {
         [false, false],
       ]) {
         const order = `done is ${doneIsNewer ? 'newer' : 'older'}, ${desktopSyncsFirst ? 'desktop' : 'phone'} syncs first`;
-        const provider = providerId ?? 'SuperSync';
+
         it(`keeps every edit on every device (${provider}, phone: ${phoneSide}, ${order})`, async () => {
-          const harness = await SyncFuzzHarness.create({ providerId });
+          const harness = await SyncFuzzHarness.create();
           const desktop = await harness.addDevice('D');
           const phone = await harness.addDevice('P');
           const run = (device: FuzzDevice, intent: Intent): Promise<unknown> =>

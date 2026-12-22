@@ -1,6 +1,5 @@
 import { TaskSharedActions } from '../../../../root-store/meta/task-shared.actions';
 import { Task } from '../../../../features/tasks/task.model';
-import { SyncProviderId } from '../../../sync-providers/provider.const';
 import {
   executeIntent,
   fuzzDay,
@@ -30,7 +29,9 @@ describe('#11883 a done that syncs before "add to today" from another device', (
   afterEach(() => SyncFuzzHarness.dispose());
 
   // SuperSync rejects the auto-plan's upload; a file provider never rejects.
-  for (const providerId of [undefined, SyncProviderId.Dropbox]) {
+  // UltraTasks' current integration harness exercises SuperSync only; the
+  // upstream Dropbox variants need the file-provider harness backport.
+  for (const provider of ['SuperSync']) {
     // #12050: with a reminder, the done also dismisses it as its own op.
     for (const reminder of ['none', 'remindAt', 'deadlineRemindAt'] as Reminder[]) {
       // The auto-plan tracking emits beside its time delta: see the #12050 spec.
@@ -41,12 +42,12 @@ describe('#11883 a done that syncs before "add to today" from another device', (
         [false, false],
       ]) {
         const order = `done is ${doneIsNewer ? 'newer' : 'older'}, ${desktopSyncsFirst ? 'desktop' : 'phone'} syncs first`;
-        const provider = providerId ?? 'SuperSync';
+
         it(`keeps both edits on every device (${provider}, reminder: ${reminder}, ${order})`, async () => {
           const [first, second] = desktopSyncsFirst
             ? (['D', 'P'] as const)
             : (['P', 'D'] as const);
-          const harness = await SyncFuzzHarness.create({ providerId });
+          const harness = await SyncFuzzHarness.create();
           const desktop = await harness.addDevice('D');
           const phone = await harness.addDevice('P');
           const run = (device: FuzzDevice, intent: Intent): Promise<unknown> =>

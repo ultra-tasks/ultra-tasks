@@ -2,7 +2,6 @@ import { PlannerActions } from '../../../../features/planner/store/planner.actio
 import { addSubTask } from '../../../../features/tasks/store/task.actions';
 import { Task } from '../../../../features/tasks/task.model';
 import { TaskSharedActions } from '../../../../root-store/meta/task-shared.actions';
-import { SyncProviderId } from '../../../sync-providers/provider.const';
 import {
   executeIntent,
   fuzzDay,
@@ -21,7 +20,7 @@ const LATER_DAY = '2099-02-06';
 interface Order {
   isPlanNewer: boolean;
   plannerSyncsFirst: boolean;
-  providerId?: SyncProviderId.Dropbox;
+
   /** Drags the task onto the day in the planner instead of the context menu. */
   isDrag?: boolean;
   /** The task has a day already; the tracker moves it to Today by hand. */
@@ -110,9 +109,9 @@ describe('#12623 a task planned for another day while another device tracks it',
     harness: SyncFuzzHarness,
     devices: FuzzDevice[],
   ): Promise<void> => {
-    const uploaded = harness.wire.latestSeq;
+    const uploaded = harness.server.latestSeq;
     await syncRounds(harness, devices);
-    expect(harness.wire.latestSeq).withContext('ops uploaded').toBe(uploaded);
+    expect(harness.server.latestSeq).withContext('ops uploaded').toBe(uploaded);
     for (const device of devices) {
       expect(await harness.pendingOpCount(device))
         .withContext(device.name)
@@ -121,9 +120,9 @@ describe('#12623 a task planned for another day while another device tracks it',
   };
 
   const expectNewestDayEverywhere = async (order: Order): Promise<void> => {
-    const { isPlanNewer, plannerSyncsFirst, providerId, renameOn } = order;
-    // Any options object selects the file transport, so SuperSync passes none.
-    const harness = await SyncFuzzHarness.create(providerId && { providerId });
+    const { isPlanNewer, plannerSyncsFirst, renameOn } = order;
+    // This fork's integration harness currently exercises SuperSync only.
+    const harness = await SyncFuzzHarness.create();
     const tracker = await harness.addDevice('C');
     const planner = await harness.addDevice('B');
     const run = async (device: FuzzDevice, intent: Intent): Promise<void> => {
@@ -203,8 +202,6 @@ describe('#12623 a task planned for another day while another device tracks it',
       it(`keeps the newest day (SuperSync, ${name})`, () =>
         expectNewestDayEverywhere(order));
 
-      it(`keeps the newest day (Dropbox, ${name})`, () =>
-        expectNewestDayEverywhere({ ...order, providerId: SyncProviderId.Dropbox }));
 
       it(`keeps the newest day when the task was dragged in the planner (${name})`, () =>
         expectNewestDayEverywhere({ ...order, isDrag: true }));
@@ -235,15 +232,15 @@ describe('#12623 a task planned for another day while another device tracks it',
   /** Crosses an older plan on one device with a newer plan for today. */
   const crossWithThirdDevice = async (options: {
     plannerSyncsFirst: boolean;
-    providerId?: SyncProviderId.Dropbox;
+
     /** Crosses the plans on a subtask whose parent is in Today already. */
     isSubTask?: boolean;
     /** Plans the task once more after the crossing has settled. */
     laterPlanOn?: 'planner' | 'tracker';
     expectedDay: string;
   }): Promise<void> => {
-    const { providerId, isSubTask } = options;
-    const harness = await SyncFuzzHarness.create(providerId && { providerId });
+    const { isSubTask } = options;
+    const harness = await SyncFuzzHarness.create();
     const tracker = await harness.addDevice('C');
     const planner = await harness.addDevice('B');
     const observer = await harness.addDevice('D');
@@ -292,12 +289,6 @@ describe('#12623 a task planned for another day while another device tracks it',
     it(`reaches a third device that synced before (SuperSync, ${name})`, () =>
       crossWithThirdDevice({ plannerSyncsFirst, expectedDay: fuzzDay() }));
 
-    it(`reaches a third device that synced before (Dropbox, ${name})`, () =>
-      crossWithThirdDevice({
-        plannerSyncsFirst,
-        providerId: SyncProviderId.Dropbox,
-        expectedDay: fuzzDay(),
-      }));
 
     // Planning a subtask for today does nothing while its parent is in Today.
     it(`keeps the older day when the newer plan did nothing (${name})`, () =>

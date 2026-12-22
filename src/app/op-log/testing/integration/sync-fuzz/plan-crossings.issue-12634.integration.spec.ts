@@ -1,7 +1,6 @@
 import { PlannerActions } from '../../../../features/planner/store/planner.actions';
 import { Task } from '../../../../features/tasks/task.model';
 import { TaskSharedActions } from '../../../../root-store/meta/task-shared.actions';
-import { SyncProviderId } from '../../../sync-providers/provider.const';
 import { executeIntent, fuzzDay, SETUP_INTENTS, viewOf } from './sync-fuzz-actions';
 import { FuzzDevice, SyncFuzzHarness } from './sync-fuzz-harness';
 
@@ -184,10 +183,9 @@ describe('a day plan crossing another edit of the same task', () => {
   const expectPlanEverywhere = async (
     { before = [], steps, expected }: Scenario,
     firstToSync: DeviceName,
-    providerId?: SyncProviderId.Dropbox,
   ): Promise<void> => {
-    // Any options object selects the file transport, so SuperSync passes none.
-    const harness = await SyncFuzzHarness.create(providerId && { providerId });
+    // This fork's integration harness currently exercises SuperSync only.
+    const harness = await SyncFuzzHarness.create();
     const C = await harness.addDevice('C');
     const B = await harness.addDevice('B');
     const run = async ([name, what]: Step): Promise<void> => {
@@ -206,9 +204,9 @@ describe('a day plan crossing another edit of the same task', () => {
     const devices = firstToSync === 'B' ? [B, C] : [C, B];
     await syncRounds(harness, devices);
     // Further syncs write nothing: no device keeps answering the other one.
-    const uploaded = harness.wire.latestSeq;
+    const uploaded = harness.server.latestSeq;
     await syncRounds(harness, devices);
-    expect(harness.wire.latestSeq).withContext('ops uploaded').toBe(uploaded);
+    expect(harness.server.latestSeq).withContext('ops uploaded').toBe(uploaded);
     for (const device of devices) await harness.restart(device);
     const fresh = await harness.addDevice('N');
     await harness.sync(fresh);
@@ -228,10 +226,8 @@ describe('a day plan crossing another edit of the same task', () => {
 
   for (const scenario of SCENARIOS) {
     for (const firstToSync of ['B', 'C'] as const) {
-      for (const providerId of [undefined, SyncProviderId.Dropbox] as const) {
-        it(`keeps ${scenario.name} (${providerId ?? 'SuperSync'}, ${firstToSync} syncs first)`, () =>
-          expectPlanEverywhere(scenario, firstToSync, providerId));
-      }
+      it(`keeps ${scenario.name} (SuperSync, ${firstToSync} syncs first)`, () =>
+        expectPlanEverywhere(scenario, firstToSync));
     }
   }
 });
