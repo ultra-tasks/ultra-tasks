@@ -1,4 +1,5 @@
 import {
+  acceptedTimelessSnapshotCoveringLoser,
   taskSnapshotGroupCommutes,
   supersededTaskSnapshotIds,
   isTaskResolutionSnapshot,
@@ -59,6 +60,7 @@ import { UnsupportedMultiEntityConflictError } from '../core/errors/sync-errors'
 import {
   isCommutingTimeDeltaCrossing,
   isDisjointMergeEligible,
+  isPlanForTodayBesideDisjointUpdates,
   touchesCrossEntityTaskFields,
 } from './conflict-disjoint-merge.util';
 import { getPayloadKey } from '../core/entity-registry';
@@ -241,6 +243,43 @@ export class SupersededOperationResolverService {
       : 'fallback';
   }
 
+  private _findMatchingRetainedEntries(
+    item: SupersededOperation,
+    context: SectionCausalReplayContext,
+  ): OperationLogEntry[] {
+    const existingClock = item.existingClock;
+    if (!existingClock) {
+      return [];
+    }
+    const matchingRetainedEntriesById = new Map<string, OperationLogEntry>();
+    for (const entityId of getOpEntityIds(item.op)) {
+      const indexKey = getEntityClockIndexKey(
+        item.op.entityType,
+        entityId,
+        existingClock,
+      );
+      for (const entry of context.retainedByEntityClock.get(indexKey) ?? []) {
+        if (entry.op.id !== item.op.id) {
+          matchingRetainedEntriesById.set(entry.op.id, entry);
+        }
+      }
+    }
+    return Array.from(matchingRetainedEntriesById.values());
+  }
+
+  private _findCoveringTimelessSnapshot(
+    item: SupersededOperation,
+    context: SectionCausalReplayContext,
+    tail: OperationLogEntry[],
+    taskId: string,
+    minSeq: number,
+  ): OperationLogEntry | undefined {
+    const matches = this._findMatchingRetainedEntries(item, context);
+    return matches.length === 1
+      ? acceptedTimelessSnapshotCoveringLoser(item.op, matches[0], tail, taskId, minSeq)
+      : undefined;
+  }
+
   /**
    * The causal proof for a rejection: the one retained row whose clock is the
    * `existingClock` the server compared against, when it is an applied, synced
@@ -266,21 +305,7 @@ export class SupersededOperationResolverService {
       return undefined;
     }
 
-    const itemEntityIds = getOpEntityIds(item.op);
-    const matchingRetainedEntriesById = new Map<string, OperationLogEntry>();
-    for (const entityId of itemEntityIds) {
-      const indexKey = getEntityClockIndexKey(
-        item.op.entityType,
-        entityId,
-        existingClock,
-      );
-      for (const entry of context.retainedByEntityClock.get(indexKey) ?? []) {
-        if (entry.op.id !== item.op.id) {
-          matchingRetainedEntriesById.set(entry.op.id, entry);
-        }
-      }
-    }
-    const matchingRetainedEntries = Array.from(matchingRetainedEntriesById.values());
+    const matchingRetainedEntries = this._findMatchingRetainedEntries(item, context);
     const row = matchingRetainedEntries[0];
     // A later patch may have been accepted while this delta was rejected.
     // Its merged clock can cover the delta without carrying any of its time.
@@ -320,6 +345,8 @@ export class SupersededOperationResolverService {
    * and it still replays exactly once. The proof is the applied row whose clock
    * the server compared against, so no full re-download is needed. A timeless
    * successor patch is also admissible when every intervening task op commutes.
+   * So is a group holding the auto-plan (`isPlanForTodayBesideDisjointUpdates`,
+   * #12050), with or without a delta, under the stricter tail checks below.
    *
    * SuperSync checks duplicate IDs before conflicts: a conflict rejection
    * proves this ID was absent at that decision. An ambiguous/lost response
@@ -394,8 +421,23 @@ export class SupersededOperationResolverService {
         const allTaskEntries = pendingEntries.filter(({ op }) =>
           getOpEntityIds(op).includes(taskId),
         );
-        const retired = supersededTaskSnapshotIds(allTaskEntries, items, clientId, (id) =>
-          this._findAppliedConflictRow(items.find((item) => item.opId === id)!, context),
+        const retired = supersededTaskSnapshotIds(
+          allTaskEntries,
+          items,
+          clientId,
+          (id) => {
+            const item = items.find((candidate) => candidate.opId === id)!;
+            return (
+              this._findAppliedConflictRow(item, context) ??
+              this._findCoveringTimelessSnapshot(
+                item,
+                context,
+                tail,
+                taskId,
+                allTaskEntries[0].seq,
+              )
+            );
+          },
         );
         const taskEntries = allTaskEntries.filter(({ op }) => !retired.has(op.id));
         if (taskEntries.length === 0) {
@@ -421,9 +463,22 @@ export class SupersededOperationResolverService {
           snapshotGroup || retired.size > 0
             ? await this.opLogStore.loadStateCache()
             : null;
-        const completeHistory =
-          (tail.at(-1)?.seq ?? pendingEntries[0].seq) >= (cache?.lastAppliedOpSeq ?? 0) &&
+        const isHistoryComplete = (lastAppliedOpSeq: number): boolean =>
+          (tail.at(-1)?.seq ?? pendingEntries[0].seq) >= lastAppliedOpSeq &&
           tail.every(({ seq }, index) => seq === pendingEntries[0].seq + index + 1);
+        const completeHistory = isHistoryComplete(cache?.lastAppliedOpSeq ?? 0);
+        // Only the covering-snapshot fallback of a delta-only group needs the
+        // cache, so the common delta rebase skips the full state read.
+        const coveringHistoryComplete =
+          onlyDeltas &&
+          items.some(
+            (item) =>
+              !retired.has(item.opId) &&
+              !this._findAppliedConflictRow(item, context, true),
+          ) &&
+          isHistoryComplete(
+            (cache ?? (await this.opLogStore.loadStateCache()))?.lastAppliedOpSeq ?? 0,
+          );
         const snapshotGroupCommutes =
           snapshotGroup &&
           completeHistory &&
@@ -442,6 +497,49 @@ export class SupersededOperationResolverService {
               getOpEntityIds(op).includes(taskId),
           )
           .map(({ op }) => op);
+        // Starting the timer on an unscheduled task plans it beside its delta
+        // (#12050). Receivers apply the moved plan after every op this device
+        // applied on top of it, so each must commute with it, not only the
+        // conflict row. Planner ops write `dueDay` too, some without declaring
+        // the task (`upsertPlannerDay`, `moveInList`), so none may follow, nor
+        // a full-state op that may already hold the group's time.
+        const pendingIds = new Set(pendingOps.map(({ id }) => id));
+        const planGroupStaysClear =
+          pendingOps.some(isPlanForToday) &&
+          completeHistory &&
+          !touchesCrossEntityTaskFields(
+            [...pendingOps.filter((op) => !isPlanForToday(op)), ...acceptedLaterOps],
+            payloadKey,
+            taskId,
+          ) &&
+          tail.every(
+            ({ seq, op }) =>
+              seq <= taskEntries[0].seq ||
+              pendingIds.has(op.id) ||
+              (op.entityType !== 'PLANNER' &&
+                !isFullStateOpType(op.opType) &&
+                !getOpEntityIds(op).includes(taskId)) ||
+              isPlanForTodayBesideDisjointUpdates({
+                localOps: pendingOps,
+                remoteOps: [op],
+                payloadKey,
+                entityId: taskId,
+              }),
+          );
+        const commutes = (localOps: Operation[], remoteOps: Operation[]): boolean =>
+          isCommutingTimeDeltaCrossing({
+            localOps,
+            remoteOps,
+            payloadKey,
+            entityId: taskId,
+          }) ||
+          (planGroupStaysClear &&
+            isPlanForTodayBesideDisjointUpdates({
+              localOps,
+              remoteOps,
+              payloadKey,
+              entityId: taskId,
+            }));
         let clockToDominate: VectorClock = {};
         const isProven =
           (retired.size === 0 || (completeHistory && onlyDeltas)) &&
@@ -460,6 +558,7 @@ export class SupersededOperationResolverService {
           // A moved op touching one could land on the wrong side of such a write.
           (onlyDeltas ||
             snapshotGroupCommutes ||
+            planGroupStaysClear ||
             !touchesCrossEntityTaskFields(
               [...pendingOps, ...acceptedLaterOps],
               payloadKey,
@@ -489,11 +588,22 @@ export class SupersededOperationResolverService {
               remoteOps: acceptedLaterOps,
               payloadKey,
               entityId: taskId,
-            })) &&
+            }) ||
+            commutes(pendingOps, acceptedLaterOps)) &&
           items
             .filter((item) => !retired.has(item.opId))
             .every((item) => {
-              const row = this._findAppliedConflictRow(item, context, onlyDeltas);
+              const row =
+                this._findAppliedConflictRow(item, context, onlyDeltas) ??
+                (coveringHistoryComplete
+                  ? this._findCoveringTimelessSnapshot(
+                      item,
+                      context,
+                      tail,
+                      taskId,
+                      taskEntries[0].seq,
+                    )
+                  : undefined);
               if (!row) return false;
               const crossing = pendingOps.filter(
                 (op) =>
@@ -504,13 +614,7 @@ export class SupersededOperationResolverService {
               clockToDominate = mergeVectorClocks(clockToDominate, row.op.vectorClock);
               return (
                 crossing.some((op) => op.id === item.opId) &&
-                (snapshotGroupCommutes ||
-                  isCommutingTimeDeltaCrossing({
-                    localOps: crossing,
-                    remoteOps: [row.op],
-                    payloadKey,
-                    entityId: taskId,
-                  }))
+                (snapshotGroupCommutes || commutes(crossing, [row.op]))
               );
             });
         if (!isProven) {
@@ -1049,3 +1153,6 @@ export class SupersededOperationResolverService {
     }
   }
 }
+
+const isPlanForToday = (op: Operation): boolean =>
+  op.actionType === ActionType.TASK_SHARED_PLAN_FOR_TODAY;

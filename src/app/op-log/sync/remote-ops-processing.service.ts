@@ -41,6 +41,19 @@ import { BackupService } from '../backup/backup.service';
 import { RecoveryPointBannerService } from '../../imex/local-backup/recovery-point-banner.service';
 import { countAllTasks } from '../../imex/local-backup/backup-ring.util';
 import { SupersededOperationResolverService } from './superseded-operation-resolver.service';
+import { reclassifyDominatedTaskPatches } from './time-preserving-task-snapshot.util';
+import {
+  CrossedDayPlan,
+  findCrossedDayPlans,
+  reissueCrossedDayPlans,
+} from './task-day-crossing.util';
+import {
+  createFinalOps,
+  createRowsForSubtasksMovedIntoDeletedTask,
+  findLostRows,
+  findWaitingRows,
+} from './subtask-move-crossing.util';
+import { CLIENT_ID_PROVIDER } from '../util/client-id.provider';
 
 /** The state that ends up applied when a batch carries several full-state ops. */
 const lastFullStateOp = (ops: Operation[]): Operation | undefined =>
@@ -82,6 +95,7 @@ export class RemoteOpsProcessingService {
   private providerManager = inject(SyncProviderManager);
   private backupService = inject(BackupService);
   private recoveryPointBanner = inject(RecoveryPointBannerService);
+  private clientIdProvider = inject(CLIENT_ID_PROVIDER);
   private injector = inject(Injector);
 
   /** Flag to show version-incompatibility warnings only once per session */
@@ -465,14 +479,30 @@ export class RemoteOpsProcessingService {
         options?.fenceEpoch,
         'remote-ops apply',
       );
+      const assertFence = (context: string): void =>
+        this.providerManager.assertSyncEpochUnchanged(options?.fenceEpoch, context);
       const { frontier: appliedFrontierByEntity, retainedOpsByEntity } =
         await this.vectorClockService.getEntityFrontierWithOps();
+      const clientId = await this.clientIdProvider.loadClientId();
+      const crossedDayPlans = await findCrossedDayPlans(
+        validOps,
+        this.opLogStore,
+        clientId,
+        this._getTask,
+      );
       const conflictResult = await this.detectConflicts(
         validOps,
         appliedFrontierByEntity,
         retainedOpsByEntity,
       );
       const { nonConflicting, conflicts } = conflictResult;
+      const waitingRows = await findWaitingRows(this.opLogStore);
+      const putBackRows = await this._putBackMovedSubtasks(
+        conflictResult,
+        clientId,
+        assertFence,
+      );
+      assertFence('remote-ops apply after subtask crossing');
 
       // ─────────────────────────────────────────────────────────────────────────
       // STEP 5: Handle Results - Auto-Resolve Conflicts with LWW
@@ -529,6 +559,14 @@ export class RemoteOpsProcessingService {
         await this.validateAfterSync(true); // Inside sp_op_log lock
       }
 
+      localWinOpsCreated += await this._reissueDayPlans(crossedDayPlans, assertFence);
+      localWinOpsCreated += await this._replacePutBackRows(
+        [...putBackRows, ...(await findLostRows(waitingRows, this.opLogStore))],
+        validOps,
+        assertFence,
+      );
+
+      assertFence('remote-ops reorder');
       // #10377: a pending reorder that crossed a competing order or a delete
       // applied above is reissued now, before it can upload stale.
       localWinOpsCreated += (
@@ -542,6 +580,94 @@ export class RemoteOpsProcessingService {
       isLocalUnsyncedImport: false,
       blockedByIncompatibleOp,
     };
+  }
+
+  private _getTask = (id: string): Promise<unknown> =>
+    this.conflictResolutionService.getCurrentEntityState('TASK', id);
+
+  /** #12623: caller holds the operation-log lock. */
+  private async _reissueDayPlans(
+    crossed: CrossedDayPlan[],
+    assertFence: (context: string) => void,
+  ): Promise<number> {
+    const ops = await reissueCrossedDayPlans(
+      crossed,
+      this.opLogStore,
+      this._getTask,
+      assertFence,
+    );
+    return this._applyWrittenOps(ops, 'Wrote crossed day plans again', assertFence);
+  }
+
+  /** #12633: before the delete of their new parent applies; caller holds the operation-log lock. */
+  private async _putBackMovedSubtasks(
+    conflictResult: ConflictResult,
+    clientId: string | null,
+    assertFence: (context: string) => void,
+  ): Promise<Operation[]> {
+    const rows = await createRowsForSubtasksMovedIntoDeletedTask(
+      conflictResult,
+      this.opLogStore,
+      clientId,
+      this._getTask,
+    );
+    const written = await this._appendLocalOps(rows, assertFence);
+    await this._applyWrittenOps(
+      written,
+      'Put subtasks back that were moved into a deleted task',
+      assertFence,
+    );
+    return written;
+  }
+
+  /** #12633: the final ops hold what is already live here, so there is nothing to apply. */
+  private async _replacePutBackRows(
+    rows: Operation[],
+    remoteOps: Operation[],
+    assertFence: (context: string) => void,
+  ): Promise<number> {
+    if (rows.length === 0) return 0;
+    const written = await this._appendLocalOps(
+      await createFinalOps(rows, remoteOps, this._getTask),
+      assertFence,
+    );
+    assertFence('reject superseded subtask crossing rows');
+    // Not in the same transaction: the resolver may have rejected a row already.
+    await this.opLogStore.markRejected(rows.map(({ id }) => id));
+    return written.length;
+  }
+
+  private async _appendLocalOps(
+    ops: Operation[],
+    assertFence: (context: string) => void,
+  ): Promise<Operation[]> {
+    if (ops.length === 0) return [];
+    assertFence('append subtask crossing rows');
+    const { written } = await this.opLogStore.appendMixedSourceBatchSkipDuplicates([
+      { ops, source: 'local' },
+    ]);
+    return written.map((entry) => entry.op);
+  }
+
+  private async _applyWrittenOps(
+    ops: Operation[],
+    logMessage: string,
+    assertFence: (context: string) => void,
+  ): Promise<number> {
+    if (ops.length === 0) return 0;
+    assertFence('apply crossing rows');
+    OpLog.normal(`RemoteOpsProcessingService: ${logMessage}`, {
+      taskIds: ops.map((op) => op.entityId),
+      opIds: ops.map((op) => op.id),
+    });
+    try {
+      await this.operationApplier.applyOperations(ops, {
+        skipDeferredLocalActions: true,
+      });
+    } finally {
+      await processDeferredActionsAfterRemoteApply(this.injector, true);
+    }
+    return ops.length;
   }
 
   /**
@@ -901,7 +1027,12 @@ export class RemoteOpsProcessingService {
         await new Promise((resolve) => setTimeout(resolve, 0));
       }
     }
-    return { nonConflicting, conflicts };
+    return reclassifyDominatedTaskPatches(
+      remoteOps,
+      nonConflicting,
+      conflicts,
+      localPendingOpsByEntity,
+    );
   }
 
   /**
