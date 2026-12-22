@@ -1,8 +1,7 @@
-import { Locator, Page } from '@playwright/test';
+import { Page } from '@playwright/test';
 import { expect, test } from '../../fixtures/test.fixture';
 import { TaskPage } from '../../pages/task.page';
 import { WorkViewPage } from '../../pages/work-view.page';
-import { createView } from '../../utils/view-helpers';
 import { flushPendingWrites } from '../../utils/waits';
 import {
   expectRecentlyDeletedStoredCount,
@@ -10,74 +9,82 @@ import {
   RECENTLY_DELETED,
 } from '../../utils/recently-deleted-helpers';
 
-interface SplitFamily {
-  /** The done main task's row lists its done subtask only. */
-  expectSplitFamily: () => Promise<void>;
-  deleteMain: () => Promise<void>;
-}
+const openKanban = async (page: Page): Promise<void> => {
+  await page.goto('/#/boards');
+  await page.getByRole('tab').filter({ hasText: /kanban/i }).click();
+  const panel = page.getByRole('tabpanel', { name: 'Kanban', exact: true });
+  await expect(panel).toBeVisible();
+  await expect(panel).not.toHaveClass(/mat-tab-body-animating/);
+  const createTag = panel.getByRole('button', { name: 'Create Tag', exact: true });
+  const todo = panel.locator('[data-board-selection-scope="TODO"]');
+  await expect(createTag.or(todo)).toBeVisible();
+  if (await createTag.isVisible()) {
+    await createTag.click();
+  }
+  await expect(todo).toBeVisible();
+};
 
 /**
- * A main task with a done and an open subtask, itself done, in a list view:
- * the open subtask is a row of its own and left out of the main task's row.
+ * The upstream Views UI nests only matching subtasks in a filtered task row.
+ * UltraTasks uses separate Kanban cards: exercise its actual keyboard-delete
+ * entry point with a parent and mixed-completion subtasks across columns.
  */
-const setupSplitFamily = async (
+const setupFamily = async (
   page: Page,
   { workViewPage, taskPage }: { workViewPage: WorkViewPage; taskPage: TaskPage },
   testPrefix: string,
-): Promise<SplitFamily> => {
+): Promise<{ expectFamily: () => Promise<void>; deleteMain: () => Promise<void> }> => {
   const main = `${testPrefix}-Main`;
   const doneSub = `${testPrefix}-Sub finished`;
   const openSub = `${testPrefix}-Sub open`;
-  const taskRow = (scope: Page | Locator, title: string): Locator =>
-    scope.locator('task').filter({ hasText: title });
 
   await workViewPage.gotoInbox();
   await workViewPage.addTask(main);
-  const inboxMain = taskRow(page, main).first();
+  const inboxMain = page.locator('task').filter({ hasText: main }).first();
   await workViewPage.addSubTask(inboxMain, doneSub);
   await workViewPage.addSubTask(inboxMain, openSub);
-  await taskPage.markTaskAsDone(taskRow(page.locator('.sub-tasks'), doneSub));
+  await taskPage.markTaskAsDone(
+    page.locator('.sub-tasks task').filter({ hasText: doneSub }),
+  );
 
-  await createView(page, { title: `${testPrefix}-All`, sections: [{}] });
-  const panel = page.locator('boards board-panel');
-  const mainRow = taskRow(panel.locator('task-list.done-rows'), main).first();
-  await taskRow(panel, main).first().locator('done-toggle').first().click();
-
-  const expectSplitFamily = async (): Promise<void> => {
-    await expect(mainRow.locator('.sub-tasks task')).toHaveCount(1);
-    await expect(mainRow.locator('.sub-tasks task')).toContainText(doneSub);
-    await expect(taskRow(panel, openSub)).toHaveCount(1);
+  await openKanban(page);
+  const board = page.getByRole('tabpanel', { name: 'Kanban', exact: true });
+  const cards = board.locator('planner-task');
+  const todo = board.locator('[data-board-selection-scope="TODO"] planner-task');
+  const done = board.locator('[data-board-selection-scope="DONE"] planner-task');
+  const mainCard = todo.filter({ hasText: main });
+  const expectFamily = async (): Promise<void> => {
+    await expect(mainCard).toHaveCount(1);
+    await expect(done.filter({ hasText: doneSub })).toHaveCount(1);
+    await expect(todo.filter({ hasText: openSub })).toHaveCount(1);
   };
-  await expectSplitFamily();
-
+  await expectFamily();
   return {
-    expectSplitFamily,
+    expectFamily,
     deleteMain: async () => {
-      await mainRow.focus();
+      await mainCard.focus();
       await page.keyboard.press('Backspace');
       await page.locator('dialog-confirm button[e2e="confirmBtn"]').click();
-      // No subtask stays behind without its main task.
-      await expect(taskRow(panel, testPrefix)).toHaveCount(0);
+      await expect(cards.filter({ hasText: testPrefix })).toHaveCount(0);
     },
   };
 };
 
-test.describe('Deleting a done main task whose open subtask is its own row', () => {
+test.describe('Deleting a Kanban parent whose subtasks cross columns', () => {
   test('Undo brings all subtasks back, also after a reload', async ({
     page,
     workViewPage,
     taskPage,
     testPrefix,
   }) => {
-    const family = await setupSplitFamily(page, { workViewPage, taskPage }, testPrefix);
-
+    const family = await setupFamily(page, { workViewPage, taskPage }, testPrefix);
     await family.deleteMain();
     await page.locator('snack-custom button.action').click();
-    await family.expectSplitFamily();
-
+    await family.expectFamily();
     await flushPendingWrites(page);
     await page.reload();
-    await family.expectSplitFamily();
+    await openKanban(page);
+    await family.expectFamily();
   });
 
   test('Recently deleted keeps all subtasks', async ({
@@ -86,8 +93,7 @@ test.describe('Deleting a done main task whose open subtask is its own row', () 
     taskPage,
     testPrefix,
   }) => {
-    const family = await setupSplitFamily(page, { workViewPage, taskPage }, testPrefix);
-
+    const family = await setupFamily(page, { workViewPage, taskPage }, testPrefix);
     await family.deleteMain();
     await expectRecentlyDeletedStoredCount(page, 1);
     await openRecentlyDeleted(page);
