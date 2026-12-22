@@ -262,6 +262,8 @@ export class SuperSyncProvider
         refreshToken: undefined,
         expiresAt: undefined,
       });
+      this._cachedServerSeqKeys = null;
+      this._causalRepairSnapshotsSupported = false;
     }
   }
 
@@ -843,11 +845,24 @@ export class SuperSyncProvider
    * where the user is asked which data to keep.
    */
   private _alignServerSeqs({ account, token }: ServerSeqKeys): void {
+    const { storage } = this._deps;
+    const lastAccount = storage.getLastSyncedAccount();
+    if (lastAccount !== null && lastAccount !== account) {
+      // A previous token for this account may still have an old cursor.
+      // Neither cursor describes the current local data after another account
+      // has synced. Do not mark this account merely because it was configured.
+      storage.removeLastServerSeq(account);
+      if (token !== account) {
+        storage.removeLastServerSeq(token);
+      }
+      return;
+    }
     if (token === account) {
       return;
     }
-    const { storage } = this._deps;
-    if (storage.getLastSyncedAccount() !== account) {
+    if (lastAccount === null) {
+      // Upgrade from a token-only version: trust the current token's cursor,
+      // not any orphaned account-key entry.
       storage.removeLastServerSeq(account);
     }
     const accountSeq = storage.getLastServerSeq(account);

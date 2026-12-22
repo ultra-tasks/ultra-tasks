@@ -20,6 +20,7 @@ import {
   HttpNotOkAPIError,
   EmptyRemoteBodySPError,
   InvalidFilePrefixError,
+  isBadServerResponseError,
   JsonParseError,
   LegacySyncFormatDetectedError,
   IncompleteRemoteOperationsError,
@@ -1018,6 +1019,18 @@ export class SyncWrapperService {
           actionStr: T.F.SYNC.S.BTN_FORCE_OVERWRITE,
         });
         return 'HANDLED_ERROR';
+      } else if (isBadServerResponseError(error)) {
+        // A bad RESPONSE (login, proxy or error page), not a bad stored file: no
+        // overwrite offer, and background syncs show only the error status.
+        this._providerManager.setSyncStatus('ERROR');
+        if (isUserTriggered) {
+          this._snackService.open({
+            msg: T.F.SYNC.S.ERROR_REMOTE_RESPONSE_NOT_SYNC_DATA,
+            type: 'ERROR',
+            config: { duration: 12000 },
+          });
+        }
+        return 'HANDLED_ERROR';
       } else if (
         // InvalidFilePrefixError: the remote file's head is not `pf_[C][E]<v>__`,
         // so it is rejected before the decrypt/decompress/JSON stages — but the
@@ -1036,20 +1049,6 @@ export class SyncWrapperService {
         error instanceof JsonParseError ||
         error instanceof InvalidFilePrefixError
       ) {
-        // A markup head is a bad RESPONSE (WebDAV multistatus, proxy or
-        // captive-portal page), not a bad stored file: the remote file is
-        // likely intact, so offering force-overwrite would invite clobbering
-        // healthy remote data over a transient network/login problem. Surface
-        // the real cause without the overwrite action instead.
-        if (error instanceof InvalidFilePrefixError && error.headShape === 'markup') {
-          this._providerManager.setSyncStatus('ERROR');
-          this._snackService.open({
-            msg: T.F.SYNC.S.ERROR_REMOTE_RESPONSE_NOT_SYNC_DATA,
-            type: 'ERROR',
-            config: { duration: 12000 },
-          });
-          return 'HANDLED_ERROR';
-        }
         // Remote JSON is unparseable (e.g. truncated write, encoding issue).
         // Force overwrite is safe: local data is intact, remote cannot be parsed.
         // Issues: #5574, #4616, #9627.
@@ -2020,9 +2019,27 @@ export class SyncWrapperService {
           this._encryptionRequiredDialog = undefined;
           if (result?.success) {
             const epoch = this._providerManager.syncEpoch;
-            await this._syncCycleGuard.waitUntilFree(SYNC_WAIT_TIMEOUT_MS);
-            if (this._providerManager.syncEpoch === epoch) {
-              this.sync();
+            const syncIfCurrent = (): void => {
+              if (this._providerManager.syncEpoch === epoch) {
+                void this.sync();
+              }
+            };
+            const guardFree =
+              await this._syncCycleGuard.waitUntilFree(SYNC_WAIT_TIMEOUT_MS);
+            if (guardFree) {
+              syncIfCurrent();
+            } else if (this._providerManager.syncEpoch === epoch) {
+              // A timeout is not a claim on the cycle. Retry once when it
+              // actually becomes idle, unless the target changed meanwhile.
+              this._syncCycleGuard.isActive$
+                .pipe(
+                  filter((active) => !active),
+                  first(),
+                  takeUntilDestroyed(this._destroyRef),
+                )
+                .subscribe(() => {
+                  void Promise.resolve().then(syncIfCurrent);
+                });
             }
           }
         });

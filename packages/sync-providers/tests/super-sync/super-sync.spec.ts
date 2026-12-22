@@ -1827,6 +1827,36 @@ describe('SuperSyncProvider', () => {
       expect(await provider.getLastServerSeq()).toBe(0);
     });
 
+    it('starts at 0 with the original token after syncing with another account', async () => {
+      const { provider } = buildWithStore({ baseUrl: BASE_URL, accessToken: oldToken });
+      await provider.setLastServerSeq(42);
+      await provider.setPrivateCfg({
+        baseUrl: BASE_URL,
+        accessToken: createToken({ userId: 8 }),
+      });
+      await provider.setLastServerSeq(5);
+      await provider.setPrivateCfg({ baseUrl: BASE_URL, accessToken: oldToken });
+      expect(await provider.getLastServerSeq()).toBe(0);
+    });
+
+    it('clears cached credentials but preserves the migration cursor', async () => {
+      const { provider } = buildWithStore({ baseUrl: BASE_URL, accessToken: oldToken });
+      await provider.setLastServerSeq(42);
+      await provider.clearAuthCredentials();
+      expect(await provider.getLastServerSeq()).toBe(0);
+      await provider.setPrivateCfg({ baseUrl: BASE_URL, accessToken: newToken });
+      expect(await provider.getLastServerSeq()).toBe(42);
+    });
+
+    it('does not reuse a previous opaque token cursor across accounts', async () => {
+      const { provider } = buildWithStore({ baseUrl: BASE_URL, accessToken: 'opaque-token' });
+      await provider.setLastServerSeq(42);
+      await provider.setPrivateCfg({ baseUrl: BASE_URL, accessToken: newToken });
+      await provider.setLastServerSeq(5);
+      await provider.setPrivateCfg({ baseUrl: BASE_URL, accessToken: 'opaque-token' });
+      expect(await provider.getLastServerSeq()).toBe(0);
+    });
+
     it('keeps the cursor when another account was entered but never synced', async () => {
       const { provider } = buildWithStore({ baseUrl: BASE_URL, accessToken: oldToken });
       await provider.setLastServerSeq(42);
