@@ -202,7 +202,6 @@ describe('#12623 a task planned for another day while another device tracks it',
       it(`keeps the newest day (SuperSync, ${name})`, () =>
         expectNewestDayEverywhere(order));
 
-
       it(`keeps the newest day when the task was dragged in the planner (${name})`, () =>
         expectNewestDayEverywhere({ ...order, isDrag: true }));
 
@@ -288,7 +287,6 @@ describe('#12623 a task planned for another day while another device tracks it',
 
     it(`reaches a third device that synced before (SuperSync, ${name})`, () =>
       crossWithThirdDevice({ plannerSyncsFirst, expectedDay: fuzzDay() }));
-
 
     // Planning a subtask for today does nothing while its parent is in Today.
     it(`keeps the older day when the newer plan did nothing (${name})`, () =>

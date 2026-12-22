@@ -34,7 +34,13 @@ describe('subtasks removed one by one beside an edit of the last one (#12666)', 
     const parent = await taskOf(PARENT);
     await harness.dispatch(
       addSubTask({
-        task: { ...DEFAULT_TASK, id, title: id, projectId: parent.projectId, created: Date.now() },
+        task: {
+          ...DEFAULT_TASK,
+          id,
+          title: id,
+          projectId: parent.projectId,
+          created: Date.now(),
+        },
         parentId: PARENT,
       }),
     );
