@@ -11,7 +11,10 @@ import {
 
 const openKanban = async (page: Page): Promise<void> => {
   await page.goto('/#/boards');
-  await page.getByRole('tab').filter({ hasText: /kanban/i }).click();
+  await page
+    .getByRole('tab')
+    .filter({ hasText: /kanban/i })
+    .click();
   const panel = page.getByRole('tabpanel', { name: 'Kanban', exact: true });
   await expect(panel).toBeVisible();
   await expect(panel).not.toHaveClass(/mat-tab-body-animating/);
@@ -38,25 +41,34 @@ const setupFamily = async (
   const doneSub = `${testPrefix}-Sub finished`;
   const openSub = `${testPrefix}-Sub open`;
 
-  await workViewPage.gotoInbox();
+  await page.goto('/#/project/INBOX_PROJECT/tasks');
+  await workViewPage.waitForTaskList();
   await workViewPage.addTask(main);
   const inboxMain = page.locator('task').filter({ hasText: main }).first();
   await workViewPage.addSubTask(inboxMain, doneSub);
   await workViewPage.addSubTask(inboxMain, openSub);
-  await taskPage.markTaskAsDone(
-    page.locator('.sub-tasks task').filter({ hasText: doneSub }),
-  );
+  const mainId = await inboxMain.getAttribute('data-task-id');
+  const doneSubRow = inboxMain.locator('.sub-tasks task').filter({ hasText: doneSub });
+  const openSubRow = inboxMain.locator('.sub-tasks task').filter({ hasText: openSub });
+  const doneSubId = await doneSubRow.getAttribute('data-task-id');
+  const openSubId = await openSubRow.getAttribute('data-task-id');
+  expect(mainId && doneSubId && openSubId).toBeTruthy();
+  await taskPage.markTaskAsDone(doneSubRow);
 
   await openKanban(page);
   const board = page.getByRole('tabpanel', { name: 'Kanban', exact: true });
   const cards = board.locator('planner-task');
   const todo = board.locator('[data-board-selection-scope="TODO"] planner-task');
   const done = board.locator('[data-board-selection-scope="DONE"] planner-task');
-  const mainCard = todo.filter({ hasText: main });
+  const mainCard = todo.and(board.locator(`planner-task[data-task-id="${mainId}"]`));
   const expectFamily = async (): Promise<void> => {
     await expect(mainCard).toHaveCount(1);
-    await expect(done.filter({ hasText: doneSub })).toHaveCount(1);
-    await expect(todo.filter({ hasText: openSub })).toHaveCount(1);
+    await expect(
+      done.and(board.locator(`planner-task[data-task-id="${doneSubId}"]`)),
+    ).toHaveCount(1);
+    await expect(
+      todo.and(board.locator(`planner-task[data-task-id="${openSubId}"]`)),
+    ).toHaveCount(1);
   };
   await expectFamily();
   return {
