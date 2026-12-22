@@ -69,6 +69,7 @@ import { DialogHandleDecryptErrorComponent } from './dialog-handle-decrypt-error
 import { DialogEnterEncryptionPasswordComponent } from './dialog-enter-encryption-password/dialog-enter-encryption-password.component';
 import { SyncLog } from '../../core/log';
 import { getEffectiveSyncCfg } from './get-effective-sync-cfg.util';
+import { retrySyncAfterGuard } from './retry-sync-after-guard.util';
 import { SyncUploadRejectionNoticeService } from './sync-upload-rejection-notice.service';
 import { promiseTimeout } from '../../util/promise-timeout';
 import { devError } from '../../util/dev-error';
@@ -172,8 +173,7 @@ export class SyncWrapperService {
 
   /**
    * Sync interval in milliseconds.
-   * - When WebSocket is connected: 5 minutes (health check only)
-   * - When WebSocket is disconnected: 1 minute for SuperSync
+   * - SuperSync: 5 minutes with WebSocket (health check), otherwise 1 minute
    * - Other providers: user-configured value, or 0 (no automatic triggers) for manual sync only
    */
   syncInterval$: Observable<number> = combineLatest([
@@ -1020,8 +1020,7 @@ export class SyncWrapperService {
         });
         return 'HANDLED_ERROR';
       } else if (isBadServerResponseError(error)) {
-        // A bad RESPONSE (login, proxy or error page), not a bad stored file: no
-        // overwrite offer, and background syncs show only the error status.
+        // Bad response, not a bad stored file: no overwrite offer or background snack.
         this._providerManager.setSyncStatus('ERROR');
         if (isUserTriggered) {
           this._snackService.open({
@@ -1049,9 +1048,7 @@ export class SyncWrapperService {
         error instanceof JsonParseError ||
         error instanceof InvalidFilePrefixError
       ) {
-        // Remote JSON is unparseable (e.g. truncated write, encoding issue).
-        // Force overwrite is safe: local data is intact, remote cannot be parsed.
-        // Issues: #5574, #4616, #9627.
+        // Unparseable stored JSON: local data is intact (#5574, #4616, #9627).
         const forceUploadSource: ForceUploadTriggerSource =
           error instanceof InvalidFilePrefixError
             ? 'InvalidFilePrefixError'
@@ -2018,29 +2015,12 @@ export class SyncWrapperService {
         this._encryptionRequiredDialog.afterClosed().subscribe(async (result) => {
           this._encryptionRequiredDialog = undefined;
           if (result?.success) {
-            const epoch = this._providerManager.syncEpoch;
-            const syncIfCurrent = (): void => {
-              if (this._providerManager.syncEpoch === epoch) {
-                void this.sync();
-              }
-            };
-            const guardFree =
-              await this._syncCycleGuard.waitUntilFree(SYNC_WAIT_TIMEOUT_MS);
-            if (guardFree) {
-              syncIfCurrent();
-            } else if (this._providerManager.syncEpoch === epoch) {
-              // A timeout is not a claim on the cycle. Retry once when it
-              // actually becomes idle, unless the target changed meanwhile.
-              this._syncCycleGuard.isActive$
-                .pipe(
-                  filter((active) => !active),
-                  first(),
-                  takeUntilDestroyed(this._destroyRef),
-                )
-                .subscribe(() => {
-                  void Promise.resolve().then(syncIfCurrent);
-                });
-            }
+            await retrySyncAfterGuard(
+              this._syncCycleGuard,
+              this._providerManager,
+              this._destroyRef,
+              () => this.sync(),
+            );
           }
         });
       } finally {

@@ -194,7 +194,6 @@ describe('AddTasksForTomorrowService', () => {
     store = TestBed.inject(Store) as MockStore;
   });
 
-
   describe('stale planner membership (#12072)', () => {
     it('does not pull a task with a later appointment into today', async () => {
       const later = new Date(today);

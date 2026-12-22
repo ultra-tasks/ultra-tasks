@@ -96,7 +96,10 @@ describe('validateOAuthRedirectUri', () => {
         validateOAuthRedirectUri('app.ultratasks://other', nativePlatform),
       ).toThrow();
       expect(() =>
-        validateOAuthRedirectUri(NATIVE_MS_TODO_REDIRECT_URI + '?extra=1', nativePlatform),
+        validateOAuthRedirectUri(
+          NATIVE_MS_TODO_REDIRECT_URI + '?extra=1',
+          nativePlatform,
+        ),
       ).toThrow();
     });
 

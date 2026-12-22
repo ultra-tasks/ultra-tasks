@@ -486,8 +486,7 @@ export class TaskService {
 
   remove(task: TaskWithSubTasks): void {
     this._taskTimeSync.clearOne(task.id);
-    // Clear via subTaskIds (always present) not subTasks: the keyboard-delete path
-    // passes a raw Task entity whose subTasks array is undefined (see #9280).
+    // Clear via subTaskIds; keyboard deletion can pass raw tasks without subTasks (#9280).
     task.subTaskIds.forEach((id) => this._taskTimeSync.clearOne(id));
     const fullTask = withStoredSubTasks(task, this._taskEntities());
     this._store.dispatch(TaskSharedActions.deleteTask({ task: fullTask }));

@@ -1849,7 +1849,10 @@ describe('SuperSyncProvider', () => {
     });
 
     it('does not reuse a previous opaque token cursor across accounts', async () => {
-      const { provider } = buildWithStore({ baseUrl: BASE_URL, accessToken: 'opaque-token' });
+      const { provider } = buildWithStore({
+        baseUrl: BASE_URL,
+        accessToken: 'opaque-token',
+      });
       await provider.setLastServerSeq(42);
       await provider.setPrivateCfg({ baseUrl: BASE_URL, accessToken: newToken });
       await provider.setLastServerSeq(5);

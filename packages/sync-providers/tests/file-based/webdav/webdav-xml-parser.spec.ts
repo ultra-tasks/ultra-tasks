@@ -66,7 +66,9 @@ describe('WebdavXmlParser', () => {
       expect(parser.isHtmlResponse('   <html><body>x</body></html>')).toBe(true);
     });
     it('does not mistake a note containing the missing-file phrase for markup', () => {
-      expect(parser.isHtmlResponse('pf_1__{"title":"There is nothing here, sorry"}')).toBe(false);
+      expect(
+        parser.isHtmlResponse('pf_1__{"title":"There is nothing here, sorry"}'),
+      ).toBe(false);
     });
     it.each([
       '<?xml version="1.0"?><html/>',
