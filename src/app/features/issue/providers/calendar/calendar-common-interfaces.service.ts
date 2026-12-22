@@ -31,7 +31,7 @@ const getDueChanges = (calEv: ICalIssueReduced, task: Task): Partial<Task> => {
   if (!calEv.isAllDay) {
     return task.dueWithTime === calEv.start && !task.dueDay
       ? {}
-      : { dueWithTime: calEv.start };
+      : { dueWithTime: calEv.start, ...(task.dueDay ? { dueDay: null } : {}) };
   }
   const firstDay = getDbDateStr(calEv.start);
   if (typeof task.dueWithTime !== 'number') {
