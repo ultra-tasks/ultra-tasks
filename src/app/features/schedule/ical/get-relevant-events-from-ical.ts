@@ -414,6 +414,10 @@ const getForRecurring = (
     const exDateTimestamps = getExDateTimestamps(vevent);
     exDateTimestamps.forEach((ts) => exceptionTimestamps.add(ts));
 
+    // Ids the skipped occurrences would have had, so an override still matches
+    // a task created from the occurrence before it was edited (#12384)
+    const replacedOccurrenceIds = new Map<number, string>();
+
     const evs: CalendarIntegrationEvent[] = [];
     for (
       let next = iter.next() as { toJSDate: () => Date } | null;
@@ -421,9 +425,11 @@ const getForRecurring = (
       next = iter.next() as { toJSDate: () => Date } | null
     ) {
       const nextTimestamp = next.toJSDate().getTime();
+      const occurrenceId = baseId + '_' + next;
 
       // Skip this occurrence if there's an exception for it
       if (exceptionTimestamps.has(nextTimestamp)) {
+        replacedOccurrenceIds.set(nextTimestamp, occurrenceId);
         continue;
       }
 
@@ -432,7 +438,7 @@ const getForRecurring = (
           title,
           start: nextTimestamp,
           duration,
-          id: baseId + '_' + next,
+          id: occurrenceId,
           calProviderId,
           issueProviderKey: 'ICAL',
           description: (description as string) || undefined,
@@ -457,7 +463,10 @@ const getForRecurring = (
         exceptionStart >= startTimestamp &&
         exceptionStart < endTimeStamp
       ) {
-        const legacyIds = baseId ? [String(baseId)] : undefined;
+        const replacedId = replacedOccurrenceIds.get(exception.recurrenceId);
+        const legacyIds = baseId
+          ? [String(baseId), ...(replacedId ? [replacedId] : [])]
+          : undefined;
         const overrideId =
           baseId !== undefined
             ? `${baseId}_${exception.recurrenceId}`
