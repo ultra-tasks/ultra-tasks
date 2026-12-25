@@ -407,6 +407,9 @@
     },
     "karma": {
       "qs": "6.16.2"
+    },
+    "@angular/cli": {
+      "zod": "4.6.7"
     }
   },
   "optionalDependencies": {
