@@ -37,15 +37,37 @@ export class SyncBeforeReplacingRemoteService {
    * @throws if the sync did not complete. The remote must stay as it is then.
    */
   async syncOrThrow(): Promise<void> {
+    await this._syncOrThrow(false);
+  }
+
+  /** Only the explicit file-based disable action may use a read-only plaintext rejection. */
+  async syncForExplicitDisable(): Promise<'synced' | 'rejected-plaintext'> {
+    return this._syncOrThrow(true);
+  }
+
+  private async _syncOrThrow(
+    allowRejectedPlaintext: boolean,
+  ): Promise<'synced' | 'rejected-plaintext'> {
     // sync() gives up at once while another sync or an immediate upload runs.
     if (!(await this._syncCycleGuard.waitUntilFree(SYNC_WAIT_TIMEOUT_MS))) {
       throw new Error(
         'Sync did not complete, so encryption was not changed. Please sync, then try again.',
       );
     }
+    let rejectedPlaintext = false;
     const status = await this._syncWrapper.sync(true, {
       suppressEncryptionRequiredSnack: true,
+      ...(allowRejectedPlaintext
+        ? {
+            reportRejectedPlaintext: () => {
+              rejectedPlaintext = true;
+            },
+          }
+        : {}),
     });
+    if (allowRejectedPlaintext && status === 'HANDLED_ERROR' && rejectedPlaintext) {
+      return 'rejected-plaintext';
+    }
     // A very large backlog takes several syncs, and each of them reports success.
     const hasUnseenRemoteOps = this._downloadService.hasUnseenRemoteOps();
     if (!COMPLETED_SYNC_STATUSES.has(status) || hasUnseenRemoteOps) {
@@ -57,5 +79,6 @@ export class SyncBeforeReplacingRemoteService {
         'Sync did not complete, so encryption was not changed. Please sync, then try again.',
       );
     }
+    return 'synced';
   }
 }

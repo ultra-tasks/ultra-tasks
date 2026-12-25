@@ -72,7 +72,7 @@ import { promiseTimeout } from '../../util/promise-timeout';
 import { devError } from '../../util/dev-error';
 import { alertDialog, confirmDialog } from '../../util/native-dialogs';
 import { UserInputWaitStateService } from './user-input-wait-state.service';
-import { SYNC_WAIT_TIMEOUT_MS } from './sync.const';
+import { SYNC_WAIT_TIMEOUT_MS, SyncInvocationOptions } from './sync.const';
 import {
   isSyncIncompatibleVersionError,
   SyncIncompatibleVersionNoticeService,
@@ -313,7 +313,7 @@ export class SyncWrapperService {
    */
   async sync(
     isUserTriggered = false,
-    opts?: { suppressEncryptionRequiredSnack?: boolean },
+    opts?: SyncInvocationOptions,
   ): Promise<SyncStatus | 'HANDLED_ERROR'> {
     // Block sync if encryption operation is in progress (password change, enable/disable)
     if (this._isEncryptionOperationInProgress$.getValue()) {
@@ -350,10 +350,7 @@ export class SyncWrapperService {
     this._hydrationState.openSyncWindow(0);
     // Set SYNCING status so ImmediateUploadService knows not to interfere
     this._providerManager.setSyncStatus('SYNCING');
-    const result = await this._sync(
-      isUserTriggered,
-      opts?.suppressEncryptionRequiredSnack === true,
-    ).finally(() => {
+    const result = await this._sync(isUserTriggered, opts).finally(() => {
       this._isSyncInProgress$.next(false);
       this._hydrationState.closeSyncWindow();
       this._syncCycleGuard.end();
@@ -555,7 +552,7 @@ export class SyncWrapperService {
 
   private async _sync(
     isUserTriggered: boolean,
-    isEncryptionRequiredSnackSuppressed: boolean,
+    opts?: SyncInvocationOptions,
   ): Promise<SyncStatus | 'HANDLED_ERROR'> {
     const providerId = await firstValueFrom(this.syncProviderId$);
     if (!providerId) {
@@ -567,14 +564,14 @@ export class SyncWrapperService {
     // retry, USE_REMOTE force-download) flips the latch; the wrapper reads
     // it once before claiming IN_SYNC. (#7330)
     return this._sessionValidation.withSession(() =>
-      this._syncBody(providerId, isUserTriggered, isEncryptionRequiredSnackSuppressed),
+      this._syncBody(providerId, isUserTriggered, opts),
     );
   }
 
   private async _syncBody(
     providerId: SyncProviderId,
     isUserTriggered: boolean,
-    isEncryptionRequiredSnackSuppressed: boolean,
+    opts?: SyncInvocationOptions,
   ): Promise<SyncStatus | 'HANDLED_ERROR'> {
     try {
       // PERF: For legacy sync providers (WebDAV, Dropbox, LocalFile), sync the vector clock
@@ -630,18 +627,20 @@ export class SyncWrapperService {
       const isNeverSyncedAtSyncStart = !(await this._opLogSyncService.hasSyncedOps());
 
       // 1. Download remote ops first (important for fresh clients to receive data)
-      const downloadResult = await this._opLogSyncService.downloadRemoteOps(
-        syncCapableProvider,
-        {
+      const downloadResult = await this._opLogSyncService
+        .downloadRemoteOps(syncCapableProvider, {
           forceFromSeq0: isProviderSwitch || undefined,
           isNeverSynced: isNeverSyncedAtSyncStart,
           fenceEpoch,
           keepDecryptedPrefix: true,
-        },
-      );
-      // Auth is confirmed working if download didn't throw AuthFailSPError.
-      // Reset here rather than only at InSync so early returns (cancelled,
-      // LWW pending, payload rejected) also break the consecutive-failure chain.
+        })
+        .catch((error: unknown) => {
+          if (error instanceof PlaintextWhenEncryptionExpectedError) {
+            opts?.reportRejectedPlaintext?.();
+          }
+          throw error;
+        });
+      // Auth succeeded on download; clear strikes even if later phases return early.
       this._consecutiveSuperSyncAuthFailures = 0;
       SyncLog.log(`SyncWrapperService: Download complete. kind=${downloadResult.kind}`);
 
@@ -719,7 +718,7 @@ export class SyncWrapperService {
         // otherwise get a duplicate persistent snack.
         if (
           isUserTriggered &&
-          !isEncryptionRequiredSnackSuppressed &&
+          !opts?.suppressEncryptionRequiredSnack &&
           !this._shouldPromptEncryptionAfterSetupSync
         ) {
           this._snackService.open({

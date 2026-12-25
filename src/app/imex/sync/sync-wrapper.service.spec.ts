@@ -3082,6 +3082,33 @@ describe('SyncWrapperService', () => {
       });
     });
 
+    it('reports plaintext rejection to the requesting attempt only, without uploading', async () => {
+      mockSyncService.downloadRemoteOps.and.rejectWith(
+        new PlaintextWhenEncryptionExpectedError({
+          isCompressed: false,
+          modelVersion: 1,
+        }),
+      );
+      const reportRejectedPlaintext = jasmine.createSpy('reportRejectedPlaintext');
+      expect(await service.sync(true, { reportRejectedPlaintext })).toBe('HANDLED_ERROR');
+      expect(reportRejectedPlaintext).toHaveBeenCalledTimes(1);
+      expect(mockSyncService.uploadPendingOps).not.toHaveBeenCalled();
+      await service.sync();
+      expect(reportRejectedPlaintext).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not report a plaintext rejection first observed after download', async () => {
+      mockSyncService.uploadPendingOps.and.rejectWith(
+        new PlaintextWhenEncryptionExpectedError({
+          isCompressed: false,
+          modelVersion: 1,
+        }),
+      );
+      const reportRejectedPlaintext = jasmine.createSpy('reportRejectedPlaintext');
+      expect(await service.sync(true, { reportRejectedPlaintext })).toBe('HANDLED_ERROR');
+      expect(reportRejectedPlaintext).not.toHaveBeenCalled();
+    });
+
     it('should reject a plaintext remote silently during automatic encrypted sync', async () => {
       mockSyncService.downloadRemoteOps.and.rejectWith(
         new PlaintextWhenEncryptionExpectedError({
