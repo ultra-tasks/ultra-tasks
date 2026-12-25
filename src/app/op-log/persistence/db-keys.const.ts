@@ -51,6 +51,9 @@ export const BACKUP_KEY = 'backup' as const;
 /** Meta key for derived full-state operation refs */
 export const FULL_STATE_OPS_META_KEY = 'full_state_ops' as const;
 
+/** Records a committed remote file snapshot even when it contains no op rows. */
+export const FILE_SNAPSHOT_ADOPTED_META_KEY = 'file_snapshot_adopted' as const;
+
 /**
  * Meta key marking an interrupted USE_REMOTE raw rebuild: set atomically with
  * the baseline replacement, cleared after the server-history replay commits.
