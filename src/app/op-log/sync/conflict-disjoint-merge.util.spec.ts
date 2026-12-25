@@ -6,6 +6,7 @@ import {
   isDisjointMergeEligible,
   isPlanForTodayBesideDisjointUpdates,
   mergeChangedFields,
+  TIMELESS_OPAQUE_TASK_ACTIONS,
   touchesCrossEntityTaskFields,
   writesNoTaskTime,
 } from './conflict-disjoint-merge.util';
@@ -560,6 +561,29 @@ describe('conflict-disjoint-merge.util', () => {
       expect(touchesCrossEntityTaskFields([move], 'task', 'task-1')).toBe(true);
     });
 
+    it('is true beside scheduling for a time, which carries the old task', () => {
+      const schedule = op({
+        actionType: ActionType.TASK_SHARED_SCHEDULE_WITH_TIME,
+        payload: {
+          actionPayload: {
+            task: {
+              id: 'task-1',
+              title: 'T',
+              timeSpent: 5,
+              timeSpentOnDay: { [DAY]: 5 },
+            },
+            dueWithTime: 1,
+          },
+          entityChanges: [],
+        },
+      });
+      expect(commutes([syncTimeSpentOp()], [schedule])).toBe(true);
+      expect(commutes([schedule], [syncTimeSpentOp()])).toBe(true);
+      // The day of a provider's issue arrives as an ordinary update.
+      const plan = op({ payload: { task: { id: 'task-1', changes: { dueDay: DAY } } } });
+      expect(commutes([schedule, syncTimeSpentOp()], [plan])).toBe(false);
+    });
+
     it('is true beside a readable edit that writes no time field', () => {
       const rename = op({ payload: { task: { id: 'task-1', changes: { title: 'A' } } } });
       expect(commutes([syncTimeSpentOp()], [planOp({ id: 'plan' }), rename])).toBe(true);
@@ -850,6 +874,29 @@ describe('conflict-disjoint-merge.util', () => {
         payload: { actionPayload: {}, entityChanges: [] },
       });
       expect(touches([syncTimeSpentOp(), plannerMove])).toBe(true);
+    });
+
+    it('is true for a timeless opaque action only if it may change the plan', () => {
+      const timeless = (actionType: string, actionPayload = {}): Operation =>
+        op({
+          actionType: actionType as ActionType,
+          payload: { actionPayload, entityChanges: [] },
+        });
+      const planning: string[] = [
+        ActionType.TASK_SHARED_PLAN_FOR_TODAY,
+        ActionType.TASK_SHARED_PLAN_DEADLINE_FOR_TODAY,
+        ActionType.TASK_SHARED_SCHEDULE_WITH_TIME,
+        ActionType.TASK_SHARED_RESCHEDULE_WITH_TIME,
+        ActionType.TASK_SHARED_UNSCHEDULE,
+      ];
+      for (const actionType of TIMELESS_OPAQUE_TASK_ACTIONS) {
+        expect(touches([timeless(actionType)]))
+          .withContext(actionType)
+          .toBe(planning.includes(actionType));
+      }
+      // A deadline today also plans the task.
+      const { TASK_SHARED_SET_DEADLINE: setDeadline } = ActionType;
+      expect(touches([timeless(setDeadline, { autoPlanToday: DAY })])).toBe(true);
     });
   });
 

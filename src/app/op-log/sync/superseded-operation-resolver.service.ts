@@ -3,6 +3,8 @@ import {
   taskSnapshotGroupCommutes,
   supersededTaskSnapshotIds,
   isTaskResolutionSnapshot,
+  isTimelessTaskPatch,
+  preserveTaskSnapshotTime,
 } from './time-preserving-task-snapshot.util';
 import { inject, Injectable } from '@angular/core';
 import { OperationLogStoreService } from '../persistence/operation-log-store.service';
@@ -61,7 +63,9 @@ import {
   isCommutingTimeDeltaCrossing,
   isDisjointMergeEligible,
   isPlanForTodayBesideDisjointUpdates,
+  isTimelessPlanOp,
   touchesCrossEntityTaskFields,
+  writesNoTaskTime,
 } from './conflict-disjoint-merge.util';
 import { getPayloadKey } from '../core/entity-registry';
 import { asPatchSnapshotIfTypeShadowed } from './lww-snapshot-patch-mode.util';
@@ -346,7 +350,8 @@ export class SupersededOperationResolverService {
    * the server compared against, so no full re-download is needed. A timeless
    * successor patch is also admissible when every intervening task op commutes.
    * So is a group holding the auto-plan (`isPlanForTodayBesideDisjointUpdates`,
-   * #12050), with or without a delta, under the stricter tail checks below.
+   * #12050) or another plan change (`isTimelessPlanOp`), with or without a
+   * delta, under the stricter tail checks below.
    *
    * SuperSync checks duplicate IDs before conflicts: a conflict rejection
    * proves this ID was absent at that decision. An ambiguous/lost response
@@ -504,11 +509,21 @@ export class SupersededOperationResolverService {
         // the task (`upsertPlannerDay`, `moveInList`), so none may follow, nor
         // a full-state op that may already hold the group's time.
         const pendingIds = new Set(pendingOps.map(({ id }) => id));
+        const commutesWithPlan = (
+          localOps: Operation[],
+          remoteOps: Operation[],
+        ): boolean => {
+          const sides = { localOps, remoteOps, payloadKey, entityId: taskId };
+          return (
+            isCommutingTimeDeltaCrossing(sides) ||
+            isPlanForTodayBesideDisjointUpdates(sides)
+          );
+        };
         const planGroupStaysClear =
-          pendingOps.some(isPlanForToday) &&
+          pendingOps.some(isTimelessPlanOp) &&
           completeHistory &&
           !touchesCrossEntityTaskFields(
-            [...pendingOps.filter((op) => !isPlanForToday(op)), ...acceptedLaterOps],
+            [...pendingOps.filter((op) => !isTimelessPlanOp(op)), ...acceptedLaterOps],
             payloadKey,
             taskId,
           ) &&
@@ -519,27 +534,17 @@ export class SupersededOperationResolverService {
               (op.entityType !== 'PLANNER' &&
                 !isFullStateOpType(op.opType) &&
                 !getOpEntityIds(op).includes(taskId)) ||
-              isPlanForTodayBesideDisjointUpdates({
-                localOps: pendingOps,
-                remoteOps: [op],
-                payloadKey,
-                entityId: taskId,
-              }),
+              commutesWithPlan(pendingOps, [op]),
           );
         const commutes = (localOps: Operation[], remoteOps: Operation[]): boolean =>
-          isCommutingTimeDeltaCrossing({
-            localOps,
-            remoteOps,
-            payloadKey,
-            entityId: taskId,
-          }) ||
-          (planGroupStaysClear &&
-            isPlanForTodayBesideDisjointUpdates({
-              localOps,
-              remoteOps,
-              payloadKey,
-              entityId: taskId,
-            }));
+          planGroupStaysClear
+            ? commutesWithPlan(localOps, remoteOps)
+            : isCommutingTimeDeltaCrossing({
+                localOps,
+                remoteOps,
+                payloadKey,
+                entityId: taskId,
+              });
         let clockToDominate: VectorClock = {};
         const isProven =
           (retired.size === 0 || (completeHistory && onlyDeltas)) &&
@@ -1036,6 +1041,15 @@ export class SupersededOperationResolverService {
           };
         }
         newOp = asPatchSnapshotIfTypeShadowed(newOp);
+        // With its time, the row would replace what other devices tracked.
+        if (
+          entityOps.every(
+            ({ op }) =>
+              writesNoTaskTime(op, 'task', entityId) || isTimelessTaskPatch(op, entityId),
+          )
+        ) {
+          newOp = preserveTaskSnapshotTime(newOp);
+        }
 
         newOpsCreated.push(newOp);
         const followUpOps =
@@ -1153,6 +1167,3 @@ export class SupersededOperationResolverService {
     }
   }
 }
-
-const isPlanForToday = (op: Operation): boolean =>
-  op.actionType === ActionType.TASK_SHARED_PLAN_FOR_TODAY;
