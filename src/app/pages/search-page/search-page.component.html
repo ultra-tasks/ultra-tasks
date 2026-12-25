@@ -99,6 +99,7 @@
               #resultBtn
               type="button"
               class="search-result-main"
+              [class.is-repeat-result]="!!item.repeatCfg"
               [attr.data-peek-id]="isPeekable(item) ? item.id : null"
               (click)="navigateToItem(item)"
             >
@@ -140,6 +141,15 @@
                     [svgIcon]="item.issueType | issueIcon"
                     class="issue-icon"
                   ></mat-icon>
+                }
+                @if (item.repeatCfg) {
+                  <mat-icon class="issue-icon">repeat</mat-icon>
+                  <span class="repeat-rule">{{ item.repeatRule }}</span>
+                  @if (item.nextDayLabel) {
+                    <span class="repeat-next"
+                      >{{ T.SCHEDULE.NEXT | translate }} {{ item.nextDayLabel }}</span
+                    >
+                  }
                 }
                 @if (item.isNote) {
                   <mat-icon class="issue-icon">description</mat-icon>

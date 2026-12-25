@@ -14,8 +14,17 @@ import { toObservable } from '@angular/core/rxjs-interop';
 import { T } from '../../t.const';
 import { isTouchActive } from '../../util/input-intent';
 import { ReactiveFormsModule, UntypedFormControl } from '@angular/forms';
-import { BehaviorSubject, combineLatest, from, Observable } from 'rxjs';
-import { debounceTime, filter, map, startWith, switchMap, take } from 'rxjs/operators';
+import { BehaviorSubject, combineLatest, from, Observable, of } from 'rxjs';
+import {
+  catchError,
+  debounceTime,
+  distinctUntilChanged,
+  filter,
+  map,
+  startWith,
+  switchMap,
+  take,
+} from 'rxjs/operators';
 import { TaskService } from '../../features/tasks/task.service';
 import { DEFAULT_TAG, TODAY_TAG } from '../../features/tag/tag.const';
 import { NoteService } from '../../features/note/note.service';
@@ -26,7 +35,18 @@ import { Project } from '../../features/project/project.model';
 import { Tag } from '../../features/tag/tag.model';
 import { ProjectService } from '../../features/project/project.service';
 import { TagService } from '../../features/tag/tag.service';
-import { Task } from '../../features/tasks/task.model';
+import { DEFAULT_TASK, Task } from '../../features/tasks/task.model';
+import { Store } from '@ngrx/store';
+import { INBOX_PROJECT } from '../../features/project/project.const';
+import { selectTodayStr } from '../../root-store/app-state/app-state.selectors';
+import { selectActiveTaskRepeatCfgs } from '../../features/task-repeat-cfg/store/task-repeat-cfg.selectors';
+import { selectRepeatCfgIdsWithUndoneInstance } from '../../features/tasks/store/task.selectors';
+import { getRepeatCfgRows } from '../../features/task-repeat-cfg/get-repeat-cfg-rows.util';
+import { DialogEditTaskRepeatCfgComponent } from '../../features/task-repeat-cfg/dialog-edit-task-repeat-cfg/dialog-edit-task-repeat-cfg.component';
+import { getTaskRepeatInfoText } from '../../features/tasks/task-detail-panel/get-task-repeat-info-text.util';
+import { DateTimeFormatService } from '../../core/date-time-format/date-time-format.service';
+import { dateStrToUtcDate } from '../../util/date-str-to-utc-date';
+import { fastArrayCompare } from '../../util/fast-array-compare';
 import { resolveDisplayTagIds } from '../../features/tasks/util/resolve-display-tag-ids.util';
 import { SearchItem } from './search-page.model';
 import {
@@ -112,6 +132,8 @@ export class SearchPageComponent implements OnInit {
   private _taskUndo = inject(TaskUndoService);
   private _syncStatus = inject(AccountSyncStatusService);
   private _syncActions = inject(AccountSyncActionsService);
+  private readonly _store = inject(Store);
+  private readonly _dateFormat = inject(DateTimeFormatService);
 
   /** Shown in a dialog over another page rather than as a page of its own. */
   readonly isPopup = input(false);
@@ -252,10 +274,93 @@ export class SearchPageComponent implements OnInit {
     startWith([] as SearchItem[]),
   );
 
+  // A series with an active undone copy is represented by that actual task.
+  // Archive entries can still block completion-based schedules in this fork.
+  private _repeatRows$ = combineLatest([
+    this._store.select(selectActiveTaskRepeatCfgs),
+    this._store
+      .select(selectRepeatCfgIdsWithUndoneInstance)
+      .pipe(distinctUntilChanged(fastArrayCompare)),
+    this._store.select(selectTodayStr),
+  ]).pipe(
+    switchMap(([cfgs, openIds, today]) => {
+      const open = new Set(openIds);
+      const shown = cfgs.filter((cfg) => !open.has(cfg.id));
+      const blockers$ = shown.some(
+        (cfg) => cfg.waitForCompletion || cfg.repeatFromCompletionDate,
+      )
+        ? from(this._taskService.getArchivedTasks()).pipe(
+            map((tasks) =>
+              tasks
+                .filter((task) => !task.isDone && task.repeatCfgId)
+                .map((task) => task.repeatCfgId!),
+            ),
+            catchError(() => of(null)),
+            startWith(null),
+          )
+        : of([] as string[]);
+      return blockers$.pipe(
+        map((blockers) =>
+          getRepeatCfgRows(shown, blockers ?? [], today, blockers !== null),
+        ),
+      );
+    }),
+  );
+
+  private _repeatItems$ = combineLatest([
+    this._repeatRows$,
+    this._projectService.list$,
+    this._tagService.tags$,
+    this._projectFolderMap$,
+    this._tagFolderMap$,
+  ]).pipe(
+    map(([rows, projects, tags, projectFolders, tagFolders]) => {
+      const items = this._mapTasksToSearchItems(
+        false,
+        rows.map(({ repeatCfg: cfg }) => ({
+          ...DEFAULT_TASK,
+          id: cfg.id,
+          title: cfg.title || '',
+          notes: cfg.notes || '',
+          projectId: cfg.projectId || (cfg.tagIds.length ? '' : INBOX_PROJECT.id),
+          tagIds: cfg.tagIds,
+          created: cfg.lastTaskCreation ?? 0,
+        })),
+        projects,
+        tags,
+        projectFolders,
+        tagFolders,
+      );
+      return items.map((item, i) => {
+        const { repeatCfg, nextDay } = rows[i];
+        let repeatRule = this._translateService.instant(T.F.TASK.ADDITIONAL_INFO.REPEAT);
+        let nextDayLabel: string | null = null;
+        try {
+          const [key, params] = getTaskRepeatInfoText(
+            repeatCfg,
+            this._dateFormat.currentLocale(),
+            this._dateFormat,
+            this._translateService,
+          );
+          repeatRule = this._translateService.instant(key, params);
+          nextDayLabel = nextDay
+            ? this._dateFormat.formatDate(dateStrToUtcDate(nextDay))
+            : null;
+        } catch (error) {
+          // A malformed imported series must not prevent searching for other tasks.
+          Log.warn('Could not format recurring search result', error);
+        }
+        return { ...item, repeatCfg, repeatRule, nextDay, nextDayLabel };
+      });
+    }),
+    startWith([] as SearchItem[]),
+  );
+
   private _searchableItems$: Observable<SearchItem[]> = combineLatest([
     this._liveItems$,
+    this._repeatItems$,
     this._deletedItems$,
-  ]).pipe(map(([live, deleted]) => [...live, ...deleted]));
+  ]).pipe(map(([live, repeats, deleted]) => [...live, ...repeats, ...deleted]));
 
   /**
    * Recently deleted tasks are searchable, because searching for its title is
@@ -541,6 +646,13 @@ export class SearchPageComponent implements OnInit {
     // (restoreDeletedItem), never a side effect of activating the row.
     if (item.deletedEntry) return;
     this.itemChosen.emit();
+    if (item.repeatCfg) {
+      this._matDialog.open(DialogEditTaskRepeatCfgComponent, {
+        restoreFocus: !this.isPopup(),
+        data: { repeatCfg: item.repeatCfg },
+      });
+      return;
+    }
     if (item.isProject) {
       this._router.navigate([`/project/${item.id}/tasks`]);
       return;
@@ -701,6 +813,7 @@ export class SearchPageComponent implements OnInit {
       !item.isTag &&
       !item.isNote &&
       !item.isArchiveTask &&
+      !item.repeatCfg &&
       !item.deletedEntry
     );
   }
@@ -794,6 +907,6 @@ export class SearchPageComponent implements OnInit {
   }
 
   trackByFn(i: number, item: SearchItem): string {
-    return item.id;
+    return item.repeatCfg ? `repeat:${item.id}` : item.id;
   }
 }
