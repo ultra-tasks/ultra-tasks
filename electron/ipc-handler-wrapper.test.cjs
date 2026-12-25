@@ -107,3 +107,17 @@ test('rejects an imageId containing a traversal', async () => {
     /Invalid image id/,
   );
 });
+
+test('rejects Windows device names and alternate data stream names on every platform', async () => {
+  for (const fileName of ['CON.png', 'NUL.gif', 'COM1.jpg', 'ordinary:stream.png']) {
+    await assert.rejects(
+      () =>
+        call({
+          basePath: path.join(USERDATA, 'clipboard-images'),
+          fileName,
+          base64Data: 'eA==',
+        }),
+      /Invalid file name/,
+    );
+  }
+});

@@ -93,3 +93,92 @@ test('CLIPBOARD_COPY_IMAGE_FILE refuses a directory with an image extension', as
   assert.equal(result, null);
   assert.equal(fs.existsSync(imagesDir()), false);
 });
+
+test('managed image handler rejects a linked directory at the fixed path', async (t) => {
+  try {
+    fs.symlinkSync(
+      externalDir,
+      imagesDir(),
+      process.platform === 'win32' ? 'junction' : 'dir',
+    );
+  } catch (e) {
+    if (e.code === 'EPERM') return t.skip('requires symlink support');
+    throw e;
+  }
+  await assert.rejects(
+    () =>
+      handlers['CLIPBOARD_IMAGE_SAVE'](
+        {},
+        { basePath: imagesDir(), fileName: 'pic.png', base64Data: 'eA==' },
+      ),
+    /Invalid base path/,
+  );
+  assert.deepEqual(fs.readdirSync(externalDir), []);
+});
+
+test('managed hard-link cannot be loaded, listed, deleted or overwritten', async () => {
+  fs.mkdirSync(imagesDir());
+  const secret = path.join(userDataDir, 'fixture-private.txt');
+  fs.writeFileSync(secret, 'fixture-data');
+  fs.linkSync(secret, path.join(imagesDir(), 'link.png'));
+  assert.equal(
+    await handlers['CLIPBOARD_IMAGE_LOAD'](
+      {},
+      { basePath: imagesDir(), imageId: 'link' },
+    ),
+    null,
+  );
+  assert.deepEqual(
+    await handlers['CLIPBOARD_IMAGE_LIST']({}, { basePath: imagesDir() }),
+    [],
+  );
+  assert.equal(
+    await handlers['CLIPBOARD_IMAGE_DELETE'](
+      {},
+      { basePath: imagesDir(), imageId: 'link' },
+    ),
+    false,
+  );
+  await assert.rejects(
+    () =>
+      handlers['CLIPBOARD_IMAGE_SAVE'](
+        {},
+        { basePath: imagesDir(), fileName: 'link.png', base64Data: 'eA==' },
+      ),
+    /Invalid managed image/,
+  );
+  assert.equal(fs.readFileSync(secret, 'utf8'), 'fixture-data');
+});
+
+test('managed regular image can still be saved, loaded, listed, updated and deleted', async () => {
+  const basePath = imagesDir();
+  const fileName = 'fixture.png';
+  const imageId = 'fixture';
+  await handlers['CLIPBOARD_IMAGE_SAVE']({}, { basePath, fileName, base64Data: 'eA==' });
+  assert.equal(
+    (await handlers['CLIPBOARD_IMAGE_LOAD']({}, { basePath, imageId })).base64,
+    'eA==',
+  );
+  assert.equal((await handlers['CLIPBOARD_IMAGE_LIST']({}, { basePath })).length, 1);
+  await handlers['CLIPBOARD_IMAGE_SAVE']({}, { basePath, fileName, base64Data: 'eQ==' });
+  assert.equal(
+    (await handlers['CLIPBOARD_IMAGE_LOAD']({}, { basePath, imageId })).base64,
+    'eQ==',
+  );
+  assert.equal(await handlers['CLIPBOARD_IMAGE_DELETE']({}, { basePath, imageId }), true);
+});
+
+test('clipboard copy refuses an external hard link to a private synthetic fixture', async () => {
+  const secret = path.join(userDataDir, 'private-fixture.txt');
+  fs.writeFileSync(secret, 'fixture-data');
+  const alias = path.join(externalDir, 'alias.png');
+  fs.linkSync(secret, alias);
+  assert.equal(
+    await handlers['CLIPBOARD_COPY_IMAGE_FILE'](
+      {},
+      { basePath: imagesDir(), filePath: alias },
+    ),
+    null,
+  );
+  assert.equal(fs.existsSync(imagesDir()), false);
+});

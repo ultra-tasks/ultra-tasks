@@ -597,7 +597,9 @@ export class ClipboardImageService {
   // ===========================================================================
 
   private async _getElectronImagePath(): Promise<string> {
-    // The main process owns this path. Never use a synced or renderer-edited\n    // setting as a filesystem authority; legacy files can be copied manually.\n    return getDefaultClipboardImagesPath();
+    // The main process owns this path. Never use a synced or renderer-edited
+    // setting as a filesystem authority; legacy files can be copied manually.
+    return getDefaultClipboardImagesPath();
   }
 
   private async _saveImageElectron(

@@ -37,6 +37,27 @@ const getMimeFromExt = (ext: string): string => {
   );
 };
 
+/** Ignore linked or non-regular entries, including those copied into the
+ * managed directory by a user outside the app.
+ */
+const isRegularManagedImage = (filePath: string): boolean => {
+  try {
+    const stat = fs.lstatSync(filePath);
+    return stat.isFile() && stat.nlink === 1;
+  } catch {
+    return false;
+  }
+};
+
+const assertWritableManagedImage = (filePath: string): void => {
+  try {
+    const stat = fs.lstatSync(filePath);
+    if (!stat.isFile() || stat.nlink !== 1) throw new Error('Invalid managed image');
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+  }
+};
+
 /**
  * Finds the image file by ID (checking various extensions).
  * @electron-only This function is only available in the Electron main process.
@@ -44,7 +65,7 @@ const getMimeFromExt = (ext: string): string => {
 const findImageFile = (basePath: string, imageId: string): string | null => {
   for (const ext of SUPPORTED_IMAGE_EXTENSIONS) {
     const filePath = path.join(basePath, `${imageId}${ext}`);
-    if (fs.existsSync(filePath)) {
+    if (isRegularManagedImage(filePath)) {
       return filePath;
     }
   }
@@ -73,7 +94,7 @@ const assertCopyableImageSource = async (filePath: unknown): Promise<string> => 
   }
   assertPathOutside(app.getPath('userData'), filePath);
   const stats = await fsPromises.lstat(filePath);
-  if (!stats.isFile()) {
+  if (!stats.isFile() || stats.nlink !== 1) {
     throw new Error('Invalid source image');
   }
   return ext;
@@ -97,6 +118,7 @@ export const initClipboardImageHandlers = (): void => {
         ensureDir(basePath);
 
         const filePath = path.join(basePath, fileName);
+        assertWritableManagedImage(filePath);
         const buffer = Buffer.from(base64Data, 'base64');
 
         await fsPromises.writeFile(filePath, new Uint8Array(buffer));
@@ -168,7 +190,8 @@ export const initClipboardImageHandlers = (): void => {
           }
 
           const filePath = path.join(basePath, file);
-          const stats = await fsPromises.stat(filePath);
+          if (!isRegularManagedImage(filePath)) continue;
+          const stats = await fsPromises.lstat(filePath);
           const id = path.basename(file, ext);
 
           images.push({
@@ -210,7 +233,7 @@ export const initClipboardImageHandlers = (): void => {
         const destPath = path.join(basePath, destFileName);
 
         // Copy the file
-        await fsPromises.copyFile(filePath, destPath);
+        await fsPromises.copyFile(filePath, destPath, fs.constants.COPYFILE_EXCL);
 
         // Get file stats
         const stats = await fsPromises.stat(destPath);
@@ -246,7 +269,11 @@ export const initClipboardImageHandlers = (): void => {
         const fileName = `${id}.png`;
         const filePath = path.join(basePath, fileName);
 
-        await fsPromises.writeFile(filePath, new Uint8Array(await pngBlob.arrayBuffer()));
+        await fsPromises.writeFile(
+          filePath,
+          new Uint8Array(await pngBlob.arrayBuffer()),
+          { flag: 'wx' },
+        );
 
         const stats = await fsPromises.stat(filePath);
 

@@ -1,5 +1,6 @@
 import { app } from 'electron';
 import * as path from 'path';
+import * as fs from 'fs';
 import { SUPPORTED_IMAGE_EXTENSIONS } from './shared-with-frontend/mime-type-mapping.const';
 
 /**
@@ -7,12 +8,20 @@ import { SUPPORTED_IMAGE_EXTENSIONS } from './shared-with-frontend/mime-type-map
  * directory the clipboard image IPCs may touch. Accepting any userData subdir
  * would let the renderer list/read/delete files in siblings such as the
  * background image cache (`bg-images`), whose ids are meant to be unguessable.
- * Lexical compare is deliberate: the renderer builds this exact path from
- * `getUserDataPath()`, and any alias (symlink, case variant) fails closed.
+ * Refuse a linked directory at the managed location as well as lexical aliases.
  */
-export const validateClipboardImagesPath = (basePath: unknown): boolean =>
-  typeof basePath === 'string' &&
-  path.resolve(basePath) === path.join(app.getPath('userData'), 'clipboard-images');
+export const validateClipboardImagesPath = (basePath: unknown): boolean => {
+  const managed = path.join(app.getPath('userData'), 'clipboard-images');
+  if (typeof basePath !== 'string' || path.resolve(basePath) !== managed) {
+    return false;
+  }
+  try {
+    return fs.lstatSync(managed).isDirectory();
+  } catch (error) {
+    // A first paste can create the directory; all other failures are closed.
+    return (error as NodeJS.ErrnoException).code === 'ENOENT';
+  }
+};
 
 // A safe filename/id: a single path segment — no separators, no `..`, no NUL.
 const isSafeName = (name: unknown): name is string =>
@@ -21,7 +30,10 @@ const isSafeName = (name: unknown): name is string =>
   !name.includes('/') &&
   !name.includes('\\') &&
   !name.includes('..') &&
-  !name.includes('\0');
+  !name.includes(':') &&
+  !Array.from(name).some((char) => char.charCodeAt(0) < 32) &&
+  !/[. ]$/.test(name) &&
+  !/^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(name);
 
 const isSafeImageFileName = (name: unknown): name is string =>
   isSafeName(name) &&
