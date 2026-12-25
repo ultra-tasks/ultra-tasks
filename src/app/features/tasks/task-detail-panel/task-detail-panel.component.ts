@@ -873,7 +873,13 @@ export class TaskDetailPanelComponent implements OnInit, AfterViewInit, OnDestro
       // on a plain <task-detail-item>, where the global handler reads them as
       // task shortcuts — a typed note scheduled the task instead (#9910).
       const activeEl = document.activeElement;
-      if (activeEl instanceof HTMLElement && isInputElement(activeEl)) {
+      // A keyboard user can also reach either close control while the panel
+      // is opening. Do not redirect their Enter key to the first panel item.
+      if (
+        activeEl instanceof HTMLElement &&
+        (isInputElement(activeEl) ||
+          activeEl.closest('.edge-close-handle, .task-detail-close-btn'))
+      ) {
         return;
       }
       if (this.task().id === scheduledForTaskId) {
