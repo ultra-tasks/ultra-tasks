@@ -16,6 +16,9 @@ import { uuidv7 } from '../../util/uuid-v7';
 import { GlobalConfigService } from '../../features/config/global-config.service';
 import { clearSessionKeyCache } from '@sp/sync-core';
 
+import { SyncBeforeReplacingRemoteService } from './sync-before-replacing-remote.service';
+import { SyncWrapperService } from './sync-wrapper.service';
+
 const LOG_PREFIX = 'FileBasedEncryptionService';
 
 @Injectable({
@@ -28,17 +31,45 @@ export class FileBasedEncryptionService {
   private _clientIdProvider: ClientIdProvider = inject(CLIENT_ID_PROVIDER);
   private _fileBasedAdapter = inject(FileBasedSyncAdapterService);
   private _globalConfigService = inject(GlobalConfigService);
+  private _syncWrapper = inject(SyncWrapperService);
+  private _syncBeforeReplacingRemote = inject(SyncBeforeReplacingRemoteService);
 
   async enableEncryption(encryptKey: string): Promise<void> {
-    await this._applyEncryption(encryptKey, 'enable');
+    await this._syncThenApplyEncryption(encryptKey, 'enable');
   }
 
   async changePassword(newPassword: string): Promise<void> {
-    await this._applyEncryption(newPassword, 'change');
+    await this._syncThenApplyEncryption(newPassword, 'change');
   }
 
   async disableEncryption(): Promise<void> {
-    await this._applyEncryption(undefined, 'disable');
+    await this._syncThenApplyEncryption(undefined, 'disable');
+  }
+
+  private async _syncThenApplyEncryption(
+    encryptKey: string | undefined,
+    action: 'enable' | 'change' | 'disable',
+  ): Promise<void> {
+    if (action !== 'disable' && !encryptKey) {
+      throw new Error('Encryption password is required');
+    }
+    const provider = this._providerManager.getActiveProvider();
+    if (!provider) {
+      throw new Error('No active sync provider. Please enable sync first.');
+    }
+    if (!isFileBasedProvider(provider)) {
+      throw new Error('This operation is only supported for file-based providers.');
+    }
+    if (!(await (provider as FileSyncProvider<SyncProviderId>).isReady())) {
+      throw new Error('Sync provider is not ready. Please configure sync first.');
+    }
+    await this._syncBeforeReplacingRemote.syncOrThrow();
+    await this._syncWrapper.runWithSyncBlocked(() => {
+      if (this._providerManager.getActiveProvider() !== provider) {
+        throw new Error('Sync provider changed. Nothing was changed.');
+      }
+      return this._applyEncryption(encryptKey, action);
+    });
   }
 
   private async _applyEncryption(
