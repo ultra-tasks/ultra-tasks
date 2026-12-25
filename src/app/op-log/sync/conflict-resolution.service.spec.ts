@@ -8502,6 +8502,23 @@ describe('ConflictResolutionService', () => {
           });
         });
 
+        it('carries an older single-root plan when its winning delete later loses to tracked time', () => {
+          const plan: Operation = {
+            ...rename('plan', '', 500),
+            actionType: ActionType.TASK_SHARED_PLAN_FOR_TODAY,
+            payload: {
+              actionPayload: { taskIds: ['task-1'], today: DAY, startOfNextDayDiffMs: 0 },
+              entityChanges: [],
+            },
+          };
+          expect(convertBesideLost(plan, { ...localDelete(), id: 'delete-win' })).toEqual(
+            {
+              ...withWinner,
+              dueDay: DAY,
+            },
+          );
+        });
+
         it('leaves it out when it lost to a local edit', () => {
           const editWin = rename('edit-win', 'Mine', 900);
 

@@ -31,6 +31,7 @@ import { foldSyncTimeSpentDeltas, isSyncTimeSpentOp } from './fold-sync-time-spe
 import type { LWWResolution } from './conflict-resolution.util';
 import {
   hasRecreateReplay,
+  isReplayableRootPlan,
   replayUpdateOnRecreatedEntity,
 } from './replay-update-on-recreated-entity.util';
 
@@ -148,7 +149,8 @@ export class ConflictEntityStateService {
       !!update?.changes ||
       isSyncTimeSpentOp(op) ||
       isLwwUpdatePayload(op.payload) ||
-      hasRecreateReplay(op.entityType)
+      hasRecreateReplay(op.entityType) ||
+      isReplayableRootPlan(op)
     );
   }
 

@@ -36,7 +36,7 @@ export type PlannedTaskSlice = Pick<
  * parent is already in Today, which the action cannot know), for bulk plans, or
  * when the plan changes nothing.
  */
-const declarePlanForToday = (
+export const declarePlanForToday = (
   task: PlannedTaskSlice | undefined,
   props: {
     taskIds: string[];

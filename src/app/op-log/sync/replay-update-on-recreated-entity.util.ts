@@ -1,6 +1,18 @@
 import { EntityState } from '@ngrx/entity';
 import { Action } from '@ngrx/store';
-import { EntityType, Operation } from '../core/operation.types';
+import {
+  ActionType,
+  EntityType,
+  Operation,
+  OpType,
+  extractActionPayload,
+} from '../core/operation.types';
+import { isDBDateStr } from '../../util/get-db-date-str';
+import { getOpEntityIds } from '../util/get-op-entity-ids.util';
+import {
+  declarePlanForToday,
+  PlannedTaskSlice,
+} from '../../root-store/meta/task-shared.actions';
 import { convertOpToAction } from '../apply/operation-converter.util';
 import { simpleCounterReducer } from '../../features/simple-counter/store/simple-counter.reducer';
 import { SimpleCounterState } from '../../features/simple-counter/simple-counter.model';
@@ -37,6 +49,59 @@ const RECREATE_REPLAY_REDUCERS: Partial<Record<EntityType, EntityReducer>> = {
     simpleCounterReducer(state as SimpleCounterState, action),
 };
 
+/** A one-root-task plan with a durable day and offset can be folded onto the
+ * deleted task. The old payload can lack a field declaration (#20725015).
+ * A bulk plan, or a plan naming a parent, needs additional state and is not
+ * admitted here.
+ */
+const rootPlan = (
+  op: Operation,
+):
+  | {
+      taskIds: string[];
+      today: string;
+      startOfNextDayDiffMs: number;
+      isClearScheduledTime?: boolean;
+    }
+  | undefined => {
+  if (
+    op.entityType !== 'TASK' ||
+    op.opType !== OpType.Update ||
+    op.actionType !== ActionType.TASK_SHARED_PLAN_FOR_TODAY ||
+    !op.entityId ||
+    getOpEntityIds(op).length !== 1
+  )
+    return undefined;
+  const payload = extractActionPayload(op.payload);
+  const ids = payload?.['taskIds'];
+  const day = payload?.['today'];
+  const offset = payload?.['startOfNextDayDiffMs'];
+  const parentMap = payload?.['parentTaskMap'];
+  if (
+    !Array.isArray(ids) ||
+    ids.length !== 1 ||
+    ids[0] !== op.entityId ||
+    typeof day !== 'string' ||
+    !isDBDateStr(day) ||
+    typeof offset !== 'number' ||
+    !Number.isFinite(offset) ||
+    (parentMap &&
+      typeof parentMap === 'object' &&
+      (parentMap as Record<string, unknown>)[op.entityId])
+  ) {
+    return undefined;
+  }
+  return {
+    taskIds: [op.entityId],
+    today: day,
+    startOfNextDayDiffMs: offset,
+    isClearScheduledTime: payload?.['isClearScheduledTime'] === true,
+  };
+};
+
+export const isReplayableRootPlan = (op: Operation): boolean =>
+  rootPlan(op) !== undefined;
+
 /** Whether the type's updates replay through their own reducer on a recreate. */
 export const hasRecreateReplay = (entityType: EntityType): boolean =>
   !!RECREATE_REPLAY_REDUCERS[entityType];
@@ -53,6 +118,17 @@ export const replayUpdateOnRecreatedEntity = (
   entity: Record<string, unknown>,
   op: Operation,
 ): Record<string, unknown> | undefined => {
+  const plan = rootPlan(op);
+  if (plan) {
+    const task = entity as unknown as PlannedTaskSlice;
+    if (task.id !== op.entityId || task.parentId) return undefined;
+    // Same no-op condition as the scheduling reducer: re-planning an already
+    // planned day only changes fields when explicitly clearing scheduling.
+    if (task.dueDay === plan.today && !plan.isClearScheduledTime) return {};
+    return (
+      (declarePlanForToday(task, plan).task?.changes as Record<string, unknown>) ?? {}
+    );
+  }
   const reducer = RECREATE_REPLAY_REDUCERS[op.entityType];
   if (!reducer || !op.entityId) return undefined;
   const id = op.entityId;
