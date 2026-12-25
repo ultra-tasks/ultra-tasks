@@ -25,7 +25,6 @@ interface GlobalThemeInitHarness {
   isDarkTheme: WritableSignal<boolean>;
   _setBackgroundTint(value: boolean): void;
   _initIcons(): void;
-  _setChartTheme(isDark: boolean): Promise<void>;
   _initHandlersForInitialBodyClasses(): void;
   _initGlass(): void;
   _initThemeWatchers(): void;
@@ -90,7 +89,6 @@ describe('GlobalThemeService palette initialization', () => {
     service._paletteThemeService = { apply };
     service._setBackgroundTint = (): void => undefined;
     service._initIcons = (): void => undefined;
-    service._setChartTheme = async (): Promise<void> => undefined;
     service._initHandlersForInitialBodyClasses = (): void => undefined;
     service._initGlass = (): void => undefined;
     service._initThemeWatchers = (): void => undefined;
