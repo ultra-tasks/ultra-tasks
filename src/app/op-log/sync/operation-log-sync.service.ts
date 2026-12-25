@@ -1329,10 +1329,8 @@ export class OperationLogSyncService {
     let preApplyFullStateConflict: IncomingFullStateConflictGateResult | undefined;
     let preApplyRepairDeferred = false;
     let deferredRepairHealFailed = false;
-    // Drop the deferred repair, then treat the rest of the batch as ordinary
-    // remote ops. The snapshot is not lost work: this client already applies
-    // every op the repair was built from, so only the correction itself is
-    // skipped — and the post-apply validation below recomputes that locally.
+    // The gate verifies the deferred repair's prefix is held. Replay the rest
+    // of the batch and recompute the correction in post-apply validation.
     const opsToProcess = options?.deferredRepairOpId
       ? remoteOps.filter((op) => op.id !== options.deferredRepairOpId)
       : remoteOps;
@@ -1346,6 +1344,7 @@ export class OperationLogSyncService {
                 {
                   isNeverSynced: conflictRecheck.isNeverSynced,
                   preCapturedPendingOps: conflictRecheck.preCapturedPendingOps,
+                  repairPrefixOps: opsToProcess,
                 },
               );
             for (const opId of conflict.discardablePendingOpIds) {

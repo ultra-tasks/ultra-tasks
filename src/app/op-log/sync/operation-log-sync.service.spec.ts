@@ -1224,7 +1224,7 @@ describe('OperationLogSyncService', () => {
           // Without the drain in cycle 1 the gate would re-defer forever.
           const repairOp = {
             id: 'repair-mc-1',
-            clientId: 'client-B',
+            clientId: 'clientB',
             actionType: '[SP_ALL] Repair' as ActionType,
             opType: OpType.Repair,
             entityType: 'ALL' as const,
@@ -1254,6 +1254,8 @@ describe('OperationLogSyncService', () => {
           } as unknown as OperationLogEntry;
 
           // ── Cycle 1: upload with a piggybacked causal REPAIR ──
+          // This device already holds every op the REPAIR was built from.
+          opLogStoreSpy.getVectorClock.and.resolveTo({ clientB: 6 });
           opLogStoreSpy.getUnsynced.and.resolveTo([meaningfulPendingEntry]);
           // markSynced drains the pending set — mirror that in the store spy so
           // cycle 2 sees what a real store would report.
@@ -7771,6 +7773,48 @@ describe('OperationLogSyncService', () => {
       );
       expect(mockProvider.setLastServerSeq).not.toHaveBeenCalled();
       expect(result.kind).toBe('cancelled');
+    });
+
+    // Pass the original prefix for a conservative coverage recheck (#12203).
+    it('should recheck before the full-state apply with the original prefix', async () => {
+      const gate = TestBed.inject(SyncImportConflictGateService);
+      spyOn(gate, 'checkIncomingFullStateConflict').and.resolveTo({
+        pendingOps: [],
+        hasMeaningfulPending: false,
+        discardablePendingOpIds: [],
+      });
+      const incomingSyncImport = createIncomingSyncImport();
+      downloadServiceSpy.downloadRemoteOps.and.resolveTo({
+        newOps: [incomingSyncImport],
+        success: true,
+        providerMode: 'superSyncOps',
+        failedFileCount: 0,
+        latestServerSeq: 42,
+      });
+      remoteOpsProcessingServiceSpy.processRemoteOps.and.callFake(
+        async (ops, options) => {
+          await options?.beforeFullStateApply?.(ops);
+          return {
+            localWinOpsCreated: 0,
+            allOpsFilteredBySyncImport: false,
+            filteredOpCount: 0,
+            isLocalUnsyncedImport: false,
+            blockedByIncompatibleOp: false,
+          };
+        },
+      );
+
+      await service.downloadRemoteOps({
+        supportsOperationSync: true,
+        setLastServerSeq: jasmine.createSpy('setLastServerSeq').and.resolveTo(),
+      } as unknown as OperationSyncCapable);
+
+      const calls = (gate.checkIncomingFullStateConflict as jasmine.Spy).calls;
+      expect(calls.count()).toBe(2);
+      expect(calls.argsFor(0)[1].repairPrefixOps).toBeUndefined();
+      expect(calls.argsFor(1)[1]).toEqual(
+        jasmine.objectContaining({ repairPrefixOps: [incomingSyncImport] }),
+      );
     });
 
     it('should prompt before replacing pending user config with an incoming SYNC_IMPORT', async () => {
