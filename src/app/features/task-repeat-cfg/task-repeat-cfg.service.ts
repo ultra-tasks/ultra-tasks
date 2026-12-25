@@ -21,6 +21,8 @@ import { T } from '../../t.const';
 import { first, take } from 'rxjs/operators';
 import { TaskService } from '../tasks/task.service';
 import { Task } from '../tasks/task.model';
+import { selectTaskEntities } from '../tasks/store/task.selectors';
+import { getNotesUpdatesForOpenCopies } from './series-notes.util';
 import { TaskSharedActions } from '../../root-store/meta/task-shared.actions';
 import { addSubTask } from '../tasks/store/task.actions';
 import { WorkContextService } from '../work-context/work-context.service';
@@ -34,6 +36,7 @@ import { DateService } from '../../core/date/date.service';
 import { TODAY_TAG } from '../tag/tag.const';
 import {
   selectAllTaskRepeatCfgs,
+  selectTaskRepeatCfgFeatureState,
   selectTaskRepeatCfgById,
   selectTaskRepeatCfgByIdAllowUndefined,
   selectAllUnprocessedTaskRepeatCfgs,
@@ -55,6 +58,10 @@ export class TaskRepeatCfgService {
   private _taskService = inject(TaskService);
   private _workContextService = inject(WorkContextService);
   private _dateService = inject(DateService);
+  private readonly _previousNotes = new WeakMap<
+    Partial<TaskRepeatCfg>,
+    { id: string; notes: string | undefined }
+  >();
 
   taskRepeatCfgs$: Observable<TaskRepeatCfg[]> = this._store$.pipe(
     select(selectAllTaskRepeatCfgs),
@@ -120,12 +127,33 @@ export class TaskRepeatCfgService {
     changes: Partial<TaskRepeatCfg>,
     isUpdateAllTaskInstances: boolean = false,
   ): void {
+    if (isUpdateAllTaskInstances && 'notes' in changes) {
+      const previous = this._store$.selectSignal(selectTaskRepeatCfgFeatureState)()
+        .entities[id];
+      if (previous) this._previousNotes.set(changes, { id, notes: previous.notes });
+    }
     this._store$.dispatch(
       updateTaskRepeatCfg({
         taskRepeatCfg: { id, changes },
         isAskToUpdateAllTaskInstances: isUpdateAllTaskInstances,
       }),
     );
+  }
+
+  /** Confirmed notes update: preserve edits, progress, and the completed history. */
+  updateNotesOfOpenCopies(cfgId: string, changes: Partial<TaskRepeatCfg>): void {
+    const previous = this._previousNotes.get(changes);
+    this._previousNotes.delete(changes);
+    const current = this._store$.selectSignal(selectTaskRepeatCfgFeatureState)().entities[
+      cfgId
+    ];
+    if (!previous || previous.id !== cfgId || !current || current.notes !== changes.notes)
+      return;
+    getNotesUpdatesForOpenCopies(
+      previous,
+      Object.values(this._store$.selectSignal(selectTaskEntities)()),
+      changes.notes,
+    ).forEach((action) => this._store$.dispatch(action));
   }
 
   updateTaskRepeatCfgs(ids: string[], changes: Partial<TaskRepeatCfg>): void {

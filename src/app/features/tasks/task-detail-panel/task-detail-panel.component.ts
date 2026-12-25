@@ -1,3 +1,4 @@
+import { RepeatSeriesNotesOfferService } from '../../task-repeat-cfg/repeat-series-notes-offer.service';
 import { IntegrationTaskSourceComponent } from '../../integrations/integration-task-source.component';
 import {
   AfterViewInit,
@@ -147,6 +148,7 @@ export class TaskDetailPanelComponent implements OnInit, AfterViewInit, OnDestro
   attachmentService = inject(TaskAttachmentService);
   taskService = inject(TaskService);
   private readonly _taskUndoService = inject(TaskUndoService);
+  private readonly _repeatSeriesNotes = inject(RepeatSeriesNotesOfferService);
   layoutService = inject(LayoutService);
 
   private _clipboardImageService = inject(ClipboardImageService);
@@ -625,6 +627,7 @@ export class TaskDetailPanelComponent implements OnInit, AfterViewInit, OnDestro
   changeTaskNotes(notes: string): void {
     const task = this.task();
     if ((task.notes ?? '') === notes) return;
+    this._repeatSeriesNotes.offerNotesChange(task, notes);
     if (!this._taskUndoService.updateNotes(task.id, task.notes ?? '', notes)) {
       this.taskService.update(task.id, { notes });
     }
