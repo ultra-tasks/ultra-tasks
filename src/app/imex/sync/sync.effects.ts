@@ -143,14 +143,8 @@ export class SyncEffects {
             this._syncWrapperService.isEnabledAndReady$,
           );
           const syncCfg = await firstValueFrom(this._syncWrapperService.syncCfg$);
-          if (!isEnabled || syncCfg?.isManualSyncOnly) {
-            // Sync off or "Only sync manually": no sync on quit (#11831), but
-            // wait until the time flushed above is written, or the quit drops it.
-            await this._writeFlushService.flushPendingWrites().catch((e: unknown) => {
-              SyncLog.err(e);
-            });
-            return;
-          }
+          // Sync off or "Only sync manually": no sync on quit (#11831).
+          if (!isEnabled || syncCfg?.isManualSyncOnly) return;
           try {
             await this._syncWrapperService.sync();
           } catch (e: unknown) {
@@ -166,6 +160,14 @@ export class SyncEffects {
             alertDialog('Sync failed. The app will close.');
           }
         } finally {
+          // A quit-time sync can return immediately (an existing cycle or an
+          // encryption operation), or fail before it flushes the local writes.
+          // Always drain the time captured above before releasing the quit hold.
+          try {
+            await this._writeFlushService.flushPendingWrites();
+          } catch (e: unknown) {
+            SyncLog.err(e);
+          }
           this._isSyncBeforeQuitRunning = false;
           // Whatever happened, never leave the quit waiting on this id.
           this._execBeforeCloseService.setDone(SYNC_BEFORE_CLOSE_ID);
