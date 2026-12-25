@@ -1,4 +1,5 @@
-import { isDBDateStr } from '../../util/get-db-date-str';
+import { Task } from '../tasks/task.model';
+import { getDbDateStr, isDBDateStr } from '../../util/get-db-date-str';
 
 /**
  * Generates a deterministic task ID for repeatable tasks.
@@ -53,3 +54,13 @@ export const getRepeatableTaskId = (repeatCfgId: string, dueDay: string): string
  */
 export const getRepeatableSubTaskId = (parentTaskId: string, index: number): string =>
   `${parentTaskId}_sub_${index}`;
+
+/** Stable repeat day, independent of a user rescheduling the actual task. */
+export const getRepeatInstanceDay = (
+  task: Pick<Task, 'id' | 'created'>,
+  repeatCfgId: string,
+): string => {
+  const prefix = `rpt_${repeatCfgId}_`;
+  const day = task.id.startsWith(prefix) ? task.id.slice(prefix.length) : '';
+  return isDBDateStr(day) ? day : getDbDateStr(task.created);
+};

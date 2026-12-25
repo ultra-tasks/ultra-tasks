@@ -278,7 +278,7 @@ describe('SearchPageComponent', () => {
     component.navigateToItem(latestResults[0]);
     expect(dialog).toHaveBeenCalledWith(
       DialogEditTaskRepeatCfgComponent,
-      jasmine.objectContaining({ data: { repeatCfg: cfg } }),
+      jasmine.objectContaining({ data: { repeatCfg: cfg, targetDate: '2026-12-26' } }),
     );
     expect(navigateToTaskServiceSpy.navigate).not.toHaveBeenCalled();
   }));
