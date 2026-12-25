@@ -114,7 +114,7 @@ const createStorageMock = (): {
   const getLastServerSeq = vi.fn().mockReturnValue(null);
   const setLastServerSeq = vi.fn();
   const removeLastServerSeq = vi.fn();
-  let lastSyncedAccount: string | null = null;
+  let lastSyncedAccount: ReturnType<SuperSyncStorage['getLastSyncedAccount']> = null;
   return {
     port: {
       getLastServerSeq: (key: string) => getLastServerSeq(key) as number | null,
@@ -122,8 +122,8 @@ const createStorageMock = (): {
         setLastServerSeq(key, value) as void,
       removeLastServerSeq: (key: string) => removeLastServerSeq(key) as void,
       getLastSyncedAccount: () => lastSyncedAccount,
-      setLastSyncedAccount: (key: string) => {
-        lastSyncedAccount = key;
+      setLastSyncedAccount: (value) => {
+        lastSyncedAccount = value;
       },
     },
     getLastServerSeq,
@@ -453,7 +453,7 @@ describe('SuperSyncProvider', () => {
       cfgStore.load.mockResolvedValue(testConfig);
       storage.getLastServerSeq.mockReturnValue(10);
       await provider.getLastServerSeq();
-      const oldKey = storage.getLastServerSeq.mock.calls[0][0] as string;
+      const oldKey = storage.getLastServerSeq.mock.lastCall![0] as string;
 
       // Another tab replaced the token on the shared store; the cached seq
       // key would keep reading the OLD token's (already removed) cursor slot.
@@ -461,7 +461,7 @@ describe('SuperSyncProvider', () => {
       provider.invalidateCredentialCache();
       await provider.getLastServerSeq();
 
-      const newKey = storage.getLastServerSeq.mock.calls[1][0] as string;
+      const newKey = storage.getLastServerSeq.mock.lastCall![0] as string;
       expect(newKey).not.toBe(oldKey);
     });
 
@@ -1673,7 +1673,9 @@ describe('SuperSyncProvider', () => {
       });
       await b.provider.getLastServerSeq();
 
-      expect(capturedKeys[0]).not.toBe(capturedKeys[1]);
+      expect(a.storage.getLastServerSeq.mock.lastCall![0]).not.toBe(
+        b.storage.getLastServerSeq.mock.lastCall![0],
+      );
     });
 
     it('generates different keys for different access tokens on same server', async () => {
@@ -1703,7 +1705,9 @@ describe('SuperSyncProvider', () => {
       });
       await b.provider.getLastServerSeq();
 
-      expect(capturedKeys[0]).not.toBe(capturedKeys[1]);
+      expect(a.storage.getLastServerSeq.mock.lastCall![0]).not.toBe(
+        b.storage.getLastServerSeq.mock.lastCall![0],
+      );
     });
 
     it('falls back to default key when config is missing', async () => {
@@ -1813,30 +1817,54 @@ describe('SuperSyncProvider', () => {
       expect(await provider.getLastServerSeq()).toBe(0);
     });
 
-    it('starts at 0 with a new token after syncing with another account', async () => {
-      const { provider } = buildWithStore({ baseUrl: BASE_URL, accessToken: oldToken });
-      await provider.setLastServerSeq(42);
-      await provider.setPrivateCfg({
-        baseUrl: BASE_URL,
-        accessToken: createToken({ userId: 8 }),
+    describe('return to an earlier account', () => {
+      const otherAccount = { baseUrl: BASE_URL, accessToken: createToken({ userId: 8 }) };
+      it.each([oldToken, newToken])(
+        'keeps return evidence for token %s until a cursor is stored',
+        async (token) => {
+          const { provider } = buildWithStore({
+            baseUrl: BASE_URL,
+            accessToken: oldToken,
+          });
+          await provider.setLastServerSeq(42);
+          await provider.setPrivateCfg(otherAccount);
+          expect(await provider.isReturnToEarlierAccount()).toBe(false);
+          await provider.setLastServerSeq(5);
+          await provider.setPrivateCfg({ baseUrl: BASE_URL, accessToken: token });
+          expect(await provider.getLastServerSeq()).toBe(42);
+          expect(await provider.isReturnToEarlierAccount()).toBe(true);
+          await provider.setLastServerSeq(43);
+          expect(await provider.isReturnToEarlierAccount()).toBe(false);
+        },
+      );
+      it('detects the same user ID on a different server', async () => {
+        const { provider } = buildWithStore({ baseUrl: BASE_URL, accessToken: oldToken });
+        await provider.setLastServerSeq(42);
+        await provider.setPrivateCfg({
+          baseUrl: 'https://other.example.com',
+          accessToken: newToken,
+        });
+        await provider.setLastServerSeq(5);
+        await provider.setPrivateCfg({ baseUrl: BASE_URL, accessToken: oldToken });
+        expect(await provider.isReturnToEarlierAccount()).toBe(true);
       });
-      await provider.setLastServerSeq(5);
-
-      await provider.setPrivateCfg({ baseUrl: BASE_URL, accessToken: newToken });
-
-      expect(await provider.getLastServerSeq()).toBe(0);
-    });
-
-    it('starts at 0 with the original token after syncing with another account', async () => {
-      const { provider } = buildWithStore({ baseUrl: BASE_URL, accessToken: oldToken });
-      await provider.setLastServerSeq(42);
-      await provider.setPrivateCfg({
-        baseUrl: BASE_URL,
-        accessToken: createToken({ userId: 8 }),
+      it('detects a return with token-only released cursors', async () => {
+        const { provider, stored } = buildWithStore(otherAccount);
+        stored.set(releasedKey(oldToken), 42);
+        stored.set(releasedKey(otherAccount.accessToken), 5);
+        await provider.setPrivateCfg({ baseUrl: BASE_URL, accessToken: oldToken });
+        expect(await provider.isReturnToEarlierAccount()).toBe(true);
       });
-      await provider.setLastServerSeq(5);
-      await provider.setPrivateCfg({ baseUrl: BASE_URL, accessToken: oldToken });
-      expect(await provider.getLastServerSeq()).toBe(0);
+      it('keeps the same token across two addresses as upstream', async () => {
+        const home = { baseUrl: 'http://192.168.0.2:1900', accessToken: oldToken };
+        const away = { baseUrl: BASE_URL, accessToken: oldToken };
+        const { provider } = buildWithStore(home);
+        await provider.setLastServerSeq(42);
+        await provider.setPrivateCfg(away);
+        await provider.setLastServerSeq(43);
+        await provider.setPrivateCfg(home);
+        expect(await provider.isReturnToEarlierAccount()).toBe(false);
+      });
     });
 
     it('clears cached credentials but preserves the migration cursor', async () => {
@@ -1848,7 +1876,7 @@ describe('SuperSyncProvider', () => {
       expect(await provider.getLastServerSeq()).toBe(42);
     });
 
-    it('does not reuse a previous opaque token cursor across accounts', async () => {
+    it('keeps opaque token cursor as evidence that an explicit data choice is required', async () => {
       const { provider } = buildWithStore({
         baseUrl: BASE_URL,
         accessToken: 'opaque-token',
@@ -1857,7 +1885,8 @@ describe('SuperSyncProvider', () => {
       await provider.setPrivateCfg({ baseUrl: BASE_URL, accessToken: newToken });
       await provider.setLastServerSeq(5);
       await provider.setPrivateCfg({ baseUrl: BASE_URL, accessToken: 'opaque-token' });
-      expect(await provider.getLastServerSeq()).toBe(0);
+      expect(await provider.getLastServerSeq()).toBe(42);
+      expect(await provider.isReturnToEarlierAccount()).toBe(true);
     });
 
     it('keeps the cursor when another account was entered but never synced', async () => {

@@ -612,17 +612,10 @@ export class SyncWrapperService {
       // Perform actual sync: download first, then upload
       SyncLog.log('SyncWrapperService: Starting op-log sync...');
 
-      // Detect provider switch: force fresh download to trigger conflict dialog
-      const lastSyncedProvider = this._providerManager.getLastSyncedProviderId();
-      const isProviderSwitch =
-        this._providerManager.hasPendingSwitchFromNative() ||
-        (lastSyncedProvider !== null && lastSyncedProvider !== providerId);
-      if (isProviderSwitch) {
-        SyncLog.warn(
-          `SyncWrapperService: Provider switch detected (${lastSyncedProvider} → ${providerId}). ` +
-            'Forcing download from seq 0 for fresh state comparison.',
-        );
-      }
+      // A provider/account/native switch requires a fresh data comparison.
+      const isTargetSwitch = await this._providerManager.isSyncTargetSwitch(rawProvider!);
+      if (isTargetSwitch)
+        SyncLog.warn('SyncWrapperService: Sync target switch, downloading from seq 0.');
       // Capture sync history BEFORE download. The SYNC_IMPORT conflict gate (both the
       // download and piggyback-upload paths) uses this to decide whether a USE_LOCAL
       // choice would overwrite a populated remote with throwaway pre-first-sync state.
@@ -634,7 +627,7 @@ export class SyncWrapperService {
       const downloadResult = await this._opLogSyncService.downloadRemoteOps(
         syncCapableProvider,
         {
-          forceFromSeq0: isProviderSwitch || undefined,
+          forceFromSeq0: isTargetSwitch || undefined,
           isNeverSynced: isNeverSyncedAtSyncStart,
           fenceEpoch,
           keepDecryptedPrefix: true,
