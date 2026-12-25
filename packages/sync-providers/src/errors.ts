@@ -16,6 +16,7 @@ export {
   RemoteFileNotFoundAPIError,
   TooManyRequestsAPIError,
   UploadRevToMatchMismatchAPIError,
+  WebPageResponseSPError,
   WebDavNativeRequestError,
   WebDavSyncFolderUnusableSPError,
 } from './errors/index';

@@ -13,6 +13,7 @@ import {
   ClientUpdateRequiredSPError,
   MissingCredentialsSPError,
   NetworkUnavailableSPError,
+  WebPageResponseSPError,
 } from '../../src/errors';
 import {
   isRetryableUploadError,
@@ -1158,7 +1159,9 @@ describe('SuperSyncProvider', () => {
     it('does NOT retry auth failures', async () => {
       const { provider, cfgStore, fetchMock, webRequestRetryDelay } = buildProvider();
       cfgStore.load.mockResolvedValue(testConfig);
-      fetchMock.mockResolvedValue(errorResponse(401, 'Unauthorized', ''));
+      fetchMock.mockResolvedValue(
+        errorResponse(401, 'Unauthorized', JSON.stringify({ error: 'Token expired' })),
+      );
 
       await expect(provider.downloadOps(0, 'client-1')).rejects.toBeInstanceOf(
         AuthFailSPError,
@@ -1316,7 +1319,11 @@ describe('SuperSyncProvider', () => {
       const { provider, cfgStore, fetchMock } = buildProvider();
       cfgStore.load.mockResolvedValue(testConfig);
       fetchMock.mockResolvedValue(
-        errorResponse(401, 'Unauthorized', 'Invalid or expired token'),
+        errorResponse(
+          401,
+          'Unauthorized',
+          JSON.stringify({ error: 'Invalid or expired token' }),
+        ),
       );
 
       await expect(provider.downloadOps(0)).rejects.toBeInstanceOf(AuthFailSPError);
@@ -1325,7 +1332,9 @@ describe('SuperSyncProvider', () => {
     it('throws AuthFailSPError on 403', async () => {
       const { provider, cfgStore, fetchMock } = buildProvider();
       cfgStore.load.mockResolvedValue(testConfig);
-      fetchMock.mockResolvedValue(errorResponse(403, 'Forbidden', 'Account deleted'));
+      fetchMock.mockResolvedValue(
+        errorResponse(403, 'Forbidden', JSON.stringify({ error: 'Account deleted' })),
+      );
 
       await expect(provider.downloadOps(0)).rejects.toBeInstanceOf(AuthFailSPError);
     });
@@ -1334,7 +1343,7 @@ describe('SuperSyncProvider', () => {
       const { provider, cfgStore, fetchMock } = buildProvider();
       cfgStore.load.mockResolvedValue(testConfig);
       const sensitiveBody =
-        '{"taskId":"abc","title":"secret task title","accessToken":"leak"}';
+        '{"error":"Token expired","taskId":"abc","title":"secret task title","accessToken":"leak"}';
       fetchMock.mockResolvedValue(errorResponse(401, 'Unauthorized', sensitiveBody));
 
       let caught: AuthFailSPError | undefined;
@@ -1363,7 +1372,11 @@ describe('SuperSyncProvider', () => {
       const { provider, cfgStore, fetchMock } = buildProvider();
       cfgStore.load.mockResolvedValue(testConfig);
       fetchMock.mockResolvedValue(
-        errorResponse(401, 'Unauthorized', 'Account not found'),
+        errorResponse(
+          401,
+          'Unauthorized',
+          JSON.stringify({ error: 'Account not found' }),
+        ),
       );
 
       await expect(
@@ -1374,7 +1387,9 @@ describe('SuperSyncProvider', () => {
     it('throws AuthFailSPError for uploadSnapshot on 401', async () => {
       const { provider, cfgStore, fetchMock } = buildProvider();
       cfgStore.load.mockResolvedValue(testConfig);
-      fetchMock.mockResolvedValue(errorResponse(401, 'Unauthorized', 'Invalid token'));
+      fetchMock.mockResolvedValue(
+        errorResponse(401, 'Unauthorized', JSON.stringify({ error: 'Invalid token' })),
+      );
 
       await expect(
         provider.uploadSnapshot(
@@ -1389,19 +1404,83 @@ describe('SuperSyncProvider', () => {
       ).rejects.toBeInstanceOf(AuthFailSPError);
     });
 
-    it('includes HTTP status code in AuthFailSPError message', async () => {
+    it("shows the server's reason in the AuthFailSPError message", async () => {
       const { provider, cfgStore, fetchMock } = buildProvider();
       cfgStore.load.mockResolvedValue(testConfig);
-      fetchMock.mockResolvedValue(errorResponse(403, 'Forbidden', 'Access denied'));
+      fetchMock.mockResolvedValue(
+        errorResponse(401, 'Unauthorized', JSON.stringify({ error: 'Token expired' })),
+      );
 
-      try {
-        await provider.downloadOps(0);
-        expect.fail('Expected AuthFailSPError to be thrown');
-      } catch (e) {
-        expect(e).toBeInstanceOf(AuthFailSPError);
-        expect((e as AuthFailSPError).message).toContain('403');
-      }
+      await expect(provider.downloadOps(0)).rejects.toThrow('Token expired');
     });
+  });
+
+  // A proxy or firewall that answers for the server says nothing about the
+  // sign-in; counted as a refusal, three of them sign the device out.
+  describe("answers that are not the server's (#12732)", () => {
+    const BLOCK_PAGE = '<html><body>Access blocked: secret task title</body></html>';
+
+    it.each([
+      ['a web page', 403, BLOCK_PAGE],
+      ['a web page', 401, BLOCK_PAGE],
+      ['plain text', 401, 'Unauthorized'],
+      ['an empty body', 403, ''],
+      ['JSON without the error field', 403, '{"message":"Forbidden"}'],
+      ['JSON null', 403, 'null'],
+    ])('reads %s with status %i as no answer (web)', async (_, status, body) => {
+      const { provider, cfgStore, fetchMock } = buildProvider();
+      cfgStore.load.mockResolvedValue(testConfig);
+      fetchMock.mockResolvedValue(errorResponse(status, '', body));
+
+      const error = await provider.downloadOps(0).catch((e: unknown) => e);
+
+      expect(error).toBeInstanceOf(WebPageResponseSPError);
+      expect((error as Error).message).not.toContain('secret task title');
+      expect(isRetryableUploadError(error as Error)).toBe(false);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
+    it('reads a web page with status 200 as no answer (web)', async () => {
+      const { provider, cfgStore, fetchMock } = buildProvider();
+      cfgStore.load.mockResolvedValue(testConfig);
+      fetchMock.mockResolvedValue(new Response(BLOCK_PAGE, { status: 200 }));
+
+      await expect(provider.downloadOps(0)).rejects.toBeInstanceOf(
+        WebPageResponseSPError,
+      );
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps a connection lost while reading the body a network error', async () => {
+      const { provider, cfgStore, fetchMock } = buildProvider();
+      cfgStore.load.mockResolvedValue(testConfig);
+      fetchMock.mockResolvedValue({
+        ok: true,
+        status: 200,
+        json: () => Promise.reject(new TypeError('network error')),
+      } as unknown as Response);
+
+      await expect(provider.downloadOps(0)).rejects.toBeInstanceOf(
+        NetworkUnavailableSPError,
+      );
+    });
+
+    it.each([200, 401, 403])(
+      'reads a web page with status %i as no answer (native)',
+      async (status) => {
+        const ctx = buildProvider({ isNativePlatform: true });
+        ctx.cfgStore.load.mockResolvedValue(testConfig);
+        ctx.nativeHttpExecutor.mockResolvedValue({
+          status,
+          headers: {},
+          data: BLOCK_PAGE,
+        });
+
+        await expect(ctx.provider.downloadOps(0)).rejects.toBeInstanceOf(
+          WebPageResponseSPError,
+        );
+      },
+    );
   });
 
   describe('client update required (minimum app version)', () => {
@@ -2399,7 +2478,7 @@ describe('SuperSyncProvider', () => {
      */
     it('captures no task id / title / token in logger meta or thrown Error.message', async () => {
       const sensitive =
-        '{"taskId":"abc","title":"secret task title","accessToken":"leak"}';
+        '{"error":"Token expired","taskId":"abc","title":"secret task title","accessToken":"leak"}';
       const { logger, spy } = createLoggerSpy();
       const ctx = buildProvider();
       ctx.deps.logger = logger;
