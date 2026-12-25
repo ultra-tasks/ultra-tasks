@@ -118,7 +118,7 @@ describe('SyncWrapperService', () => {
         'getProviderById',
         'clearAuthCredentials',
         'invalidateCredentialCache',
-        'getLastSyncedProviderId',
+        'isSyncTargetSwitch',
         'setLastSyncedProviderId',
         'hasPendingSwitchFromNative',
         'bumpSyncEpoch',
@@ -139,7 +139,7 @@ describe('SyncWrapperService', () => {
     mockProviderManager.clearAuthCredentials.and.returnValue(Promise.resolve());
     mockProviderManager.invalidateCredentialCache.and.returnValue(Promise.resolve());
     mockProviderManager.getProviderById.and.returnValue(Promise.resolve(undefined));
-    mockProviderManager.getLastSyncedProviderId.and.returnValue(null);
+    mockProviderManager.isSyncTargetSwitch.and.resolveTo(false);
     mockProviderManager.hasPendingSwitchFromNative.and.returnValue(false);
     mockProviderManager.getActiveProvider.and.returnValue({
       id: SyncProviderId.SuperSync,
@@ -960,9 +960,7 @@ describe('SyncWrapperService', () => {
   describe('_sync() - Provider switch detection', () => {
     it('downloads from the beginning after leaving UltraTasks Account, even for the previous file provider', async () => {
       mockProviderManager.hasPendingSwitchFromNative.and.returnValue(true);
-      mockProviderManager.getLastSyncedProviderId.and.returnValue(
-        SyncProviderId.SuperSync,
-      );
+      mockProviderManager.isSyncTargetSwitch.and.resolveTo(true);
       configSubject.next(createMockSyncConfig(SyncProviderId.SuperSync));
 
       await service.sync();
@@ -973,7 +971,7 @@ describe('SyncWrapperService', () => {
       );
     });
     it('should pass forceFromSeq0 when provider has changed', async () => {
-      mockProviderManager.getLastSyncedProviderId.and.returnValue(SyncProviderId.Dropbox);
+      mockProviderManager.isSyncTargetSwitch.and.resolveTo(true);
       configSubject.next(createMockSyncConfig(SyncProviderId.SuperSync));
 
       await service.sync();
@@ -989,27 +987,9 @@ describe('SyncWrapperService', () => {
       );
     });
 
-    it('should NOT pass forceFromSeq0 when provider is the same', async () => {
-      mockProviderManager.getLastSyncedProviderId.and.returnValue(
-        SyncProviderId.SuperSync,
-      );
+    it('should NOT pass forceFromSeq0 when the sync target is the same', async () => {
+      mockProviderManager.isSyncTargetSwitch.and.resolveTo(false);
       configSubject.next(createMockSyncConfig(SyncProviderId.SuperSync));
-
-      await service.sync();
-
-      expect(mockSyncService.downloadRemoteOps).toHaveBeenCalledWith(
-        mockSyncCapableProvider,
-        {
-          forceFromSeq0: undefined,
-          isNeverSynced: false,
-          fenceEpoch: 0,
-          keepDecryptedPrefix: true,
-        },
-      );
-    });
-
-    it('should NOT pass forceFromSeq0 on first-ever sync (no last synced provider)', async () => {
-      mockProviderManager.getLastSyncedProviderId.and.returnValue(null);
 
       await service.sync();
 
@@ -2695,9 +2675,7 @@ describe('SyncWrapperService', () => {
         [undefined, false],
       ] as const) {
         it(`${isMarked ? 'ends' : 'keeps'} the provider switch on ${choice ?? 'cancel'} (#12690)`, async () => {
-          mockProviderManager.getLastSyncedProviderId.and.returnValue(
-            SyncProviderId.WebDAV,
-          );
+          mockProviderManager.isSyncTargetSwitch.and.resolveTo(true);
           mockProviderManager.getActiveProvider.and.returnValue({
             id: SyncProviderId.SuperSync,
           } as any);
