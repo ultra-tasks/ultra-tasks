@@ -890,6 +890,32 @@ describe('operation-converter utility', () => {
         expect(convertOpToAction(unmarked).meta.taskRecreationPlacement).toBeUndefined();
       });
 
+      it('surfaces Today placement only from an authenticated dueDay patch', () => {
+        const placement = { previous: null, next: 'peer' };
+        const op = createMockOperation({
+          actionType: '[TASK] LWW Update' as ActionType,
+          entityType: 'TASK',
+          payload: {
+            actionPayload: { id: 'task-456', dueDay: '2026-12-25' },
+            entityChanges: [],
+            lwwUpdateMode: 'patch',
+            taskTodayPlacement: placement,
+          },
+        });
+        expect(convertOpToAction(op).meta.taskTodayPlacement).toEqual(placement);
+        expect(
+          convertOpToAction({
+            ...op,
+            payload: {
+              actionPayload: { id: 'task-456', title: 'edit' },
+              entityChanges: [],
+              lwwUpdateMode: 'patch',
+              taskTodayPlacement: placement,
+            },
+          }).meta.taskTodayPlacement,
+        ).toBeUndefined();
+      });
+
       it('carries LWW entity fields that the action envelope shadows in meta', () => {
         const op = createMockOperation({
           actionType: '[SIMPLE_COUNTER] LWW Update' as ActionType,

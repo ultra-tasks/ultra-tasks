@@ -565,6 +565,55 @@ describe('lwwUpdateMetaReducer', () => {
       ]);
     });
 
+    it('restores the relative Today anchor only when a scheduling patch newly enters Today', () => {
+      const state = createMockState([{ projectId: PROJECT_ID }]);
+      const taskState = state[TASK_FEATURE_NAME]!;
+      for (const id of ['left', 'right', 'peer']) {
+        taskState.ids.push(id);
+        taskState.entities[id] = createMockTask({ id, projectId: PROJECT_ID });
+      }
+      state[TAG_FEATURE_NAME]!.ids = [TAG_ID, TODAY_TAG.id];
+      state[TAG_FEATURE_NAME]!.entities[TODAY_TAG.id] = createMockTag({
+        id: TODAY_TAG.id,
+        taskIds: ['left', 'peer', 'right'],
+      });
+      const action = {
+        type: '[TASK] LWW Update',
+        id: TASK_ID,
+        dueDay: getDbDateStr(),
+        meta: {
+          isPersistent: true,
+          entityType: 'TASK',
+          entityId: TASK_ID,
+          lwwUpdateMode: 'patch',
+          taskTodayPlacement: { previous: 'left', next: 'right' },
+        },
+      };
+      reducer(state, action);
+      const updated = mockReducer.calls.mostRecent().args[0] as RootState;
+      expect(updated[TAG_FEATURE_NAME].entities[TODAY_TAG.id]!.taskIds).toEqual([
+        'left',
+        TASK_ID,
+        'peer',
+        'right',
+      ]);
+      // Later replays cannot move a task the receiver already placed elsewhere.
+      const tag = updated[TAG_FEATURE_NAME].entities[TODAY_TAG.id]!;
+      updated[TAG_FEATURE_NAME] = {
+        ...updated[TAG_FEATURE_NAME],
+        entities: {
+          ...updated[TAG_FEATURE_NAME].entities,
+          [TODAY_TAG.id]: { ...tag, taskIds: ['peer', 'right', 'left', TASK_ID] },
+        },
+      };
+      reducer(updated, action);
+      expect(
+        (mockReducer.calls.mostRecent().args[0] as RootState)[TAG_FEATURE_NAME].entities[
+          TODAY_TAG.id
+        ]!.taskIds,
+      ).toEqual(['peer', 'right', 'left', TASK_ID]);
+    });
+
     it('should ignore a subtask recreation while its parent task is absent (#8997)', () => {
       const state = createMockState();
       const action = {

@@ -429,6 +429,12 @@ export const convertOpToAction = (
       lwwPayload.taskRecreationPlacement !== undefined
         ? { taskRecreationPlacement: lwwPayload.taskRecreationPlacement }
         : {}),
+      ...(op.entityType === 'TASK' &&
+      lwwPayload?.lwwUpdateMode === 'patch' &&
+      typeof lwwPayload.actionPayload['dueDay'] === 'string' &&
+      lwwPayload.taskTodayPlacement !== undefined
+        ? { taskTodayPlacement: lwwPayload.taskTodayPlacement }
+        : {}),
       ...(lwwShadowedFields ? { lwwShadowedFields } : {}),
     },
   };

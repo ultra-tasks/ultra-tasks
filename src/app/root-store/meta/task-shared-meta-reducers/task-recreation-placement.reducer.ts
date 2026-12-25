@@ -9,6 +9,7 @@ import { TODAY_TAG } from '../../../features/tag/tag.const';
 import { Task } from '../../../features/tasks/task.model';
 import {
   parseTaskRecreationPlacement,
+  parsePlacementAnchor,
   insertByPlacementAnchor,
 } from '../../../op-log/sync/task-recreation-placement.util';
 
@@ -65,4 +66,25 @@ export const restoreRecreatedRootPlacement = (
     };
   }
   return result;
+};
+
+/** A scheduling patch may position only the task it just inserted into Today. */
+export const restoreNewTodayPlacement = (
+  state: RootState,
+  taskId: string,
+  metadata: unknown,
+): RootState => {
+  const anchor = parsePlacementAnchor(metadata, taskId);
+  const today = state[TAG_FEATURE_NAME].entities[TODAY_TAG.id];
+  if (!anchor || !today?.taskIds.includes(taskId)) return state;
+  return {
+    ...state,
+    [TAG_FEATURE_NAME]: tagAdapter.updateOne(
+      {
+        id: TODAY_TAG.id,
+        changes: { taskIds: insertByPlacementAnchor(today.taskIds, taskId, anchor) },
+      },
+      state[TAG_FEATURE_NAME],
+    ),
+  };
 };

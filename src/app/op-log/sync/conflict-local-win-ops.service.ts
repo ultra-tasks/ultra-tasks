@@ -35,7 +35,11 @@ import { selectPlannerState } from '../../features/planner/store/planner.selecto
 import { ConflictEntityStateService } from './conflict-entity-state.service';
 import { createLWWUpdateOp, mergeAndIncrementClocks } from './lww-update-op.util';
 import { staleLocalWinRowPatches } from './stale-local-win-row.util';
-import { captureTaskRecreationPlacement } from './task-recreation-placement.util';
+import {
+  capturePlacementAnchor,
+  captureTaskRecreationPlacement,
+  hasExplicitTodayPlan,
+} from './task-recreation-placement.util';
 import { TODAY_TAG } from '../../features/tag/tag.const';
 import {
   EntityResolution,
@@ -239,8 +243,16 @@ export class ConflictLocalWinOpsService {
     const stale = await staleLocalWinRowPatches(rows, appliedOps, (type, id) =>
       this.entityState.getCurrentEntityState(type, id),
     );
+    // A semantic plan prepends its newly scheduled task. If a stale row's
+    // follow-up restores that dueDay on peers, preserve only that task's
+    // actual relative position (not the full Today list).
+    const needsAnchor = ({ row, touchingOps, fields }: (typeof stale)[number]): boolean =>
+      hasExplicitTodayPlan(touchingOps, row.entityId, fields['dueDay']);
+    const today = stale.some(needsAnchor)
+      ? await this.entityState.getCurrentEntityState('TAG', TODAY_TAG.id)
+      : undefined;
     return stale.map(({ row, touchingOps, fields }) => {
-      return createLWWUpdateOp(
+      const patch = createLWWUpdateOp(
         row.entityType,
         row.entityId!,
         fields,
@@ -256,6 +268,19 @@ export class ConflictLocalWinOpsService {
         // the row are present, so an undefined key is a real remote clear.
         true,
       );
+      if (
+        needsAnchor({ row, touchingOps, fields }) &&
+        today &&
+        typeof today === 'object' &&
+        isLwwUpdatePayload(patch.payload)
+      ) {
+        const anchor = capturePlacementAnchor(
+          (today as Record<string, unknown>)['taskIds'],
+          row.entityId!,
+        );
+        if (anchor) patch.payload.taskTodayPlacement = anchor;
+      }
+      return patch;
     });
   }
 

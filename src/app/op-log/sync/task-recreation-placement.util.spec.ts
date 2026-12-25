@@ -1,5 +1,7 @@
+import { ActionType, OpType, Operation } from '../core/operation.types';
 import {
   captureTaskRecreationPlacement,
+  hasExplicitTodayPlan,
   insertByPlacementAnchor,
   parseTaskRecreationPlacement,
 } from './task-recreation-placement.util';
@@ -26,6 +28,47 @@ describe('task recreation relative placement', () => {
     expect(
       insertByPlacementAnchor(['peer', 'b'], 't', { previous: 'a', next: 'b' }),
     ).toEqual(['peer', 't', 'b']);
+  });
+  it('only treats a single explicitly dated root plan as Today placement proof', () => {
+    const plan: Operation = {
+      id: 'plan',
+      actionType: ActionType.TASK_SHARED_PLAN_FOR_TODAY,
+      opType: OpType.Update,
+      entityType: 'TASK',
+      entityId: 't',
+      vectorClock: { A: 1 },
+      clientId: 'A',
+      timestamp: 1,
+      schemaVersion: 4,
+      payload: {
+        actionPayload: { taskIds: ['t'], today: '2026-12-25' },
+        entityChanges: [],
+      },
+    };
+    expect(hasExplicitTodayPlan([plan], 't', '2026-12-25')).toBeTrue();
+    expect(hasExplicitTodayPlan([plan], 't', '2026-12-26')).toBeFalse();
+    expect(
+      hasExplicitTodayPlan([{ ...plan, entityIds: ['t', 'other'] }], 't', '2026-12-25'),
+    ).toBeFalse();
+    expect(
+      hasExplicitTodayPlan(
+        [
+          {
+            ...plan,
+            payload: {
+              actionPayload: {
+                taskIds: ['t'],
+                today: '2026-12-25',
+                parentTaskMap: { t: 'p' },
+              },
+              entityChanges: [],
+            },
+          },
+        ],
+        't',
+        '2026-12-25',
+      ),
+    ).toBeFalse();
   });
   it('refuses mismatched projects, self-anchors, and arbitrary list names', () => {
     expect(

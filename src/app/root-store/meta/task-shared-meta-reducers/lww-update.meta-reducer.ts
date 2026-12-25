@@ -45,7 +45,10 @@ import { withLocalOnlySyncSettings } from '../../../features/config/local-only-s
 import { SyncConfig } from '../../../features/config/global-config.model';
 import { LwwUpdateMode } from '../../../op-log/core/operation.types';
 import { ENVELOPE_SHADOWED_KEYS } from '../../../op-log/core/persistent-action.interface';
-import { restoreRecreatedRootPlacement } from './task-recreation-placement.reducer';
+import {
+  restoreRecreatedRootPlacement,
+  restoreNewTodayPlacement,
+} from './task-recreation-placement.reducer';
 
 /**
  * Updates project.taskIds arrays when a task's project membership changes via LWW Update.
@@ -773,6 +776,7 @@ export const lwwUpdateMetaReducer: MetaReducer = (
           recreatesEntityAfterDelete?: boolean;
           projectMoveFootprint?: readonly string[];
           taskRecreationPlacement?: unknown;
+          taskTodayPlacement?: unknown;
           lwwShadowedFields?: Readonly<Record<string, unknown>>;
         }
       | undefined;
@@ -1237,6 +1241,18 @@ export const lwwUpdateMetaReducer: MetaReducer = (
         oldDueWithTime,
         newDueWithTime,
       );
+      if (
+        actionMeta?.lwwUpdateMode === 'patch' &&
+        typeof entityData['dueDay'] === 'string' &&
+        !newIsSubTask &&
+        !rootState[TAG_FEATURE_NAME].entities[TODAY_TAG.id]?.taskIds.includes(entityId)
+      ) {
+        updatedState = restoreNewTodayPlacement(
+          updatedState,
+          entityId,
+          actionMeta.taskTodayPlacement,
+        );
+      }
       if (!existingEntity && actionMeta?.recreatesEntityAfterDelete === true) {
         updatedState = restoreRecreatedRootPlacement(
           updatedState,

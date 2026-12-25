@@ -250,6 +250,8 @@ export interface LwwUpdatePayload<
    * non-project-move LWW updates; consumers fall back to receiving-state repair.
    */
   projectMoveFootprint?: readonly string[];
+  /** Authenticated relative placement of a task newly entering Today via a scheduling patch. */
+  taskTodayPlacement?: { previous: string | null; next: string | null };
   /** Optional authenticated relative placement for a single recreated root task. */
   taskRecreationPlacement?: {
     projectId: string;
