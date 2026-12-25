@@ -1,4 +1,5 @@
-import { test } from '../../fixtures/supersync.fixture';
+import { test, expect } from '../../fixtures/supersync.fixture';
+import type { Page } from '@playwright/test';
 import {
   createTestUser,
   getSuperSyncConfig,
@@ -6,6 +7,8 @@ import {
   closeClient,
   waitForTask,
   renameTask,
+  deleteTask,
+  getTaskElement,
   recordTaskTimeDelta,
   expectExactTaskTime,
   navigateToWorkView,
@@ -13,6 +16,31 @@ import {
 } from '../../utils/supersync-helpers';
 import { expectTaskVisible } from '../../utils/supersync-assertions';
 import { waitForAppReady } from '../../utils/waits';
+import { changeTask } from '../../utils/time-preserving-resolution-helpers';
+
+const getStoreTaskTitlesContaining = (page: Page, part: string): Promise<string[]> =>
+  page.evaluate((needle) => {
+    type Model = { tasks: { entities: Record<string, { title: string }> } };
+    const { store } = (
+      window as unknown as {
+        __e2eTestHelpers: {
+          store: {
+            subscribe: (cb: (state: Model) => void) => { unsubscribe: () => void };
+          };
+        };
+      }
+    ).__e2eTestHelpers;
+    let result: string[] = [];
+    store
+      .subscribe((state) => {
+        result = Object.values(state.tasks.entities)
+          .map((task) => task.title)
+          .filter((title) => title.includes(needle))
+          .sort();
+      })
+      .unsubscribe();
+    return result;
+  }, part);
 
 /**
  * SuperSync Round-Time-Spent Conflict E2E Test (#9601)
@@ -181,6 +209,80 @@ test.describe('@supersync Round Time Spent Conflict Resolution', () => {
       console.log(
         '[RoundConflict] ✓ Test passed: remote multi-task rounding conflict converged',
       );
+    } finally {
+      if (clientA) await closeClient(clientA);
+      if (clientB) await closeClient(clientB);
+    }
+  });
+
+  /**
+   * Client B edits a subtask and then deletes its parent, while client A rounds the
+   * day. No snapshot of that subtask can answer A's rounding, so this and every later
+   * sync of B failed with "Cannot safely compensate mixed multi-entity winners".
+   *
+   * Expected on both clients: T1 is rounded, the parent and its subtask are gone.
+   */
+  test('remote rounding resolves beside an edited subtask that is gone @supersync', async ({
+    browser,
+    baseURL,
+    testRunId,
+  }) => {
+    const uniqueId = Date.now();
+    const taskDate = localDateStr();
+    const task1Name = `RoundGone-T1-${uniqueId}`;
+    const parentName = `RoundGone-Parent-${uniqueId}`;
+    const subName = `RoundGone-Sub-${uniqueId}`;
+    let clientA: SimulatedE2EClient | null = null;
+    let clientB: SimulatedE2EClient | null = null;
+
+    try {
+      const syncConfig = getSuperSyncConfig(await createTestUser(testRunId));
+      clientA = await createSimulatedClient(browser, baseURL!, 'A', testRunId);
+      await clientA.sync.setupSuperSync(syncConfig);
+      await clientA.workView.addTask(task1Name);
+      await clientA.workView.addTask(parentName);
+      await clientA.workView.addSubTask(getTaskElement(clientA, parentName), subName);
+      await recordTaskTimeDelta(clientA, task1Name, taskDate, 70_000);
+      await recordTaskTimeDelta(clientA, subName, taskDate, 70_000);
+      await clientA.sync.syncAndWait();
+
+      clientB = await createSimulatedClient(browser, baseURL!, 'B', testRunId);
+      await clientB.sync.setupSuperSync(syncConfig);
+      await clientB.sync.syncAndWait();
+      await waitForTask(clientB.page, parentName);
+      await expectExactTaskTime(clientB, subName, 70_000);
+      await clientB.page.evaluate(
+        () => ((globalThis as any).__SP_E2E_BLOCK_WS_DOWNLOAD = true),
+      );
+
+      await clientA.page.goto('/#/tag/TODAY/daily-summary');
+      await clientA.page
+        .locator('task-summary-tables button', { hasText: 'Round Time Spent' })
+        .first()
+        .click();
+      await clientA.page
+        .getByRole('menuitem', { name: 'Round UP all tasks to 5 minutes' })
+        .click();
+      await expectExactTaskTime(clientA, subName, 300_000);
+      await navigateToWorkView(clientA);
+      await clientA.sync.syncAndWait();
+
+      // Newer than A's rounding, so the edit wins the subtask's conflict.
+      await changeTask(clientB, subName, 'rename');
+      await deleteTask(clientB, parentName);
+      await clientB.page.evaluate(
+        () => ((globalThis as any).__SP_E2E_BLOCK_WS_DOWNLOAD = false),
+      );
+      await clientB.sync.syncAndWait();
+      await clientA.sync.syncAndWait();
+      await clientB.sync.syncAndWait();
+
+      for (const client of [clientA, clientB]) {
+        await expectExactTaskTime(client, task1Name, 300_000);
+        expect(await getStoreTaskTitlesContaining(client.page, 'RoundGone')).toEqual([
+          expect.stringContaining(task1Name),
+        ]);
+      }
     } finally {
       if (clientA) await closeClient(clientA);
       if (clientB) await closeClient(clientB);

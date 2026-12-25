@@ -445,7 +445,37 @@ export class ConflictResolutionService {
           )
         : [];
       if (uncoveredLocalWinnerKeys.length > 0) {
-        if (!isResolvableTodayListAction(winners.op.actionType)) {
+        // Only degrade if each uncovered key is absent or remotely deleted.
+        let canSkipAbsent = false;
+        if (
+          winners.op.actionType === ActionType.TASK_ROUND_TIME_SPENT ||
+          winners.op.opType === OpType.Delete
+        ) {
+          const uncovered = new Set(uncoveredLocalWinnerKeys);
+          const remoteDeleteKeys = new Set(
+            resolutions
+              .filter(
+                (r) =>
+                  r.winner === 'remote' &&
+                  r.conflict.remoteOps.some((op) => op.opType === OpType.Delete),
+              )
+              .map((r) => toEntityKey(r.conflict.entityType, r.conflict.entityId)),
+          );
+          for (const entityId of getOpEntityIds(remoteOp)) {
+            const key = toEntityKey(remoteOp.entityType, entityId);
+            if (!uncovered.has(key)) continue;
+            if (
+              remoteDeleteKeys.has(key) ||
+              !(await this.entityState.getCurrentEntityState(
+                remoteOp.entityType,
+                entityId,
+              ))
+            )
+              uncovered.delete(key);
+          }
+          canSkipAbsent = uncovered.size === 0;
+        }
+        if (!isResolvableTodayListAction(winners.op.actionType) && !canSkipAbsent) {
           throw new Error(
             `ConflictResolutionService: Cannot safely compensate mixed multi-entity winners for ${remoteOp.id}`,
           );
@@ -461,7 +491,7 @@ export class ConflictResolutionService {
         // uncontested sibling entities still get it applied.
         OpLog.err(
           `ConflictResolutionService: ${uncoveredLocalWinnerKeys.length} local winner(s) of ` +
-            `Today-list op ${remoteOp.id} have no compensation snapshot; applying as remote win.`,
+            `bulk op ${remoteOp.id} have no compensation snapshot; applying as remote win.`,
         );
         for (const entityKey of uncoveredLocalWinnerKeys) {
           winners.localWinnerKeys.delete(entityKey);
