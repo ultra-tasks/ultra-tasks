@@ -84,6 +84,13 @@ export const DOC_MODE_OPTION = {
       height: var(--icon-md);
       font-size: var(--icon-md);
     }
+    .project-view-trigger.is-compact {
+      box-sizing: border-box;
+      width: var(--header-button-size, 40px);
+      height: var(--header-button-size, 40px);
+      padding: 0;
+      justify-content: center;
+    }
     .project-view-trigger.is-compact .project-view-label,
     .project-view-trigger.is-compact .project-view-chevron {
       display: none;

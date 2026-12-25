@@ -1,6 +1,10 @@
 import { formatDate, registerLocaleData } from '@angular/common';
 import localeEn from '@angular/common/locales/en';
-import { NAVIGATOR_FALLBACK_LOCALE_IMPORT_FNS } from './locale.constants';
+import {
+  DateTimeLocales,
+  LocaleImportFns,
+  NAVIGATOR_FALLBACK_LOCALE_IMPORT_FNS,
+} from './locale.constants';
 import { registerDefaultLocale, registerNavigatorLocale } from './locale-registration';
 
 /**
@@ -80,5 +84,26 @@ describe('NAVIGATOR_FALLBACK_LOCALE_IMPORT_FNS', () => {
         expect(result).toMatch(/^13:00/);
       }
     });
+  });
+});
+
+describe('selectable locale data', () => {
+  it('loads the same locale data for every selectable locale and legacy alias', async () => {
+    expect(Object.keys(LocaleImportFns).sort()).toEqual(
+      Object.keys(DateTimeLocales).sort(),
+    );
+    const regionIds: Record<string, string> = {
+      en: 'en-GB',
+      en_gb: 'en-GB',
+      en_us: 'en',
+      ro_md: 'ro-MD',
+    };
+    for (const [key, load] of Object.entries(LocaleImportFns)) {
+      const { default: data } = await load();
+      // The old map deliberately used the base locale for these region aliases.
+      expect((data as unknown[])[0])
+        .withContext(key)
+        .toBe(regionIds[key] ?? key.split('_')[0]);
+    }
   });
 });
