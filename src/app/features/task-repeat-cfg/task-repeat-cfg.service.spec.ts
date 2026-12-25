@@ -16,6 +16,7 @@ import { of } from 'rxjs';
 import { WorkContextType } from '../work-context/work-context.model';
 import {
   selectAllTaskRepeatCfgs,
+  selectTaskRepeatCfgByIdAllowUndefined,
   selectAllUnprocessedTaskRepeatCfgs,
   selectTaskRepeatCfgsForExactDay,
 } from './store/task-repeat-cfg.selectors';
@@ -79,7 +80,9 @@ describe('TaskRepeatCfgService', () => {
       'getTasksWithSubTasksByRepeatCfgId$',
       'getTasksByRepeatCfgId$',
       'getArchiveTasksForRepeatCfgId',
+      'setDone',
     ]);
+    taskServiceSpy.getArchiveTasksForRepeatCfgId.and.resolveTo([]);
     const workContextServiceSpy = jasmine.createSpyObj('WorkContextService', [], {
       activeWorkContextType: WorkContextType.PROJECT,
       activeWorkContextId: 'test-project',
@@ -258,6 +261,86 @@ describe('TaskRepeatCfgService', () => {
           isAskToUpdateAllTaskInstances: true,
         }),
       );
+    });
+  });
+
+  describe('completeTaskRepeatCfgInstance', () => {
+    const today = getDbDateStr();
+    const next = new Date();
+    next.setDate(next.getDate() + 1);
+    const tomorrow = getDbDateStr(next);
+    const cfg: TaskRepeatCfg = {
+      ...mockTaskRepeatCfg,
+      startDate: today,
+      lastTaskCreationDay: today,
+      repeatEvery: 1,
+    };
+    const setCfg = (c: TaskRepeatCfg): void => {
+      store.overrideSelector(selectTaskRepeatCfgByIdAllowUndefined, c);
+      store.refreshState();
+    };
+
+    beforeEach(() => {
+      setCfg(cfg);
+      taskService.getTasksWithSubTasksByRepeatCfgId$.and.returnValue(of([]));
+      taskService.createNewTaskWithDefaults.and.callFake((args) => ({
+        ...mockTask,
+        ...args.additional,
+        id: args.id ?? 'generated',
+        title: args.title ?? '',
+      }));
+    });
+
+    it('records the future occurrence once, with deterministic ID and separate done action', async () => {
+      expect(await service.completeTaskRepeatCfgInstance(cfg.id, tomorrow)).toBeTrue();
+      const expectedId = getRepeatableTaskId(cfg.id, tomorrow);
+      expect(dispatchSpy.calls.first().args[0]).toEqual(
+        jasmine.objectContaining({
+          type: updateTaskRepeatCfg.type,
+          taskRepeatCfg: { id: cfg.id, changes: { deletedInstanceDates: [tomorrow] } },
+        }),
+      );
+      const add = dispatchSpy.calls
+        .allArgs()
+        .map(([action]) => action)
+        .find((a) => a.type === TaskSharedActions.addTask.type);
+      expect(add).toEqual(
+        jasmine.objectContaining({
+          task: jasmine.objectContaining({
+            id: expectedId,
+            dueDay: tomorrow,
+            repeatCfgId: cfg.id,
+          }),
+        }),
+      );
+      expect(taskService.setDone).toHaveBeenCalledOnceWith(expectedId);
+      setCfg({ ...cfg, deletedInstanceDates: [tomorrow] });
+      dispatchSpy.calls.reset();
+      expect(await service.completeTaskRepeatCfgInstance(cfg.id, tomorrow)).toBeFalse();
+      expect(dispatchSpy).not.toHaveBeenCalled();
+    });
+
+    it('does not allow a past, skipped, paused or non-occurrence day', async () => {
+      expect(await service.completeTaskRepeatCfgInstance(cfg.id, today)).toBeFalse();
+      setCfg({ ...cfg, repeatEvery: 2 });
+      expect(await service.completeTaskRepeatCfgInstance(cfg.id, tomorrow)).toBeFalse();
+      setCfg({ ...cfg, isPaused: true });
+      expect(await service.completeTaskRepeatCfgInstance(cfg.id, tomorrow)).toBeFalse();
+      expect(dispatchSpy).not.toHaveBeenCalled();
+    });
+
+    it('does not recreate an archived occurrence if a concurrent skip-list update lost its day', async () => {
+      const existing: Task = {
+        ...mockTask,
+        id: getRepeatableTaskId(cfg.id, tomorrow),
+        repeatCfgId: cfg.id,
+        isDone: true,
+        created: next.getTime(),
+      };
+      taskService.getArchiveTasksForRepeatCfgId.and.resolveTo([existing]);
+      expect(await service.completeTaskRepeatCfgInstance(cfg.id, tomorrow)).toBeTrue();
+      expect(dispatchSpy).toHaveBeenCalledTimes(1);
+      expect(taskService.setDone).not.toHaveBeenCalled();
     });
   });
 

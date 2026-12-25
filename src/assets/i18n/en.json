@@ -2447,6 +2447,8 @@
         "QUICK_SETTING": "Repeats",
         "REMIND_AT": "Remind at",
         "REMIND_AT_PLACEHOLDER": "Select when to remind",
+        "COMPLETE_EARLY_FOR_DATE": "Complete {{date}} early",
+        "COMPLETE_EARLY_UNAVAILABLE": "This occurrence could not be completed. Check the current series before trying again.",
         "SKIP_FOR_DATE": "Skip for {{date}}",
         "SKIP_INSTANCE": "Skip for today",
         "REPEAT_CYCLE": "Unit",

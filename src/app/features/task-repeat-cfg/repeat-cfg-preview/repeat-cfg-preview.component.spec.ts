@@ -89,6 +89,10 @@ describe('RepeatCfgPreviewComponent', () => {
     expect(fixture.componentInstance.tooltip()).toBe('');
     expect(dateText(createFixture({ isPaused: true }))).toBe('pause');
   });
+  it('passes the next projected day to the series dialog', () => {
+    createFixture({}, '2026-06-10').componentInstance.editTaskRepeatCfg();
+    expect(openDialog.calls.mostRecent().args[1].data.targetDate).toBe('2026-06-10');
+  });
   it('opens the dialog from the keyboard', () => {
     const el = row(createFixture());
     expect(el.tabIndex).toBe(0);

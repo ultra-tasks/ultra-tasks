@@ -45,5 +45,10 @@ test('finds the recurring series between finished copies without duplicating a l
   await expect(result.locator('[data-peek-id]')).toHaveCount(0);
   await result.getByRole('button').click();
   await expect(page.locator('dialog-edit-task-repeat-cfg')).toBeVisible();
+  await expect(
+    page
+      .locator('dialog-edit-task-repeat-cfg')
+      .getByRole('button', { name: /Complete .* early/ }),
+  ).toBeVisible();
   await expect(page.locator('search-page')).toHaveCount(0);
 });
