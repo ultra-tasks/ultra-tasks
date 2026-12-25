@@ -425,6 +425,10 @@ export const convertOpToAction = (
       ...(lwwPayload?.projectMoveFootprint !== undefined
         ? { projectMoveFootprint: lwwPayload.projectMoveFootprint }
         : {}),
+      ...(lwwPayload?.recreatesEntityAfterDelete === true &&
+      lwwPayload.taskRecreationPlacement !== undefined
+        ? { taskRecreationPlacement: lwwPayload.taskRecreationPlacement }
+        : {}),
       ...(lwwShadowedFields ? { lwwShadowedFields } : {}),
     },
   };

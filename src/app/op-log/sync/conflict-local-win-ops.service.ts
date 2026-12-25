@@ -35,6 +35,8 @@ import { selectPlannerState } from '../../features/planner/store/planner.selecto
 import { ConflictEntityStateService } from './conflict-entity-state.service';
 import { createLWWUpdateOp, mergeAndIncrementClocks } from './lww-update-op.util';
 import { staleLocalWinRowPatches } from './stale-local-win-row.util';
+import { captureTaskRecreationPlacement } from './task-recreation-placement.util';
+import { TODAY_TAG } from '../../features/tag/tag.const';
 import {
   EntityResolution,
   LWWResolution,
@@ -396,9 +398,25 @@ export class ConflictLocalWinOpsService {
           isLwwUpdatePayload(op.payload) &&
           op.payload.recreatesEntityAfterDelete === true,
       );
-    return asPatchSnapshotIfTypeShadowed(
-      isRecreation ? markLwwDeleteRecreation(localWinOp) : localWinOp,
-    );
+    const result = isRecreation ? markLwwDeleteRecreation(localWinOp) : localWinOp;
+    if (
+      isRecreation &&
+      conflict.entityType === 'TASK' &&
+      isLwwUpdatePayload(result.payload)
+    ) {
+      const task = extractActionPayload(result.payload);
+      const projectId = task['projectId'];
+      if (typeof projectId === 'string' && !task['parentId']) {
+        const placement = captureTaskRecreationPlacement(
+          conflict.entityId,
+          projectId,
+          await this.entityState.getCurrentEntityState('PROJECT', projectId),
+          await this.entityState.getCurrentEntityState('TAG', TODAY_TAG.id),
+        );
+        if (placement) result.payload.taskRecreationPlacement = placement;
+      }
+    }
+    return asPatchSnapshotIfTypeShadowed(result);
   }
 
   /**

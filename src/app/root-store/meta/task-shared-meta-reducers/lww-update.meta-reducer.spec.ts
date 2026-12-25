@@ -497,6 +497,74 @@ describe('lwwUpdateMetaReducer', () => {
       expect(task.title).toBe('Original Title');
     });
 
+    it('recreates a deleted root at its authenticated relative positions, preserving peer tasks', () => {
+      const state = createMockState();
+      const taskState = state[TASK_FEATURE_NAME]!;
+      delete taskState.entities[TASK_ID];
+      taskState.ids = ['left', 'right', 'peer'];
+      for (const id of ['left', 'right', 'peer']) {
+        taskState.entities[id] = createMockTask({ id, projectId: PROJECT_ID });
+      }
+      const project = state[PROJECT_FEATURE_NAME]!.entities[PROJECT_ID]!;
+      state[PROJECT_FEATURE_NAME]!.entities[PROJECT_ID] = {
+        ...project,
+        taskIds: ['left', 'peer', 'right'],
+      };
+      const today = createMockTag({
+        id: TODAY_TAG.id,
+        taskIds: ['right', 'peer', 'left'],
+      });
+      state[TAG_FEATURE_NAME]!.entities[TODAY_TAG.id] = today;
+      state[TAG_FEATURE_NAME]!.ids = [TAG_ID, TODAY_TAG.id];
+      const action = {
+        ...createMockTask({ projectId: PROJECT_ID, dueDay: getDbDateStr() }),
+        type: '[TASK] LWW Update',
+        meta: {
+          isPersistent: true,
+          entityType: 'TASK',
+          entityId: TASK_ID,
+          lwwUpdateMode: 'replace',
+          recreatesEntityAfterDelete: true,
+          taskRecreationPlacement: {
+            projectId: PROJECT_ID,
+            project: { list: 'taskIds', anchor: { previous: 'left', next: 'right' } },
+            today: { previous: 'right', next: 'left' },
+          },
+        },
+      };
+      reducer(state, action);
+      const after = mockReducer.calls.mostRecent().args[0] as RootState;
+      expect(after[PROJECT_FEATURE_NAME].entities[PROJECT_ID]!.taskIds).toEqual([
+        'left',
+        TASK_ID,
+        'peer',
+        'right',
+      ]);
+      expect(after[TAG_FEATURE_NAME].entities[TODAY_TAG.id]!.taskIds).toEqual([
+        'right',
+        TASK_ID,
+        'peer',
+        'left',
+      ]);
+      // A later application of the same marker must not move an already-present task.
+      const movedProject = after[PROJECT_FEATURE_NAME].entities[PROJECT_ID]!;
+      after[PROJECT_FEATURE_NAME] = {
+        ...after[PROJECT_FEATURE_NAME],
+        entities: {
+          ...after[PROJECT_FEATURE_NAME].entities,
+          [PROJECT_ID]: { ...movedProject, taskIds: ['peer', 'right', 'left', TASK_ID] },
+        },
+      };
+      reducer(after, action);
+      const replay = mockReducer.calls.mostRecent().args[0] as RootState;
+      expect(replay[PROJECT_FEATURE_NAME].entities[PROJECT_ID]!.taskIds).toEqual([
+        'peer',
+        'right',
+        'left',
+        TASK_ID,
+      ]);
+    });
+
     it('should ignore a subtask recreation while its parent task is absent (#8997)', () => {
       const state = createMockState();
       const action = {

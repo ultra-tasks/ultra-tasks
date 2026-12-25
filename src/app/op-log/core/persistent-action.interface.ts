@@ -29,6 +29,7 @@ export interface PersistentActionMeta {
   // LwwUpdatePayload.projectMoveFootprint. Reducers relocate task families from
   // THIS field, never the plaintext `entityIds` envelope. GHSA-8pxh-mgc7-gp3g.
   projectMoveFootprint?: readonly string[];
+  taskRecreationPlacement?: unknown;
   // LWW Update only: the payload entity's ENVELOPE_SHADOWED_KEYS fields,
   // carried here by convertOpToAction because the envelope overwrites them.
   lwwShadowedFields?: Readonly<Record<string, unknown>>;

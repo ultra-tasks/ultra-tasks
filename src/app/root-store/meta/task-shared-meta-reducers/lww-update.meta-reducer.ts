@@ -45,6 +45,7 @@ import { withLocalOnlySyncSettings } from '../../../features/config/local-only-s
 import { SyncConfig } from '../../../features/config/global-config.model';
 import { LwwUpdateMode } from '../../../op-log/core/operation.types';
 import { ENVELOPE_SHADOWED_KEYS } from '../../../op-log/core/persistent-action.interface';
+import { restoreRecreatedRootPlacement } from './task-recreation-placement.reducer';
 
 /**
  * Updates project.taskIds arrays when a task's project membership changes via LWW Update.
@@ -771,6 +772,7 @@ export const lwwUpdateMetaReducer: MetaReducer = (
           isApplyingFromOtherClient?: boolean;
           recreatesEntityAfterDelete?: boolean;
           projectMoveFootprint?: readonly string[];
+          taskRecreationPlacement?: unknown;
           lwwShadowedFields?: Readonly<Record<string, unknown>>;
         }
       | undefined;
@@ -1235,6 +1237,13 @@ export const lwwUpdateMetaReducer: MetaReducer = (
         oldDueWithTime,
         newDueWithTime,
       );
+      if (!existingEntity && actionMeta?.recreatesEntityAfterDelete === true) {
+        updatedState = restoreRecreatedRootPlacement(
+          updatedState,
+          updatedEntity as unknown as Task,
+          actionMeta.taskRecreationPlacement,
+        );
+      }
       updatedState = syncPlannerDays(
         updatedState,
         entityId,
