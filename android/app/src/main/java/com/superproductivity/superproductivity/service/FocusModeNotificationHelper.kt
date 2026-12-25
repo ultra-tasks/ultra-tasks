@@ -211,32 +211,8 @@ object FocusModeNotificationHelper {
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
 
-        if (isBreak) {
-            val skipIntent = Intent(context, CapacitorMainActivity::class.java).apply {
-                action = FocusModeForegroundService.ACTION_SKIP
-                flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            }
-            val skipPendingIntent = PendingIntent.getActivity(
-                context,
-                21,
-                skipIntent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
-            builder.addAction(0, "Skip Break", skipPendingIntent)
-        } else {
-            val completeIntent = Intent(context, CapacitorMainActivity::class.java).apply {
-                action = FocusModeForegroundService.ACTION_COMPLETE
-                flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            }
-            val completePendingIntent = PendingIntent.getActivity(
-                context,
-                22,
-                completeIntent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
-            builder.addAction(0, "Complete", completePendingIntent)
-        }
-
+        // The timer already completed. Keep the alarm audible when a new
+        // session starts, but never offer stale actions that would affect it.
         try {
             NotificationManagerCompat.from(context).notify(COMPLETION_NOTIFICATION_ID, builder.build())
         } catch (e: SecurityException) {
