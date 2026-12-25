@@ -245,6 +245,46 @@ describe('SyncImportConflictGateService', () => {
         expect(result.deferredRepairOpId).toBe('remote-causal-repair');
       });
 
+      it('accepts a foreign author counter gap only with a complete delivered server prefix', async () => {
+        opLogStoreSpy.getVectorClock.and.resolveTo({ clientB: 2 });
+        const repair = createRepair();
+        const prefix = createOperation({
+          id: 'foreign-prefix',
+          opType: OpType.Update,
+          clientId: 'clientC',
+          vectorClock: { clientB: 2, clientC: 5 },
+        });
+        expect(
+          (await service.checkIncomingFullStateConflict([prefix, repair])).dialogData,
+        ).toBeDefined();
+        expect(
+          (
+            await service.checkIncomingFullStateConflict([prefix, repair], {
+              completeRepairPrefixIds: [repair.id],
+            })
+          ).deferredRepairOpId,
+        ).toBe(repair.id);
+        // The author could have folded its own unuploaded work into the REPAIR.
+        opLogStoreSpy.getVectorClock.and.resolveTo({ clientB: 1 });
+        expect(
+          (
+            await service.checkIncomingFullStateConflict([prefix, repair], {
+              completeRepairPrefixIds: [repair.id],
+            })
+          ).dialogData,
+        ).toBeDefined();
+        // A proven server prefix cannot promote a foreign clock stamped on an op.
+        opLogStoreSpy.getVectorClock.and.resolveTo({ clientB: 2 });
+        const stampOnly = { ...prefix, clientId: 'clientD' };
+        expect(
+          (
+            await service.checkIncomingFullStateConflict([stampOnly, repair], {
+              completeRepairPrefixIds: [repair.id],
+            })
+          ).dialogData,
+        ).toBeDefined();
+      });
+
       it('defers when an earlier applied import reset the local clock', async () => {
         // Applying a full-state op keeps only its author's and this device's
         // entries; the import's own clock still counts what its snapshot holds.

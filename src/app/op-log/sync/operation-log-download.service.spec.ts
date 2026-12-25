@@ -141,6 +141,49 @@ describe('OperationLogDownloadService', () => {
         expect(mockApiProvider.downloadOps).toHaveBeenCalled();
       });
 
+      it('proves a repair prefix only when its entire incremental server range is consecutive', async () => {
+        mockApiProvider.getLastServerSeq.and.resolveTo(2);
+        const ordinary: SyncOperation = {
+          id: 'prefix',
+          clientId: 'otherClient',
+          actionType: ActionType.TASK_SHARED_UPDATE,
+          opType: OpType.Update,
+          entityType: 'TASK',
+          entityId: 't',
+          payload: {},
+          vectorClock: { otherClient: 3 },
+          timestamp: 1,
+          schemaVersion: 4,
+        };
+        const repair: SyncOperation = {
+          ...ordinary,
+          id: 'repair',
+          entityId: undefined,
+          entityType: 'ALL',
+          opType: OpType.Repair,
+          actionType: '[SP_ALL] Load(import) all data' as ActionType,
+          repairBaseServerSeq: 3,
+        };
+        const response = (
+          seq: number,
+        ): Awaited<ReturnType<OperationSyncCapable['downloadOps']>> => ({
+          ops: [
+            { serverSeq: 3, receivedAt: 1, op: ordinary },
+            { serverSeq: seq, receivedAt: 2, op: repair },
+          ],
+          hasMore: false,
+          latestSeq: seq,
+        });
+        mockApiProvider.downloadOps.and.resolveTo(response(4));
+        expect(
+          (await service.downloadRemoteOps(mockApiProvider)).completeRepairPrefixIds,
+        ).toEqual(['repair']);
+        mockApiProvider.downloadOps.and.resolveTo(response(5));
+        expect(
+          (await service.downloadRemoteOps(mockApiProvider)).completeRepairPrefixIds,
+        ).toBeUndefined();
+      });
+
       describe('cursor that outlived the op log (#11099)', () => {
         beforeEach(() => {
           mockApiProvider.getLastServerSeq.and.resolveTo(7);

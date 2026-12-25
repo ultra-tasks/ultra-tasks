@@ -39,6 +39,8 @@ export interface DownloadResultBase {
    * This ensures localStorage and IndexedDB stay in sync even if the app crashes.
    */
   latestServerSeq?: number;
+  /** REPAIRs whose complete incremental server prefix was delivered without sequence gaps. */
+  completeRepairPrefixIds?: string[];
   /**
    * All operation clocks seen during download, INCLUDING duplicates that were filtered out.
    * This is populated when forceFromSeq0 is true, allowing callers to rebuild their

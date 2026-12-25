@@ -68,6 +68,7 @@ const clocksCoverRepair = (
   repair: Operation,
   heldClocks: VectorClock[],
   precedingOps: Operation[],
+  completeServerPrefix: boolean,
 ): boolean => {
   const repairClock = repair.vectorClock;
   const authorCount = Object.hasOwn(repairClock, repair.clientId)
@@ -95,7 +96,17 @@ const clocksCoverRepair = (
     const count = Object.hasOwn(op.vectorClock, op.clientId)
       ? op.vectorClock[op.clientId]
       : -1;
-    if (Number.isSafeInteger(count) && count === (held.get(op.clientId) ?? 0) + 1) {
+    const known = held.get(op.clientId) ?? 0;
+    if (
+      Number.isSafeInteger(count) &&
+      count > known &&
+      (count === known + 1 ||
+        // For another author, a complete delivered server prefix proves
+        // there was no missing server op. Counter gaps can be local setup
+        // writes never uploaded. Keep the REPAIR author's stricter rule:
+        // its snapshot can also contain its own unuploaded work.
+        (completeServerPrefix && op.clientId !== repair.clientId))
+    ) {
       held.set(op.clientId, count);
     }
   }
@@ -185,6 +196,7 @@ export class SyncImportConflictGateService {
       isNeverSynced?: boolean;
       preCapturedPendingOps?: OperationLogEntry[];
       repairPrefixOps?: Operation[];
+      completeRepairPrefixIds?: readonly string[];
     } = {},
   ): Promise<IncomingFullStateConflictGateResult> {
     // Only the prefix this client can process may prompt: processRemoteOps
@@ -268,7 +280,11 @@ export class SyncImportConflictGateService {
     // repair covers; otherwise skipping it would lose them (#12203).
     if (isCausalRepair(fullStateOp)) {
       if (
-        await this._holdsRepairPrefix(fullStateOp, options.repairPrefixOps ?? incomingOps)
+        await this._holdsRepairPrefix(
+          fullStateOp,
+          options.repairPrefixOps ?? incomingOps,
+          options.completeRepairPrefixIds?.includes(fullStateOp.id) === true,
+        )
       ) {
         OpLog.normal(
           `SyncImportConflictGateService: Deferring incoming causal REPAIR ` +
@@ -300,6 +316,7 @@ export class SyncImportConflictGateService {
   private async _holdsRepairPrefix(
     repair: Operation,
     incomingOps: Operation[],
+    completeServerPrefix: boolean,
   ): Promise<boolean> {
     const interpretable = takeInterpretableOpPrefix(incomingOps);
     const index = interpretable.findIndex((op) => op.id === repair.id);
@@ -322,6 +339,7 @@ export class SyncImportConflictGateService {
       repair,
       [clock, ...(appliedBaseline ? [appliedBaseline] : [])],
       precedingOps,
+      completeServerPrefix && precedingOps.length === prefix.length && index >= 0,
     );
   }
 
