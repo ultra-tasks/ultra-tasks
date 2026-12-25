@@ -160,6 +160,19 @@ export const selectAllTasks = createSelector(
   },
 );
 
+/** Live recurring series whose next instance may still be blocked by an open task. */
+export const selectRepeatCfgIdsWithUndoneInstance = createSelector(
+  selectAllTasks,
+  (tasks): string[] =>
+    [
+      ...new Set(
+        tasks
+          .filter((task) => !task.isDone && task.repeatCfgId)
+          .map((task) => task.repeatCfgId!),
+      ),
+    ].sort(),
+);
+
 // NOTE: selectAllTasksWithSubTasks is defined below, after the scheduling
 // snapshot infrastructure it now depends on (SPAP-20).
 
