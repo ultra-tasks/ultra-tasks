@@ -1066,6 +1066,7 @@ test.describe('Sections', () => {
     page,
     workViewPage,
     projectPage,
+    testPrefix,
   }) => {
     await setupTestProject(workViewPage, projectPage);
 
@@ -1075,14 +1076,15 @@ test.describe('Sections', () => {
 
     const section = sectionByTitle(page, 'Persistent');
     await disableAnimations(page);
-    await workViewPage.addTask('Inside');
-    const task = page.locator('.no-section task').filter({ hasText: 'Inside' });
+    const taskName = `${testPrefix}-Inside`;
+    await workViewPage.addTask(taskName);
+    const task = page.locator('.no-section task').filter({ hasText: taskName });
     await cdkDragTo(
       page,
       task.locator('done-toggle').first(),
       section.locator('task-list').first(),
     );
-    await expect(section.locator('task .task-title')).toHaveText(['Inside']);
+    await expect(section.locator('task .task-title')).toHaveText([taskName]);
     await section.locator('.collapsible-header').click();
     await expect(section.locator('.collapsible-panel')).toBeHidden();
 
@@ -1099,6 +1101,6 @@ test.describe('Sections', () => {
     await expect(restoredSection.locator('.collapsible-panel')).toBeHidden();
     await expect(restoredSection.locator('task')).toHaveCount(0);
     await restoredSection.locator('.collapsible-header').click();
-    await expect(restoredSection.locator('task')).toHaveCount(1);
+    await expect(restoredSection.locator('task .task-title')).toHaveText([taskName]);
   });
 });
