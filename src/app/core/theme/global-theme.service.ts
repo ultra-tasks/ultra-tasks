@@ -196,9 +196,6 @@ export class GlobalThemeService {
       this._initIcons();
       effect(() => {
         this._paletteThemeService.apply(this.isDarkTheme());
-        this._setChartTheme(this.isDarkTheme()).catch((err) => {
-          Log.warn('Failed to set chart theme', err);
-        });
       });
       this._initHandlersForInitialBodyClasses();
       this._initGlass();
@@ -512,33 +509,6 @@ export class GlobalThemeService {
         this.document.body.classList.add(BodyClass.isTouchPrimary);
       }
     }
-  }
-
-  private async _setChartTheme(isDarkTheme: boolean): Promise<void> {
-    const { ThemeService } = await import('ng2-charts');
-
-    const chartThemeService = this._environmentInjector.get(ThemeService);
-
-    // Normalised roles: the ink always matches the painted background.
-    const roles = this._paletteThemeService.roles(isDarkTheme);
-    const ink = roles.backgroundInk;
-    const grid = `rgba(${colorChannels(ink).join(', ')}, ${roles.alphas.separator})`;
-    const overrides: import('chart.js').ChartConfiguration['options'] = {
-      color: ink,
-      scales: {
-        x: { ticks: { color: ink }, grid: { color: grid } },
-        y: { ticks: { color: ink }, grid: { color: grid } },
-      },
-      plugins: {
-        legend: { labels: { color: ink } },
-        tooltip: {
-          backgroundColor: roles.surfaceRaised,
-          titleColor: roles.surfaceInk,
-          bodyColor: roles.surfaceInk,
-        },
-      },
-    };
-    chartThemeService.setColorschemesOptions(overrides);
   }
 
   /**
