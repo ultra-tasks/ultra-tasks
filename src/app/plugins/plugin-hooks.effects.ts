@@ -50,7 +50,7 @@ import { PlannerActions } from '../features/planner/store/planner.actions';
 import { LanguageCode } from '../core/locale.constants';
 import { WorkContextService } from '../features/work-context/work-context.service';
 import { toActiveWorkContext } from './util/active-work-context.util';
-import { SyncTriggerService } from '../imex/sync/sync-trigger.service';
+import { DataInitStateService } from '../core/data-init/data-init-state.service';
 import { selectPluginUserDataFeatureState } from './store/plugin-user-data.reducer';
 import { diffChangedPluginIds } from './util/plugin-data-diff.util';
 import { BeforeFinishDayService } from '../features/before-finish-day/before-finish-day.service';
@@ -63,7 +63,7 @@ export class PluginHooksEffects {
   private readonly pluginService = inject(PluginService);
   private readonly pluginI18nService = inject(PluginI18nService);
   private readonly workContextService = inject(WorkContextService);
-  private readonly syncTrigger = inject(SyncTriggerService);
+  private readonly _dataInitState = inject(DataInitStateService);
   private readonly _beforeFinishDayService = inject(BeforeFinishDayService);
 
   taskComplete$ = createEffect(
@@ -394,9 +394,10 @@ export class PluginHooksEffects {
   // local writes, remote incremental sync, and post-boot `loadAllData` paths
   // (SYNC_IMPORT / BACKUP_IMPORT / validation repair / recovery) alike.
   //
-  // Gated on `afterInitialSyncDoneAndDataLoadedInitially$` so the boot-time
-  // selector emission seeds `pairwise` as the baseline rather than producing
-  // a per-plugin flood at startup. House pattern, cf. `task-due.effects.ts`.
+  // Gated on the data load so the boot-time selector emission seeds `pairwise`
+  // as the baseline rather than producing a per-plugin flood at startup. Not
+  // the sync gate: plugins load and read their data without waiting for the
+  // startup sync, so they must hear about what it changes (#8729).
   //
   // No inner `waitForSyncWindow` / `skipDuringSyncWindow`: the effect is
   // `{ dispatch: false }` and creates no ops, so sync rule 2 does not apply.
@@ -405,8 +406,7 @@ export class PluginHooksEffects {
   // exists to fire on.
   firePersistedDataChanged$ = createEffect(
     () =>
-      this.syncTrigger.afterInitialSyncDoneAndDataLoadedInitially$.pipe(
-        filter((done) => done),
+      this._dataInitState.isAllDataLoadedInitially$.pipe(
         switchMap(() =>
           this.store.pipe(
             select(selectPluginUserDataFeatureState),
