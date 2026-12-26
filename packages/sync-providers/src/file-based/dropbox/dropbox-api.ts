@@ -649,7 +649,9 @@ export class DropboxApi {
 
       // Handle errors
       if (!response.ok) {
-        await this._handleErrorResponse(response, targetPath ?? 'unknown', () =>
+        // A rate-limit retry resolves with its own response; every other
+        // error throws.
+        return await this._handleErrorResponse(response, targetPath ?? 'unknown', () =>
           this._requestNative({
             ...options,
             isSkipTokenRefresh: true,
@@ -779,7 +781,9 @@ export class DropboxApi {
 
       // Handle errors
       if (!response.ok) {
-        await this._handleErrorResponse(response, targetPath ?? 'unknown', () =>
+        // A rate-limit retry resolves with its own response; every other
+        // error throws.
+        return await this._handleErrorResponse(response, targetPath ?? 'unknown', () =>
           this._request({
             ...options,
             isSkipTokenRefresh: true,
@@ -807,8 +811,8 @@ export class DropboxApi {
   private async _handleErrorResponse(
     response: Response,
     targetPath: string,
-    originalRequestExecutor: () => Promise<unknown>,
-  ): Promise<never> {
+    originalRequestExecutor: () => Promise<Response>,
+  ): Promise<Response> {
     let responseData: DropboxErrorResponse = {};
     try {
       responseData = (await response.json()) as DropboxErrorResponse;
@@ -875,8 +879,8 @@ export class DropboxApi {
   private _handleRateLimit(
     retryAfter: number,
     targetPath: string,
-    originalRequestExecutor: () => Promise<unknown>,
-  ): Promise<never> {
+    originalRequestExecutor: () => Promise<Response>,
+  ): Promise<Response> {
     const EXTRA_WAIT = 1;
     return new Promise((resolve, reject) => {
       setTimeout(
@@ -885,9 +889,7 @@ export class DropboxApi {
             targetPath,
             retryAfter,
           });
-          originalRequestExecutor()
-            .then(resolve as (value: unknown) => void)
-            .catch(reject);
+          originalRequestExecutor().then(resolve).catch(reject);
         },
         (retryAfter + EXTRA_WAIT) * 1000,
       );

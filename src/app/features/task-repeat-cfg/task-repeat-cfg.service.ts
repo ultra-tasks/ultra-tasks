@@ -1,4 +1,4 @@
-import { inject, Injectable } from '@angular/core';
+import { inject, Injectable, Injector } from '@angular/core';
 import { select, Store } from '@ngrx/store';
 import {
   addTaskRepeatCfgToTask,
@@ -21,6 +21,12 @@ import { T } from '../../t.const';
 import { first, take } from 'rxjs/operators';
 import { TaskService } from '../tasks/task.service';
 import { Task } from '../tasks/task.model';
+import { selectTaskEntities } from '../tasks/store/task.selectors';
+import { SnackService } from '../../core/snack/snack.service';
+import {
+  removeCheckedChecklistItems,
+  setAllChecklistItemsChecked,
+} from '../markdown-checklist/checklist-operations';
 import { TaskSharedActions } from '../../root-store/meta/task-shared.actions';
 import { addSubTask } from '../tasks/store/task.actions';
 import { WorkContextService } from '../work-context/work-context.service';
@@ -34,6 +40,7 @@ import { DateService } from '../../core/date/date.service';
 import { TODAY_TAG } from '../tag/tag.const';
 import {
   selectAllTaskRepeatCfgs,
+  selectTaskRepeatCfgFeatureState,
   selectTaskRepeatCfgById,
   selectTaskRepeatCfgByIdAllowUndefined,
   selectAllUnprocessedTaskRepeatCfgs,
@@ -55,6 +62,10 @@ export class TaskRepeatCfgService {
   private _taskService = inject(TaskService);
   private _workContextService = inject(WorkContextService);
   private _dateService = inject(DateService);
+  private readonly _previousNotes = new WeakMap<
+    Partial<TaskRepeatCfg>,
+    { id: string; notes: string | undefined }
+  >();
 
   taskRepeatCfgs$: Observable<TaskRepeatCfg[]> = this._store$.pipe(
     select(selectAllTaskRepeatCfgs),
@@ -120,12 +131,33 @@ export class TaskRepeatCfgService {
     changes: Partial<TaskRepeatCfg>,
     isUpdateAllTaskInstances: boolean = false,
   ): void {
+    if (isUpdateAllTaskInstances && 'notes' in changes) {
+      const previous = this._store$.selectSignal(selectTaskRepeatCfgFeatureState)()
+        .entities[id];
+      if (previous) this._previousNotes.set(changes, { id, notes: previous.notes });
+    }
     this._store$.dispatch(
       updateTaskRepeatCfg({
         taskRepeatCfg: { id, changes },
         isAskToUpdateAllTaskInstances: isUpdateAllTaskInstances,
       }),
     );
+  }
+
+  /** Confirmed notes update: preserve edits, progress, and the completed history. */
+  updateNotesOfOpenCopies(cfgId: string, changes: Partial<TaskRepeatCfg>): void {
+    const previous = this._previousNotes.get(changes);
+    this._previousNotes.delete(changes);
+    const current = this._store$.selectSignal(selectTaskRepeatCfgFeatureState)().entities[
+      cfgId
+    ];
+    if (!previous || previous.id !== cfgId || !current || current.notes !== changes.notes)
+      return;
+    getNotesUpdatesForOpenCopies(
+      previous,
+      Object.values(this._store$.selectSignal(selectTaskEntities)()),
+      changes.notes,
+    ).forEach((action) => this._store$.dispatch(action));
   }
 
   updateTaskRepeatCfgs(ids: string[], changes: Partial<TaskRepeatCfg>): void {
@@ -416,5 +448,94 @@ export class TaskRepeatCfgService {
       }),
       isAddToBottom: taskRepeatCfg.order > 0,
     };
+  }
+}
+
+type Notes = string | null | undefined;
+
+// What the checklist button adds, before anything is typed.
+const EMPTY_CHECKLIST_ITEM_RE = /^\s*- \[[ xX]?\]\s*$/;
+
+/** Notes as a series keeps them: a new copy starts with nothing ticked. */
+export const toSeriesNotes = (notes: Notes): string =>
+  setAllChecklistItemsChecked(notes ?? '', false)
+    .split('\n')
+    .filter((line) => !EMPTY_CHECKLIST_ITEM_RE.test(line))
+    .join('\n')
+    .trim();
+
+/**
+ * Brings the open copies of a series along when its notes change. A copy whose
+ * notes were edited or ticked keeps them, and so do completed copies.
+ */
+export const getNotesUpdatesForOpenCopies = (
+  cfg: Pick<TaskRepeatCfg, 'id' | 'notes'>,
+  tasks: readonly (Task | undefined)[],
+  newNotes: Notes,
+): ReturnType<typeof TaskSharedActions.updateTask>[] => {
+  const before = (cfg.notes ?? '').trim();
+  const notes = newNotes ?? '';
+  return tasks
+    .filter(
+      (task): task is Task =>
+        !!task &&
+        task.repeatCfgId === cfg.id &&
+        !task.parentId &&
+        !task.isDone &&
+        (task.notes ?? '').trim() === before &&
+        (task.notes ?? '') !== notes,
+    )
+    .map((task) =>
+      TaskSharedActions.updateTask({ task: { id: task.id, changes: { notes } } }),
+    );
+};
+
+/** Explicit user edits only; checklist progress and replay must never update a series. */
+@Injectable({ providedIn: 'root' })
+export class RepeatSeriesNotesOfferService {
+  private readonly _injector = inject(Injector);
+
+  offerNotesChange(task: Task, newNotes: string): void {
+    if (!task.repeatCfgId || task.parentId || task.isDone) return;
+    const store = this._injector.get(Store);
+    const getCfg = (): ReturnType<
+      typeof selectTaskRepeatCfgFeatureState
+    >['entities'][string] =>
+      store.selectSignal(selectTaskRepeatCfgFeatureState)().entities[task.repeatCfgId!];
+    const cfg = getCfg();
+    if (!cfg) return;
+    const original = toSeriesNotes(cfg.notes);
+    const next = toSeriesNotes(newNotes);
+    if (
+      toSeriesNotes(task.notes) !== original ||
+      next === original ||
+      next === toSeriesNotes(removeCheckedChecklistItems(task.notes ?? ''))
+    )
+      return;
+
+    const cfgId = cfg.id;
+    this._injector.get(SnackService).open({
+      msg: T.F.TASK_REPEAT.SNACK_NOTES_THIS_OCCURRENCE,
+      actionStr: T.F.TASK_REPEAT.USE_NOTES_FROM_NOW_ON,
+      config: { duration: 10000 },
+      actionFn: () => {
+        const currentCfg = getCfg();
+        const currentTask = store.selectSignal(selectTaskEntities)()[task.id];
+        // Don't write through a stale offer after sync, detachment, or deletion.
+        if (
+          !currentCfg ||
+          currentCfg.id !== cfgId ||
+          toSeriesNotes(currentCfg.notes) !== original ||
+          !currentTask ||
+          currentTask.repeatCfgId !== cfgId
+        )
+          return;
+        const notes = toSeriesNotes(currentTask.notes);
+        if (notes === original) return;
+        store.dispatch(
+          updateTaskRepeatCfg({ taskRepeatCfg: { id: cfgId, changes: { notes } } }),
+        );
+      },
+    });
   }
 }
