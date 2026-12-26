@@ -37,6 +37,7 @@ import {
 } from '../../op-log/sync-exports';
 import {
   SyncAlreadyInProgressError,
+  WebPageResponseSPError,
   LocalDataConflictError,
   LockAcquisitionTimeoutError,
   MissingRefreshTokenAPIError,
@@ -2125,6 +2126,25 @@ describe('SyncWrapperService', () => {
       );
     });
 
+    it('keeps credentials and offers no overwrite after repeated intermediary responses', async () => {
+      mockSyncService.downloadRemoteOps.and.returnValue(
+        Promise.reject(new WebPageResponseSPError()),
+      );
+      for (let i = 0; i < 4; i++) {
+        expect(await service.sync()).toBe('HANDLED_ERROR');
+      }
+      expect(mockProviderManager.clearAuthCredentials).not.toHaveBeenCalled();
+      expect(mockProviderManager.invalidateCredentialCache).not.toHaveBeenCalled();
+      expect(mockSnackService.open).toHaveBeenCalledWith(
+        jasmine.objectContaining({
+          msg: T.F.SYNC.S.ERROR_SYNC_INTERMEDIARY_RESPONSE,
+          type: 'ERROR',
+        }),
+      );
+      const snack = mockSnackService.open.calls.mostRecent().args[0] as SnackParams;
+      expect(snack.actionFn).toBeUndefined();
+    });
+
     it('should NOT call clearAuthCredentials on first AuthFailSPError for SuperSync', async () => {
       mockSyncService.downloadRemoteOps.and.returnValue(
         Promise.reject(new AuthFailSPError()),
@@ -2365,7 +2385,7 @@ describe('SyncWrapperService', () => {
       expect(mockProviderManager.setSyncStatus).toHaveBeenCalledWith('ERROR');
       expect(mockSnackService.open).toHaveBeenCalledWith(
         jasmine.objectContaining({
-          msg: T.F.SYNC.S.ERROR_REMOTE_RESPONSE_NOT_SYNC_DATA,
+          msg: T.F.SYNC.S.ERROR_SYNC_INTERMEDIARY_RESPONSE,
           type: 'ERROR',
         }),
       );

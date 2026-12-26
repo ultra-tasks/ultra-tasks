@@ -261,6 +261,15 @@ export class EmptyRemoteBodySPError extends InvalidDataSPError {
   override name = 'EmptyRemoteBodySPError';
 }
 
+/** An intermediary answered instead of the sync server; neither the data nor
+ * the credentials are known to be invalid. Do not recover or sign out. */
+export class WebPageResponseSPError extends Error {
+  override name = 'WebPageResponseSPError';
+  constructor() {
+    super('The server answered with a web page instead of the sync data.');
+  }
+}
+
 export class RemoteFileChangedUnexpectedly extends AdditionalLogErrorBase {
   override name = 'RemoteFileChangedUnexpectedly';
 }
