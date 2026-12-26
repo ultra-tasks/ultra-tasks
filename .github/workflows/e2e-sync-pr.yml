@@ -10,7 +10,7 @@ name: 'E2E Sync (PR Gate)'
 # Instead this workflow ALWAYS triggers, a cheap `detect` job decides which
 # suites run, and the always-running `gate-*` jobs are the checks you mark
 # required in branch protection — each passes when its suite succeeded OR was
-# skipped (no relevant changes).
+# skipped (no relevant changes). A skipped required suite on a draft fails the gate.
 #
 # The `detect` path lists are a heuristic, not a proof: sync correctness is
 # cross-cutting, so a truly exhaustive list would approach "all of src/app".
@@ -20,8 +20,8 @@ name: 'E2E Sync (PR Gate)'
 on:
   pull_request:
     branches: [master, main]
-    # ready_for_review: drafts skip the suites (see detect), so they must run
-    # once the PR leaves draft.
+    # ready_for_review: drafts skip required suites without passing their gates;
+    # the suites run once the PR leaves draft.
     types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
 
@@ -43,6 +43,8 @@ jobs:
       supersync: ${{ steps.detect.outputs.supersync }}
       webdav: ${{ steps.detect.outputs.webdav }}
       fuzz: ${{ steps.detect.outputs.fuzz }}
+      supersync_draft_skipped: ${{ steps.detect.outputs.supersync_draft_skipped }}
+      webdav_draft_skipped: ${{ steps.detect.outputs.webdav_draft_skipped }}
     steps:
       - name: Check out Git repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v6
@@ -60,21 +62,13 @@ jobs:
         run: |
           set -euo pipefail
 
-          # Drafts skip the ~180 runner-minute suites to free shared runners;
-          # drafts can't merge, and ready_for_review re-triggers this workflow.
-          if [ "${IS_DRAFT:-}" = "true" ]; then
-            echo "Draft PR — skipping sync suites until ready for review."
-            echo "supersync=false" >> "$GITHUB_OUTPUT"
-            echo "webdav=false" >> "$GITHUB_OUTPUT"
-            echo "fuzz=false" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-
           if [ -z "${BASE_SHA:-}" ]; then
             echo "No PR base (manual run) — running both suites."
             echo "supersync=true" >> "$GITHUB_OUTPUT"
             echo "webdav=true" >> "$GITHUB_OUTPUT"
             echo "fuzz=true" >> "$GITHUB_OUTPUT"
+            echo "supersync_draft_skipped=false" >> "$GITHUB_OUTPUT"
+            echo "webdav_draft_skipped=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
@@ -113,6 +107,19 @@ jobs:
           if grep -Eq "${WEBDAV_PATTERN}" <<< "${CHANGED_FILES}"; then webdav=true; fi
           if grep -Eq "${FUZZ_PATTERN}" <<< "${CHANGED_FILES}"; then fuzz=true; fi
 
+          supersync_draft_skipped=false
+          webdav_draft_skipped=false
+          # Drafts still conserve runner time. A green check on the same head can
+          # remain valid after ready_for_review, so skip but do not clear its gate.
+          if [ "${IS_DRAFT:-}" = "true" ]; then
+            supersync_draft_skipped="${supersync}"
+            webdav_draft_skipped="${webdav}"
+            supersync=false
+            webdav=false
+            fuzz=false
+          fi
+          echo "supersync_draft_skipped=${supersync_draft_skipped}" >> "$GITHUB_OUTPUT"
+          echo "webdav_draft_skipped=${webdav_draft_skipped}" >> "$GITHUB_OUTPUT"
           echo "→ supersync=${supersync} webdav=${webdav} fuzz=${fuzz}"
           echo "supersync=${supersync}" >> "$GITHUB_OUTPUT"
           echo "webdav=${webdav}" >> "$GITHUB_OUTPUT"
@@ -379,6 +386,7 @@ jobs:
         env:
           DETECT_RESULT: ${{ needs.detect.result }}
           CHANGED: ${{ needs.detect.outputs.supersync }}
+          DRAFT_SKIPPED: ${{ needs.detect.outputs.supersync_draft_skipped }}
           RESULT: ${{ needs.e2e-supersync.result }}
         run: |
           set -euo pipefail
@@ -388,7 +396,15 @@ jobs:
             echo "✗ Change detection did not succeed (result: ${DETECT_RESULT}); cannot clear the gate."
             exit 1
           fi
-          if [ "${CHANGED}" != "true" ]; then
+          if [ "${DRAFT_SKIPPED}" = "true" ]; then
+            echo "✗ Required SuperSync tests were skipped on the draft; run them after ready for review."
+            exit 1
+          fi
+          if [ "${DRAFT_SKIPPED}" != "false" ] || { [ "${CHANGED}" != "true" ] && [ "${CHANGED}" != "false" ]; }; then
+            echo "✗ Missing or invalid SuperSync change-detection result."
+            exit 1
+          fi
+          if [ "${CHANGED}" = "false" ]; then
             echo "✓ No SuperSync-affecting changes — SuperSync E2E not required for this PR."
             exit 0
           fi
@@ -412,6 +428,7 @@ jobs:
         env:
           DETECT_RESULT: ${{ needs.detect.result }}
           CHANGED: ${{ needs.detect.outputs.webdav }}
+          DRAFT_SKIPPED: ${{ needs.detect.outputs.webdav_draft_skipped }}
           RESULT: ${{ needs.e2e-webdav.result }}
         run: |
           set -euo pipefail
@@ -419,7 +436,15 @@ jobs:
             echo "✗ Change detection did not succeed (result: ${DETECT_RESULT}); cannot clear the gate."
             exit 1
           fi
-          if [ "${CHANGED}" != "true" ]; then
+          if [ "${DRAFT_SKIPPED}" = "true" ]; then
+            echo "✗ Required WebDAV tests were skipped on the draft; run them after ready for review."
+            exit 1
+          fi
+          if [ "${DRAFT_SKIPPED}" != "false" ] || { [ "${CHANGED}" != "true" ] && [ "${CHANGED}" != "false" ]; }; then
+            echo "✗ Missing or invalid WebDAV change-detection result."
+            exit 1
+          fi
+          if [ "${CHANGED}" = "false" ]; then
             echo "✓ No WebDAV-affecting changes — WebDAV E2E not required for this PR."
             exit 0
           fi

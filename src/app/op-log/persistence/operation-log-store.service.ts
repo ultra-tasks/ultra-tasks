@@ -18,6 +18,7 @@ import {
   SINGLETON_KEY,
   BACKUP_KEY,
   FULL_STATE_OPS_META_KEY,
+  FILE_SNAPSHOT_ADOPTED_META_KEY,
   LEGACY_TERMINAL_REMOTE_FAILURES_MIGRATION_META_KEY,
   LEGACY_TERMINAL_REMOTE_FAILURES_MIGRATION_VERSION,
   RAW_REBUILD_INCOMPLETE_META_KEY,
@@ -67,6 +68,7 @@ import { CompactOperation } from './compact/compact-operation.types';
 import { encodeOperation } from './compact/operation-codec.service';
 import {
   LegacyTerminalRemoteFailuresMigrationEntry,
+  FileSnapshotAdoptedEntry,
   OpLogMetaEntry,
   RawRebuildIncompleteEntry,
   RawRebuildRecoveryEntry,
@@ -80,6 +82,7 @@ import {
 } from './operation-log-store-rows';
 import { LockService } from '../sync/lock.service';
 import { rebaseLocalClockOnDurable } from './operation-log-clock.util';
+import { clearFullStateOpsExceptInTx } from './clear-full-state-ops.util';
 import { settleSupersededLocalOpsInTx } from './settle-superseded-local-ops.util';
 import { hasSyncedRow, isCompleteLog } from './synced-history.util';
 import {
@@ -914,13 +917,9 @@ export class OperationLogStoreService implements RemoteOperationApplyStorePort<O
       STORE_NAMES.OPS,
       STORE_NAMES.STATE_CACHE,
       STORE_NAMES.VECTOR_CLOCK,
+      // Old full-state refs and the adopted-snapshot marker are settled atomically.
+      STORE_NAMES.META,
     ];
-    if (
-      opts.nativeBaseline ||
-      opts.snapshotIncludedOps.some((op) => isFullStateOpType(op.opType))
-    ) {
-      storeNames.push(STORE_NAMES.META);
-    }
     if (opts.archiveYoung !== undefined) {
       storeNames.push(STORE_NAMES.ARCHIVE_YOUNG);
     }
@@ -952,7 +951,12 @@ export class OperationLogStoreService implements RemoteOperationApplyStorePort<O
           const seqs: number[] = [];
           const writtenOps: Operation[] = [];
           let skippedCount = 0;
-          let snapshotFrontier = preAppendLastSeq;
+          // Stay past earlier pruned seqs so the next append is not a foreign write (#9438).
+          const cache = await tx.get<StateCacheEntry>(
+            STORE_NAMES.STATE_CACHE,
+            SINGLETON_KEY,
+          );
+          let snapshotFrontier = Math.max(preAppendLastSeq, cache?.lastAppliedOpSeq ?? 0);
           for (const op of opts.snapshotIncludedOps) {
             const existingKey = await tx.getKeyFromIndex(
               STORE_NAMES.OPS,
@@ -982,8 +986,19 @@ export class OperationLogStoreService implements RemoteOperationApplyStorePort<O
             keepOpIds: opts.keepOpIds,
             rejectedAt: opts.compactedAt,
           });
+          // The adopted state replaces every earlier full-state op. Left in the log,
+          // this device's own import filters peers' later ops as CONCURRENT.
+          await clearFullStateOpsExceptInTx(
+            tx,
+            await this._getFullStateOpsMetaInTxOrRebuild(tx),
+            opts.snapshotIncludedOps.map((op) => op.id),
+          );
+          // Remember the adopted remote even when its snapshot contains no ops.
+          const adopted: FileSnapshotAdoptedEntry = { adopted: true };
+          await tx.put(STORE_NAMES.META, adopted, FILE_SNAPSHOT_ADOPTED_META_KEY);
           for (const entry of keptEntries) {
-            await tx.add(STORE_NAMES.OPS, entry);
+            const seq = await tx.add(STORE_NAMES.OPS, entry);
+            await this._recordFullStateOpInTx(tx, entry.op, seq);
           }
 
           if (opts.nativeBaseline)
@@ -1667,40 +1682,16 @@ export class OperationLogStoreService implements RemoteOperationApplyStorePort<O
   async clearFullStateOpsExcept(excludeIds: string[]): Promise<number> {
     await this._ensureInit();
 
-    const excludeIdSet = new Set(excludeIds);
-    let deletedCount = 0;
-    await this._adapter.transaction(
+    const deletedCount = await this._adapter.transaction(
       [STORE_NAMES.OPS, STORE_NAMES.META],
       'readwrite',
-      async (tx) => {
-        // Read meta INSIDE the tx so a full-state append committed between the
-        // read and the write can't be clobbered by a stale snapshot. The
-        // OPS deletes and the META update then stay atomic, matching
-        // deleteOpsWhere — no reliance on the OPERATION_LOG lock for safety.
-        const meta = await this._getFullStateOpsMetaInTxOrRebuild(tx);
-        const refsToDelete = meta.refs.filter((ref) => !excludeIdSet.has(ref.opId));
-        if (refsToDelete.length === 0) {
-          return;
-        }
-
-        const opIdsToDelete = new Set(refsToDelete.map((ref) => ref.opId));
-        for (const ref of refsToDelete) {
-          const stored = await tx.get<StoredOperationLogEntry>(STORE_NAMES.OPS, ref.seq);
-          if (
-            stored &&
-            getOpId(stored.op) === ref.opId &&
-            isFullStateOpType(getStoredOpType(stored.op))
-          ) {
-            await tx.delete(STORE_NAMES.OPS, ref.seq);
-            deletedCount++;
-          }
-        }
-        await tx.put(
-          STORE_NAMES.META,
-          this._withoutFullStateRefs(meta, opIdsToDelete),
-          FULL_STATE_OPS_META_KEY,
-        );
-      },
+      // Read and settle metadata atomically with OPS deletes.
+      async (tx) =>
+        clearFullStateOpsExceptInTx(
+          tx,
+          await this._getFullStateOpsMetaInTxOrRebuild(tx),
+          excludeIds,
+        ),
     );
     if (deletedCount > 0) {
       this._invalidateUnsyncedCache();
@@ -2044,6 +2035,13 @@ export class OperationLogStoreService implements RemoteOperationApplyStorePort<O
     if (await this.hasSyncedRows()) {
       return true;
     }
+    // A file provider can successfully adopt a snapshot without retaining any
+    // remote op rows. The durable marker is cleared by a destructive local reset.
+    const adopted = await this._adapter.get<FileSnapshotAdoptedEntry>(
+      STORE_NAMES.META,
+      FILE_SNAPSHOT_ADOPTED_META_KEY,
+    );
+    if (adopted?.adopted === true) return true;
     const firstEntry = await this.getFirstOpEntry();
     return firstEntry
       ? !isCompleteLog(firstEntry)
@@ -2294,6 +2292,7 @@ export class OperationLogStoreService implements RemoteOperationApplyStorePort<O
       'readwrite',
       async (tx) => {
         await tx.clear(STORE_NAMES.OPS);
+        await tx.delete(STORE_NAMES.META, FILE_SNAPSHOT_ADOPTED_META_KEY);
         await tx.put(
           STORE_NAMES.META,
           buildFullStateOpsMeta([]),
@@ -2978,6 +2977,7 @@ export class OperationLogStoreService implements RemoteOperationApplyStorePort<O
           await tx.put(STORE_NAMES.CLIENT_ID, syncImportOp.clientId, SINGLETON_KEY);
 
           await tx.clear(STORE_NAMES.OPS);
+          await tx.delete(STORE_NAMES.META, FILE_SNAPSHOT_ADOPTED_META_KEY);
 
           const seq = await tx.add(
             STORE_NAMES.OPS,
