@@ -1,4 +1,5 @@
 import { test, expect } from '../../fixtures/supersync.fixture';
+import { pending, rows } from '../../utils/reorder-crossing';
 import {
   createTestUser,
   getSuperSyncConfig,
@@ -373,16 +374,45 @@ test.describe('@supersync SuperSync Encryption Password Change', () => {
       await clientB.sync.syncAndWait();
       await waitForTask(clientB.page, taskFromA);
 
+      // Keep the edit genuinely pending. A password-change preflight now downloads
+      // accepted peer uploads, so racing B's upload against it can correctly preserve
+      // B's task instead of exercising an incompatible old-key pending operation.
+      await clientB.page.evaluate(() => {
+        const flags = globalThis as unknown as Record<string, unknown>;
+        flags.__SP_E2E_BLOCK_AUTO_SYNC = true;
+        flags.__SP_E2E_BLOCK_IMMEDIATE_UPLOAD = true;
+        flags.__SP_E2E_BLOCK_WS_DOWNLOAD = true;
+      });
       const staleTaskFromB = `B-Stale-${testRunId}`;
       await clientB.workView.addTask(staleTaskFromB);
       await waitForTask(clientB.page, staleTaskFromB);
+      const staleTaskId = await clientB.page
+        .locator('task', { hasText: staleTaskFromB })
+        .getAttribute('data-task-id');
+      expect(staleTaskId).toBeTruthy();
+      await clientB.page.evaluate(() =>
+        (
+          window as unknown as {
+            __e2eTestHelpers: { flushPendingWrites: () => Promise<void> };
+          }
+        ).__e2eTestHelpers.flushPendingWrites(),
+      );
+      expect(
+        pending(await rows(clientB.page)).some(({ op }) => op.d === staleTaskId),
+      ).toBe(true);
+      const assertNotUploaded = async (): Promise<void> => {
+        const operations = await getServerOperations(
+          baseConfig.baseUrl,
+          baseConfig.accessToken,
+        );
+        expect(operations.some(({ op }) => op.entityId === staleTaskId)).toBe(false);
+      };
+      await assertNotUploaded();
 
-      const passwordChange = clientA.sync.changeEncryptionPassword(newPassword);
-      await clientB.sync.syncBtn.click();
-      await clientB.sync.syncSpinner
-        .waitFor({ state: 'hidden', timeout: 30000 })
-        .catch(() => undefined);
-      await passwordChange;
+      await clientA.sync.changeEncryptionPassword(newPassword);
+      await assertNotUploaded();
+      // Only now can B sync with its obsolete key against A's established clean slate.
+      await expectTaskNotVisible(clientA, staleTaskFromB, 5000);
 
       const taskFromAAfterChange = `A-AfterChange-${testRunId}`;
       await clientA.workView.addTask(taskFromAAfterChange);
@@ -398,6 +428,7 @@ test.describe('@supersync SuperSync Encryption Password Change', () => {
       await expectTaskVisible(clientB, taskFromAAfterChange);
       await expectTaskNotVisible(clientA, staleTaskFromB, 5000);
       await expectTaskNotVisible(clientB, staleTaskFromB, 5000);
+      await assertNotUploaded();
 
       await expect(clientB.page.locator('dialog-handle-decrypt-error')).not.toBeVisible();
       await expect(clientB.sync.syncImportConflictDialog).not.toBeVisible();
