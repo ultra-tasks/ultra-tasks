@@ -39,7 +39,15 @@ import {
   zip,
 } from 'rxjs';
 import { TaskWithSubTasks } from '../tasks/task.model';
-import { delay, filter, map, observeOn, switchMap } from 'rxjs/operators';
+import {
+  catchError,
+  delay,
+  filter,
+  map,
+  observeOn,
+  startWith,
+  switchMap,
+} from 'rxjs/operators';
 import { of } from 'rxjs';
 import { fadeAnimation } from '../../ui/animations/fade.ani';
 import { T } from '../../t.const';
@@ -50,7 +58,7 @@ import {
   CustomizedUndoneTasks,
   TaskViewCustomizerService,
 } from '../task-view-customizer/task-view-customizer.service';
-import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { SectionService } from '../section/section.service';
 import { Section } from '../section/section.model';
 import { groupTasksBySection } from '../section/group-tasks-by-section.util';
@@ -75,6 +83,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import {
   selectLaterTodayTasksWithSubTasks,
   selectOverdueTasksWithSubTasks,
+  selectRepeatCfgIdsWithUndoneInstance,
 } from '../tasks/store/task.selectors';
 import {
   selectStartOfNextDayDiffMs,
@@ -104,6 +113,7 @@ import {
   selectTaskRepeatCfgsByTagId,
 } from '../task-repeat-cfg/store/task-repeat-cfg.selectors';
 import { TaskRepeatCfg } from '../task-repeat-cfg/task-repeat-cfg.model';
+import { getRepeatCfgRows } from '../task-repeat-cfg/get-repeat-cfg-rows.util';
 import { RepeatCfgPreviewComponent } from '../task-repeat-cfg/repeat-cfg-preview/repeat-cfg-preview.component';
 import { recordSearchNavDebug } from '../../util/search-nav-debug';
 import { DRAG_DELAY_FOR_TOUCH } from '../../app.constants';
@@ -356,10 +366,59 @@ export class WorkViewComponent implements OnInit, OnDestroy {
     { initialValue: [] as TaskRepeatCfg[] },
   );
 
+  // The series are not filtered themselves, so they would contradict a filter.
   isShowRepeatCfgsPanel = computed(
     () =>
-      !this.customizerService.isCustomized() && this.repeatCfgsForContext().length > 0,
+      !this.customizerService.selectedFilter().type &&
+      this.repeatCfgsForContext().length > 0,
   );
+
+  private _repeatCfgIdsWithOpenCopy = toSignal(
+    this._store.select(selectRepeatCfgIdsWithUndoneInstance),
+    // The selector runs on every task change, e.g. each second while tracking.
+    { initialValue: [] as string[], equal: fastArrayCompare },
+  );
+
+  private _archiveBlockers = toSignal(
+    toObservable(
+      computed(() => {
+        const cfgs = this.repeatCfgsForContext();
+        this._repeatCfgIdsWithOpenCopy();
+        this._refreshTick();
+        return {
+          hasGate: cfgs.some(
+            (cfg) => cfg.waitForCompletion || cfg.repeatFromCompletionDate,
+          ),
+        };
+      }),
+    ).pipe(
+      switchMap(({ hasGate }) =>
+        hasGate
+          ? from(this.taskService.getArchivedTasks()).pipe(
+              map((tasks) =>
+                tasks
+                  .filter((task) => !task.isDone && task.repeatCfgId)
+                  .map((task) => task.repeatCfgId!),
+              ),
+              catchError(() => of(null)),
+              startWith(null),
+            )
+          : of([]),
+      ),
+    ),
+    { initialValue: null },
+  );
+
+  repeatCfgRows = computed(() => {
+    const cfgs = this.repeatCfgsForContext();
+    const archived = this._archiveBlockers();
+    return getRepeatCfgRows(
+      cfgs,
+      [...this._repeatCfgIdsWithOpenCopy(), ...(archived ?? [])],
+      this._todayStr(),
+      archived !== null,
+    );
+  });
 
   // Section Logic
   onTaskAddedToSection(section: Section, event: TaskAddEvent): void {
