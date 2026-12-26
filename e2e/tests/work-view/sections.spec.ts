@@ -154,15 +154,22 @@ test.describe('Sections', () => {
     const donePanel = wrapper.locator(':scope > .collapsible-section').first();
     await expect(donePanel).toBeVisible();
 
-    const readLayout = async (): Promise<number[]> => [
-      (await stableBoundingBox(wrapper)).height,
-      (await stableBoundingBox(donePanel)).y,
-      ...(await page
-        .locator('.section-container')
-        .evaluateAll((sections) =>
-          sections.map((section) => section.getBoundingClientRect().y),
-        )),
-    ];
+    // Playwright may scroll the final inline control into view on hover/focus.
+    // Compare layout inside the wrapper, not viewport-relative coordinates.
+    const readLayout = async (): Promise<number[]> => {
+      const box = await stableBoundingBox(wrapper);
+      return [
+        box.height,
+        (await stableBoundingBox(donePanel)).y - box.y,
+        ...(
+          await page
+            .locator('.section-container')
+            .evaluateAll((sections) =>
+              sections.map((section) => section.getBoundingClientRect().y),
+            )
+        ).map((y) => y - box.y),
+      ];
+    };
     const expectNoReservedSpace = async (): Promise<void> => {
       const before = await readLayout();
       await controls.last().hover();

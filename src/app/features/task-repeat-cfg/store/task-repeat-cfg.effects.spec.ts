@@ -105,6 +105,7 @@ describe('TaskRepeatCfgEffects - Repeatable Subtasks', () => {
 
     const taskRepeatCfgServiceSpy = jasmine.createSpyObj('TaskRepeatCfgService', [
       'updateTaskRepeatCfg',
+      'updateNotesOfOpenCopies',
       'getTaskRepeatCfgById$',
       'getTaskRepeatCfgByIdAllowUndefined$',
       '_getActionsForTaskRepeatCfg',
@@ -181,6 +182,33 @@ describe('TaskRepeatCfgEffects - Repeatable Subtasks', () => {
       ]);
     });
   }
+
+  it('does not rewrite live or archived notes indiscriminately after confirmation', async () => {
+    const changes = { notes: 'New default notes' };
+    actions$ = of(
+      updateTaskRepeatCfg({
+        taskRepeatCfg: { id: mockRepeatCfg.id, changes },
+        isAskToUpdateAllTaskInstances: true,
+      }),
+    );
+    taskService.getTasksByRepeatCfgId$.and.returnValue(of([mockTask]));
+    taskService.getArchiveTasksForRepeatCfgId.and.resolveTo([
+      { ...mockTask, id: 'archived-instance' },
+    ]);
+    taskRepeatCfgService.getTaskRepeatCfgById$.and.returnValue(
+      of({ ...mockRepeatCfg, ...changes }),
+    );
+    (TestBed.inject(MatDialog) as jasmine.SpyObj<MatDialog>).open.and.returnValue({
+      afterClosed: () => of(true),
+    } as MatDialogRef<unknown>);
+    await firstValueFrom(effects.checkToUpdateAllTaskInstances$);
+    expect(taskService.update).not.toHaveBeenCalled();
+    expect(taskService.updateArchiveTasks).not.toHaveBeenCalled();
+    expect(taskRepeatCfgService.updateNotesOfOpenCopies).toHaveBeenCalledWith(
+      mockRepeatCfg.id,
+      changes,
+    );
+  });
 
   describe('Helper Methods', () => {
     it('should convert tasks to subtask templates', () => {

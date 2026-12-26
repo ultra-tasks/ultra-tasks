@@ -82,14 +82,20 @@ test('encrypted native export unlocks and restores through the normal import pat
     .getByRole('button', { name: 'Ultra Tasks backup (.json)', exact: true })
     .click();
   const passphrase = page.locator('backup-passphrase-dialog');
-  await passphrase
-    .getByLabel('Backup passphrase', { exact: true })
-    .fill('a long test backup passphrase');
-  await passphrase
-    .getByLabel('Confirm passphrase', { exact: true })
-    .fill('a long test backup passphrase');
+  const passwordInput = passphrase.getByLabel('Backup passphrase', { exact: true });
+  const confirmationInput = passphrase.getByLabel('Confirm passphrase', { exact: true });
+  const password = 'a long test backup passphrase';
+  // Material's focus trap autofocuses the first field after its open animation.
+  // Wait for that handoff, or a fast second fill can type into the first field.
+  await expect(passwordInput).toBeFocused();
+  await passwordInput.fill(password);
+  await confirmationInput.fill(password);
+  await expect(passwordInput).toHaveValue(password);
+  await expect(confirmationInput).toHaveValue(password);
+  const submit = passphrase.getByRole('button', { name: 'Continue', exact: true });
+  await expect(submit).toBeEnabled();
   const downloadPromise = page.waitForEvent('download');
-  await passphrase.getByRole('button', { name: 'Continue', exact: true }).click();
+  await submit.click();
   const download = await downloadPromise;
   const path = await download.path();
   if (!path) throw new Error('No downloaded backup');
@@ -97,9 +103,8 @@ test('encrypted native export unlocks and restores through the normal import pat
   expect(JSON.parse(bytes).format).toBe('ultra-tasks-encrypted-backup');
   expect(bytes).not.toContain('Encrypted settings round trip');
   await dialog.locator('input[type=file]').setInputFiles(path);
-  await passphrase
-    .getByLabel('Backup passphrase', { exact: true })
-    .fill('incorrect passphrase');
+  await expect(passwordInput).toBeFocused();
+  await passwordInput.fill('incorrect passphrase');
   await passphrase.getByRole('button', { name: 'Continue', exact: true }).click();
   await expect(
     page.getByText('Could not unlock the backup. Check the passphrase and file.', {
@@ -107,9 +112,8 @@ test('encrypted native export unlocks and restores through the normal import pat
     }),
   ).toBeVisible();
   await dialog.locator('input[type=file]').setInputFiles(path);
-  await passphrase
-    .getByLabel('Backup passphrase', { exact: true })
-    .fill('a long test backup passphrase');
+  await expect(passwordInput).toBeFocused();
+  await passwordInput.fill(password);
   const imported = page.waitForEvent('console', {
     predicate: (msg) => msg.text().includes('Load(import) all data'),
   });

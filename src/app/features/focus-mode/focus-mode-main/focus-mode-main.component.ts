@@ -1,3 +1,4 @@
+import { RepeatSeriesNotesOfferService } from '../../task-repeat-cfg/task-repeat-cfg.service';
 import { animate, style, transition, trigger } from '@angular/animations';
 import {
   ChangeDetectionStrategy,
@@ -156,6 +157,7 @@ export class FocusModeMainComponent {
 
   readonly simpleCounterService = inject(SimpleCounterService);
   readonly taskService = inject(TaskService);
+  private readonly _repeatSeriesNotes = inject(RepeatSeriesNotesOfferService);
   readonly focusModeService = inject(FocusModeService);
   readonly isXs = inject(LayoutService).isXs;
   readonly focusModeConfig = this.focusModeService.focusModeConfig;
@@ -432,6 +434,7 @@ export class FocusModeMainComponent {
         Log.warn('changeTaskNotes: displayedTask is null, skipping update');
         return;
       }
+      this._repeatSeriesNotes.offerNotesChange(t, $event);
       this.taskService.update(t.id, { notes: $event });
     }
   }

@@ -107,7 +107,7 @@ describe('PluginBridgeService.addTask() — subtask creation', () => {
         },
         {
           provide: TaskArchiveService,
-          useValue: jasmine.createSpyObj('TaskArchiveService', ['getAll']),
+          useValue: jasmine.createSpyObj('TaskArchiveService', ['getAll', 'hasTask']),
         },
         {
           provide: TranslateService,
@@ -146,6 +146,49 @@ describe('PluginBridgeService.addTask() — subtask creation', () => {
 
     return { service, store, taskService };
   };
+
+  it('leaves the id to the app when none is given', async () => {
+    const { service, taskService } = setup(true);
+    await service.addTask({ title: 'main' });
+    expect('id' in (taskService.add.calls.mostRecent().args[2] ?? {})).toBeFalse();
+  });
+
+  it('uses the default project for fixed IDs and preserves the existing behavior otherwise', async () => {
+    const { service, taskService } = setup(true);
+    await service.addTask({ id: 'fixed-1', title: 'main' });
+    await service.addTask({ title: 'main' });
+    const [withId, withoutId] = taskService.add.calls.all();
+    expect(withId.args[2]?.id).toBe('fixed-1');
+    expect(withId.args[2]?.projectId).toBe('INBOX_PROJECT');
+    expect(withoutId.args[2]?.projectId).toBeUndefined();
+  });
+
+  it('does not create another task with an archived ID', async () => {
+    const { service, store, taskService } = setup(true);
+    (
+      TestBed.inject(TaskArchiveService) as jasmine.SpyObj<TaskArchiveService>
+    ).hasTask.and.resolveTo(true);
+    expect(await service.addTask({ id: 'archived', title: 'again' })).toBe('archived');
+    expect(taskService.add).not.toHaveBeenCalled();
+    expect(store.dispatch).not.toHaveBeenCalled();
+  });
+
+  it('does not create another active task with the given ID', async () => {
+    const { service, store, taskService } = setup(true);
+    expect(await service.addTask({ id: 'parent-1', title: 'again' })).toBe('parent-1');
+    expect(taskService.add).not.toHaveBeenCalled();
+    expect(store.dispatch).not.toHaveBeenCalled();
+  });
+
+  it('rejects unsafe fixed IDs without creating a task', async () => {
+    const { service, taskService } = setup(true);
+    for (const id of ['', '__proto__', 'constructor', 'one/two']) {
+      await expectAsync(service.addTask({ id, title: 'unsafe' })).toBeRejectedWithError(
+        'Invalid task ID',
+      );
+    }
+    expect(taskService.add).not.toHaveBeenCalled();
+  });
 
   it('parses "subtask1 15m" — strips the time token and sets timeEstimate', async () => {
     const { service, store, taskService } = setup(true);
@@ -192,6 +235,26 @@ describe('PluginBridgeService.addTask() — subtask creation', () => {
     const factoryCall = taskService.createNewTaskWithDefaults.calls.mostRecent();
     expect(factoryCall.args[0].title).toBe('subtask1 15m');
     expect(factoryCall.args[0].additional?.timeEstimate).toBe(0);
+  });
+
+  it('forwards the explicit literal-title option for main tasks and subtasks', async () => {
+    const { service, store, taskService } = setup(true);
+    const title = 'subtask 15m @today !tomorrow p2';
+    await service.addTask({ title, parentId: 'parent-1' });
+    await service.addTask({ title, parentId: 'parent-1', isIgnoreShortSyntax: true });
+    const [parsed, literal] = store.dispatch.calls
+      .all()
+      .map((c) => c.args[0] as unknown as ReturnType<typeof addSubTask>);
+    expect(parsed.isIgnoreShortSyntax).toBeFalse();
+    expect(parsed.task.title).toBe('subtask @today !tomorrow p2');
+    expect(parsed.task.timeEstimate).toBe(15 * 60 * 1000);
+    expect(literal.isIgnoreShortSyntax).toBeTrue();
+    expect(literal.task.title).toBe(title);
+    expect(literal.task.timeEstimate).toBe(0);
+    await service.addTask({ title, isIgnoreShortSyntax: true });
+    expect(taskService.add.calls.mostRecent().args[4]).toBeTrue();
+    await service.addTask({ title });
+    expect(taskService.add.calls.mostRecent().args[4]).toBeFalse();
   });
 
   // PluginCreateTaskData advertises dueDay, and TaskService.addSubTaskTo (used by
@@ -304,6 +367,7 @@ describe('PluginBridgeService.addTask() — subtask creation', () => {
       keyof PluginCreateTaskData,
       'forwarded' | 'title' | 'structural' | 'parentInherited'
     > = {
+      id: 'forwarded',
       title: 'title',
       notes: 'forwarded',
       timeEstimate: 'forwarded',
@@ -314,9 +378,13 @@ describe('PluginBridgeService.addTask() — subtask creation', () => {
       tagIds: 'parentInherited',
       // Selects the branch rather than being copied onto the task.
       parentId: 'structural',
+      // A per-action parsing control, not a persisted TaskCopy field.
+      // The literal-title tests above verify both main and subtask branches.
+      isIgnoreShortSyntax: 'structural',
     };
 
     const ALL_FIELDS: PluginCreateTaskData = {
+      id: 'fixed-id',
       title: 'every field',
       notes: 'some notes',
       timeEstimate: 1234,
