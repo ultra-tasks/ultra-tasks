@@ -1,4 +1,4 @@
-import { RepeatSeriesNotesOfferService } from '../../task-repeat-cfg/repeat-series-notes-offer.service';
+import { RepeatSeriesNotesOfferService } from '../../task-repeat-cfg/task-repeat-cfg.service';
 import {
   AfterViewInit,
   ChangeDetectionStrategy,

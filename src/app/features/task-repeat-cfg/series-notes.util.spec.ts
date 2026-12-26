@@ -1,6 +1,6 @@
 import { DEFAULT_TASK, Task } from '../tasks/task.model';
 import { TaskSharedActions } from '../../root-store/meta/task-shared.actions';
-import { getNotesUpdatesForOpenCopies, toSeriesNotes } from './series-notes.util';
+import { getNotesUpdatesForOpenCopies, toSeriesNotes } from './task-repeat-cfg.service';
 
 describe('series notes', () => {
   it('stores a checklist with nothing ticked', () => {

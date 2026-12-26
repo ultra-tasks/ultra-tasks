@@ -7,7 +7,7 @@ import { selectTaskEntities } from '../tasks/store/task.selectors';
 import { DEFAULT_TASK_REPEAT_CFG, TaskRepeatCfg } from './task-repeat-cfg.model';
 import { selectTaskRepeatCfgFeatureState } from './store/task-repeat-cfg.selectors';
 import { updateTaskRepeatCfg } from './store/task-repeat-cfg.actions';
-import { RepeatSeriesNotesOfferService } from './repeat-series-notes-offer.service';
+import { RepeatSeriesNotesOfferService } from './task-repeat-cfg.service';
 
 describe('RepeatSeriesNotesOfferService', () => {
   const cfg: TaskRepeatCfg = {

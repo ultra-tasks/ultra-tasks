@@ -1,4 +1,3 @@
-import { RepeatSeriesNotesOfferService } from '../../task-repeat-cfg/repeat-series-notes-offer.service';
 import { IntegrationTaskSourceComponent } from '../../integrations/integration-task-source.component';
 import {
   AfterViewInit,
@@ -44,7 +43,10 @@ import {
 import { fadeAnimation } from '../../../ui/animations/fade.ani';
 import { DialogTimeEstimateComponent } from '../dialog-time-estimate/dialog-time-estimate.component';
 import { MatDialog } from '@angular/material/dialog';
-import { TaskRepeatCfgService } from '../../task-repeat-cfg/task-repeat-cfg.service';
+import {
+  RepeatSeriesNotesOfferService,
+  TaskRepeatCfgService,
+} from '../../task-repeat-cfg/task-repeat-cfg.service';
 import { DialogEditTaskAttachmentComponent } from '../task-attachment/dialog-edit-attachment/dialog-edit-task-attachment.component';
 import { TaskDetailItemComponent } from './task-additional-info-item/task-detail-item.component';
 import { IssueData, IssueProviderJira } from '../../issue/issue.model';
