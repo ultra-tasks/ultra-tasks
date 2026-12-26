@@ -61,6 +61,11 @@ test('resume before the next tracking tick preserves work recorded before sleep'
     });
     const page = await app.firstWindow();
     page.on('dialog', (dialog) => void dialog.accept());
+    // firstWindow can return the initial about:blank BrowserWindow before
+    // mainWin.loadURL() navigates it to the packaged renderer.
+    await page.waitForURL(/^file:.*\/index\.html(?:#.*)?$/, {
+      waitUntil: 'domcontentloaded',
+    });
     return page;
   };
   const quit = async (): Promise<void> => {
@@ -75,7 +80,6 @@ test('resume before the next tracking tick preserves work recorded before sleep'
 
   try {
     let page = await launch();
-    await page.waitForLoadState('domcontentloaded');
     await page.evaluate(() => {
       for (const key of [
         'SUP_ONBOARDING_PRESET_DONE',
@@ -89,11 +93,23 @@ test('resume before the next tracking tick preserves work recorded before sleep'
     // Installed before the reload, so every app timer runs on the controllable
     // clock. Time flows normally until the test pauses it.
     await page.clock.install();
-    await page.reload();
+    const dataLoaded = page.waitForEvent('console', {
+      predicate: (message) => message.text().includes('[SP_ALL] All Data was loaded'),
+      timeout: 30_000,
+    });
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await dataLoaded;
     await page.locator('task-list').first().waitFor();
     await expect(page.locator('.loading-full-page-wrapper')).not.toBeVisible();
     const input = page.locator('add-task-bar.global .main-input');
-    if (!(await input.isVisible())) await page.locator('.tour-addBtn').click();
+    if (!(await input.isVisible())) {
+      await page.evaluate(
+        () =>
+          document.activeElement instanceof HTMLElement && document.activeElement.blur(),
+      );
+      await page.keyboard.press('Shift+A');
+    }
+    await input.waitFor({ state: 'visible' });
     await input.fill('Synthetic resume regression');
     await page.locator('.e2e-add-task-submit').click();
     await page.keyboard.press('Escape');
@@ -106,11 +122,7 @@ test('resume before the next tracking tick preserves work recorded before sleep'
     backup.data.task.entities[id].timeSpentOnDay = { [today]: previousWork };
     const seed = path.join(directory, 'seed.json');
     await writeFile(seed, JSON.stringify(backup));
-    const imported = page.waitForEvent('console', {
-      predicate: (message) => message.text().includes('Load(import) all data'),
-    });
-    await page.locator('file-imex input[type=file]').setInputFiles(seed);
-    await imported;
+    await new ImportPage(page).importBackupFile(seed);
     await expect(page.locator('.loading-full-page-wrapper')).not.toBeVisible();
     await page.evaluate(() => (location.hash = '/tag/TODAY/tasks'));
     const task = page.locator(`[data-task-id="${id}"]`);
