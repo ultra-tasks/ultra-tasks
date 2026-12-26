@@ -290,8 +290,9 @@ describe('OperationLogSyncService', () => {
     writeFlushServiceSpy.hasPendingWrites.and.returnValue(false);
     // Mirror the real barrier semantics: flush BEFORE the exclusive section runs.
     writeFlushServiceSpy.flushThenRunExclusive.and.callFake(
-      async <T>(fn: () => Promise<T>) => {
+      async <T>(fn: () => Promise<T>, readBeforeCutoff?: () => Promise<void>) => {
         await writeFlushServiceSpy.flushPendingWrites();
+        if (readBeforeCutoff) await readBeforeCutoff();
         return fn();
       },
     );

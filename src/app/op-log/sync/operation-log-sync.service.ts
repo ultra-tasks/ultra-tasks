@@ -1450,25 +1450,22 @@ export class OperationLogSyncService {
     };
   }
 
-  /**
-   * Body of the exclusive file-snapshot hydration section: hydrates the remote
-   * snapshot while user actions are deferred, persists the buffered intents on
-   * top of it, and replays their archive side effects. Runs inside
-   * `writeFlushService.flushThenRunExclusive` — no other op-log writer can
-   * interleave.
-   */
+  /** Native hydration holds the op-log lock through the snapshot and deferred replay. */
   async applyNativeSnapshot(
     prepare: () => Promise<{
       snapshotState: Record<string, unknown>;
       nativeBaseline: { id: string; data: unknown };
     }>,
   ): Promise<void> {
-    await this.writeFlushService.flushThenRunExclusive(async () => {
-      const initial = new Set(
-        (await this.opLogStore.getUnsynced()).map((entry) => entry.op.id),
-      );
-      await this._hydrateSnapshotExclusive({}, initial, [], null, undefined, prepare);
-    });
+    let initial = new Set<string>();
+    await this.writeFlushService.flushThenRunExclusive(
+      () => this._hydrateSnapshotExclusive({}, initial, [], null, undefined, prepare),
+      async () => {
+        initial = new Set(
+          (await this.opLogStore.getUnsynced()).map((entry) => entry.op.id),
+        );
+      },
+    );
   }
   private async _hydrateSnapshotExclusive(
     result: {

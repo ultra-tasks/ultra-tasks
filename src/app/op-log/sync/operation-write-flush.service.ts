@@ -135,7 +135,10 @@ export class OperationWriteFlushService {
    * is released, the writes are re-flushed, and the acquisition retried
    * (bounded by MAX_CUTOFF_ATTEMPTS).
    */
-  async flushThenRunExclusive<T>(fn: () => Promise<T>): Promise<T> {
+  async flushThenRunExclusive<T>(
+    fn: () => Promise<T>,
+    readBeforeCutoff?: () => Promise<void>,
+  ): Promise<T> {
     for (let attempt = 0; attempt < this.MAX_CUTOFF_ATTEMPTS; attempt++) {
       await this.flushPendingWrites();
       const outcome = await this.lockService.request(
@@ -144,6 +147,15 @@ export class OperationWriteFlushService {
           if (this.captureService.getPendingCount() > 0) {
             return { retry: true };
           }
+          if (readBeforeCutoff) {
+            // Native snapshot hydration must read the durable pending queue
+            // before opening its remote-apply window. A capture during this
+            // IndexedDB read cannot persist until the lock is released. Recheck
+            // before running the destructive callback, or its pending timer
+            // delta can be projected out of the replacement and silently lost.
+            await readBeforeCutoff();
+            if (this.captureService.getPendingCount() > 0) return { retry: true };
+          }
           return { retry: false, value: await fn() };
         },
       );
@@ -151,7 +163,7 @@ export class OperationWriteFlushService {
         return outcome.value;
       }
       OpLog.warn(
-        `OperationWriteFlushService: Capture landed between flush and lock acquisition; ` +
+        `OperationWriteFlushService: Capture landed before the exclusive cutoff; ` +
           `retrying cutoff (attempt ${attempt + 1}/${this.MAX_CUTOFF_ATTEMPTS}).`,
       );
     }
