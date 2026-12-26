@@ -16,6 +16,13 @@ import { issueProviderInitialState } from '../../features/issue/store/issue-prov
 import { initialBoardsState } from '../../features/boards/store/boards.reducer';
 import { menuTreeInitialState } from '../../features/menu-tree/store/menu-tree.reducer';
 
+/** Per-attempt diagnostics, not persistent provider or sync state. */
+export interface SyncInvocationOptions {
+  suppressEncryptionRequiredSnack?: boolean;
+  /** Reports a fail-closed plaintext read for this attempt only. Never adopts data. */
+  reportRejectedPlaintext?: () => void;
+}
+
 export const SYNC_INITIAL_SYNC_TRIGGER = 'INITIAL_SYNC_TRIGGER';
 export const SYNC_DEFAULT_AUDIT_TIME = 10000;
 
