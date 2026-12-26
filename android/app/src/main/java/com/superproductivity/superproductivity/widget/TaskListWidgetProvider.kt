@@ -15,6 +15,12 @@ import androidx.localbroadcastmanager.content.LocalBroadcastManager
 import com.superproductivity.superproductivity.App
 import com.superproductivity.superproductivity.CapacitorMainActivity
 import com.superproductivity.superproductivity.R
+import java.util.concurrent.Executors
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.launch
 
 /**
  * Home screen widget listing today's tasks from the `widget_data` KeyValStore
@@ -29,7 +35,7 @@ class TaskListWidgetProvider : AppWidgetProvider() {
         appWidgetManager: AppWidgetManager,
         appWidgetIds: IntArray
     ) {
-        updateAll(context, appWidgetManager, appWidgetIds)
+        updateAsync { updateAll(context.applicationContext, appWidgetManager, appWidgetIds) }
     }
 
     override fun onReceive(context: Context, intent: Intent) {
@@ -52,7 +58,7 @@ class TaskListWidgetProvider : AppWidgetProvider() {
                 // verdict is a function of *now*, and this is the one interaction that
                 // reaches our code while the app process is dead — so a tap on a new
                 // day must not redraw rows under a header still claiming "Today".
-                refreshAll(context)
+                updateAsync { refreshAll(context.applicationContext) }
                 // Contentless "drain now" signal for a live app; Angular always
                 // pulls the IDs from the queue itself (single delivery path).
                 LocalBroadcastManager.getInstance(context)
@@ -77,8 +83,29 @@ class TaskListWidgetProvider : AppWidgetProvider() {
         }
     }
 
+    /** System widget calls can block in system_server. Keep both the update
+     * and its bounded wait off the broadcast main thread. */
+    private fun updateAsync(update: () -> Unit) {
+        val pendingResult = goAsync()
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                if (!updateRunner.runWithin(UPDATE_BUDGET_MS, update) { error ->
+                        Log.e(TAG, "Failed to refresh widget", error)
+                    }) {
+                    Log.w(TAG, "Widget update over budget, finishing broadcast")
+                }
+            } finally {
+                pendingResult?.finish()
+            }
+        }
+    }
+
     companion object {
         private const val TAG = "TaskListWidget"
+        private const val UPDATE_BUDGET_MS = 8_000L
+        private val updateRunner = WidgetUpdateRunner(
+            CoroutineScope(Executors.newSingleThreadExecutor().asCoroutineDispatcher() + SupervisorJob())
+        )
         const val ACTION_CLICK = "com.superproductivity.superproductivity.WIDGET_CLICK"
         const val ACTION_WIDGET_DONE_DRAIN =
             "com.superproductivity.superproductivity.WIDGET_DONE_DRAIN"

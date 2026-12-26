@@ -1,4 +1,4 @@
-import { expect, type Locator, type Page } from '@playwright/test';
+import { errors, expect, type Locator, type Page } from '@playwright/test';
 import type { WorkViewPage } from '../pages/work-view.page';
 import { cssSelectors } from '../constants/selectors';
 import { calendarNextMonthBtn } from './element-helpers';
@@ -23,7 +23,15 @@ export const closeDetailPanelIfOpen = async (page: Page): Promise<void> => {
       name: 'Close right panel or drag to resize',
     });
     if (await close.isVisible()) {
-      await close.press('Enter');
+      try {
+        await close.press('Enter', { timeout: 5000 });
+      } catch (error) {
+        // A recurring edit can move the selected task out of this view and
+        // close the panel between the visibility check and the keypress.
+        // Accept only a real detachment; remaining open is still a failure.
+        if (!(error instanceof errors.TimeoutError) || (await detailPanel.count()) !== 0)
+          throw error;
+      }
     } else {
       await page.keyboard.press('Escape');
     }
