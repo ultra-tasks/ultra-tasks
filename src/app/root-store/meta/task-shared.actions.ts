@@ -510,6 +510,8 @@ export const TaskSharedActions = createActionGroup({
       isShowSnack?: boolean;
       isSkipRemoveReminder?: boolean;
       isClearScheduledTime?: boolean;
+      /** Replay-only insertion anchor captured when a single root task was planned. */
+      planBeforeTaskId?: string;
       /**
        * Pass the planned root task (single-task intents only) to also state the
        * fields this plan writes as a readable `{ id, changes }`. The reducer

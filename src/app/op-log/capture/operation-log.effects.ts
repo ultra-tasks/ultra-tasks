@@ -42,6 +42,7 @@ import {
 import { ClientIdService } from '../../core/util/client-id.service';
 import { isReducerRejectedAction } from '../../root-store/meta/reducer-failure-guard.meta-reducer';
 import { SuperSyncStatusService } from '../sync/super-sync-status.service';
+import { getTodayPlanBeforeTaskId } from './today-plan-placement.capture';
 
 interface WriteOperationOptions {
   callerHoldsOperationLogLock?: boolean;
@@ -299,9 +300,10 @@ export class OperationLogEffects implements DeferredLocalActionsPort {
           ? []
           : this.operationCaptureService.extractEntityChanges(action);
 
+        const planBeforeTaskId = getTodayPlanBeforeTaskId(action);
         const actionPayload = this.addReplayDateFieldsToActionPayload(
           action,
-          rawActionPayload,
+          planBeforeTaskId ? { ...rawActionPayload, planBeforeTaskId } : rawActionPayload,
           operationTimestamp,
         );
 

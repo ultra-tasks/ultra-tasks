@@ -102,6 +102,96 @@ describe('planTasksForToday operation replay', () => {
     expect(todayTaskIds).toEqual([TASK_ID]);
   });
 
+  const withTodayPeers = (ids: string[]): RootState => {
+    const state = createState();
+    for (const id of ids) {
+      state[TASK_FEATURE_NAME].entities[id] = createMockTask({
+        id,
+        dueDay: ACTION_TODAY,
+      });
+      if (!(state[TASK_FEATURE_NAME].ids as string[]).includes(id)) {
+        (state[TASK_FEATURE_NAME].ids as string[]).push(id);
+      }
+    }
+    state[TAG_FEATURE_NAME].entities[TODAY_TAG.id] = {
+      ...state[TAG_FEATURE_NAME].entities[TODAY_TAG.id],
+      taskIds: ids,
+    } as Tag;
+    return state;
+  };
+
+  it('retains independently prepended tasks ahead of the original plan neighbor', () => {
+    const state = withTodayPeers(['newer-2', 'newer-1', 'anchor', 'older']);
+    const op = createPlanOp({
+      taskIds: [TASK_ID],
+      today: ACTION_TODAY,
+      planBeforeTaskId: 'anchor',
+    });
+    const first = applyOperation(state, op);
+    expect(first[TASK_FEATURE_NAME].entities[TASK_ID]?.dueDay).toBe(ACTION_TODAY);
+    expect(first[TAG_FEATURE_NAME].entities[TODAY_TAG.id]?.taskIds).toEqual([
+      'newer-2',
+      'newer-1',
+      TASK_ID,
+      'anchor',
+      'older',
+    ]);
+    const replayed = applyOperation(first, op);
+    expect(replayed[TAG_FEATURE_NAME].entities[TODAY_TAG.id]?.taskIds).toEqual(
+      first[TAG_FEATURE_NAME].entities[TODAY_TAG.id]?.taskIds,
+    );
+  });
+
+  it('keeps legacy prepend behavior when the original neighbor is absent', () => {
+    const state = withTodayPeers(['other']);
+    const result = applyOperation(
+      state,
+      createPlanOp({
+        taskIds: [TASK_ID],
+        today: ACTION_TODAY,
+        planBeforeTaskId: 'missing',
+      }),
+    );
+    expect(result[TAG_FEATURE_NAME].entities[TODAY_TAG.id]?.taskIds).toEqual([
+      TASK_ID,
+      'other',
+    ]);
+  });
+
+  it('does not move a task that is already in Today or apply a bulk anchor', () => {
+    const state = withTodayPeers(['other', TASK_ID, 'anchor']);
+    const result = applyOperation(
+      state,
+      createPlanOp({
+        taskIds: [TASK_ID],
+        today: ACTION_TODAY,
+        planBeforeTaskId: 'other',
+      }),
+    );
+    expect(result[TAG_FEATURE_NAME].entities[TODAY_TAG.id]?.taskIds).toEqual([
+      'other',
+      TASK_ID,
+      'anchor',
+    ]);
+    const bulkState = withTodayPeers(['other', 'anchor']);
+    const second = 'second-planned';
+    bulkState[TASK_FEATURE_NAME].entities[second] = createMockTask({ id: second });
+    (bulkState[TASK_FEATURE_NAME].ids as string[]).push(second);
+    const bulk = createPlanOp({
+      taskIds: [TASK_ID, second],
+      today: ACTION_TODAY,
+      planBeforeTaskId: 'anchor',
+    });
+    bulk.entityIds = [TASK_ID, second];
+    const bulkResult = applyOperation(bulkState, bulk);
+    expect(bulkResult[TAG_FEATURE_NAME].entities[TODAY_TAG.id]?.taskIds).toEqual([
+      TASK_ID,
+      second,
+      'other',
+      'anchor',
+    ]);
+  });
+
   it('replays new operations with the captured start-of-next-day offset', () => {
     const scheduledAt = new Date(2024, 5, 15, 2, 0, 0, 0).getTime();
     const state = createState({ dueWithTime: scheduledAt }, 0);
