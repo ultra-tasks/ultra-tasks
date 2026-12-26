@@ -330,7 +330,7 @@ Iframe plugins automatically receive:
 - `getCurrentContextTasks()` - Get tasks in current context
 - `getSelectedTask()` - Get the task selected in the task detail panel, or `null`
 - `getFocusedTask()` - Get the currently focused task row, or `null`. Task-row focus is cleared when focus moves elsewhere, including into iframe side panels; use `getSelectedTask()` for persistent side-panel task context.
-- `addTask(task)` - Create a new task
+- `addTask(task)` - Create a new task. A fixed `id` lets multiple devices create the same task (e.g. on a timer) without duplicates. Use 1–200 letters, digits, hyphens or underscores; reserved object names are invalid.
 - `updateTask(taskId, updates)` - Update existing task
 - `deleteTask(taskId)` - Delete a task
 - `batchUpdateForProject(request)` - Batch create/update/delete/reorder tasks of one project
