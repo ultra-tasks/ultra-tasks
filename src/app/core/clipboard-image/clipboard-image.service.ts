@@ -2,8 +2,6 @@ import { Injectable, inject } from '@angular/core';
 import { IS_ELECTRON } from '../../app.constants';
 import { SnackService } from '../snack/snack.service';
 import { T } from '../../t.const';
-// eslint-disable-next-line @typescript-eslint/no-restricted-imports -- grandfathered layer-boundary debt
-import { GlobalConfigService } from '../../features/config/global-config.service';
 import { getDefaultClipboardImagesPath } from '../../util/get-default-clipboard-images-path';
 import { MIME_TYPE_EXTENSIONS } from '../../../../electron/shared-with-frontend/mime-type-mapping.const';
 import { Log } from '../log';
@@ -61,7 +59,6 @@ export interface ClipboardImagePasteProgress {
 })
 export class ClipboardImageService {
   private _snackService = inject(SnackService);
-  private _globalConfigService = inject(GlobalConfigService);
   private _db: IDBDatabase | null = null;
   private _dbPromise: Promise<IDBDatabase> | null = null;
   private _blobUrlCache = new Map<string, string>();
@@ -600,13 +597,8 @@ export class ClipboardImageService {
   // ===========================================================================
 
   private async _getElectronImagePath(): Promise<string> {
-    // Always fetch from config to respect user changes
-    const customPath = this._globalConfigService.clipboardImages()?.imagePath;
-    if (customPath) {
-      return customPath;
-    }
-
-    // Use default path
+    // The main process owns this path. Never use a synced or renderer-edited
+    // setting as a filesystem authority; legacy files can be copied manually.
     return getDefaultClipboardImagesPath();
   }
 

@@ -1,7 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { ClipboardImageService, pathToFileUrl } from './clipboard-image.service';
 import { SnackService } from '../snack/snack.service';
-import { GlobalConfigService } from '../../features/config/global-config.service';
 
 describe('pathToFileUrl', () => {
   it('prefixes a Unix absolute path correctly', () => {
@@ -36,16 +35,11 @@ describe('ClipboardImageService', () => {
 
   beforeEach(() => {
     const snackServiceSpy = jasmine.createSpyObj('SnackService', ['open']);
-    const globalConfigServiceSpy = jasmine.createSpyObj('GlobalConfigService', [
-      'clipboardImages',
-    ]);
-    globalConfigServiceSpy.clipboardImages.and.returnValue(null);
 
     TestBed.configureTestingModule({
       providers: [
         ClipboardImageService,
         { provide: SnackService, useValue: snackServiceSpy },
-        { provide: GlobalConfigService, useValue: globalConfigServiceSpy },
       ],
     });
 

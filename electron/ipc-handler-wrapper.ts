@@ -1,14 +1,27 @@
 import { app } from 'electron';
-import { isPathInsideDir } from './file-path-guard';
+import * as path from 'path';
+import * as fs from 'fs';
 import { SUPPORTED_IMAGE_EXTENSIONS } from './shared-with-frontend/mime-type-mapping.const';
 
 /**
- * Validates that `basePath` is within the userData directory. Uses proper
- * containment (not a bare startsWith, which would accept a sibling like
- * `<userData>-evil`).
+ * Validates that `basePath` is exactly `<userData>/clipboard-images`, the only
+ * directory the clipboard image IPCs may touch. Accepting any userData subdir
+ * would let the renderer list/read/delete files in siblings such as the
+ * background image cache (`bg-images`), whose ids are meant to be unguessable.
+ * Refuse a linked directory at the managed location as well as lexical aliases.
  */
-export const validatePathInUserData = (basePath: string): boolean =>
-  typeof basePath === 'string' && isPathInsideDir(app.getPath('userData'), basePath);
+export const validateClipboardImagesPath = (basePath: unknown): boolean => {
+  const managed = path.join(app.getPath('userData'), 'clipboard-images');
+  if (typeof basePath !== 'string' || path.resolve(basePath) !== managed) {
+    return false;
+  }
+  try {
+    return fs.lstatSync(managed).isDirectory();
+  } catch (error) {
+    // A first paste can create the directory; all other failures are closed.
+    return (error as NodeJS.ErrnoException).code === 'ENOENT';
+  }
+};
 
 // A safe filename/id: a single path segment — no separators, no `..`, no NUL.
 const isSafeName = (name: unknown): name is string =>
@@ -17,7 +30,10 @@ const isSafeName = (name: unknown): name is string =>
   !name.includes('/') &&
   !name.includes('\\') &&
   !name.includes('..') &&
-  !name.includes('\0');
+  !name.includes(':') &&
+  !Array.from(name).some((char) => char.charCodeAt(0) < 32) &&
+  !/[. ]$/.test(name) &&
+  !/^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(name);
 
 const isSafeImageFileName = (name: unknown): name is string =>
   isSafeName(name) &&
@@ -29,8 +45,8 @@ const isSafeImageFileName = (name: unknown): name is string =>
  *
  * SECURITY: the renderer is untrusted (a plugin or XSS payload can call any
  * window.ea IPC). With `validatePath`, the handler refuses any `basePath`
- * outside userData, any `fileName` that is not a plain image basename, and any
- * `imageId` containing path separators/`..`. Without this a renderer could
+ * other than `<userData>/clipboard-images`, any `fileName` that is not a plain
+ * image basename, and any `imageId` containing path separators/`..`. Without this a renderer could
  * write e.g. `<userData>/simpleSettings` (forging the nodeExecution grant file)
  * or traverse out of the images dir.
  */
@@ -43,9 +59,12 @@ export const createValidatedHandler = <TArgs extends object, TResult>(
 ): ((event: Electron.IpcMainInvokeEvent, args: TArgs) => Promise<TResult>) => {
   return async (_, args: TArgs) => {
     try {
-      if (options?.validatePath && args && 'basePath' in args) {
+      if (options?.validatePath) {
+        if (!args || typeof args !== 'object') {
+          throw new Error('Invalid base path');
+        }
         const a = args as Record<string, unknown>;
-        if (!validatePathInUserData(a.basePath as string)) {
+        if (!validateClipboardImagesPath(a.basePath)) {
           throw new Error('Invalid base path');
         }
         if ('fileName' in a && !isSafeImageFileName(a.fileName)) {
@@ -56,7 +75,11 @@ export const createValidatedHandler = <TArgs extends object, TResult>(
         }
       }
 
-      return await handler(args);
+      return await handler(
+        options?.validatePath
+          ? { ...args, basePath: path.join(app.getPath('userData'), 'clipboard-images') }
+          : args,
+      );
     } catch (error) {
       console.error(`IPC handler error:`, error);
       if (options?.errorValue !== undefined) {
