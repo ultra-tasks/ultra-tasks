@@ -2,6 +2,7 @@ import { _electron, expect, test, ElectronApplication, Page } from '@playwright/
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { ImportPage } from '../pages/import.page';
 
 interface Backup {
   data: {
@@ -20,16 +21,10 @@ const exportBackup = async (
   page: Page,
   directory: string,
 ): Promise<Backup> => {
-  await page.evaluate(() => (location.hash = '/config'));
-  await page
-    .locator('mat-tab-header [role=tab]')
-    .filter({ hasText: 'cloud_sync' })
-    .click();
-  const section = page.locator('collapsible').filter({ hasText: 'Import/Export' });
-  const exportButton = section.getByRole('button', { name: 'Export Data', exact: true });
-  if (!(await exportButton.isVisible())) {
-    await section.locator('.collapsible-header').click();
-  }
+  // UltraTasks uses the same Import & export settings dialog on Electron and web.
+  const importer = new ImportPage(page);
+  await importer.navigateToImportPage();
+  const exportButton = importer.exportBackupBtn;
   const file = path.join(directory, `export-${Date.now()}.json`);
   await app.evaluate(({ session }, target) => {
     session.defaultSession.once('will-download', (_event, item) =>
