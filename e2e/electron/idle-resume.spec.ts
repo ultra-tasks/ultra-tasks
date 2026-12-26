@@ -62,6 +62,15 @@ test('resume before the next tracking tick preserves work recorded before sleep'
     const child = app.process();
     child.stdout?.on('data', (data) => process.stdout.write(data));
     child.stderr?.on('data', (data) => process.stderr.write(data));
+    // Playwright's close event waits for the spawned process's stdio to close.
+    // On CI, external apps started by the OS can inherit these pipes and hold
+    // them after Electron has really exited. Close only our diagnostic read
+    // streams, and only after the actual main-process exit event has arrived.
+    child.once('exit', (code, signal) => {
+      console.log('[native-regression] Electron exited:', code, signal);
+      child.stdout?.destroy();
+      child.stderr?.destroy();
+    });
     // Observe the real main-process hold transitions; do not complete them from
     // the test. On a timeout these distinguish an unhandled hold from a quit
     // that actually ran but never delivered Playwright's close event.
