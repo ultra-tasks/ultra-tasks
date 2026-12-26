@@ -89,7 +89,9 @@ test.describe('@supersync New default notes of a series against an edited copy',
       const clients: SimulatedE2EClient[] = [];
       try {
         const syncConfig = getSuperSyncConfig(await createTestUser(testRunId));
-        const title = `SeriesNotes-${later}${resolver}-${testRunId}`;
+        const enteredTitle = `SeriesNotes-${later}${resolver}-${testRunId}`;
+        // Simulated A prefixes the entered title in the real WorkView helper.
+        const title = `A-${testRunId}-${enteredTitle}`;
         for (const name of ['A', 'B']) {
           const client = await createSimulatedClient(browser, baseURL!, name, testRunId);
           clients.push(client);
@@ -100,7 +102,7 @@ test.describe('@supersync New default notes of a series against an edited copy',
         }
         const [a, b] = clients;
 
-        await a.workView.addTask(title);
+        await a.workView.addTask(enteredTitle);
         await waitForTask(a.page, title);
         await openCopy(a, title);
         await openRecurDialog(a.page);
