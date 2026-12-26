@@ -58,9 +58,22 @@ test.describe('@supersync Proxy page instead of the server (#12732)', () => {
           await expect.poll(() => blockedDownloads).toBeGreaterThan(before);
           await expect(sync.syncSpinner).toBeHidden();
           await expect(sync.syncErrorIcon).toBeVisible();
-          await expect(snack).toContainText('web page instead of your sync data');
-          await expect(snack).not.toContainText("rejected this device's sign-in");
-          await expect(snack).not.toContainText('Unexpected token');
+          // A new error snackbar can coexist briefly with its exiting predecessor.
+          // Require every mounted error message to describe the proxy, not auth or JSON.
+          await expect
+            .poll(async () => {
+              const messages = await snack.allTextContents();
+              return (
+                messages.length > 0 &&
+                messages.every(
+                  (message) =>
+                    message.includes('web page instead of your sync data') &&
+                    !message.includes("rejected this device's sign-in") &&
+                    !message.includes('Unexpected token'),
+                )
+              );
+            })
+            .toBe(true);
         }
         // The proxy lets the app through: no new sign-in, and the edit arrives.
         await page.unroute(syncRoute);

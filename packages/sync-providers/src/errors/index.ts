@@ -130,9 +130,12 @@ export class HttpNotOkAPIError extends AdditionalLogErrorBase {
     this.message = `HTTP ${response.status} ${statusText}`;
   }
 
-  private static _extractErrorFromBody(body: string): string {
-    if (!body) return '';
+  private static _extractErrorFromBody(rawBody: string): string {
+    if (!rawBody) return '';
     const maxBodyLength = 300;
+    // Bound the work of matching and stripping tags in remote error responses.
+    const maxScanLength = 20_000;
+    const body = rawBody.slice(0, maxScanLength);
 
     const nextcloudMessageMatch = body.match(/<s:message[^>]*>(.*?)<\/s:message>/i);
     if (nextcloudMessageMatch && nextcloudMessageMatch[1]) {

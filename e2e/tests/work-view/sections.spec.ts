@@ -1066,6 +1066,7 @@ test.describe('Sections', () => {
     page,
     workViewPage,
     projectPage,
+    testPrefix,
   }) => {
     await setupTestProject(workViewPage, projectPage);
 
@@ -1073,7 +1074,19 @@ test.describe('Sections', () => {
     await clickAddSection(page);
     await submitPromptDialog(page, 'Persistent');
 
-    await expect(sectionByTitle(page, 'Persistent')).toBeVisible();
+    const section = sectionByTitle(page, 'Persistent');
+    await disableAnimations(page);
+    const taskName = `${testPrefix}-Inside`;
+    await workViewPage.addTask(taskName);
+    const task = page.locator('.no-section task').filter({ hasText: taskName });
+    await cdkDragTo(
+      page,
+      task.locator('done-toggle').first(),
+      section.locator('task-list').first(),
+    );
+    await expect(section.locator('task .task-title')).toHaveText([taskName]);
+    await section.locator('.collapsible-header').click();
+    await expect(section.locator('.collapsible-panel')).toBeHidden();
 
     // Reload — the project view re-hydrates from IndexedDB.
     await page.reload();
@@ -1084,5 +1097,10 @@ test.describe('Sections', () => {
     await projectPage.navigateToProjectByName('Test Project');
 
     await expect(sectionByTitle(page, 'Persistent')).toBeVisible({ timeout: 10000 });
+    const restoredSection = sectionByTitle(page, 'Persistent');
+    await expect(restoredSection.locator('.collapsible-panel')).toBeHidden();
+    await expect(restoredSection.locator('task')).toHaveCount(0);
+    await restoredSection.locator('.collapsible-header').click();
+    await expect(restoredSection.locator('task .task-title')).toHaveText([taskName]);
   });
 });
