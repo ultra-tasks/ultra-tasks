@@ -97,12 +97,23 @@ test('resume before the next tracking tick preserves work recorded before sleep'
   };
   const quit = async (): Promise<void> => {
     const closingApp = app!;
-    const closed = closingApp.waitForEvent('close');
-    await closingApp.evaluate(({ app: electronApp }) => {
-      setTimeout(() => electronApp.quit(), 0);
-    });
+    const child = closingApp.process();
+    let timeout: ReturnType<typeof setTimeout> | undefined;
     try {
-      await closed;
+      // The Playwright close handler calls Electron app.quit(), then detaches its
+      // Node inspector before awaiting the real process exit. Calling quit via
+      // evaluate alone leaves Node waiting for the debugger to disconnect.
+      await Promise.race([
+        closingApp.close(),
+        new Promise<never>((_, reject) => {
+          timeout = setTimeout(
+            () => reject(new Error('Graceful quit timed out')),
+            30_000,
+          );
+        }),
+      ]);
+      expect(child.exitCode).toBe(0);
+      expect(child.signalCode).toBeNull();
     } catch (error) {
       // Only read logs from the isolated synthetic profile used by this test.
       // The original close failure still fails the regression.
@@ -123,6 +134,8 @@ test('resume before the next tracking tick preserves work recorded before sleep'
           .catch(() => 'unavailable'),
       );
       throw error;
+    } finally {
+      clearTimeout(timeout);
     }
     app = undefined;
   };
