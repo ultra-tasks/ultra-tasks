@@ -346,16 +346,20 @@ test('@webdav reports an interrupted upload and permits a retry after restart', 
     await owner.page.goto('/#/native-sync');
     await owner.page.getByRole('button', { name: 'Sync now', exact: true }).click();
     await owner.page.goto('/#/tag/TODAY/tasks');
-    await expect(owner.page.locator('task').filter({ hasText: oldTitle })).toBeVisible();
+    const oldTaskRow = owner.page.locator('task').filter({ hasText: oldTitle });
+    // During list transitions the same task ID briefly renders twice. A real
+    // persistent duplicate must still fail before we proceed.
+    await expect(oldTaskRow).toHaveCount(1);
+    await expect(oldTaskRow).toBeVisible();
 
     await signInToConfiguredAccount(source.page, 'latefailure');
     await replaceAccountData(source.page);
     await expectConnected(source.page);
     await source.page.goto('/#/tag/TODAY/tasks');
     await tasks.waitForTaskList();
-    await expect(
-      source.page.locator('task').filter({ hasText: localTitle }).first(),
-    ).toBeVisible();
+    const localTaskRow = source.page.locator('task').filter({ hasText: localTitle });
+    await expect(localTaskRow).toHaveCount(1);
+    await expect(localTaskRow).toBeVisible();
   } finally {
     await owner.context.close();
     await source.context.close();
