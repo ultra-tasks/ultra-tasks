@@ -196,6 +196,55 @@ const getSectionOrder = (operation: Operation): SectionOrder | undefined => {
   return { contextId, sectionIds: ids };
 };
 
+const getDeletedSectionId = (operation: Operation): string | undefined => {
+  if (
+    operation.actionType !== ActionType.SECTION_DELETE ||
+    operation.entityType !== 'SECTION' ||
+    operation.opType !== OpType.Delete
+  ) {
+    return undefined;
+  }
+  const id = getActionPayload(operation)?.['id'];
+  return typeof id === 'string' &&
+    operation.entityId === id &&
+    hasExactEntityIds(operation, [id])
+    ? id
+    : undefined;
+};
+
+/**
+ * A cross-section move commutes with the delete of either section it declares
+ * (#11139). A section delete only removes the section (its tasks become
+ * unsectioned) and the move's reducer skips a missing section, so both orders
+ * end with the section deleted and the task in the destination if it survives,
+ * unsectioned otherwise. The move therefore stays applicable on a device where
+ * one of its sections is already gone.
+ */
+export const isCrossSectionMoveDeclaring = (
+  operation: Operation,
+  sectionId: string,
+): boolean => {
+  const move = getSectionMove(operation);
+  return (
+    !!move &&
+    (move.sourceSectionId === sectionId || move.destinationSectionId === sectionId)
+  );
+};
+
+/** A cross-section move: the download-time reissue covers it (#11139). */
+export const isCrossSectionMove = (operation: Operation): boolean =>
+  !!getSectionMove(operation);
+
+export const isSectionDeleteAndMovePair = (
+  deleteOperation: Operation,
+  moveOperation: Operation,
+): boolean => {
+  const deletedSectionId = getDeletedSectionId(deleteOperation);
+  return (
+    !!deletedSectionId && isCrossSectionMoveDeclaring(moveOperation, deletedSectionId)
+  );
+};
+
 /**
  * A placement or removal: it writes the `taskIds` of the sections it declares
  * (and a removal the work context's undeclared task order), nothing else.
@@ -250,7 +299,9 @@ export const areCommutingSectionOperations = (
 
   return (
     isSectionOrderAndPlacementPair(first, second) ||
-    isSectionOrderAndPlacementPair(second, first)
+    isSectionOrderAndPlacementPair(second, first) ||
+    isSectionDeleteAndMovePair(first, second) ||
+    isSectionDeleteAndMovePair(second, first)
   );
 };
 
@@ -455,6 +506,16 @@ export const projectSectionReplayAgainstState = (
     }
     if (currentSections.length === 1) {
       const destination = currentSections[0];
+      // A delete-crossed move can only prove its original destination (or
+      // no destination if that section was deleted). A later re-file into a
+      // surviving source or third section is a different list write.
+      if (
+        getSectionMove(operation) &&
+        (!sourceSection || !destinationSection) &&
+        destination.id !== placement.destinationSectionId
+      ) {
+        return { kind: 'blocked', reason: 'task was re-filed after a section delete' };
+      }
       const currentAnchor = getCurrentAnchor(placement.taskId, destination.taskIds);
       if (!currentAnchor) {
         return {
@@ -473,6 +534,26 @@ export const projectSectionReplayAgainstState = (
             destination.id,
           ),
           position: destination.taskIds.indexOf(placement.taskId),
+        },
+      };
+    }
+
+    if (sourceSection && !destinationSection) {
+      // #11139: the destination was deleted. The original move strips the task
+      // from the source and skips the missing destination on every receiver
+      // (as since v18.4.0), which is this state; it writes no work-context
+      // order, so it needs no Project/Tag snapshot.
+      return {
+        kind: 'replay',
+        operation,
+        order: {
+          scope: getReplayScope(
+            'section-tasks',
+            sourceSection.contextType,
+            sourceSection.contextId,
+            sourceSection.id,
+          ),
+          position: 0,
         },
       };
     }

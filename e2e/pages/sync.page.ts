@@ -264,8 +264,31 @@ export class SyncPage extends BasePage {
           });
           // Exercise an explicit choice even when the default checkbox is unchecked.
           // This preserves deliberate v2 fixtures when the product default is automatic.
-          await splitSyncCheckbox.setChecked(!isUseSplitSyncFiles);
-          await splitSyncCheckbox.setChecked(isUseSplitSyncFiles);
+          // In automatic mode Formly can briefly render a mixed checkbox while
+          // rebuilding its fields. A strict setChecked against that transient
+          // DOM can fail before the control settles. Observe the actual state
+          // after each real click, and require an explicit, non-mixed choice.
+          const readSplitChoice = (): Promise<{ checked: boolean; mixed: boolean }> =>
+            splitSyncCheckbox.evaluate((element: HTMLInputElement) => ({
+              checked: element.checked,
+              mixed:
+                element.indeterminate || element.getAttribute('aria-checked') === 'mixed',
+            }));
+          const chooseSplit = async (checked: boolean): Promise<void> => {
+            await expect
+              .poll(
+                async () => {
+                  const before = await readSplitChoice();
+                  if (!before.mixed && before.checked === checked) return before;
+                  await splitSyncCheckbox.click();
+                  return readSplitChoice();
+                },
+                { timeout: 10000, intervals: [300, 500, 1000] },
+              )
+              .toEqual({ checked, mixed: false });
+          };
+          await chooseSplit(!isUseSplitSyncFiles);
+          await chooseSplit(isUseSplitSyncFiles);
           await expect(splitSyncCheckbox).toBeChecked({ checked: isUseSplitSyncFiles });
         }
 
