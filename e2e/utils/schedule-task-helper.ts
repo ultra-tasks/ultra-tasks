@@ -16,21 +16,27 @@ const DIALOG_SUBMIT = 'mat-dialog-actions button[color="primary"]';
  * Closes the task detail panel if it's currently open.
  */
 export const closeDetailPanelIfOpen = async (page: Page): Promise<void> => {
-  const detailPanel = page.locator(DETAIL_PANEL_SELECTOR).first();
-  const isVisible = await detailPanel.isVisible();
-  if (isVisible) {
-    const close = page.getByRole('button', {
-      name: 'Close right panel or drag to resize',
-    });
+  const detailPanels = page.locator(DETAIL_PANEL_SELECTOR);
+  const detailPanel = detailPanels.first();
+  if (await detailPanel.isVisible()) {
+    // Use the visible task panel's actual close control; a delayed focus
+    // handoff during opening can steal Enter from the resize handle.
+    const close = detailPanel.locator('button.task-detail-close-btn');
     if (await close.isVisible()) {
-      await close.press('Enter');
-    } else {
+      try {
+        await close.click({ timeout: 2000 });
+      } catch (error) {
+        // Saving a future occurrence can remove the panel while the click is
+        // being dispatched. Accept only actual detachment, not a failed close.
+        if ((await detailPanels.count()) !== 0) throw error;
+      }
+    } else if (await detailPanel.isVisible()) {
       await page.keyboard.press('Escape');
     }
   }
   // Hidden can precede destruction and its asynchronous history.back(). A new
   // panel opened in that gap is immediately collapsed by the old popstate.
-  await detailPanel.waitFor({ state: 'detached', timeout: 5000 });
+  await expect(detailPanels).toHaveCount(0, { timeout: 5000 });
   await page.waitForFunction(() => !window.history.state?.taskDetailPanel);
 };
 

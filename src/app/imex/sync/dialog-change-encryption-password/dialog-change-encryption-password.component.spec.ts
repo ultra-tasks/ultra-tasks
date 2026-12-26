@@ -223,12 +223,12 @@ describe('DialogChangeEncryptionPasswordComponent', () => {
   });
 
   describe('removeEncryption', () => {
-    it('disables file-based encryption while sync is blocked and closes', async () => {
+    it('delegates disabling file-based encryption to its service and closes', async () => {
       mockFileBasedEncryptionService.disableEncryption.and.resolveTo();
 
       await component.removeEncryption();
 
-      expect(mockSyncWrapperService.runWithSyncBlocked).toHaveBeenCalled();
+      expect(mockSyncWrapperService.runWithSyncBlocked).not.toHaveBeenCalled();
       expect(mockFileBasedEncryptionService.disableEncryption).toHaveBeenCalled();
       expect(mockDialogRef.close).toHaveBeenCalledWith({
         success: true,
