@@ -1,3 +1,4 @@
+import { RepeatSeriesNotesOfferService } from '../../task-repeat-cfg/task-repeat-cfg.service';
 import {
   AfterViewInit,
   ChangeDetectionStrategy,
@@ -198,6 +199,7 @@ const isInteractiveTarget = (target: EventTarget | null): boolean =>
 export class TaskComponent implements OnDestroy, AfterViewInit {
   private readonly _taskService = inject(TaskService);
   private readonly _taskUndoService = inject(TaskUndoService);
+  private readonly _repeatSeriesNotes = inject(RepeatSeriesNotesOfferService);
   private readonly _taskDuplicateService = inject(TaskDuplicateService);
   private readonly _matDialog = inject(MatDialog);
   private readonly _location = inject(Location);
@@ -1080,6 +1082,7 @@ export class TaskComponent implements OnDestroy, AfterViewInit {
       const notes =
         result?.action === 'DELETE' ? '' : typeof result === 'string' ? result : null;
       if (notes !== null && notes !== (task.notes ?? '')) {
+        this._repeatSeriesNotes.offerNotesChange(task, notes);
         if (!this._taskUndoService.updateNotes(task.id, task.notes ?? '', notes)) {
           this._taskService.update(task.id, { notes });
         }
