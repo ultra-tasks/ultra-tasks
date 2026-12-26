@@ -12,7 +12,8 @@ import {
 } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
-import { Subscription } from 'rxjs';
+import { firstValueFrom, Subscription } from 'rxjs';
+import { DataInitStateService } from '../../../core/data-init/data-init-state.service';
 import { trigger, transition, style, animate } from '@angular/animations';
 import { PluginService } from '../../plugin.service';
 import { PluginBridgeService } from '../../plugin-bridge.service';
@@ -90,6 +91,7 @@ export class PluginIndexComponent implements OnInit, OnDestroy {
   private readonly _elRef = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly _sanitizer = inject(DomSanitizer);
   private readonly _pluginService = inject(PluginService);
+  private readonly _dataInitState = inject(DataInitStateService);
   private readonly _pluginBridge = inject(PluginBridgeService);
   private readonly _cleanupService = inject(PluginCleanupService);
   private readonly _translateService = inject(TranslateService);
@@ -185,8 +187,10 @@ export class PluginIndexComponent implements OnInit, OnDestroy {
   private async _waitForPluginSystem(): Promise<void> {
     // Check if plugin system is already initialized
     if (!this._pluginService.isInitialized()) {
-      // Initialize it immediately
       try {
+        // A direct plugin URL can render before local hydration. Discovery reads
+        // persisted enable flags, so never cache an empty pre-hydration store.
+        await firstValueFrom(this._dataInitState.isAllDataLoadedInitially$);
         await this._pluginService.initializePlugins();
       } catch (error) {
         PluginLog.err('Failed to initialize plugin system:', error);

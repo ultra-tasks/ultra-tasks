@@ -873,6 +873,8 @@ export interface PluginCreateTaskData {
    */
   id?: string;
   title: string;
+  /** Keep the title literally, without short-syntax parsing (including time). */
+  isIgnoreShortSyntax?: boolean;
   projectId?: string | null;
   tagIds?: string[];
   notes?: string;

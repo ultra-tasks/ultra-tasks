@@ -978,13 +978,11 @@ export class PluginBridgeService implements OnDestroy {
 
     let createdTask: Task;
     if (taskData.parentId) {
-      // For subtasks, we use the addSubTask action to properly update the parent.
-      // ShortSyntaxEffects now also parses addSubTask, but we opt this path out via
-      // `isIgnoreShortSyntax` and parse only time here (mirroring MarkdownPasteService):
-      // subtasks created via the plugin API intentionally inherit tags/project from
-      // the parent and must not have them reassigned from the title (see addSubTask
-      // reducer).
-      const subTaskTitleProps = this._parseSubTaskTitleTimeProps(taskData.title);
+      // Let the ordinary addSubTask effect parse due date, deadline and
+      // priority; time estimates are available synchronously on creation.
+      const subTaskTitleProps = taskData.isIgnoreShortSyntax
+        ? { title: taskData.title, timeProps: {} }
+        : this._parseSubTaskTitleTimeProps(taskData.title);
       const newTask = this._taskService.createNewTaskWithDefaults({
         title: subTaskTitleProps.title,
         additional: {
@@ -999,7 +997,7 @@ export class PluginBridgeService implements OnDestroy {
         addSubTask({
           task: newTask,
           parentId: taskData.parentId,
-          isIgnoreShortSyntax: true,
+          isIgnoreShortSyntax: !!taskData.isIgnoreShortSyntax,
         }),
       );
       createdTask = newTask;
@@ -1016,6 +1014,7 @@ export class PluginBridgeService implements OnDestroy {
         false, // isAddToBacklog
         additional,
         false, // isAddToBottom
+        !!taskData.isIgnoreShortSyntax,
       );
 
       PluginLog.log('PluginBridge: Task added successfully', { taskId });
@@ -1784,9 +1783,8 @@ export class PluginBridgeService implements OnDestroy {
    */
   // Mirrors MarkdownPasteService._parseTimeProps: respects the user's
   // shortSyntax.isEnableDue config, returns the cleaned title and any parsed
-  // time fields. Used for subtasks created via the plugin API, which opt out of
-  // the ShortSyntaxEffects pipeline (isIgnoreShortSyntax) to parse time only and
-  // keep tags/project inherited from the parent.
+  // time fields. The remaining syntax is resolved by ShortSyntaxEffects
+  // on addSubTask, unless the plugin explicitly opts out of all parsing.
   private _parseSubTaskTitleTimeProps(originalTitle: string): {
     title: string;
     timeProps: Partial<TaskCopy>;

@@ -1,9 +1,5 @@
 import type { BrowserContext, FrameLocator } from '@playwright/test';
 import { test, expect } from '../../fixtures/webdav.fixture';
-import {
-  enablePluginWithVerification,
-  waitForPluginManagementInit,
-} from '../../helpers/plugin-test.helpers';
 import { ProjectPage } from '../../pages/project.page';
 import { SyncPage } from '../../pages/sync.page';
 import { WorkViewPage } from '../../pages/work-view.page';
@@ -49,8 +45,21 @@ const openRules = async (c: WebDavClient): Promise<void> => {
 };
 
 const enableAutomations = async (c: WebDavClient): Promise<void> => {
-  expect(await waitForPluginManagementInit(c.page)).toBe(true);
-  expect(await enablePluginWithVerification(c.page, 'Automations', 15000)).toBe(true);
+  // UltraTasks ships Automations as a built-in feature, not a Marketplace plugin.
+  await c.page.locator('a[href="#/config"]').click();
+  const settings = c.page.getByRole('dialog', { name: 'Settings', exact: true });
+  await settings.getByRole('button', { name: 'Tasks & planning', exact: true }).click();
+  const row = settings.locator('[data-plugin-id="automations"]');
+  const toggle = row.getByRole('switch');
+  await expect(toggle).toBeVisible();
+  if (!(await toggle.isChecked())) {
+    await toggle.click();
+  }
+  await expect(toggle).toBeChecked();
+  await expect(
+    row.getByRole('button', { name: 'Manage rules', exact: true }),
+  ).toBeVisible();
+  await settings.getByRole('button', { name: 'Close', exact: true }).click();
   await openRules(c);
 };
 

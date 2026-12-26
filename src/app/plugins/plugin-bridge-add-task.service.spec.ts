@@ -237,6 +237,26 @@ describe('PluginBridgeService.addTask() — subtask creation', () => {
     expect(factoryCall.args[0].additional?.timeEstimate).toBe(0);
   });
 
+  it('forwards the explicit literal-title option for main tasks and subtasks', async () => {
+    const { service, store, taskService } = setup(true);
+    const title = 'subtask 15m @today !tomorrow p2';
+    await service.addTask({ title, parentId: 'parent-1' });
+    await service.addTask({ title, parentId: 'parent-1', isIgnoreShortSyntax: true });
+    const [parsed, literal] = store.dispatch.calls
+      .all()
+      .map((c) => c.args[0] as unknown as ReturnType<typeof addSubTask>);
+    expect(parsed.isIgnoreShortSyntax).toBeFalse();
+    expect(parsed.task.title).toBe('subtask @today !tomorrow p2');
+    expect(parsed.task.timeEstimate).toBe(15 * 60 * 1000);
+    expect(literal.isIgnoreShortSyntax).toBeTrue();
+    expect(literal.task.title).toBe(title);
+    expect(literal.task.timeEstimate).toBe(0);
+    await service.addTask({ title, isIgnoreShortSyntax: true });
+    expect(taskService.add.calls.mostRecent().args[4]).toBeTrue();
+    await service.addTask({ title });
+    expect(taskService.add.calls.mostRecent().args[4]).toBeFalse();
+  });
+
   // PluginCreateTaskData advertises dueDay, and TaskService.addSubTaskTo (used by
   // the local REST API) honours it — the plugin path used to drop it silently.
   it('passes dueDay through for subtasks', async () => {
@@ -358,6 +378,9 @@ describe('PluginBridgeService.addTask() — subtask creation', () => {
       tagIds: 'parentInherited',
       // Selects the branch rather than being copied onto the task.
       parentId: 'structural',
+      // A per-action parsing control, not a persisted TaskCopy field.
+      // The literal-title tests above verify both main and subtask branches.
+      isIgnoreShortSyntax: 'structural',
     };
 
     const ALL_FIELDS: PluginCreateTaskData = {

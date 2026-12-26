@@ -93,6 +93,25 @@ describe('HttpNotOkAPIError', () => {
     expect(err.detail).toBe('invalid_grant');
   });
 
+  it('preserves a diagnostic near the start of a long response body', () => {
+    const body = '<title>Service temporarily unavailable</title>' + ' '.repeat(25_000);
+    const err = new HttpNotOkAPIError(
+      new Response(body, { status: 503, statusText: 'Service Unavailable' }),
+      body,
+    );
+    expect(err.detail).toBe('Service temporarily unavailable');
+    expect(err.message).toBe('HTTP 503 Service Unavailable');
+  });
+
+  it('does not extract diagnostics beyond the scan limit', () => {
+    const body = ' '.repeat(25_000) + '<title>Late diagnostic</title>';
+    const err = new HttpNotOkAPIError(
+      new Response(body, { status: 503, statusText: 'Service Unavailable' }),
+      body,
+    );
+    expect(err.detail).toBeUndefined();
+  });
+
   it('caps detail at 300 chars', () => {
     const longTitle = 'X'.repeat(500);
     const body = `<title>${longTitle}</title>`;
