@@ -2,7 +2,8 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { TranslateModule } from '@ngx-translate/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { EMPTY } from 'rxjs';
+import { EMPTY, ReplaySubject } from 'rxjs';
+import { DataInitStateService } from '../../../core/data-init/data-init-state.service';
 import { signal } from '@angular/core';
 import { PluginIframeMessageType } from '@super-productivity/plugin-api';
 import { PluginIndexComponent } from './plugin-index.component';
@@ -19,8 +20,10 @@ describe('PluginIndexComponent', () => {
   let component: PluginIndexComponent;
   let pluginService: jasmine.SpyObj<PluginService>;
   let pluginBridge: jasmine.SpyObj<PluginBridgeService>;
+  let dataReady: ReplaySubject<boolean>;
 
   const setup = async (isAccountProfile = false): Promise<void> => {
+    dataReady = new ReplaySubject<boolean>(1);
     pluginService = jasmine.createSpyObj<PluginService>('PluginService', [
       'isInitialized',
       'initializePlugins',
@@ -60,6 +63,10 @@ describe('PluginIndexComponent', () => {
       providers: [
         { provide: IS_TAURI_ACCOUNT_SYNC_TOKEN, useValue: isAccountProfile },
         { provide: PluginService, useValue: pluginService },
+        {
+          provide: DataInitStateService,
+          useValue: { isAllDataLoadedInitially$: dataReady.asObservable() },
+        },
         { provide: PluginBridgeService, useValue: pluginBridge },
         { provide: PluginCleanupService, useValue: cleanupService },
         { provide: LayoutService, useValue: { isPanelResizing: signal(false) } },
@@ -93,6 +100,18 @@ describe('PluginIndexComponent', () => {
     await setup();
     expect(getIframe()).toBeTruthy();
     expect(component.isLoading()).toBe(false);
+  });
+
+  it('waits for local hydration before initializing a plugin on a cold route', async () => {
+    await setup();
+    pluginService.isInitialized.and.returnValue(false);
+    pluginService.initializePlugins.and.resolveTo();
+    const loading = component['_waitForPluginSystem']();
+    await Promise.resolve();
+    expect(pluginService.initializePlugins).not.toHaveBeenCalled();
+    dataReady.next(true);
+    await loading;
+    expect(pluginService.initializePlugins).toHaveBeenCalledTimes(1);
   });
 
   it('does not load plugin markup from a direct route in the account profile', async () => {

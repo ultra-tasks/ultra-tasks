@@ -71,6 +71,9 @@ const handleAddTask = (
   isAddToBottom: boolean,
   isAddToBacklog: boolean,
 ): RootState => {
+  // The existing entity wins a repeated create; its project, tags, and planner
+  // membership must also remain unchanged.
+  if (state[TASK_FEATURE_NAME].entities[task.id]) return state;
   let updatedState = state;
 
   // Determine if task should be added to Today tag
