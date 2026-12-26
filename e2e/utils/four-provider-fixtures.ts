@@ -390,5 +390,17 @@ export const openLinkedTaskList = async (page: Page): Promise<void> => {
   await page.evaluate((projectId) => {
     window.location.hash = `#/project/${projectId}/tasks`;
   }, task.projectId);
-  await expect(page.locator('task').filter({ hasText: 'source item' })).toBeVisible();
+  await expect(page).toHaveURL(
+    `${new URL(page.url()).origin}/#/project/${task.projectId}/tasks`,
+  );
+  // The URL changes before the outgoing Today view finishes its animation,
+  // and before the new project row mounts. Wait for the incoming view and
+  // for the overlapping route to leave, then require one exact task ID.
+  await expect(page.locator('work-view-page')).toHaveCount(1);
+  await expect(page.locator('.route-wrapper > tag-task-page')).toHaveCount(0);
+  await expect(page.locator('.route-wrapper > .ng-animating')).toHaveCount(0);
+  const row = page.locator(`task[data-task-id="${task.id}"]`);
+  await expect(row).toHaveCount(1);
+  await expect(row).toBeVisible();
+  await expect(row).toContainText('source item');
 };
