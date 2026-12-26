@@ -1,3 +1,4 @@
+import { TaskRepeatCfg } from '../../features/task-repeat-cfg/task-repeat-cfg.model';
 import { Project } from '../../features/project/project.model';
 import { Tag } from '../../features/tag/tag.model';
 import { IssueProviderKey } from '../../features/issue/issue.model';
@@ -35,6 +36,11 @@ export interface SearchItem {
   isTag?: boolean;
   /** A task in Recently deleted; selecting it restores it (#2778). */
   deletedEntry?: RecentlyDeletedEntry;
+  /** A series between copies, not a task instance. */
+  repeatCfg?: TaskRepeatCfg;
+  repeatRule?: string;
+  nextDay?: string | null;
+  nextDayLabel?: string | null;
 }
 
 export interface SearchQueryParams {
