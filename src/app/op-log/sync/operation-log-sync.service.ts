@@ -1104,15 +1104,8 @@ export class OperationLogSyncService {
     // 3. Client B uploads its pending local ops (now invalid)
     // 4. Client A silently filters them → both show "in sync" but no data exchanges
     //
-    // By checking BEFORE processing, we give the user a choice:
-    // - USE_REMOTE: discard local ops, apply the remote SYNC_IMPORT
-    // - USE_LOCAL: force upload local state (overriding remote)
-    // ─────────────────────────────────────────────────────────────────────────
-    // Flush in-flight captured ops before reading pending state. Without this,
-    // an op enqueued in OperationCaptureService but not yet drained to
-    // IndexedDB would be invisible to getUnsynced(), the gate would silently
-    // accept the import, and SyncImportFilterService would then discard the
-    // just-landed op as CONCURRENT.
+    // Prompt before apply, and flush captured ops before checking pending work:
+    // otherwise a just-landed, not-yet-persisted edit could be discarded.
     const incomingConflict =
       await this.syncImportConflictGateService.checkIncomingFullStateConflict(
         result.newOps,
@@ -1121,6 +1114,7 @@ export class OperationLogSyncService {
           // Pre-download snapshot from the orchestrator (falls back to a live read here,
           // which is correct on this path: no ops are persisted until processRemoteOps).
           isNeverSynced: options?.isNeverSynced,
+          completeRepairPrefixIds: result.completeRepairPrefixIds,
         },
       );
     let startupOpIdsToDiscard: string[] = [];
@@ -1176,7 +1170,10 @@ export class OperationLogSyncService {
         repairBaseServerSeq: result.latestServerSeq,
         rebaseKeptTimeDeltas: syncProvider.providerMode === 'superSyncOps',
         ignoredLocalFullStateOpIds: options?.ignoredLocalFullStateOpIds,
-        conflictRecheck: { isNeverSynced: options?.isNeverSynced },
+        conflictRecheck: {
+          isNeverSynced: options?.isNeverSynced,
+          completeRepairPrefixIds: result.completeRepairPrefixIds,
+        },
         fenceEpoch: options?.fenceEpoch,
         ...(incomingConflict.deferredRepairOpId
           ? { deferredRepairOpId: incomingConflict.deferredRepairOpId }
@@ -1318,6 +1315,7 @@ export class OperationLogSyncService {
       conflictRecheck?: {
         isNeverSynced?: boolean;
         preCapturedPendingOps?: OperationLogEntry[];
+        completeRepairPrefixIds?: readonly string[];
       };
       /** Sync epoch captured at cycle start (#9074); fences the apply. */
       fenceEpoch?: number;
@@ -1329,10 +1327,8 @@ export class OperationLogSyncService {
     let preApplyFullStateConflict: IncomingFullStateConflictGateResult | undefined;
     let preApplyRepairDeferred = false;
     let deferredRepairHealFailed = false;
-    // Drop the deferred repair, then treat the rest of the batch as ordinary
-    // remote ops. The snapshot is not lost work: this client already applies
-    // every op the repair was built from, so only the correction itself is
-    // skipped — and the post-apply validation below recomputes that locally.
+    // The gate verifies the deferred repair's prefix is held. Replay the rest
+    // of the batch and recompute the correction in post-apply validation.
     const opsToProcess = options?.deferredRepairOpId
       ? remoteOps.filter((op) => op.id !== options.deferredRepairOpId)
       : remoteOps;
@@ -1346,6 +1342,8 @@ export class OperationLogSyncService {
                 {
                   isNeverSynced: conflictRecheck.isNeverSynced,
                   preCapturedPendingOps: conflictRecheck.preCapturedPendingOps,
+                  repairPrefixOps: opsToProcess,
+                  completeRepairPrefixIds: conflictRecheck.completeRepairPrefixIds,
                 },
               );
             for (const opId of conflict.discardablePendingOpIds) {

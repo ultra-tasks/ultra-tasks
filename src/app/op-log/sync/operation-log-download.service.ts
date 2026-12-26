@@ -7,7 +7,7 @@ import {
 } from '@sp/sync-core';
 import { OperationLogStoreService } from '../persistence/operation-log-store.service';
 import { LockService } from './lock.service';
-import { Operation, VectorClock } from '../core/operation.types';
+import { Operation, OpType, VectorClock } from '../core/operation.types';
 import { mergeVectorClocks } from '../../core/util/vector-clock';
 import { OpLog } from '../../core/log';
 import {
@@ -294,6 +294,7 @@ export class OperationLogDownloadService implements OnDestroy {
     );
 
     const allNewOps: Operation[] = [];
+    const completeRepairPrefixIds: string[] = [];
     const allOpClocks: import('../core/operation.types').VectorClock[] = [];
     let downloadFailed = false;
     // Set when a bounds check stops the download early with more left on the
@@ -337,6 +338,16 @@ export class OperationLogDownloadService implements OnDestroy {
       const lastServerSeq = forceFromSeq0
         ? 0
         : await this._getTrustedCursor(syncProvider);
+      // An incremental contiguous server sequence proves the ordinary payloads
+      // leading to a repair were delivered. Own-client exclusion or pruning
+      // can leave gaps; those deliberately do not qualify.
+      let contiguousPrefix =
+        syncProvider.providerMode === 'superSyncOps' &&
+        lastServerSeq > 0 &&
+        !forceFromSeq0 &&
+        !options?.includeOwnAndAppliedOps
+          ? lastServerSeq
+          : undefined;
       // Raw-rebuild mode: an empty applied set disables the duplicate filter
       // below; a missing clientId makes the server include this client's own ops.
       const appliedOpIds = options?.includeOwnAndAppliedOps
@@ -519,6 +530,8 @@ export class OperationLogDownloadService implements OnDestroy {
           // dropping them here would lose them silently. 0 disables the filter
           // for the rest of this download (every real serverSeq is >= 1).
           deliveredUpToSeq = 0;
+          contiguousPrefix = undefined;
+          completeRepairPrefixIds.length = 0;
           reDeliveredCount = 0; // pre-reset skips belong to the discarded epoch
           // The checkpoint belongs to the old epoch too (and the re-download
           // may itself be cut off before the end-of-run clear).
@@ -587,6 +600,22 @@ export class OperationLogDownloadService implements OnDestroy {
           if (response.ops.some((serverOp) => serverOp.op.isPayloadEncrypted)) {
             sawEncryptedOp = true;
           }
+        }
+
+        // Keep proof only for a genuinely consecutive server prefix, not
+        // for a snapshot optimization or an unobserved sequence interval.
+        for (const { serverSeq, op } of response.ops) {
+          if (contiguousPrefix === undefined || serverSeq !== contiguousPrefix + 1) {
+            contiguousPrefix = undefined;
+            break;
+          }
+          if (
+            op.opType === OpType.Repair &&
+            op.repairBaseServerSeq === contiguousPrefix
+          ) {
+            completeRepairPrefixIds.push(op.id);
+          }
+          contiguousPrefix = serverSeq;
         }
 
         // Filter already applied ops
@@ -910,6 +939,7 @@ export class OperationLogDownloadService implements OnDestroy {
       failedFileCount: 0,
       needsFullStateUpload,
       latestServerSeq: checkpointSeq ?? finalLatestSeq,
+      ...(completeRepairPrefixIds.length ? { completeRepairPrefixIds } : {}),
       // Include all op clocks when force downloading from seq 0
       ...(forceFromSeq0 && allOpClocks.length > 0 ? { allOpClocks } : {}),
       // Include snapshot vector clock when snapshot optimization was used

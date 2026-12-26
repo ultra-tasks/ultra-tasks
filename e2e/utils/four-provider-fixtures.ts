@@ -390,5 +390,14 @@ export const openLinkedTaskList = async (page: Page): Promise<void> => {
   await page.evaluate((projectId) => {
     window.location.hash = `#/project/${projectId}/tasks`;
   }, task.projectId);
-  await expect(page.locator('task').filter({ hasText: 'source item' })).toBeVisible();
+  await page.waitForURL((url) => url.hash === `#/project/${task.projectId}/tasks`);
+  // The route animation briefly retains the outgoing Today view beside the
+  // incoming project. Wait for the old component to detach, then verify that
+  // the actual linked task has exactly one rendered row (not an arbitrary one).
+  await expect(page.locator('.route-wrapper > :not(router-outlet)')).toHaveCount(1);
+  await expect(page.locator('.route-wrapper > work-view-page')).toBeVisible();
+  const row = page.locator(`task[data-task-id="${task.id}"]`);
+  await expect(row).toHaveCount(1);
+  await expect(row).toBeVisible();
+  await expect(row).toContainText('source item');
 };

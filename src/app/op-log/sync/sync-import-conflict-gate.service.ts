@@ -9,6 +9,8 @@ import {
   OpType,
 } from '../core/operation.types';
 import { OperationWriteFlushService } from './operation-write-flush.service';
+import { VectorClock } from '../../core/util/vector-clock';
+import { MAX_VECTOR_CLOCK_SIZE } from '@sp/sync-core';
 import { SyncImportConflictData } from './dialog-sync-import-conflict/dialog-sync-import-conflict.component';
 import { isExampleTaskCreateOp } from '../validation/is-example-task-op.util';
 import { OpLog } from '../../core/log';
@@ -47,6 +49,74 @@ export interface IncomingFullStateConflictGateResult {
  */
 const isCausalRepair = (op: Operation): boolean =>
   op.opType === OpType.Repair && op.repairBaseServerSeq !== undefined;
+
+/**
+ * Whether the clocks this device knows cover every count in the REPAIR's clock
+ * (the author's own count minus the REPAIR itself). An entry missing locally
+ * reads as 0, and a REPAIR clock at the size cap may have lost entries the
+ * server pruned, so both err toward asking, never toward skipping.
+ *
+ * An author count further ahead also asks. It is either edits the author had
+ * not uploaded yet, which its upload folds into the snapshot and never sends
+ * on their own, or a counter spent on a rejected op such as a stale REPAIR
+ * that was rebuilt. The two look the same, and skipping the first would lose
+ * those edits, so both ask: a rebuilt REPAIR may ask needlessly (#12203).
+ * So may the author's next REPAIR after one this device skipped, as a skipped
+ * REPAIR never reaches the local clock.
+ */
+const clocksCoverRepair = (
+  repair: Operation,
+  heldClocks: VectorClock[],
+  precedingOps: Operation[],
+  completeServerPrefix: boolean,
+): boolean => {
+  const repairClock = repair.vectorClock;
+  const authorCount = Object.hasOwn(repairClock, repair.clientId)
+    ? repairClock[repair.clientId]
+    : 0;
+  if (
+    !Number.isSafeInteger(authorCount) ||
+    authorCount < 1 ||
+    Object.keys(repairClock).length >= MAX_VECTOR_CLOCK_SIZE
+  ) {
+    return false;
+  }
+  const held = new Map<string, number>();
+  for (const clock of heldClocks) {
+    for (const [id, count] of Object.entries(clock)) {
+      if (Number.isSafeInteger(count) && count >= 0) {
+        held.set(id, Math.max(held.get(id) ?? 0, count));
+      }
+    }
+  }
+  // A received operation carries its own edit, not the entire causal history
+  // stamped on it. Only advance the author's contiguous count; a foreign
+  // vector-clock entry cannot prove that the corresponding payload was received.
+  for (const op of precedingOps) {
+    const count = Object.hasOwn(op.vectorClock, op.clientId)
+      ? op.vectorClock[op.clientId]
+      : -1;
+    const known = held.get(op.clientId) ?? 0;
+    if (
+      Number.isSafeInteger(count) &&
+      count > known &&
+      (count === known + 1 ||
+        // For another author, a complete delivered server prefix proves
+        // there was no missing server op. Counter gaps can be local setup
+        // writes never uploaded. Keep the REPAIR author's stricter rule:
+        // its snapshot can also contain its own unuploaded work.
+        (completeServerPrefix && op.clientId !== repair.clientId))
+    ) {
+      held.set(op.clientId, count);
+    }
+  }
+  return Object.entries(repairClock).every(
+    ([id, count]) =>
+      Number.isSafeInteger(count) &&
+      count >= 0 &&
+      (held.get(id) ?? 0) >= (id === repair.clientId ? count - 1 : count),
+  );
+};
 
 /**
  * Decides whether an incoming full-state operation would discard meaningful local work.
@@ -114,6 +184,10 @@ export class SyncImportConflictGateService {
    *        the live set mid-upload: a local SYNC_IMPORT deleted on
    *        SYNC_IMPORT_EXISTS, full-state ops perma-rejected by the server, and a
    *        concurrent tab marking ops synced between lock release and this read.
+   * @param options.repairPrefixOps - Original interpretable download batch for
+   *        a pre-apply recheck which receives only the full-state partition.
+   *        Coverage is still checked; a newly-pending edit must not inherit
+   *        unconditional permission to defer an unverified repair.
    */
   async checkIncomingFullStateConflict(
     incomingOps: Operation[],
@@ -121,6 +195,8 @@ export class SyncImportConflictGateService {
       flushPendingWrites?: boolean;
       isNeverSynced?: boolean;
       preCapturedPendingOps?: OperationLogEntry[];
+      repairPrefixOps?: Operation[];
+      completeRepairPrefixIds?: readonly string[];
     } = {},
   ): Promise<IncomingFullStateConflictGateResult> {
     // Only the prefix this client can process may prompt: processRemoteOps
@@ -200,14 +276,29 @@ export class SyncImportConflictGateService {
     // concurrent work), force-download would discard this device's pending work,
     // and cancel just re-prompts next cycle. Defer the repair instead — this
     // device keeps its work, and its own post-sync repair pass fixes the same
-    // shared corruption locally. (#9773)
+    // shared corruption locally. (#9773) Only if this device holds the ops the
+    // repair covers; otherwise skipping it would lose them (#12203).
     if (isCausalRepair(fullStateOp)) {
-      OpLog.normal(
-        `SyncImportConflictGateService: Deferring incoming causal REPAIR ` +
-          `${fullStateOp.id} from client ${fullStateOp.clientId}; ` +
-          `${pendingOps.length} pending local op(s) stay put.`,
+      if (
+        await this._holdsRepairPrefix(
+          fullStateOp,
+          options.repairPrefixOps ?? incomingOps,
+          options.completeRepairPrefixIds?.includes(fullStateOp.id) === true,
+        )
+      ) {
+        OpLog.normal(
+          `SyncImportConflictGateService: Deferring incoming causal REPAIR ` +
+            `${fullStateOp.id} from client ${fullStateOp.clientId}; ` +
+            `${pendingOps.length} pending local op(s) stay put.`,
+        );
+        return { ...result, deferredRepairOpId: fullStateOp.id };
+      }
+      // Skipping it would drop remote ops this device never received, so the
+      // user decides instead; the cursor stays put until they do (#12203).
+      OpLog.warn(
+        `SyncImportConflictGateService: Incoming causal REPAIR ${fullStateOp.id} ` +
+          `covers ops this device lacks; asking instead of deferring.`,
       );
-      return { ...result, deferredRepairOpId: fullStateOp.id };
     }
 
     return {
@@ -220,6 +311,36 @@ export class SyncImportConflictGateService {
         isNeverSynced,
       },
     };
+  }
+
+  private async _holdsRepairPrefix(
+    repair: Operation,
+    incomingOps: Operation[],
+    completeServerPrefix: boolean,
+  ): Promise<boolean> {
+    const interpretable = takeInterpretableOpPrefix(incomingOps);
+    const index = interpretable.findIndex((op) => op.id === repair.id);
+    const prefix = index < 0 ? [] : interpretable.slice(0, index);
+    // Do not count another as-yet unapplied replacement (or operations it
+    // would replace) as state already held. The durable baseline below may
+    // independently prove coverage after that earlier replacement is applied.
+    const precedingOps = prefix.some((op) => FULL_STATE_OP_TYPES.has(op.opType))
+      ? []
+      : prefix;
+    const lastFullState = await this.opLogStore.getLatestFullStateOpEntry();
+    const appliedBaseline =
+      lastFullState?.source === 'local' || lastFullState?.applicationStatus === 'applied'
+        ? lastFullState.op.vectorClock
+        : undefined;
+    // Use the durable clock, not the fallback over pending/unapplied remote
+    // rows. A missing durable clock is not evidence of coverage.
+    const clock = (await this.opLogStore.getVectorClock()) ?? {};
+    return clocksCoverRepair(
+      repair,
+      [clock, ...(appliedBaseline ? [appliedBaseline] : [])],
+      precedingOps,
+      completeServerPrefix && precedingOps.length === prefix.length && index >= 0,
+    );
   }
 
   private _mergePendingOps(
