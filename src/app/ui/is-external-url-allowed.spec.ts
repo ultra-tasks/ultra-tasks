@@ -141,6 +141,14 @@ describe('isExternalUrlSchemeAllowed', () => {
       ].forEach((p) => expect(isPathSafeToOpen(p)).toBe(true));
     });
 
+    it('allows remote and in-app image sources, which the renderer gates with it', () => {
+      [
+        'https://example.com/a.png',
+        'data:image/png;base64,AA',
+        'indexeddb://clipboard-images/a',
+      ].forEach((p) => expect(isPathSafeToOpen(p)).toBe(true));
+    });
+
     it('blocks UNC paths AND remote file:// URLs (NTLM leak via shell.openPath)', () => {
       [
         '\\\\host\\share',
@@ -226,6 +234,8 @@ describe('hasExecutableFileExtension (shell.openPath execution gate)', () => {
       'evil.bat.', // trailing dot — Windows executes as evil.bat
       'evil.bat   ', // trailing spaces
       'evil.bat . ',
+      '"C:\\x\\evil.bat"', // Explorer's "Copy as path" quotes
+      'C:\\x\\evil.bat"',
       'evil.bat::$DATA', // NTFS ADS
       'C:\\x\\evil.bat:stream',
       'file:///C:/x.bat?download=1', // query stripped before the check
