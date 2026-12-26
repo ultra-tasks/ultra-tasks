@@ -18,6 +18,16 @@ describe('Microsoft To Do importer registration', () => {
     });
   });
 
+  it('enables native only with explicit registration and the registered app callback', () => {
+    const id = '00000000-0000-4000-8000-000000000001';
+    expect(
+      isMsTodoOAuthAvailable(false, true, 'capacitor://localhost', undefined, true),
+    ).toBeTrue();
+    expect(buildMsTodoOAuthConfig(id, true)?.nativeRedirectUri).toBe(
+      'app.ultratasks://plugin-oauth-callback',
+    );
+  });
+
   it('allows desktop and the exact TLS or local registered origin, not native/preview', () => {
     expect(isMsTodoOAuthAvailable(true, false, 'file://')).toBeTrue();
     expect(

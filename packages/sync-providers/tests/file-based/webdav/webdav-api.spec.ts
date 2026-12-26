@@ -18,6 +18,7 @@ import {
   RemoteFileNotFoundAPIError,
   WebDavNativeRequestError,
   WebDavSyncFolderUnusableSPError,
+  WebPageResponseSPError,
 } from '../../../src/errors';
 
 const cfg: WebdavPrivateCfg = {
@@ -295,9 +296,17 @@ describe('WebdavApi', () => {
       ).rejects.toBeInstanceOf(EmptyRemoteBodySPError);
     });
 
-    it('throws RemoteFileNotFoundAPIError when body is HTML', async () => {
+    it('throws WebPageResponseSPError when body is HTML', async () => {
       const adapter = makeAdapter();
       adapter.request.mockResolvedValue(okResponse('<!DOCTYPE html><html/>'));
+      await expect(
+        makeApi(adapter).download({ path: 'op-1.json' }),
+      ).rejects.toBeInstanceOf(WebPageResponseSPError);
+    });
+
+    it('keeps the bare not-found response as missing', async () => {
+      const adapter = makeAdapter();
+      adapter.request.mockResolvedValue(okResponse('There is nothing here, sorry.'));
       await expect(
         makeApi(adapter).download({ path: 'op-1.json' }),
       ).rejects.toBeInstanceOf(RemoteFileNotFoundAPIError);
@@ -867,6 +876,15 @@ describe('WebdavApi', () => {
       expect(r.rev).toBe('"new-rev"');
       expect(putsOf(adapter)).toHaveLength(1);
       expect(getsOf(adapter)).toHaveLength(2);
+    });
+
+    it('fails when a web page answers the PUT and every verification GET (#12691)', async () => {
+      const adapter = makeAdapter();
+      adapter.request.mockResolvedValue(okResponse('<!DOCTYPE html><html/>'));
+
+      await expect(
+        makeApi(adapter).upload({ path: 'op-1.json', data: 'new', expectedRev: null }),
+      ).rejects.toBeInstanceOf(WebPageResponseSPError);
     });
 
     it('re-reads when the verification GET fails at transport level', async () => {

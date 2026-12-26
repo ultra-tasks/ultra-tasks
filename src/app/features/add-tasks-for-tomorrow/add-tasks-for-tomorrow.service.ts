@@ -101,7 +101,9 @@ export class AddTasksForTomorrowService {
       this._store.select(selectTasksForPlannerDay(getDbDateStr(tomorrow))).pipe(first()),
     );
 
-    const allDue = tomorrowTasksFromPlanner;
+    // The planner index can be stale after sync; only the task's date is authoritative.
+    const dueIds = new Set([...dueWithTime, ...dueWithDay].map((task) => task.id));
+    const allDue = tomorrowTasksFromPlanner.filter((task) => dueIds.has(task.id));
 
     [...dueWithTime, ...dueWithDay].forEach((task) => {
       if (!allDue.find((t) => t.id === task.id)) {
@@ -196,7 +198,9 @@ export class AddTasksForTomorrowService {
       this._store.select(selectTasksForPlannerDay(todayStr)).pipe(first()),
     );
 
-    const allDue = todayTasksFromPlanner;
+    // Do not pull tasks whose newer date no longer matches the old planner day.
+    const dueIds = new Set([...dueWithTime, ...dueWithDay].map((task) => task.id));
+    const allDue = todayTasksFromPlanner.filter((task) => dueIds.has(task.id));
 
     [...dueWithTime, ...dueWithDay].forEach((task) => {
       if (!allDue.find((t) => t.id === task.id)) {

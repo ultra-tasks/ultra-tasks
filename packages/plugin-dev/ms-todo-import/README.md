@@ -8,7 +8,7 @@ live Microsoft To Do integration.
 
 - Signing in uses Authorization Code with PKCE and the Microsoft Graph delegated permission `Tasks.Read` only. No client secret, `offline_access` or refresh token is needed.
 - The host keeps the bearer token in memory and passes only the Graph response to the importer iframe. The host reads `graph.microsoft.com` over HTTPS and blocks redirects. The importer follows pagination only on that origin.
-- The importer is hidden when the registration is missing, on native Android/iOS, and on unregistered web origins. It does not affect the existing file importers.
+- The importer is hidden when the registration is missing, on native Android/iOS without explicit registration opt-in, and on unregistered web origins. It does not affect the existing file importers.
 - Link the [import privacy statement and consent revocation instructions](../../../docs/wiki/2.27-Import-from-Microsoft-To-Do.md#privacy) from the Entra app's public privacy policy URL. The same notice is reachable from the importer.
 - The import is list-by-list and is not transactional. A failure can leave the
   current project partial; the result tells the user which project to delete
@@ -21,7 +21,7 @@ live Microsoft To Do integration.
 3. For hosted web, if releasing the importer there, register the exact browser callback `https://app.ultratasks.app/assets/oauth-callback.html` on the Single-page application platform. The importer reuses the current plugin OAuth asset, not the account or planned per-provider OAuth route. Verify that the final deployment serves that exact static file and a real Microsoft personal account can sign in before enabling it. Do not register arbitrary preview origins.
 4. Set `ULTRA_MS_TODO_OAUTH_CLIENT_ID` to the public application (client) ID when building. Set `ULTRA_MS_TODO_WEB_ORIGIN` to the registered origin (e.g. `https://app.ultratasks.app`) only for a build that will support hosted web. The build embeds those public values via `npm run env`; no application secret belongs in client builds.
 
-Publisher verification may be required by some work/school tenants. Native mobile does not show the importer; users can import from a configured desktop or browser and then use their existing sync setup.
+Publisher verification may be required by some work/school tenants. For Android and iOS, register `app.ultratasks://plugin-oauth-callback` exactly on the public mobile/desktop Entra platform, then set `ULTRA_MS_TODO_NATIVE_ENABLED=true` in the native build environment. Until configured, the importer remains hidden on native; use desktop or browser and sync. Confirm a real Microsoft sign-in and import on both native platforms before enabling production builds.
 
 ## Mapping and deliberate losses
 
@@ -38,8 +38,21 @@ the month, and an end date. Anything else — a monthly day other than the due
 day, "last weekday", a fixed number of occurrences, or a repeat the app rejects
 — keeps the next due date and the rule text in the notes.
 
-Reminders, file attachments, completed tasks, My Day and linked emails/files
-are not imported; the preview lists the counts. Collision detection sees
+A reminder (`src/parse/from-graph.ts` `parseReminder`) schedules the task at
+the reminder time and sets the reminder to fire then, like "remind at start"
+in the schedule dialog. Super Productivity keeps one scheduled time per task,
+so a reminder is only imported when it is still ahead, the task does not
+repeat (a plugin-created repeat carries no time), and it falls on the due day
+or the task has none; otherwise the task keeps its due day and the preview
+counts the reminder as not imported. Only UTC reminder times (Graph's default)
+are read. Whether a reminder is still ahead is checked again when the import
+runs; one that passed while the preview was open falls back to the due day.
+The day match uses calendar days, not the app's start-of-next-day offset, so
+with a late day start a reminder just after midnight can land on the evening
+before.
+
+File attachments, completed tasks, My Day and linked emails/files are not
+imported; the preview lists the counts. Collision detection sees
 active projects only, so an archived prior import may not be recognized.
 
 ## Batch invariants
@@ -55,7 +68,7 @@ Changing any of these can orphan and delete imported subtasks or collapse many
 dispatches into one event-loop turn. The batch result is not authoritative, so
 the importer re-reads tasks and compares landed counts with the plan.
 
-Due dates, tags and repeats are follow-up `updateTask` calls because
+Due dates, reminders, tags and repeats are follow-up `updateTask` calls because
 the batch-create contract does not carry them. `TODAY` is virtual and must never
 be written to `task.tagIds`.
 

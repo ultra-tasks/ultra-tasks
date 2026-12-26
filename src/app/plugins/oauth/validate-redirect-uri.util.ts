@@ -3,6 +3,9 @@ import {
   OAUTH_LOOPBACK_PORT_MAX,
 } from '../../../../electron/shared-with-frontend/oauth-loopback.const';
 
+// Microsoft accepts the host-form custom scheme; both native apps register it.
+export const NATIVE_MS_TODO_REDIRECT_URI = 'app.ultratasks://plugin-oauth-callback';
+
 export const WEB_OAUTH_CALLBACK_PATH = '/assets/oauth-callback.html';
 
 /**
@@ -64,7 +67,10 @@ export const validateOAuthRedirectUri = (
     // hand-off pages in NATIVE_OAUTH_HANDOFF_URIS. Everything else is rejected — an
     // allowlist, which also closes the incomplete-scheme-check (no scheme can slip
     // through a denylist).
-    if (NATIVE_OAUTH_HANDOFF_URIS.includes(redirectUri)) {
+    if (
+      redirectUri === NATIVE_MS_TODO_REDIRECT_URI ||
+      NATIVE_OAUTH_HANDOFF_URIS.includes(redirectUri)
+    ) {
       return;
     }
     throw new Error(
