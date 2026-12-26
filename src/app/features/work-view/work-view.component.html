@@ -158,6 +158,7 @@
             @if (customized.groups) {
               @for (group of customized.groups; track group.key) {
                 <collapsible
+                  #groupPanel
                   class="task-section"
                   [title]="group.key | scheduledDateGroup: todayStr()"
                   [isIconBefore]="true"
@@ -167,12 +168,14 @@
                   (isExpandedChange)="customizerService.toggleGroupExpansion(group.key)"
                   [isGroup]="true"
                 >
-                  <task-list
-                    [tasks]="group.tasks"
-                    listId="PARENT"
-                    listModelId="UNDONE"
-                    [groupTagId]="group.tagId"
-                  ></task-list>
+                  @if (groupPanel.wasExpanded()) {
+                    <task-list
+                      [tasks]="group.tasks"
+                      listId="PARENT"
+                      listModelId="UNDONE"
+                      [groupTagId]="group.tagId"
+                    ></task-list>
+                  }
                 </collapsible>
               }
             } @else if (sections().length && !customizerService.isCustomized()) {
@@ -222,6 +225,7 @@
                     [cdkDragLockAxis]="'y'"
                   >
                     <collapsible
+                      #sectionPanel
                       class="task-section"
                       [title]="
                         section.title + ' (' + bySection.dict[section.id].length + ')'
@@ -259,12 +263,13 @@
                           </button>
                         </mat-menu>
                       </ng-container>
-
-                      <task-list
-                        [tasks]="bySection.dict[section.id]"
-                        [listId]="'PARENT'"
-                        [listModelId]="section.id"
-                      ></task-list>
+                      @if (sectionPanel.wasExpanded()) {
+                        <task-list
+                          [tasks]="bySection.dict[section.id]"
+                          [listId]="'PARENT'"
+                          [listModelId]="section.id"
+                        ></task-list>
+                      }
                       <add-task-inline
                         class="pin-above-nav"
                         [label]="T.F.TASK.ADD_TASK_BAR.TOOLTIP_ADD_TASK"
@@ -319,6 +324,7 @@
             >
               <!-- OVERDUE Outline -->
               <collapsible
+                #overduePanel
                 class="task-section"
                 [title]="(T.G.OVERDUE | translate) + ' (' + overdueTasks().length + ')'"
                 [isExpanded]="!isOverdueHidden()"
@@ -346,12 +352,14 @@
                 </div>
 
                 <div>
-                  <task-list
-                    [tasks]="overdueTasks()"
-                    [isSortingDisabled]="true"
-                    listId="PARENT"
-                    listModelId="OVERDUE"
-                  ></task-list>
+                  @if (overduePanel.wasExpanded()) {
+                    <task-list
+                      [tasks]="overdueTasks()"
+                      [isSortingDisabled]="true"
+                      listId="PARENT"
+                      listModelId="OVERDUE"
+                    ></task-list>
+                  }
                 </div>
               </collapsible>
             </section>
@@ -366,6 +374,7 @@
               class="collapsible-section"
             >
               <collapsible
+                #laterTodayPanel
                 class="task-section"
                 [title]="
                   (T.WW.LATER_TODAY | translate) +
@@ -378,13 +387,15 @@
                 [isIconBefore]="true"
                 [isGroup]="true"
               >
-                <task-list
-                  [tasks]="laterTodayTasks()"
-                  [isSortingDisabled]="true"
-                  listId="PARENT"
-                  listModelId="LATER_TODAY"
-                ></task-list>
-                @if (laterTodayCalendarEvents().length) {
+                @if (laterTodayPanel.wasExpanded()) {
+                  <task-list
+                    [tasks]="laterTodayTasks()"
+                    [isSortingDisabled]="true"
+                    listId="PARENT"
+                    listModelId="LATER_TODAY"
+                  ></task-list>
+                }
+                @if (laterTodayPanel.wasExpanded() && laterTodayCalendarEvents().length) {
                   <div class="later-today-cal-events">
                     @for (calEv of laterTodayCalendarEvents(); track calEv.id) {
                       <planner-calendar-event

@@ -10,9 +10,10 @@
       }
     </div>
   }
-  <ng-container *ngTemplateOutlet="content" />
+  <ng-container *ngTemplateOutlet="content; context: { buildForm: true }" />
 } @else {
   <collapsible
+    #panel
     (isExpandedChange)="isExpandedChange.emit($event)"
     [isExpanded]="isExpanded"
     [isIconBefore]="true"
@@ -47,10 +48,15 @@
         }
       </help-section>
     }
-    <ng-container *ngTemplateOutlet="content" />
+    <ng-container
+      *ngTemplateOutlet="content; context: { buildForm: panel.wasExpanded() }"
+    />
   </collapsible>
 }
-<ng-template #content>
+<ng-template
+  #content
+  let-buildForm="buildForm"
+>
   <div
     class="form-wrapper {{ section?.key }}"
     [class.settings-form-wrapper]="settingsLayout"
@@ -65,7 +71,7 @@
         (save)="onSave({ sectionKey: 'keyboard', config: $event })"
       />
     }
-    @if (section?.items && !section?.customSection) {
+    @if (buildForm && section?.items && !section?.customSection) {
       <config-form
         (save)="onSave($event)"
         [cfg]="cfg"
