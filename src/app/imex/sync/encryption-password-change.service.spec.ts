@@ -3,7 +3,7 @@ import { EncryptionPasswordChangeService } from './encryption-password-change.se
 import { SyncProviderManager } from '../../op-log/sync-providers/provider-manager.service';
 import { CleanSlateService } from '../../op-log/clean-slate/clean-slate.service';
 import { OperationLogUploadService } from '../../op-log/sync/operation-log-upload.service';
-import { SyncProviderId } from '../../op-log/sync-providers/provider.const';
+import { SyncProviderId, SyncStatus } from '../../op-log/sync-providers/provider.const';
 import { SyncWrapperService } from './sync-wrapper.service';
 import { OperationLogStoreService } from '../../op-log/persistence/operation-log-store.service';
 import { WrappedProviderService } from '../../op-log/sync-providers/wrapped-provider.service';
@@ -66,32 +66,34 @@ describe('EncryptionPasswordChangeService', () => {
     );
 
     // Mock SyncWrapperService - runWithSyncBlocked should just execute the callback
-    mockSyncWrapper = jasmine.createSpyObj('SyncWrapperService', ['runWithSyncBlocked']);
+    mockSyncWrapper = jasmine.createSpyObj('SyncWrapperService', [
+      'sync',
+      'runWithSyncBlocked',
+    ]);
+    mockSyncWrapper.sync.and.resolveTo(SyncStatus.InSync);
     mockSyncWrapper.runWithSyncBlocked.and.callFake(
       async <T>(operation: () => Promise<T>): Promise<T> => {
         return operation();
       },
     );
 
-    // Mock OperationLogStoreService
-    // First call: check for unsynced user ops (should return empty)
-    // Second call: verify SYNC_IMPORT was stored after clean slate
+    // Nothing is pending until the clean slate stores its SYNC_IMPORT.
     mockOpLogStore = jasmine.createSpyObj('OperationLogStoreService', ['getUnsynced']);
-    let getUnsyncedCallCount = 0;
-    mockOpLogStore.getUnsynced.and.callFake((): any => {
-      getUnsyncedCallCount++;
-      if (getUnsyncedCallCount === 1) {
-        // First call: no unsynced user operations
-        return Promise.resolve([]);
-      } else {
-        // Second call: SYNC_IMPORT was created by clean slate
-        return Promise.resolve([{ seq: 1, op: { opType: OpType.SyncImport } }]);
-      }
-    });
+    mockOpLogStore.getUnsynced.and.callFake((): any =>
+      Promise.resolve(
+        mockCleanSlateService.createCleanSlate.calls.any()
+          ? [{ seq: 1, op: { opType: OpType.SyncImport } }]
+          : [],
+      ),
+    );
 
     mockDownloadService = jasmine.createSpyObj('OperationLogDownloadService', [
       'clearUndecryptableRemoteOps',
+      'getUndecryptableRemoteOps',
+      'hasUnseenRemoteOps',
     ]);
+    mockDownloadService.getUndecryptableRemoteOps.and.returnValue(null);
+    mockDownloadService.hasUnseenRemoteOps.and.returnValue(false);
 
     TestBed.configureTestingModule({
       providers: [
@@ -216,7 +218,7 @@ describe('EncryptionPasswordChangeService', () => {
       let callCount = 0;
       mockOpLogStore.getUnsynced.and.callFake((): any => {
         callCount++;
-        if (callCount === 1) {
+        if (callCount <= 2) {
           return Promise.resolve([]);
         } else {
           return Promise.resolve([{ seq: 1, op: { opType: OpType.SyncImport } }]);
@@ -234,15 +236,15 @@ describe('EncryptionPasswordChangeService', () => {
       let callCount = 0;
       mockOpLogStore.getUnsynced.and.callFake((): any => {
         callCount++;
-        if (callCount === 1) {
-          // First call: only full-state ops (should be ignored)
+        if (callCount <= 2) {
+          // Before the clean slate: only full-state ops (should be ignored)
           return Promise.resolve([
             { seq: 1, op: { opType: OpType.SyncImport } } as any,
             { seq: 2, op: { opType: OpType.BackupImport } } as any,
             { seq: 3, op: { opType: OpType.Repair } } as any,
           ]);
         } else {
-          // Second call: fresh SYNC_IMPORT from clean slate
+          // Fresh SYNC_IMPORT from clean slate
           return Promise.resolve([{ seq: 4, op: { opType: OpType.SyncImport } }]);
         }
       });
@@ -280,7 +282,7 @@ describe('EncryptionPasswordChangeService', () => {
       let callCount = 0;
       mockOpLogStore.getUnsynced.and.callFake((): any => {
         callCount++;
-        if (callCount === 1) {
+        if (callCount <= 2) {
           return Promise.resolve([]);
         } else {
           return Promise.resolve([{ seq: 1, op: { opType: OpType.SyncImport } }]);
@@ -314,7 +316,7 @@ describe('EncryptionPasswordChangeService', () => {
       let callCount = 0;
       mockOpLogStore.getUnsynced.and.callFake((): any => {
         callCount++;
-        if (callCount === 1) {
+        if (callCount <= 2) {
           return Promise.resolve([]);
         } else {
           return Promise.resolve([{ seq: 1, op: { opType: OpType.SyncImport } }]);
@@ -340,7 +342,7 @@ describe('EncryptionPasswordChangeService', () => {
       let callCount = 0;
       mockOpLogStore.getUnsynced.and.callFake((): any => {
         callCount++;
-        if (callCount === 1) {
+        if (callCount <= 2) {
           return Promise.resolve([]);
         } else {
           return Promise.resolve([{ seq: 1, op: { opType: OpType.SyncImport } }]);
@@ -372,12 +374,20 @@ describe('EncryptionPasswordChangeService', () => {
     it('should execute steps in correct order', async () => {
       const callOrder: string[] = [];
 
-      // Setup two-call mock for getUnsynced
+      mockSyncWrapper.sync.and.callFake(async () => {
+        callOrder.push('sync');
+        return SyncStatus.UpdateLocal;
+      });
+      mockSyncWrapper.runWithSyncBlocked.and.callFake(<T>(op: () => Promise<T>) => {
+        callOrder.push('runWithSyncBlocked');
+        return op();
+      });
+
       let getUnsyncedCount = 0;
       mockOpLogStore.getUnsynced.and.callFake((): any => {
         getUnsyncedCount++;
         callOrder.push(`getUnsynced(${getUnsyncedCount})`);
-        if (getUnsyncedCount === 1) {
+        if (getUnsyncedCount <= 2) {
           return Promise.resolve([]);
         } else {
           return Promise.resolve([{ seq: 1, op: { opType: OpType.SyncImport } }]);
@@ -409,14 +419,42 @@ describe('EncryptionPasswordChangeService', () => {
       await service.changePassword(TEST_PASSWORD);
 
       expect(callOrder).toEqual([
-        'getUnsynced(1)', // Check for unsynced user ops
+        'getUnsynced(1)', // Check for interrupted password change
+        'sync',
+        'runWithSyncBlocked',
+        'getUnsynced(2)', // Check for unsynced user ops
         'createCleanSlate',
-        'getUnsynced(2)', // Verify SYNC_IMPORT was stored
+        'getUnsynced(3)', // Verify SYNC_IMPORT was stored
         'setProviderConfig',
         // clearSessionKeyCache() runs here (not trackable - module-level function)
         // WrappedProviderService cache is auto-invalidated via providerConfigChanged$
         'uploadPendingOps',
       ]);
+    });
+
+    it('leaves remote data and credentials untouched after a failed preflight', async () => {
+      mockSyncWrapper.sync.and.resolveTo('HANDLED_ERROR');
+      await expectAsync(service.changePassword(TEST_PASSWORD)).toBeRejectedWithError(
+        /Sync did not complete/,
+      );
+      expect(mockCleanSlateService.createCleanSlate).not.toHaveBeenCalled();
+      expect(mockProviderManager.setProviderConfig).not.toHaveBeenCalled();
+      expect(mockUploadService.uploadPendingOps).not.toHaveBeenCalled();
+    });
+
+    it('skips the preflight only for explicit replacement of unreadable remote data', async () => {
+      await service.changePassword(TEST_PASSWORD, { skipSync: true });
+      expect(mockSyncWrapper.sync).not.toHaveBeenCalled();
+      expect(mockCleanSlateService.createCleanSlate).toHaveBeenCalled();
+    });
+
+    it('retries an interrupted password change without a preflight with the lost old key', async () => {
+      mockOpLogStore.getUnsynced.and.resolveTo([
+        { op: { opType: OpType.SyncImport, syncImportReason: 'PASSWORD_CHANGED' } },
+      ] as Awaited<ReturnType<OperationLogStoreService['getUnsynced']>>);
+      await service.changePassword(TEST_PASSWORD);
+      expect(mockSyncWrapper.sync).not.toHaveBeenCalled();
+      expect(mockCleanSlateService.createCleanSlate).toHaveBeenCalled();
     });
 
     it('should run password change with sync blocked to prevent race conditions', async () => {
@@ -519,7 +557,7 @@ describe('EncryptionPasswordChangeService', () => {
       let callCount = 0;
       mockOpLogStore.getUnsynced.and.callFake((): any => {
         callCount++;
-        if (callCount === 1) {
+        if (callCount <= 2) {
           return Promise.resolve([]);
         } else {
           return Promise.resolve([{ seq: 1, op: { opType: OpType.SyncImport } }]);
@@ -544,7 +582,7 @@ describe('EncryptionPasswordChangeService', () => {
       let callCount = 0;
       mockOpLogStore.getUnsynced.and.callFake((): any => {
         callCount++;
-        if (callCount === 1) {
+        if (callCount <= 2) {
           return Promise.resolve([]); // No unsynced user ops
         } else {
           return Promise.resolve([]); // SYNC_IMPORT not stored (problem!)

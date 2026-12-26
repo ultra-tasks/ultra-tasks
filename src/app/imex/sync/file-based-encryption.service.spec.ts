@@ -9,7 +9,9 @@ import {
 } from '../../op-log/util/client-id.provider';
 import { FileBasedSyncAdapterService } from '../../op-log/sync-providers/file-based/file-based-sync-adapter.service';
 import { GlobalConfigService } from '../../features/config/global-config.service';
-import { SyncProviderId } from '../../op-log/sync-providers/provider.const';
+import { SyncProviderId, SyncStatus } from '../../op-log/sync-providers/provider.const';
+import { SyncWrapperService } from './sync-wrapper.service';
+import { OperationLogDownloadService } from '../../op-log/sync/operation-log-download.service';
 import {
   FileSyncProvider,
   SyncProviderBase,
@@ -22,6 +24,7 @@ describe('FileBasedEncryptionService', () => {
   let mockVectorClockService: jasmine.SpyObj<VectorClockService>;
   let mockClientIdProvider: jasmine.SpyObj<ClientIdProvider>;
   let mockFileBasedAdapter: jasmine.SpyObj<FileBasedSyncAdapterService>;
+  let mockSyncWrapper: jasmine.SpyObj<SyncWrapperService>;
   let mockGlobalConfigService: jasmine.SpyObj<GlobalConfigService>;
   let mockProvider: FileSyncProvider<SyncProviderId>;
   let mockAdapter: {
@@ -100,15 +103,26 @@ describe('FileBasedEncryptionService', () => {
       'updateSection',
     ]);
 
+    mockSyncWrapper = jasmine.createSpyObj('SyncWrapperService', [
+      'sync',
+      'runWithSyncBlocked',
+    ]);
+    mockSyncWrapper.sync.and.resolveTo(SyncStatus.InSync);
+    mockSyncWrapper.runWithSyncBlocked.and.callFake(<T>(op: () => Promise<T>) => op());
     TestBed.configureTestingModule({
       providers: [
         FileBasedEncryptionService,
+        { provide: SyncWrapperService, useValue: mockSyncWrapper },
         { provide: SyncProviderManager, useValue: mockProviderManager },
         { provide: StateSnapshotService, useValue: mockStateSnapshotService },
         { provide: VectorClockService, useValue: mockVectorClockService },
         { provide: CLIENT_ID_PROVIDER, useValue: mockClientIdProvider },
         { provide: FileBasedSyncAdapterService, useValue: mockFileBasedAdapter },
         { provide: GlobalConfigService, useValue: mockGlobalConfigService },
+        {
+          provide: OperationLogDownloadService,
+          useValue: { hasUnseenRemoteOps: () => false },
+        },
       ],
     });
 
@@ -116,6 +130,15 @@ describe('FileBasedEncryptionService', () => {
   });
 
   describe('enableEncryption', () => {
+    it('does not replace remote if preflight sync fails', async () => {
+      mockSyncWrapper.sync.and.resolveTo('HANDLED_ERROR');
+      await expectAsync(service.enableEncryption('new-password')).toBeRejectedWithError(
+        /Sync did not complete/,
+      );
+      expect(mockAdapter.uploadSnapshot).not.toHaveBeenCalled();
+      expect(mockProviderManager.setProviderConfig).not.toHaveBeenCalled();
+    });
+
     it('should throw when encryptKey is empty', async () => {
       await expectAsync(service.enableEncryption('')).toBeRejectedWithError(
         'Encryption password is required',
