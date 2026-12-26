@@ -59,7 +59,34 @@ test('resume before the next tracking tick preserves work recorded before sleep'
       ],
       env: { ...process.env, NODE_ENV: 'PROD', LIBGL_ALWAYS_SOFTWARE: '1' },
     });
+    const child = app.process();
+    child.stdout?.on('data', (data) => process.stdout.write(data));
+    child.stderr?.on('data', (data) => process.stderr.write(data));
+    // Observe the real main-process hold transitions; do not complete them from
+    // the test. On a timeout these distinguish an unhandled hold from a quit
+    // that actually ran but never delivered Playwright's close event.
+    await app.evaluate(({ ipcMain }) => {
+      for (const event of [
+        'REGISTER_BEFORE_CLOSE',
+        'UNREGISTER_BEFORE_CLOSE',
+        'BEFORE_CLOSE_DONE',
+      ]) {
+        ipcMain.on(event, (_event, payload) => {
+          console.log('[native-regression]', event, payload?.id);
+        });
+      }
+    });
     const page = await app.firstWindow();
+    page.on('console', (message) => {
+      if (
+        /OperationWriteFlushService|before.close|quit|idle time|resume|error/i.test(
+          message.text(),
+        )
+      ) {
+        console.log('[renderer]', message.type(), message.text());
+      }
+    });
+    page.on('pageerror', (error) => console.log('[renderer pageerror]', error.message));
     page.on('dialog', (dialog) => void dialog.accept());
     // firstWindow can return the initial about:blank BrowserWindow before
     // mainWin.loadURL() navigates it to the packaged renderer.
@@ -74,7 +101,29 @@ test('resume before the next tracking tick preserves work recorded before sleep'
     await closingApp.evaluate(({ app: electronApp }) => {
       setTimeout(() => electronApp.quit(), 0);
     });
-    await closed;
+    try {
+      await closed;
+    } catch (error) {
+      // Only read logs from the isolated synthetic profile used by this test.
+      // The original close failure still fails the regression.
+      const windows = closingApp.windows();
+      for (const window of windows) {
+        console.log(
+          '[native-regression] dialogs:',
+          await window
+            .locator('mat-dialog-container')
+            .allTextContents()
+            .catch(() => []),
+        );
+      }
+      console.log(
+        '[native-regression] main log:',
+        await readFile(path.join(profile, 'logs', 'main.log'), 'utf8')
+          .then((value) => value.slice(-12000))
+          .catch(() => 'unavailable'),
+      );
+      throw error;
+    }
     app = undefined;
   };
 
@@ -172,9 +221,16 @@ test('resume before the next tracking tick preserves work recorded before sleep'
     await quit();
   } finally {
     if (app) {
-      const closed = app.waitForEvent('close').catch(() => {});
-      await app.evaluate(({ app: electronApp }) => electronApp.exit(0)).catch(() => {});
+      // Failure cleanup only. The tested graceful quit above must have
+      // succeeded before reaching the persistence assertion.
+      const child = app.process();
+      const closed = app.waitForEvent('close', { timeout: 5_000 }).catch(() => {});
+      await Promise.race([
+        app.evaluate(({ app: electronApp }) => electronApp.exit(0)).catch(() => {}),
+        new Promise<void>((resolve) => setTimeout(resolve, 2_000)),
+      ]);
       await closed;
+      if (child.exitCode === null && child.signalCode === null) child.kill('SIGKILL');
     }
     // Electron's child processes can still write to the profile after the main
     // process exits; retry like e2e/electron/packaged-app-smoke.cjs does.
