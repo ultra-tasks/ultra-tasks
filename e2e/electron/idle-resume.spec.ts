@@ -2,6 +2,7 @@ import { _electron, expect, test, ElectronApplication, Page } from '@playwright/
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { ImportPage } from '../pages/import.page';
 
 interface Backup {
   data: {
@@ -20,16 +21,10 @@ const exportBackup = async (
   page: Page,
   directory: string,
 ): Promise<Backup> => {
-  await page.evaluate(() => (location.hash = '/config'));
-  await page
-    .locator('mat-tab-header [role=tab]')
-    .filter({ hasText: 'cloud_sync' })
-    .click();
-  const section = page.locator('collapsible').filter({ hasText: 'Import/Export' });
-  const exportButton = section.getByRole('button', { name: 'Export Data', exact: true });
-  if (!(await exportButton.isVisible())) {
-    await section.locator('.collapsible-header').click();
-  }
+  // UltraTasks uses the same Import & export settings dialog on Electron and web.
+  const importer = new ImportPage(page);
+  await importer.navigateToImportPage();
+  const exportButton = importer.exportBackupBtn;
   const file = path.join(directory, `export-${Date.now()}.json`);
   await app.evaluate(({ session }, target) => {
     session.defaultSession.once('will-download', (_event, item) =>
@@ -64,23 +59,98 @@ test('resume before the next tracking tick preserves work recorded before sleep'
       ],
       env: { ...process.env, NODE_ENV: 'PROD', LIBGL_ALWAYS_SOFTWARE: '1' },
     });
+    const child = app.process();
+    child.stdout?.on('data', (data) => process.stdout.write(data));
+    child.stderr?.on('data', (data) => process.stderr.write(data));
+    // Playwright's close event waits for the spawned process's stdio to close.
+    // On CI, external apps started by the OS can inherit these pipes and hold
+    // them after Electron has really exited. Close only our diagnostic read
+    // streams, and only after the actual main-process exit event has arrived.
+    child.once('exit', (code, signal) => {
+      console.log('[native-regression] Electron exited:', code, signal);
+      child.stdout?.destroy();
+      child.stderr?.destroy();
+    });
+    // Observe the real main-process hold transitions; do not complete them from
+    // the test. On a timeout these distinguish an unhandled hold from a quit
+    // that actually ran but never delivered Playwright's close event.
+    await app.evaluate(({ ipcMain }) => {
+      for (const event of [
+        'REGISTER_BEFORE_CLOSE',
+        'UNREGISTER_BEFORE_CLOSE',
+        'BEFORE_CLOSE_DONE',
+      ]) {
+        ipcMain.on(event, (_event, payload) => {
+          console.log('[native-regression]', event, payload?.id);
+        });
+      }
+    });
     const page = await app.firstWindow();
+    page.on('console', (message) => {
+      if (
+        /OperationWriteFlushService|before.close|quit|idle time|resume|error/i.test(
+          message.text(),
+        )
+      ) {
+        console.log('[renderer]', message.type(), message.text());
+      }
+    });
+    page.on('pageerror', (error) => console.log('[renderer pageerror]', error.message));
     page.on('dialog', (dialog) => void dialog.accept());
+    // firstWindow can return the initial about:blank BrowserWindow before
+    // mainWin.loadURL() navigates it to the packaged renderer.
+    await page.waitForURL(/^file:.*\/index\.html(?:#.*)?$/, {
+      waitUntil: 'domcontentloaded',
+    });
     return page;
   };
   const quit = async (): Promise<void> => {
     const closingApp = app!;
-    const closed = closingApp.waitForEvent('close');
-    await closingApp.evaluate(({ app: electronApp }) => {
-      setTimeout(() => electronApp.quit(), 0);
-    });
-    await closed;
+    const child = closingApp.process();
+    let timeout: ReturnType<typeof setTimeout> | undefined;
+    try {
+      // The Playwright close handler calls Electron app.quit(), then detaches its
+      // Node inspector before awaiting the real process exit. Calling quit via
+      // evaluate alone leaves Node waiting for the debugger to disconnect.
+      await Promise.race([
+        closingApp.close(),
+        new Promise<never>((_, reject) => {
+          timeout = setTimeout(
+            () => reject(new Error('Graceful quit timed out')),
+            30_000,
+          );
+        }),
+      ]);
+      expect(child.exitCode).toBe(0);
+      expect(child.signalCode).toBeNull();
+    } catch (error) {
+      // Only read logs from the isolated synthetic profile used by this test.
+      // The original close failure still fails the regression.
+      const windows = closingApp.windows();
+      for (const window of windows) {
+        console.log(
+          '[native-regression] dialogs:',
+          await window
+            .locator('mat-dialog-container')
+            .allTextContents()
+            .catch(() => []),
+        );
+      }
+      console.log(
+        '[native-regression] main log:',
+        await readFile(path.join(profile, 'logs', 'main.log'), 'utf8')
+          .then((value) => value.slice(-12000))
+          .catch(() => 'unavailable'),
+      );
+      throw error;
+    } finally {
+      clearTimeout(timeout);
+    }
     app = undefined;
   };
 
   try {
     let page = await launch();
-    await page.waitForLoadState('domcontentloaded');
     await page.evaluate(() => {
       for (const key of [
         'SUP_ONBOARDING_PRESET_DONE',
@@ -94,11 +164,23 @@ test('resume before the next tracking tick preserves work recorded before sleep'
     // Installed before the reload, so every app timer runs on the controllable
     // clock. Time flows normally until the test pauses it.
     await page.clock.install();
-    await page.reload();
+    const dataLoaded = page.waitForEvent('console', {
+      predicate: (message) => message.text().includes('[SP_ALL] All Data was loaded'),
+      timeout: 30_000,
+    });
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await dataLoaded;
     await page.locator('task-list').first().waitFor();
     await expect(page.locator('.loading-full-page-wrapper')).not.toBeVisible();
     const input = page.locator('add-task-bar.global .main-input');
-    if (!(await input.isVisible())) await page.locator('.tour-addBtn').click();
+    if (!(await input.isVisible())) {
+      await page.evaluate(
+        () =>
+          document.activeElement instanceof HTMLElement && document.activeElement.blur(),
+      );
+      await page.keyboard.press('Shift+A');
+    }
+    await input.waitFor({ state: 'visible' });
     await input.fill('Synthetic resume regression');
     await page.locator('.e2e-add-task-submit').click();
     await page.keyboard.press('Escape');
@@ -111,11 +193,7 @@ test('resume before the next tracking tick preserves work recorded before sleep'
     backup.data.task.entities[id].timeSpentOnDay = { [today]: previousWork };
     const seed = path.join(directory, 'seed.json');
     await writeFile(seed, JSON.stringify(backup));
-    const imported = page.waitForEvent('console', {
-      predicate: (message) => message.text().includes('Load(import) all data'),
-    });
-    await page.locator('file-imex input[type=file]').setInputFiles(seed);
-    await imported;
+    await new ImportPage(page).importBackupFile(seed);
     await expect(page.locator('.loading-full-page-wrapper')).not.toBeVisible();
     await page.evaluate(() => (location.hash = '/tag/TODAY/tasks'));
     const task = page.locator(`[data-task-id="${id}"]`);
@@ -165,9 +243,16 @@ test('resume before the next tracking tick preserves work recorded before sleep'
     await quit();
   } finally {
     if (app) {
-      const closed = app.waitForEvent('close').catch(() => {});
-      await app.evaluate(({ app: electronApp }) => electronApp.exit(0)).catch(() => {});
+      // Failure cleanup only. The tested graceful quit above must have
+      // succeeded before reaching the persistence assertion.
+      const child = app.process();
+      const closed = app.waitForEvent('close', { timeout: 5_000 }).catch(() => {});
+      await Promise.race([
+        app.evaluate(({ app: electronApp }) => electronApp.exit(0)).catch(() => {}),
+        new Promise<void>((resolve) => setTimeout(resolve, 2_000)),
+      ]);
       await closed;
+      if (child.exitCode === null && child.signalCode === null) child.kill('SIGKILL');
     }
     // Electron's child processes can still write to the profile after the main
     // process exits; retry like e2e/electron/packaged-app-smoke.cjs does.

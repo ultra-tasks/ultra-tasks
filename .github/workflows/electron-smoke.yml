@@ -114,6 +114,20 @@ jobs:
       - name: Install xvfb
         run: sudo apt-get update && sudo apt-get install -y xvfb
 
+      - name: Install pinned Electron runtime for native regression
+        # Electron 42+ does not download the binary during npm install.
+        # The installer uses the package version and its bundled checksums.
+        run: node node_modules/electron/install.js
+
+      - name: Native suspend, resume and quit persistence regression
+        run: |
+          set -o pipefail
+          mkdir -p .tmp/smoke
+          xvfb-run --auto-servernum --server-args="-screen 0 1280x720x24" \
+            npx playwright test --config e2e/playwright.electron.config.ts \
+              e2e/electron/idle-resume.spec.ts --reporter=line \
+            2>&1 | tee .tmp/smoke/idle-resume.log
+
       - name: Smoke test packaged app task flow
         run: |
           set -o pipefail
