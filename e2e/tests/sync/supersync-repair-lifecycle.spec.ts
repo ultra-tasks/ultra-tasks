@@ -394,6 +394,127 @@ const failRepairCacheWrite = async (page: Page, keepFailing: boolean): Promise<v
 test.describe('@supersync REPAIR lifecycle', () => {
   test.describe.configure({ mode: 'serial' });
 
+  test('a quota-refused REPAIR stays pending and cannot block an explicit clean-slate replacement', async ({
+    browser,
+    baseURL,
+    testRunId,
+  }) => {
+    test.setTimeout(180000);
+    const clients: SimulatedE2EClient[] = [];
+    const title = `A-${testRunId}-QuotaRepair`;
+    const afterTitle = `A-${testRunId}-AfterQuotaRecovery`;
+    const user = await createTestUser(testRunId);
+    const config = getSuperSyncConfig(user);
+    try {
+      for (const name of ['A', 'B']) {
+        const client = await createSimulatedClient(browser, baseURL!, name, testRunId);
+        clients.push(client);
+        await client.workView.waitForTaskList();
+        await client.sync.setupSuperSync(config);
+      }
+      const [a, b] = clients;
+      await a.workView.addTask(title);
+      await a.sync.syncAndWait();
+      await b.sync.syncAndWait();
+      await waitForTask(b.page, title);
+
+      // Model a full account at the actual HTTP boundary, while the real
+      // SuperSync server handles every accepted request. Only REPAIR is refused:
+      // the explicit clean-slate replacement must still reach the real server.
+      const refused: string[] = [];
+      const replacements: string[] = [];
+      a.page.on('dialog', async (dialog) => {
+        if (
+          dialog.type() === 'alert' &&
+          dialog.message().includes('Sync storage is full')
+        ) {
+          await dialog.accept().catch(() => undefined);
+        }
+      });
+      await a.page.route(SUPERSYNC_SNAPSHOT_ROUTE, async (route) => {
+        if (route.request().method() !== 'POST') return route.continue();
+        const body = parseSuperSyncRequestBody<
+          SnapshotUploadRequest & { isCleanSlate?: boolean }
+        >(route.request());
+        if (body.snapshotOpType === 'REPAIR' && body.opId) {
+          refused.push(body.opId);
+          await route.fulfill({
+            status: 413,
+            contentType: 'application/json',
+            body: JSON.stringify({
+              error: 'Storage quota exceeded',
+              code: 'STORAGE_QUOTA_EXCEEDED',
+            }),
+          });
+          return;
+        }
+        if (body.isCleanSlate && body.opId) replacements.push(body.opId);
+        await route.continue();
+      });
+      await addGhostTagReference(b.page, title, `ghost-quota-${testRunId}`);
+      await b.sync.syncAndWait();
+      const serverSeqBefore = await getLatestServerSeq(user.userId);
+      await a.sync.triggerSync().catch(() => undefined);
+      await expect.poll(() => refused.length, { timeout: 30_000 }).toBeGreaterThan(0);
+      const repairId = refused[0];
+      await expect(a.sync.syncErrorIcon).toBeVisible({ timeout: 30_000 });
+      await expect
+        .poll(async () =>
+          (await getStoredRepairOperations(a.page)).some(
+            (op) =>
+              op.id === repairId &&
+              op.source === 'local' &&
+              !op.syncedAt &&
+              !op.rejectedAt,
+          ),
+        )
+        .toBe(true);
+      expect(await getLatestServerSeq(user.userId)).toBe(serverSeqBefore);
+
+      await a.sync.syncBtn.click({ button: 'right', noWaitAfter: true });
+      await a.sync.providerSelect.waitFor({ state: 'visible' });
+      const force = a.page.getByRole('button', { name: 'Force Overwrite', exact: true });
+      if (!(await force.isVisible())) {
+        await a.page
+          .locator('.collapsible-header')
+          .filter({ hasText: 'Advanced' })
+          .click();
+      }
+      await expect(force).toBeVisible();
+      a.page.once('dialog', async (dialog) => {
+        expect(dialog.type()).toBe('confirm');
+        expect(dialog.message()).toContain('REPLACE all data on the server');
+        await dialog.accept().catch(() => undefined);
+      });
+      await force.click();
+      await expect
+        .poll(() => replacements.length, { timeout: 30_000 })
+        .toBeGreaterThan(0);
+      await expect
+        .poll(
+          async () =>
+            (await getServerOperations(user.userId)).some((op) =>
+              replacements.includes(op.id),
+            ),
+          { timeout: 30_000 },
+        )
+        .toBe(true);
+      await a.page.keyboard.press('Escape').catch(() => undefined);
+      await a.sync.syncAndWait();
+      await a.workView.addTask(afterTitle);
+      await a.sync.syncAndWait();
+      const fresh = await createSimulatedClient(browser, baseURL!, 'C', testRunId);
+      clients.push(fresh);
+      await fresh.sync.setupSuperSync(config);
+      await fresh.sync.syncAndWait();
+      await waitForTask(fresh.page, title);
+      await waitForTask(fresh.page, afterTitle);
+      expect(refused).toContain(repairId);
+    } finally {
+      for (const client of clients) await closeClient(client);
+    }
+  });
+
   for (const scenario of [
     'originating client',
     'cache-write interruption',
