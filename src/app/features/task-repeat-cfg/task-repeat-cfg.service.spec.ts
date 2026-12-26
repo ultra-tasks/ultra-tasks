@@ -3,6 +3,7 @@ import { TaskRepeatCfgService } from './task-repeat-cfg.service';
 import { MockStore, provideMockStore } from '@ngrx/store/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { TaskService } from '../tasks/task.service';
+import { selectTaskEntities } from '../tasks/store/task.selectors';
 import { WorkContextService } from '../work-context/work-context.service';
 import {
   addTaskRepeatCfgToTask,
@@ -16,6 +17,7 @@ import { of } from 'rxjs';
 import { WorkContextType } from '../work-context/work-context.model';
 import {
   selectAllTaskRepeatCfgs,
+  selectTaskRepeatCfgFeatureState,
   selectAllUnprocessedTaskRepeatCfgs,
   selectTaskRepeatCfgsForExactDay,
 } from './store/task-repeat-cfg.selectors';
@@ -258,6 +260,53 @@ describe('TaskRepeatCfgService', () => {
           isAskToUpdateAllTaskInstances: true,
         }),
       );
+    });
+  });
+
+  describe('confirmed series notes', () => {
+    const id = mockTaskRepeatCfg.id;
+    const setCfg = (notes: string): void => {
+      store.overrideSelector(selectTaskRepeatCfgFeatureState, {
+        ids: [id],
+        entities: { [id]: { ...mockTaskRepeatCfg, notes } },
+      });
+      store.refreshState();
+    };
+
+    it('updates only an untouched open copy using the pre-edit notes, once', () => {
+      const changes = { notes: 'New notes' };
+      setCfg('Test notes');
+      store.overrideSelector(selectTaskEntities, {
+        open: { ...mockTask, id: 'open', repeatCfgId: id, notes: 'Test notes' },
+        edited: { ...mockTask, id: 'edited', repeatCfgId: id, notes: 'Own notes' },
+        done: {
+          ...mockTask,
+          id: 'done',
+          repeatCfgId: id,
+          notes: 'Test notes',
+          isDone: true,
+        },
+      });
+      service.updateTaskRepeatCfg(id, changes, true);
+      setCfg('New notes');
+      dispatchSpy.calls.reset();
+      service.updateNotesOfOpenCopies(id, changes);
+      service.updateNotesOfOpenCopies(id, changes);
+      expect(dispatchSpy).toHaveBeenCalledOnceWith(
+        TaskSharedActions.updateTask({
+          task: { id: 'open', changes: { notes: 'New notes' } },
+        }),
+      );
+    });
+
+    it('does not propagate older notes after the config has been updated again', () => {
+      const changes = { notes: 'First update' };
+      setCfg('Test notes');
+      service.updateTaskRepeatCfg(id, changes, true);
+      setCfg('Newer remote update');
+      dispatchSpy.calls.reset();
+      service.updateNotesOfOpenCopies(id, changes);
+      expect(dispatchSpy).not.toHaveBeenCalled();
     });
   });
 
