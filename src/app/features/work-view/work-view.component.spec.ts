@@ -52,6 +52,7 @@ import { getEndOfTodayTime } from '../tasks/util/later-today-window';
 import { CollapsibleComponent } from '../../ui/collapsible/collapsible.component';
 import { MsToStringPipe } from '../../ui/duration/ms-to-string.pipe';
 import { ScheduledDateGroupPipe } from '../../ui/pipes/scheduled-date-group.pipe';
+import { DateTimeFormatService } from '../../core/date-time-format/date-time-format.service';
 
 /** `listmodelid` of every task-list created while rendering the real template. */
 const createdTaskListIds: (string | null)[] = [];
@@ -1088,6 +1089,48 @@ describe('WorkViewComponent', () => {
 
       expect(toggleGroupExpansion).not.toHaveBeenCalled();
       expect(updateSection).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('collapsed group task lists', () => {
+    it('instantiates a collapsed group only when expanded and retains its rows', async () => {
+      createdTaskListIds.length = 0;
+      const collapsedGroupIds = signal(['closed']);
+      configureWorkViewTestBed({
+        isTemplateRendered: true,
+        customizerService: {
+          customizeUndoneTasks: () =>
+            of({
+              list: [],
+              groups: [
+                { key: 'open', tasks: [buildTask('open-task')] },
+                { key: 'closed', tasks: [buildTask('closed-task')] },
+              ],
+            }),
+          isCustomized: signal(true),
+          collapsedGroupIds,
+        },
+      });
+      TestBed.overrideProvider(DateTimeFormatService, {
+        useValue: { textLocale: () => 'en-GB' },
+      });
+      store = TestBed.inject(MockStore);
+      overrideDefaultSelectors(store);
+      await TestBed.compileComponents();
+      const fixture = TestBed.createComponent(WorkViewComponent);
+      fixture.componentRef.setInput('undoneTasks', []);
+      fixture.componentRef.setInput('doneTasks', []);
+      fixture.componentRef.setInput('backlogTasks', []);
+      fixture.detectChanges();
+      const count = (): number =>
+        createdTaskListIds.filter((id) => id === 'UNDONE').length;
+      expect(count()).toBe(1);
+      collapsedGroupIds.set([]);
+      fixture.detectChanges();
+      expect(count()).toBe(2);
+      collapsedGroupIds.set(['closed']);
+      fixture.detectChanges();
+      expect(count()).toBe(2);
     });
   });
 
