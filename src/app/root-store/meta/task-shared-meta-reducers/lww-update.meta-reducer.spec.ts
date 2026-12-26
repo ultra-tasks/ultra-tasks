@@ -497,6 +497,123 @@ describe('lwwUpdateMetaReducer', () => {
       expect(task.title).toBe('Original Title');
     });
 
+    it('recreates a deleted root at its authenticated relative positions, preserving peer tasks', () => {
+      const state = createMockState();
+      const taskState = state[TASK_FEATURE_NAME]!;
+      delete taskState.entities[TASK_ID];
+      taskState.ids = ['left', 'right', 'peer'];
+      for (const id of ['left', 'right', 'peer']) {
+        taskState.entities[id] = createMockTask({ id, projectId: PROJECT_ID });
+      }
+      const project = state[PROJECT_FEATURE_NAME]!.entities[PROJECT_ID]!;
+      state[PROJECT_FEATURE_NAME]!.entities[PROJECT_ID] = {
+        ...project,
+        taskIds: ['left', 'peer', 'right'],
+      };
+      const today = createMockTag({
+        id: TODAY_TAG.id,
+        taskIds: ['right', 'peer', 'left'],
+      });
+      state[TAG_FEATURE_NAME]!.entities[TODAY_TAG.id] = today;
+      state[TAG_FEATURE_NAME]!.ids = [TAG_ID, TODAY_TAG.id];
+      const action = {
+        ...createMockTask({ projectId: PROJECT_ID, dueDay: getDbDateStr() }),
+        type: '[TASK] LWW Update',
+        meta: {
+          isPersistent: true,
+          entityType: 'TASK',
+          entityId: TASK_ID,
+          lwwUpdateMode: 'replace',
+          recreatesEntityAfterDelete: true,
+          taskRecreationPlacement: {
+            projectId: PROJECT_ID,
+            project: { list: 'taskIds', anchor: { previous: 'left', next: 'right' } },
+            today: { previous: 'right', next: 'left' },
+          },
+        },
+      };
+      reducer(state, action);
+      const after = mockReducer.calls.mostRecent().args[0] as RootState;
+      expect(after[PROJECT_FEATURE_NAME].entities[PROJECT_ID]!.taskIds).toEqual([
+        'left',
+        TASK_ID,
+        'peer',
+        'right',
+      ]);
+      expect(after[TAG_FEATURE_NAME].entities[TODAY_TAG.id]!.taskIds).toEqual([
+        'right',
+        TASK_ID,
+        'peer',
+        'left',
+      ]);
+      // A later application of the same marker must not move an already-present task.
+      const movedProject = after[PROJECT_FEATURE_NAME].entities[PROJECT_ID]!;
+      after[PROJECT_FEATURE_NAME] = {
+        ...after[PROJECT_FEATURE_NAME],
+        entities: {
+          ...after[PROJECT_FEATURE_NAME].entities,
+          [PROJECT_ID]: { ...movedProject, taskIds: ['peer', 'right', 'left', TASK_ID] },
+        },
+      };
+      reducer(after, action);
+      const replay = mockReducer.calls.mostRecent().args[0] as RootState;
+      expect(replay[PROJECT_FEATURE_NAME].entities[PROJECT_ID]!.taskIds).toEqual([
+        'peer',
+        'right',
+        'left',
+        TASK_ID,
+      ]);
+    });
+
+    it('restores the relative Today anchor only when a scheduling patch newly enters Today', () => {
+      const state = createMockState([{ projectId: PROJECT_ID }]);
+      const taskState = state[TASK_FEATURE_NAME]!;
+      for (const id of ['left', 'right', 'peer']) {
+        taskState.ids.push(id);
+        taskState.entities[id] = createMockTask({ id, projectId: PROJECT_ID });
+      }
+      state[TAG_FEATURE_NAME]!.ids = [TAG_ID, TODAY_TAG.id];
+      state[TAG_FEATURE_NAME]!.entities[TODAY_TAG.id] = createMockTag({
+        id: TODAY_TAG.id,
+        taskIds: ['left', 'peer', 'right'],
+      });
+      const action = {
+        type: '[TASK] LWW Update',
+        id: TASK_ID,
+        dueDay: getDbDateStr(),
+        meta: {
+          isPersistent: true,
+          entityType: 'TASK',
+          entityId: TASK_ID,
+          lwwUpdateMode: 'patch',
+          taskTodayPlacement: { previous: 'left', next: 'right' },
+        },
+      };
+      reducer(state, action);
+      const updated = mockReducer.calls.mostRecent().args[0] as RootState;
+      expect(updated[TAG_FEATURE_NAME].entities[TODAY_TAG.id]!.taskIds).toEqual([
+        'left',
+        TASK_ID,
+        'peer',
+        'right',
+      ]);
+      // Later replays cannot move a task the receiver already placed elsewhere.
+      const tag = updated[TAG_FEATURE_NAME].entities[TODAY_TAG.id]!;
+      updated[TAG_FEATURE_NAME] = {
+        ...updated[TAG_FEATURE_NAME],
+        entities: {
+          ...updated[TAG_FEATURE_NAME].entities,
+          [TODAY_TAG.id]: { ...tag, taskIds: ['peer', 'right', 'left', TASK_ID] },
+        },
+      };
+      reducer(updated, action);
+      expect(
+        (mockReducer.calls.mostRecent().args[0] as RootState)[TAG_FEATURE_NAME].entities[
+          TODAY_TAG.id
+        ]!.taskIds,
+      ).toEqual(['peer', 'right', 'left', TASK_ID]);
+    });
+
     it('should ignore a subtask recreation while its parent task is absent (#8997)', () => {
       const state = createMockState();
       const action = {
@@ -4950,6 +5067,242 @@ describe('lwwUpdateMetaReducer', () => {
 
       // Order should be preserved after removal
       expect(parentA.subTaskIds).toEqual(['first', 'last']);
+    });
+  });
+
+  describe('parent totals on a subtask row (#12609)', () => {
+    const PARENT = 'parent-a';
+    const OTHER_PARENT = 'parent-b';
+    const SUB = 'subtask-1';
+    const SIBLING = 'subtask-2';
+    const DAY = '2026-12-01';
+
+    const createState = (): Partial<RootState> => ({
+      ...createMockState(),
+      [TASK_FEATURE_NAME]: {
+        ...createMockState()[TASK_FEATURE_NAME]!,
+        ids: [PARENT, OTHER_PARENT, SUB, SIBLING],
+        entities: {
+          [PARENT]: createMockTask({
+            id: PARENT,
+            parentId: undefined,
+            subTaskIds: [SUB, SIBLING],
+            timeSpent: 300,
+            timeSpentOnDay: { [DAY]: 300 },
+            // Set before the time was tracked, which leaves an estimate alone.
+            timeEstimate: 2000,
+          }),
+          [OTHER_PARENT]: createMockTask({ id: OTHER_PARENT, parentId: undefined }),
+          [SUB]: createMockTask({
+            id: SUB,
+            parentId: PARENT,
+            timeSpent: 200,
+            timeSpentOnDay: { [DAY]: 200 },
+            timeEstimate: 1000,
+          }),
+          [SIBLING]: createMockTask({
+            id: SIBLING,
+            parentId: PARENT,
+            timeSpent: 100,
+            timeSpentOnDay: { [DAY]: 100 },
+            timeEstimate: 1000,
+          }),
+        },
+      },
+    });
+
+    const applyRow = (
+      changes: Partial<Task>,
+      lwwUpdateMode: 'patch' | 'replace',
+      state = createState(),
+    ): Record<string, Task> => {
+      const base =
+        lwwUpdateMode === 'replace'
+          ? createState()[TASK_FEATURE_NAME]!.entities[SUB]
+          : {};
+      reducer(state, {
+        type: '[TASK] LWW Update',
+        ...base,
+        ...changes,
+        id: SUB,
+        meta: {
+          isPersistent: true,
+          entityType: 'TASK',
+          entityId: SUB,
+          lwwUpdateMode,
+        },
+      } as Action);
+      const updated = mockReducer.calls.mostRecent().args[0] as RootState;
+      return updated[TASK_FEATURE_NAME].entities as Record<string, Task>;
+    };
+
+    it('should add the time of a replacement to its siblings and keep the estimate', () => {
+      const tasks = applyRow(
+        { timeSpent: 700, timeSpentOnDay: { [DAY]: 200, ['2026-12-02']: 500 } },
+        'replace',
+      );
+
+      expect(tasks[PARENT].timeSpentOnDay).toEqual({ [DAY]: 300, ['2026-12-02']: 500 });
+      expect(tasks[PARENT].timeSpent).toBe(800);
+      expect(tasks[PARENT].timeEstimate).toBe(2000);
+    });
+
+    it('should count only the sibling in the estimate when a patch completes it', () => {
+      const tasks = applyRow({ isDone: true }, 'patch');
+
+      expect(tasks[PARENT].timeEstimate).toBe(900);
+      expect(tasks[PARENT].timeSpent).toBe(300);
+    });
+
+    it('should recalculate the estimate when a patch changes the one of a subtask', () => {
+      const tasks = applyRow({ timeEstimate: 5000 }, 'patch');
+
+      expect(tasks[PARENT].timeEstimate).toBe(5700);
+    });
+
+    it('should not touch the parent when a patch changes neither', () => {
+      const state = createState();
+      const before = state[TASK_FEATURE_NAME]!.entities[PARENT];
+
+      expect(applyRow({ title: 'New' }, 'patch', state)[PARENT]).toBe(before as Task);
+    });
+
+    it('should count a subtask that the row recreates', () => {
+      const state = createState();
+      const taskState = state[TASK_FEATURE_NAME]!;
+      const parent = {
+        ...(taskState.entities[PARENT] as Task),
+        subTaskIds: [SIBLING],
+        timeSpent: 100,
+        timeSpentOnDay: { [DAY]: 100 },
+        timeEstimate: 900,
+      };
+      const withoutSub: Partial<RootState> = {
+        ...state,
+        [TASK_FEATURE_NAME]: {
+          ...taskState,
+          ids: [PARENT, SIBLING],
+          entities: { [PARENT]: parent, [SIBLING]: taskState.entities[SIBLING] },
+        },
+      };
+
+      const tasks = applyRow({}, 'replace', withoutSub);
+
+      expect(tasks[PARENT].subTaskIds).toContain(SUB);
+      expect(tasks[PARENT].timeSpent).toBe(300);
+      expect(tasks[PARENT].timeSpentOnDay).toEqual({ [DAY]: 300 });
+      expect(tasks[PARENT].timeEstimate).toBe(1700);
+    });
+
+    const withParentTime = (id: string, timeSpent: number): Partial<RootState> => {
+      const state = createState();
+      const taskState = state[TASK_FEATURE_NAME]!;
+      const parent = {
+        ...(taskState.entities[id] as Task),
+        timeSpent,
+        timeSpentOnDay: { [DAY]: timeSpent },
+      };
+      return {
+        ...state,
+        [TASK_FEATURE_NAME]: {
+          ...taskState,
+          entities: { ...taskState.entities, [id]: parent },
+        },
+      };
+    };
+
+    it('should keep the time tracked on the parent itself', () => {
+      const tasks = applyRow(
+        { timeSpent: 700, timeSpentOnDay: { [DAY]: 700 } },
+        'replace',
+        withParentTime(PARENT, 5300),
+      );
+
+      expect(tasks[PARENT].timeSpent).toBe(5300);
+      expect(tasks[PARENT].timeSpentOnDay).toEqual({ [DAY]: 5300 });
+    });
+
+    it("should not count a row twice when the parent's own row arrived first", () => {
+      const tasks = applyRow(
+        { timeSpent: 700, timeSpentOnDay: { [DAY]: 700 } },
+        'replace',
+        withParentTime(PARENT, 800),
+      );
+
+      expect(tasks[PARENT].timeSpent).toBe(800);
+      expect(tasks[PARENT].timeSpentOnDay).toEqual({ [DAY]: 800 });
+    });
+
+    it('should keep the time tracked on the new parent when the row moves the subtask', () => {
+      const tasks = applyRow(
+        { parentId: OTHER_PARENT },
+        'replace',
+        withParentTime(OTHER_PARENT, 5000),
+      );
+
+      expect(tasks[OTHER_PARENT].timeSpent).toBe(5000);
+      expect(tasks[OTHER_PARENT].timeEstimate).toBe(800);
+      expect(tasks[PARENT].timeSpent).toBe(100);
+    });
+
+    it('should repair a total that is below the time of the subtasks', () => {
+      const tasks = applyRow({}, 'replace', withParentTime(PARENT, 50));
+
+      expect(tasks[PARENT].timeSpent).toBe(300);
+    });
+
+    it('should not count a subtask twice when the row brings the last one back', () => {
+      const state = withParentTime(OTHER_PARENT, 4200);
+      const taskState = state[TASK_FEATURE_NAME]!;
+      const entities = { ...taskState.entities };
+      delete entities[SUB];
+
+      const tasks = applyRow({ parentId: OTHER_PARENT }, 'replace', {
+        ...state,
+        [TASK_FEATURE_NAME]: {
+          ...taskState,
+          ids: [PARENT, OTHER_PARENT, SIBLING],
+          entities,
+        },
+      });
+
+      expect(tasks[OTHER_PARENT].subTaskIds).toEqual([SUB]);
+      expect(tasks[OTHER_PARENT].timeSpent).toBe(4200);
+    });
+
+    it('should drop a subtask that the row makes a main task', () => {
+      const tasks = applyRow({ parentId: undefined }, 'replace');
+
+      expect(tasks[SUB].parentId).toBeUndefined();
+      expect(tasks[PARENT].timeSpent).toBe(100);
+      expect(tasks[PARENT].timeEstimate).toBe(900);
+    });
+
+    it('should apply the row when its parent no longer exists', () => {
+      const tasks = applyRow({ parentId: 'deleted-parent', title: 'Moved' }, 'replace');
+
+      expect(tasks[SUB].title).toBe('Moved');
+      expect(tasks['deleted-parent']).toBeUndefined();
+      expect(tasks[PARENT].timeSpent).toBe(100);
+    });
+
+    it('should recalculate both parents when the row moves the subtask', () => {
+      const tasks = applyRow({ parentId: OTHER_PARENT }, 'replace');
+
+      expect(tasks[PARENT]).toEqual(
+        jasmine.objectContaining({
+          timeSpent: 100,
+          timeSpentOnDay: { [DAY]: 100 },
+          timeEstimate: 900,
+        }),
+      );
+      expect(tasks[OTHER_PARENT]).toEqual(
+        jasmine.objectContaining({
+          timeSpent: 200,
+          timeSpentOnDay: { [DAY]: 200 },
+          timeEstimate: 800,
+        }),
+      );
     });
   });
 

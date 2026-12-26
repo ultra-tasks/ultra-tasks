@@ -194,6 +194,29 @@ describe('AddTasksForTomorrowService', () => {
     store = TestBed.inject(Store) as MockStore;
   });
 
+  describe('stale planner membership (#12072)', () => {
+    it('does not pull a task with a later appointment into today', async () => {
+      const later = new Date(today);
+      later.setDate(later.getDate() + 7);
+      dateServiceSpy.getLogicalTodayDate.and.returnValue(today);
+      store.overrideSelector(selectTasksWithDueTimeForRange, []);
+      store.overrideSelector(selectTasksDueForDay, []);
+      const task = {
+        ...mockTaskWithDueTimeToday,
+        dueWithTime: later.getTime(),
+        remindAt: later.getTime(),
+      };
+      store.setState({
+        planner: { days: { [todayStr]: [task.id] } },
+        tasks: { ids: [task.id], entities: { [task.id]: task } },
+        projects: { ids: [], entities: {} },
+      });
+      store.overrideSelector(selectTodayTaskIds, []);
+      const dispatchSpy = spyOn(store, 'dispatch');
+      await service.addAllDueToday();
+      expect(dispatchSpy).not.toHaveBeenCalled();
+    });
+  });
   describe('nrOfPlannerItemsForTomorrow$', () => {
     it('should count repeatable tasks due tomorrow', (done) => {
       taskRepeatCfgServiceMock.getRepeatableTasksForExactDay$.and.returnValue(

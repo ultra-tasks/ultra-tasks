@@ -250,6 +250,17 @@ export interface LwwUpdatePayload<
    * non-project-move LWW updates; consumers fall back to receiving-state repair.
    */
   projectMoveFootprint?: readonly string[];
+  /** Authenticated relative placement of a task newly entering Today via a scheduling patch. */
+  taskTodayPlacement?: { previous: string | null; next: string | null };
+  /** Optional authenticated relative placement for a single recreated root task. */
+  taskRecreationPlacement?: {
+    projectId: string;
+    project?: {
+      list: 'taskIds' | 'backlogTaskIds';
+      anchor: { previous: string | null; next: string | null };
+    };
+    today?: { previous: string | null; next: string | null };
+  };
   /**
    * `patch` deltas only: keys of `actionPayload` whose value is a field CLEAR
    * (`undefined`). JSON serialization drops undefined-valued keys (#9776), so

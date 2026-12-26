@@ -4,6 +4,7 @@ import { Action, Store } from '@ngrx/store';
 import type { DeferredLocalActionsPort } from '@sp/sync-core';
 import { Observable, of } from 'rxjs';
 import { OperationLogEffects } from './operation-log.effects';
+import { captureTodayPlanPlacement } from './today-plan-placement.capture';
 import { OperationLogStoreService } from '../persistence/operation-log-store.service';
 import { LockService } from '../sync/lock.service';
 import { VectorClockService } from '../sync/vector-clock.service';
@@ -510,6 +511,28 @@ describe('OperationLogEffects', () => {
               today: '2024-06-14',
               startOfNextDayDiffMs: 4 * 60 * 60 * 1000,
             },
+            entityChanges: [],
+          });
+          done();
+        },
+      });
+    });
+
+    it('persists the captured single-root Today insertion anchor in the action payload', (done) => {
+      const taskId = 'task-1';
+      const action = TaskSharedActions.planTasksForToday({ taskIds: [taskId] });
+      const state = (taskIds: string[]): unknown => ({
+        tasks: { entities: { [taskId]: { id: taskId } } },
+        tag: { entities: { TODAY: { taskIds } } },
+      });
+      captureTodayPlanPlacement(action, state(['anchor']), state(['task-1', 'anchor']));
+      actions$ = of(action);
+      effects.persistOperation$.subscribe({
+        complete: () => {
+          const operation =
+            mockOpLogStore.appendWithVectorClockOverwrite.calls.mostRecent().args[0];
+          expect(operation.payload).toEqual({
+            actionPayload: { taskIds: ['task-1'], planBeforeTaskId: 'anchor' },
             entityChanges: [],
           });
           done();

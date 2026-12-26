@@ -58,7 +58,10 @@ export interface MsTodoTask {
    * be set up.
    */
   repeat: { schedule: MsTodoRepeatSchedule; notesWithRule: string } | null;
+  /** The task has a reminder in To Do, imported or not. */
   hasReminder: boolean;
+  /** Future non-recurring reminder on the due day (or without a due day). */
+  remindAt: number | null;
   hasAttachments: boolean;
   /** number of imported values shortened to the parser's safe limits */
   truncatedFieldCount?: number;

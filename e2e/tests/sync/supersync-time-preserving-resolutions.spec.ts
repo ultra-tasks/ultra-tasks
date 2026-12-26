@@ -7,6 +7,9 @@ import {
 } from '../../utils/supersync-helpers';
 import {
   blockBackgroundSync,
+  runAppointmentVsTrackingScenario,
+  runDoneVsUnscheduleVsTrackingScenario,
+  runDeleteAfterCrossingEditsScenario,
   runReminderClearScenario,
   runThreeTrackerScenario,
   runIncomingNotesScenario,
@@ -92,6 +95,81 @@ test.describe('@supersync time-preserving conflict resolution', () => {
     await runIncomingNotesScenario(
       await createJoin(browser, baseURL!, testRunId),
       `IncomingNotes-${testRunId}`,
+    );
+  });
+  for (const isDoneNewer of [true, false]) {
+    for (const firstSync of ['A', 'B'] as const) {
+      test(`${firstSync}-first, done ${isDoneNewer ? 'newer' : 'older'}: a completed task with a reminder keeps the time of another device`, async ({
+        browser,
+        baseURL,
+        testRunId,
+      }) => {
+        test.setTimeout(300000);
+        await runAppointmentVsTrackingScenario(
+          await createJoin(browser, baseURL!, testRunId),
+          `DoneWithReminder-${testRunId}`,
+          'done',
+          isDoneNewer,
+          firstSync,
+        );
+      });
+    }
+  }
+  for (const firstSync of ['A', 'B'] as const) {
+    test(`${firstSync}-first a task scheduled for a time keeps the time tracked on another device`, async ({
+      browser,
+      baseURL,
+      testRunId,
+    }) => {
+      test.setTimeout(300000);
+      await runAppointmentVsTrackingScenario(
+        await createJoin(browser, baseURL!, testRunId),
+        `Scheduled-${testRunId}`,
+        'schedule',
+        firstSync === 'B',
+        firstSync,
+      );
+    });
+  }
+  test('a task scheduled anew, tracked and completed keeps the time that another device goes on tracking', async ({
+    browser,
+    baseURL,
+    testRunId,
+  }) => {
+    test.setTimeout(300000);
+    await runAppointmentVsTrackingScenario(
+      await createJoin(browser, baseURL!, testRunId),
+      `ScheduledTrackedDone-${testRunId}`,
+      'schedule',
+      true,
+      'A',
+      true,
+    );
+  });
+  for (const firstSync of ['B', 'C'] as const) {
+    test(`${firstSync}-first a done, a cleared day and tracked time of three devices end the same everywhere`, async ({
+      browser,
+      baseURL,
+      testRunId,
+    }) => {
+      test.setTimeout(300000);
+      await runDoneVsUnscheduleVsTrackingScenario(
+        await createJoin(browser, baseURL!, testRunId),
+        `DoneVsUnschedule-${testRunId}`,
+        firstSync,
+      );
+    });
+  }
+  test('a task deleted after two devices edited it stays deleted beside tracked time', async ({
+    browser,
+    baseURL,
+    testRunId,
+  }) => {
+    test.setTimeout(300000);
+    await runDeleteAfterCrossingEditsScenario(
+      await createJoin(browser, baseURL!, testRunId),
+      `CrossingEdits-${testRunId}`,
+      true,
     );
   });
 });

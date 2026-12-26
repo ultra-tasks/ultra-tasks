@@ -344,6 +344,22 @@ describe('conflict-field-patch.util', () => {
       ).toBeFalse();
     });
 
+    it('refuses scheduling for a time beside a time write, as it carries the old task', () => {
+      const schedule = op({
+        actionType: ActionType.TASK_SHARED_RESCHEDULE_WITH_TIME,
+        payload: {
+          actionPayload: {
+            task: { id: 'task-1', title: 'a', dueWithTime: 1, timeSpent: 0 },
+            dueWithTime: 2,
+          },
+          entityChanges: [],
+        },
+      });
+      const time = edit({ timeSpentOnDay: { ['2026-01-01']: 5 }, timeSpent: 5 });
+      expect(isFieldPatchEligible(sides([schedule], [time]))).toBeFalse();
+      expect(isFieldPatchEligible(sides([time], [schedule]))).toBeTrue();
+    });
+
     it('refuses an overlapping patch that clears a reminder field', () => {
       const clear = edit({ title: 'a', reminderId: undefined });
       expect(isFieldPatchEligible(sides([clear], [edit({ title: 'b' })]))).toBeFalse();
@@ -786,19 +802,194 @@ describe('conflict-field-patch.util', () => {
       ).toBeUndefined();
     });
 
-    it('leaves readable and opaque winners to their own paths', () => {
+    it('re-emits what survived a readable or opaque winner of this entity (#11184)', () => {
       const local = edit({ isDone: true }, { id: 'l' });
-      const state = { isDone: true };
+      const state = { isDone: true, doneOn: 5 };
+      const plan = op({
+        actionType: '[Task Shared] planTasksForToday' as ActionType,
+        entityIds: ['task-1'],
+        payload: { taskIds: ['task-1'], today: '2026-11-20' },
+      });
+      expect(survivingLocalFields(conflictOf([local], [plan]), state, 'task'))
+        .withContext('opaque plan for today')
+        .toEqual({ isDone: true, doneOn: 5 });
       expect(
         survivingLocalFields(conflictOf([local], [edit({ title: 'x' })]), state, 'task'),
+      )
+        .withContext('readable edit')
+        .toEqual({ isDone: true, doneOn: 5 });
+    });
+
+    describe('a local auto-plan beside the losing edits (#12280)', () => {
+      const plan = op({
+        id: 'plan',
+        actionType: '[Task Shared] planTasksForToday' as ActionType,
+        entityIds: ['task-1'],
+        payload: { taskIds: ['task-1'], today: '2026-11-20' },
+      });
+      const notes = edit({ notes: 'mine' }, { id: 'l' });
+      const state = { id: 'task-1', notes: 'theirs', dueDay: '2026-11-20' };
+
+      it('re-sends the due day from state when no remote op writes it', () => {
+        expect(
+          survivingLocalFields(
+            conflictOf([plan, notes], [edit({ notes: 'theirs' }, { id: 'r' })]),
+            state,
+            'task',
+          ),
+        ).toEqual({ dueDay: '2026-11-20' });
+      });
+
+      it('re-sends nothing when a remote op writes the due day', () => {
+        expect(
+          survivingLocalFields(
+            conflictOf([plan, notes], [edit({ dueDay: '2026-11-21' }, { id: 'r' })]),
+            { ...state, dueDay: '2026-11-21' },
+            'task',
+          ),
+        ).toBeUndefined();
+      });
+
+      const planOf = (taskIds: string[]): Operation =>
+        op({
+          id: 'r',
+          actionType: '[Task Shared] planTasksForToday' as ActionType,
+          entityIds: taskIds,
+          payload: { taskIds, today: '2026-11-20' },
+        });
+      const collidingWinners: [string, Operation][] = [
+        ['plans the task', planOf(['task-1'])],
+        ['plans several tasks', planOf(['task-1', 'task-2'])],
+        ['sets another due day', edit({ dueDay: '2026-11-21' }, { id: 'r' })],
+      ];
+      for (const [winner, remoteOp] of collidingWinners) {
+        it(`re-sends only the surviving edit when the remote side ${winner} (#12609)`, () => {
+          expect(
+            survivingLocalFields(
+              conflictOf([edit({ title: 'mine' }, { id: 'l' }), plan], [remoteOp]),
+              { id: 'task-1', title: 'mine', dueDay: '2026-11-21' },
+              'task',
+            ),
+          ).toEqual({ title: 'mine' });
+        });
+      }
+
+      it('re-sends only the surviving edit beside a local plan of several tasks (#12609)', () => {
+        const bulkPlan = { ...planOf(['task-1', 'task-2']), id: 'p' };
+        expect(
+          survivingLocalFields(
+            conflictOf([edit({ title: 'mine' }, { id: 'l' }), bulkPlan], [notes]),
+            { id: 'task-1', title: 'mine', notes: 'n', dueDay: '2026-11-20' },
+            'task',
+          ),
+        ).toEqual({ title: 'mine' });
+      });
+    });
+
+    it('leaves a delete winner to the whole-entity path', () => {
+      const local = edit({ isDone: true }, { id: 'l' });
+      const remove = op({ opType: OpType.Delete });
+      expect(
+        survivingLocalFields(conflictOf([local], [remove]), { isDone: true }, 'task'),
       ).toBeUndefined();
-      const count = op({
-        actionType: '[SimpleCounter] Set SimpleCounter Counter Today' as ActionType,
-        payload: { actionPayload: { id: 'task-1', newVal: 3 }, entityChanges: [] },
+    });
+
+    it('re-emits what survived a winner that also plans other tasks (#11184)', () => {
+      const local = edit({ isDone: true, doneOn: 5 }, { id: 'l' });
+      const bulkPlan = op({
+        actionType: '[Task Shared] planTasksForToday' as ActionType,
+        entityIds: ['task-1', 'task-2'],
+        payload: { taskIds: ['task-1', 'task-2'] },
       });
       expect(
-        survivingLocalFields(conflictOf([local], [count]), state, 'task'),
-      ).toBeUndefined();
+        survivingLocalFields(
+          conflictOf([local], [bulkPlan]),
+          { isDone: true, doneOn: 5, dueDay: '2026-11-20' },
+          'task',
+        ),
+      ).toEqual({ isDone: true, doneOn: 5 });
+    });
+
+    describe("this device's own pending patch rows (#11184)", () => {
+      const ownRow = (
+        actionPayload: Record<string, unknown>,
+        over: Partial<Operation> = {},
+      ): Operation =>
+        op({
+          id: 'own-row',
+          actionType: '[TASK] LWW Update' as ActionType,
+          payload: { actionPayload, entityChanges: [], lwwUpdateMode: 'patch' },
+          ...over,
+        });
+
+      it('reads a patch row by its keys, beside the edit it re-sent', () => {
+        const original = edit({ isDone: true, doneOn: 5 }, { id: 'l' });
+        const row = ownRow({ id: 'task-1', isDone: true, doneOn: 5 });
+        expect(
+          survivingLocalFields(
+            conflictOf([original, row], [lwwRow]),
+            { id: 'task-1', title: 'row', isDone: true, doneOn: 5 },
+            'task',
+          ),
+        ).toEqual({ isDone: true, doneOn: 5 });
+      });
+
+      it('re-sends only declared clears, not undefined keys of a row', () => {
+        // the re-send lists its undefined keys as clears: an accidental
+        // `parentId: undefined` would detach the task on every device
+        const row = ownRow(
+          { id: 'task-1', isDone: true, parentId: undefined, notes: undefined },
+          {
+            payload: {
+              actionPayload: { id: 'task-1', isDone: true, parentId: undefined },
+              entityChanges: [],
+              lwwUpdateMode: 'patch',
+              clearedFields: ['notes'],
+            },
+          },
+        );
+        const fields = survivingLocalFields(
+          conflictOf([row], [lwwRow]),
+          { id: 'task-1', title: 'row', isDone: true, doneOn: 5 },
+          'task',
+        );
+        expect(Object.keys(fields ?? {}).sort()).toEqual(['doneOn', 'isDone', 'notes']);
+      });
+
+      it('re-emits nothing for a field the winner overwrote', () => {
+        const row = ownRow({ id: 'task-1', title: 'mine' });
+        expect(
+          survivingLocalFields(conflictOf([row], [lwwRow]), { title: 'row' }, 'task'),
+        ).toBeUndefined();
+      });
+
+      it('keeps a replace row or a reminder clear on the whole-entity path', () => {
+        const state = { id: 'task-1', isDone: true };
+        const replace = op({
+          id: 'own-replace',
+          actionType: '[TASK] LWW Update' as ActionType,
+          payload: {
+            actionPayload: { id: 'task-1', isDone: true },
+            entityChanges: [],
+            lwwUpdateMode: 'replace',
+          },
+        });
+        const reminderClear = op({
+          id: 'own-clear',
+          actionType: '[TASK] LWW Update' as ActionType,
+          payload: {
+            actionPayload: { id: 'task-1', isDone: true },
+            entityChanges: [],
+            lwwUpdateMode: 'patch',
+            clearedFields: ['remindAt'],
+          },
+        });
+        for (const row of [replace, reminderClear]) {
+          expect(survivingLocalFields(conflictOf([row], [lwwRow]), state, 'task'))
+            .withContext(row.id)
+            .toBeUndefined();
+        }
+      });
     });
 
     it('builds one patch per entity, only for remote wins whose local ops are pending', async () => {

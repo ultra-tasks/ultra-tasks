@@ -425,6 +425,16 @@ export const convertOpToAction = (
       ...(lwwPayload?.projectMoveFootprint !== undefined
         ? { projectMoveFootprint: lwwPayload.projectMoveFootprint }
         : {}),
+      ...(lwwPayload?.recreatesEntityAfterDelete === true &&
+      lwwPayload.taskRecreationPlacement !== undefined
+        ? { taskRecreationPlacement: lwwPayload.taskRecreationPlacement }
+        : {}),
+      ...(op.entityType === 'TASK' &&
+      lwwPayload?.lwwUpdateMode === 'patch' &&
+      typeof lwwPayload.actionPayload['dueDay'] === 'string' &&
+      lwwPayload.taskTodayPlacement !== undefined
+        ? { taskTodayPlacement: lwwPayload.taskTodayPlacement }
+        : {}),
       ...(lwwShadowedFields ? { lwwShadowedFields } : {}),
     },
   };

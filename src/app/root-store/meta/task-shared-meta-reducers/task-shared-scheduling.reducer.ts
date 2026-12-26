@@ -26,6 +26,7 @@ import {
   updateTags,
 } from './task-shared-helpers';
 import { filterOutId } from '../../../util/filter-out-id';
+import type { PersistentActionMeta } from '../../../op-log/core/persistent-action.interface';
 
 // =============================================================================
 // ACTION HANDLERS
@@ -186,6 +187,7 @@ const handlePlanTasksForToday = (
   todayFromAction?: string,
   startOfNextDayDiffMsFromAction?: number,
   isClearScheduledTime?: boolean,
+  planBeforeTaskId?: unknown,
 ): RootState => {
   const todayTag = getTag(state, TODAY_TAG.id);
   const today = todayFromAction ?? state[appStateFeatureKey]?.todayStr ?? getDbDateStr();
@@ -255,13 +257,28 @@ const handlePlanTasksForToday = (
     [TASK_FEATURE_NAME]: taskAdapter.updateMany(taskUpdates, state[TASK_FEATURE_NAME]),
   };
 
-  // Update the today tag
+  // Preserve a received single-root insertion before its original neighbor.
+  // A concurrent prepend can already be ahead of that neighbor on this device.
+  // Never reorder tasks that are already present, or move unrelated peers.
+  const anchorIndex =
+    newTasksForToday.length === 1 &&
+    taskIds.length === 1 &&
+    !state[TASK_FEATURE_NAME].entities[newTasksForToday[0]]?.parentId &&
+    typeof planBeforeTaskId === 'string'
+      ? todayTag.taskIds.indexOf(planBeforeTaskId)
+      : -1;
+  const taskIdsWithPlan =
+    anchorIndex > 0
+      ? [
+          ...todayTag.taskIds.slice(0, anchorIndex),
+          ...newTasksForToday,
+          ...todayTag.taskIds.slice(anchorIndex),
+        ]
+      : [...newTasksForToday, ...todayTag.taskIds];
   const stateWithTodayTag = updateTags(updatedState, [
     {
       id: TODAY_TAG.id,
-      changes: {
-        taskIds: unique([...newTasksForToday, ...todayTag.taskIds]),
-      },
+      changes: { taskIds: unique(taskIdsWithPlan) },
     },
   ]);
 
@@ -353,6 +370,8 @@ const createActionHandlers = (state: RootState, action: Action): ActionHandlerMa
       startOfNextDayDiffMs,
       parentTaskMap = {},
       isClearScheduledTime,
+      planBeforeTaskId,
+      meta,
     } = action as ReturnType<typeof TaskSharedActions.planTasksForToday>;
     return handlePlanTasksForToday(
       state,
@@ -361,6 +380,7 @@ const createActionHandlers = (state: RootState, action: Action): ActionHandlerMa
       today,
       startOfNextDayDiffMs,
       isClearScheduledTime,
+      (meta as PersistentActionMeta | undefined)?.isRemote ? planBeforeTaskId : undefined,
     );
   },
   [TaskSharedActions.restoreTask.type]: () => {

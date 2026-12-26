@@ -445,7 +445,37 @@ export class ConflictResolutionService {
           )
         : [];
       if (uncoveredLocalWinnerKeys.length > 0) {
-        if (!isResolvableTodayListAction(winners.op.actionType)) {
+        // Only degrade if each uncovered key is absent or remotely deleted.
+        let canSkipAbsent = false;
+        if (
+          winners.op.actionType === ActionType.TASK_ROUND_TIME_SPENT ||
+          winners.op.opType === OpType.Delete
+        ) {
+          const uncovered = new Set(uncoveredLocalWinnerKeys);
+          const remoteDeleteKeys = new Set(
+            resolutions
+              .filter(
+                (r) =>
+                  r.winner === 'remote' &&
+                  r.conflict.remoteOps.some((op) => op.opType === OpType.Delete),
+              )
+              .map((r) => toEntityKey(r.conflict.entityType, r.conflict.entityId)),
+          );
+          for (const entityId of getOpEntityIds(remoteOp)) {
+            const key = toEntityKey(remoteOp.entityType, entityId);
+            if (!uncovered.has(key)) continue;
+            if (
+              remoteDeleteKeys.has(key) ||
+              !(await this.entityState.getCurrentEntityState(
+                remoteOp.entityType,
+                entityId,
+              ))
+            )
+              uncovered.delete(key);
+          }
+          canSkipAbsent = uncovered.size === 0;
+        }
+        if (!isResolvableTodayListAction(winners.op.actionType) && !canSkipAbsent) {
           throw new Error(
             `ConflictResolutionService: Cannot safely compensate mixed multi-entity winners for ${remoteOp.id}`,
           );
@@ -461,7 +491,7 @@ export class ConflictResolutionService {
         // uncontested sibling entities still get it applied.
         OpLog.err(
           `ConflictResolutionService: ${uncoveredLocalWinnerKeys.length} local winner(s) of ` +
-            `Today-list op ${remoteOp.id} have no compensation snapshot; applying as remote win.`,
+            `bulk op ${remoteOp.id} have no compensation snapshot; applying as remote win.`,
         );
         for (const entityKey of uncoveredLocalWinnerKeys) {
           winners.localWinnerKeys.delete(entityKey);
@@ -775,9 +805,6 @@ export class ConflictResolutionService {
       }
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // STEP 2: Reject ALL pending ops for entities where remote won
-    // ─────────────────────────────────────────────────────────────────────────
     if (localOpsToReject.length > 0) {
       const pendingByEntity = await this.opLogStore.getUnsyncedByEntity();
       for (const entityKey of remoteWinnerAffectedEntityKeys) {
@@ -834,16 +861,15 @@ export class ConflictResolutionService {
         (applySeqByOpId.get(b.id) ?? Number.MAX_SAFE_INTEGER),
     );
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // STEP 4: Apply remote ops in a single batch.
+    // Apply remote ops in a single batch.
     // Merge their clocks before entering the reducer/deferred-action window.
     // Pending rows make this durable frontier crash-safe, and any subsequent
     // dispatch/checkpoint/bookkeeping failure can drain buffered local actions.
     // (#7700)
-    // ─────────────────────────────────────────────────────────────────────────
     let canDrainDeferredActions = false;
     let hasPrimaryError = false;
     let failedMergedResolutions: MergedResolution[] = [];
+    let appliedResolutionOps: Operation[] = [];
     let fallbackLocalWinOpsCreated = 0;
     let remoteApplyWindowStarted = false;
     const ownsRemoteApplyLifecycle = !(
@@ -950,6 +976,7 @@ export class ConflictResolutionService {
           throw new IncompleteRemoteOperationsError(applyResult.failedOp.error);
         }
 
+        appliedResolutionOps = applyResult.appliedOps;
         if (applyResult.reducerFailures?.length) {
           const failedSyntheticOpIds = new Set(
             applyResult.reducerFailures
@@ -1032,14 +1059,17 @@ export class ConflictResolutionService {
       (merged) => !failedMergedResolutions.includes(merged),
     );
 
-    // Finalize only after every chosen resolution entered state. If reducer or
-    // archive work fails, the originals stay eligible for a clean retry. Local
-    // fields that survived a remote resolution row are re-emitted in the same
-    // transaction as their originals' rejection.
-    const reemittedOps = await this.localWinOps._reemitSurvivingLocalFields(
-      resolutions,
-      new Set(remainingLocalOpsToReject),
-    );
+    // Reject originals only after successful replay, atomically with follow-up patches.
+    const reemittedOps = [
+      ...(await this.localWinOps._reemitSurvivingLocalFields(
+        resolutions,
+        new Set(remainingLocalOpsToReject),
+      )),
+      ...(await this.localWinOps._reemitStaleLocalWinRows(
+        writtenLocalWinOps,
+        appliedResolutionOps,
+      )),
+    ];
     if (reemittedOps.length > 0) {
       await this.opLogStore.appendMixedSourceBatchSkipDuplicates(
         [{ ops: reemittedOps, source: 'local' }],

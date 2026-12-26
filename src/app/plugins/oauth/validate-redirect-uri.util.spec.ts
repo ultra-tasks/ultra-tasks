@@ -1,5 +1,6 @@
 import {
   NATIVE_OAUTH_HANDOFF_URIS,
+  NATIVE_MS_TODO_REDIRECT_URI,
   validateOAuthRedirectUri,
   RedirectUriPlatform,
   WEB_OAUTH_CALLBACK_PATH,
@@ -86,6 +87,21 @@ describe('validateOAuthRedirectUri', () => {
       isNative: true,
       origin: 'irrelevant',
     };
+
+    it('accepts only the registered host-form Microsoft callback', () => {
+      expect(() =>
+        validateOAuthRedirectUri(NATIVE_MS_TODO_REDIRECT_URI, nativePlatform),
+      ).not.toThrow();
+      expect(() =>
+        validateOAuthRedirectUri('app.ultratasks://other', nativePlatform),
+      ).toThrow();
+      expect(() =>
+        validateOAuthRedirectUri(
+          NATIVE_MS_TODO_REDIRECT_URI + '?extra=1',
+          nativePlatform,
+        ),
+      ).toThrow();
+    });
 
     it('should reject custom scheme override', () => {
       expect(() =>

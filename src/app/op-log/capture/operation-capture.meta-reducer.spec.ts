@@ -15,6 +15,8 @@ import { Action } from '@ngrx/store';
 import { PersistentAction } from '../core/persistent-action.interface';
 import { EntityType, OpType } from '../core/operation.types';
 import { RootState } from '../../root-store/root-state';
+import { TaskSharedActions } from '../../root-store/meta/task-shared.actions';
+import { getTodayPlanBeforeTaskId } from './today-plan-placement.capture';
 import {
   isReducerRejectedAction,
   reducerFailureGuardMetaReducer,
@@ -93,6 +95,52 @@ describe('operationCaptureMetaReducer', () => {
   describe('getOperationCaptureService', () => {
     it('should return the current capture service instance', () => {
       expect(getOperationCaptureService()).toBe(mockCaptureService);
+    });
+  });
+
+  describe('Today plan insertion capture', () => {
+    const planState = (ids: string[], parentId?: string): RootState =>
+      ({
+        tasks: { entities: { root: { id: 'root', parentId } } },
+        tag: { entities: { TODAY: { taskIds: ids } } },
+      }) as unknown as RootState;
+
+    for (const deferred of [false, true]) {
+      it(`captures the original neighbor at reducer time (deferred=${deferred})`, () => {
+        setIsApplyingRemoteOps(deferred);
+        const action = TaskSharedActions.planTasksForToday({ taskIds: ['root'] });
+        const before = planState(['a', 'b']);
+        mockReducer.and.returnValue(planState(['root', 'a', 'b']));
+        operationCaptureMetaReducer(mockReducer)(before, action);
+        expect(getTodayPlanBeforeTaskId(action)).toBe('a');
+      });
+    }
+
+    it('does not capture existing tasks, subtasks, bulk plans, or remote replay', () => {
+      const rootAction = TaskSharedActions.planTasksForToday({ taskIds: ['root'] });
+      const cases: [PersistentAction, RootState, RootState][] = [
+        [rootAction, planState(['root', 'a']), planState(['root', 'a'])],
+        [
+          TaskSharedActions.planTasksForToday({ taskIds: ['root'] }),
+          planState(['a'], 'parent'),
+          planState(['root', 'a'], 'parent'),
+        ],
+        [
+          TaskSharedActions.planTasksForToday({ taskIds: ['root', 'other'] }),
+          planState(['a']),
+          planState(['root', 'other', 'a']),
+        ],
+        [
+          { ...rootAction, meta: { ...rootAction.meta, isRemote: true } },
+          planState(['a']),
+          planState(['root', 'a']),
+        ],
+      ];
+      for (const [action, before, after] of cases) {
+        mockReducer.and.returnValue(after);
+        operationCaptureMetaReducer(mockReducer)(before, action);
+        expect(getTodayPlanBeforeTaskId(action)).toBeUndefined();
+      }
     });
   });
 
