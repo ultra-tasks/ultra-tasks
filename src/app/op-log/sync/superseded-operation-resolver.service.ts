@@ -6,7 +6,7 @@ import {
   isTimelessTaskPatch,
   preserveTaskSnapshotTime,
 } from './time-preserving-task-snapshot.util';
-import { inject, Injectable } from '@angular/core';
+import { inject, Injectable, Injector } from '@angular/core';
 import { OperationLogStoreService } from '../persistence/operation-log-store.service';
 import {
   ActionType,
@@ -23,7 +23,7 @@ import {
   VectorClockComparison,
 } from '../../core/util/vector-clock';
 import { OpLog } from '../../core/log';
-import { ConflictResolutionService } from './conflict-resolution.service';
+import { loadConflictResolver } from './conflict-resolver-loader.util';
 import { getLatestTaskProjectMoveEntityIds } from './conflict-resolution.util';
 import { VectorClockService } from './vector-clock.service';
 import { LockService } from './lock.service';
@@ -160,7 +160,7 @@ const buildSectionCausalReplayContext = (
 export class SupersededOperationResolverService {
   private opLogStore = inject(OperationLogStoreService);
   private vectorClockService = inject(VectorClockService);
-  private conflictResolutionService = inject(ConflictResolutionService);
+  private injector = inject(Injector);
   private lockService = inject(LockService);
   private snackService = inject(SnackService);
   private clientIdProvider = inject(CLIENT_ID_PROVIDER);
@@ -205,12 +205,10 @@ export class SupersededOperationResolverService {
     vectorClock: VectorClock,
     clientId: string,
   ): Promise<Operation> {
+    const resolver = await loadConflictResolver(this.injector);
     const subTasks: Task[] = [];
     for (const subTaskId of liveTask.subTaskIds ?? []) {
-      const subTask = await this.conflictResolutionService.getCurrentEntityState(
-        'TASK',
-        subTaskId,
-      );
+      const subTask = await resolver.getCurrentEntityState('TASK', subTaskId);
       if (subTask) {
         subTasks.push(subTask as Task);
       }
@@ -684,6 +682,7 @@ export class SupersededOperationResolverService {
     // superseded vector clocks, leading to data corruption.
     let result = 0;
     const resolve = async (): Promise<void> => {
+      const resolver = await loadConflictResolver(this.injector);
       const clientId = await this.clientIdProvider.loadClientId();
       if (!clientId) {
         OpLog.err(
@@ -816,10 +815,7 @@ export class SupersededOperationResolverService {
           if ((projectedSectionOp || projectedWorkContextState) && item.existingClock) {
             clocksToMerge.push(item.existingClock);
           }
-          const mergedClock = this.conflictResolutionService.mergeAndIncrementClocks(
-            clocksToMerge,
-            clientId,
-          );
+          const mergedClock = resolver.mergeAndIncrementClocks(clocksToMerge, clientId);
           // Don't prune here — the server prunes AFTER conflict detection (before storage).
           // Client-side pruning would drop entity clock IDs when the merged clock exceeds
           // MAX_VECTOR_CLOCK_SIZE, causing the comparison to return CONCURRENT instead of
@@ -841,7 +837,7 @@ export class SupersededOperationResolverService {
           }
           if (projectedWorkContextState) {
             replacements.push({
-              operation: this.conflictResolutionService.createLWWUpdateOp(
+              operation: resolver.createLWWUpdateOp(
                 projectedWorkContextState.entityType,
                 projectedWorkContextState.entityId,
                 projectedWorkContextState.entityState,
@@ -918,10 +914,7 @@ export class SupersededOperationResolverService {
 
         // Start with the global clock, merge in local pending ops' clocks, and increment
         const allClocks = [globalClock, ...entityOps.map(({ op }) => op.vectorClock)];
-        const mergedClock = this.conflictResolutionService.mergeAndIncrementClocks(
-          allClocks,
-          clientId,
-        );
+        const mergedClock = resolver.mergeAndIncrementClocks(allClocks, clientId);
         // Don't prune here — the server prunes AFTER conflict detection (before storage).
         // See moveToArchive comment above for full explanation.
 
@@ -951,10 +944,7 @@ export class SupersededOperationResolverService {
         }
 
         // Get current entity state from NgRx store
-        const entityState = await this.conflictResolutionService.getCurrentEntityState(
-          entityType,
-          entityId,
-        );
+        const entityState = await resolver.getCurrentEntityState(entityType, entityId);
         if (entityState === undefined) {
           OpLog.normal(
             `SupersededOperationResolverService: Cannot create update op - entity not found: ${entityKey}`,
@@ -1009,7 +999,7 @@ export class SupersededOperationResolverService {
           entityId,
         );
         const liveEntity = entityState as Record<string, unknown>;
-        let newOp = this.conflictResolutionService.createLWWUpdateOp(
+        let newOp = resolver.createLWWUpdateOp(
           entityType,
           entityId,
           patchFields
@@ -1052,8 +1042,7 @@ export class SupersededOperationResolverService {
         }
 
         newOpsCreated.push(newOp);
-        const followUpOps =
-          await this.conflictResolutionService.createTaskRecreationFollowUpOps(newOp);
+        const followUpOps = await resolver.createTaskRecreationFollowUpOps(newOp);
         for (const followUpOp of followUpOps) {
           newOpsCreated.push(followUpOp);
           auxiliaryOpIds.add(followUpOp.id);

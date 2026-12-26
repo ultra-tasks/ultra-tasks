@@ -14,7 +14,7 @@ import {
 } from '../core/operation.types';
 import { OpLog } from '../../core/log';
 import { OperationApplierService } from '../apply/operation-applier.service';
-import { ConflictResolutionService } from './conflict-resolution.service';
+import { loadConflictResolver } from './conflict-resolver-loader.util';
 import { ValidateStateService } from '../validation/validate-state.service';
 import { SyncSessionValidationService } from './sync-session-validation.service';
 import { VectorClockService } from './vector-clock.service';
@@ -80,7 +80,6 @@ export class RemoteOpsProcessingService {
   private store = inject(Store);
   private opLogStore = inject(OperationLogStoreService);
   private operationApplier = inject(OperationApplierService);
-  private conflictResolutionService = inject(ConflictResolutionService);
   private supersededOperationResolver = inject(SupersededOperationResolverService);
   private validateStateService = inject(ValidateStateService);
   private sessionValidation = inject(SyncSessionValidationService);
@@ -533,7 +532,8 @@ export class RemoteOpsProcessingService {
         // another device marks the task done). The merged op is a standard LWW
         // Update whose 'patch' payload released clients apply via updateOne, so
         // re-enabling it ships no wire format they cannot handle.
-        const lwwResult = await this.conflictResolutionService.autoResolveConflictsLWW(
+        const resolver = await loadConflictResolver(this.injector);
+        const lwwResult = await resolver.autoResolveConflictsLWW(
           conflicts,
           nonConflicting,
           {
@@ -582,8 +582,8 @@ export class RemoteOpsProcessingService {
     };
   }
 
-  private _getTask = (id: string): Promise<unknown> =>
-    this.conflictResolutionService.getCurrentEntityState('TASK', id);
+  private _getTask = async (id: string): Promise<unknown> =>
+    (await loadConflictResolver(this.injector)).getCurrentEntityState('TASK', id);
 
   /** #12623: caller holds the operation-log lock. */
   private async _reissueDayPlans(
@@ -988,6 +988,7 @@ export class RemoteOpsProcessingService {
     appliedFrontierByEntity: Map<string, VectorClock>,
     retainedOpsByEntity: Map<string, Operation[]>,
   ): Promise<ConflictResult> {
+    const resolver = await loadConflictResolver(this.injector);
     const localPendingOpsByEntity = await this.opLogStore.getUnsyncedByEntity();
     const conflicts: EntityConflict[] = [];
     const nonConflicting: Operation[] = [];
@@ -1007,7 +1008,7 @@ export class RemoteOpsProcessingService {
     const CONFLICT_CHECK_BATCH_SIZE = 100;
     for (let i = 0; i < remoteOps.length; i++) {
       const remoteOp = remoteOps[i];
-      const result = await this.conflictResolutionService.checkOpForConflicts(remoteOp, {
+      const result = await resolver.checkOpForConflicts(remoteOp, {
         localPendingOpsByEntity,
         appliedFrontierByEntity,
         retainedOpsByEntity,
