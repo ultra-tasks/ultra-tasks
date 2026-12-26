@@ -485,8 +485,8 @@ export class SyncWrapperService {
       );
       return;
     }
-    const wsParams = await provider.getWebSocketParams();
-    if (!wsParams) {
+    const ws = await provider.getWebSocketParams();
+    if (!ws) {
       SyncLog.warn(
         'SyncWrapperService: No WebSocket params available from SuperSync provider',
       );
@@ -498,7 +498,7 @@ export class SyncWrapperService {
       return;
     }
 
-    await this._superSyncWsService.connect(wsParams.baseUrl, wsParams.accessToken);
+    await this._superSyncWsService.connect(ws.baseUrl, ws.accessToken, provider);
     if (this._activeProviderId() === SyncProviderId.SuperSync) {
       this._wsDownloadService.start();
     }
