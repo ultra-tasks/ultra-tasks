@@ -15,6 +15,7 @@ import { Section, SectionState } from '../../features/section/section.model';
 import {
   addSection,
   addTaskToSection,
+  deleteSection,
   removeTaskFromSection,
   updateSection,
   updateSectionOrder,
@@ -71,8 +72,15 @@ import { RootState } from '../../root-store/root-state';
 import { operationCaptureMetaReducer } from '../capture/operation-capture.meta-reducer';
 import { EntityConflict, Operation, OpType } from '../core/operation.types';
 import { PersistentAction } from '../core/persistent-action.interface';
+import { convertOpToAction } from '../apply/operation-converter.util';
+import {
+  areCommutingSectionOperations,
+  isCrossSectionMoveDeclaring,
+  projectSectionReplayAgainstState,
+} from './section-conflict-commutativity.util';
 import {
   areCommutingReorderAndContentOperations,
+  isDownloadReissuable,
   isReissuedReorderCrossing,
   keptCommutingReorders,
   KeptReorders,
@@ -717,6 +725,41 @@ describe('reissued reorder crossings (#10377)', () => {
     // A remote op that already saw the pending order does not cross it.
     expect(selectCrossedPendingReorders([pending], [seen])).toEqual([]);
   });
+
+  it('selects a pending cross-section move crossed by a delete of its section (#11139)', () => {
+    const move = {
+      ...toOp(
+        addTaskToSection({
+          sectionId: 's2',
+          taskId: 't',
+          afterTaskId: null,
+          sourceSectionId: 's1',
+        }),
+      ),
+      vectorClock: { local: 1 },
+    };
+    const placement = {
+      ...toOp(
+        addTaskToSection({
+          sectionId: 's2',
+          taskId: 't',
+          afterTaskId: null,
+          sourceSectionId: null,
+        }),
+      ),
+      vectorClock: { local: 1 },
+    };
+    const deleteS1 = { ...toOp(deleteSection({ id: 's1' })), vectorClock: { remote: 1 } };
+    const deleteS3 = { ...toOp(deleteSection({ id: 's3' })), vectorClock: { remote: 2 } };
+    const seen = { ...deleteS1, vectorClock: { local: 1, remote: 3 } };
+    expect(isDownloadReissuable(move)).toBeTrue();
+    expect(isDownloadReissuable(placement)).toBeFalse();
+    expect(selectCrossedPendingReorders([move, placement], [deleteS1, deleteS3])).toEqual(
+      [{ opId: move.id, op: move, existingClock: deleteS1.vectorClock }],
+    );
+    // A delete that already saw the move, or of another section, does not cross it.
+    expect(selectCrossedPendingReorders([move], [seen, deleteS3])).toEqual([]);
+  });
 });
 
 describe('a pending order beside a conflict on a listed entity (#10420)', () => {
@@ -1035,5 +1078,80 @@ describe('a pending order beside a conflict on a listed entity (#10420)', () => 
     store.rebasePendingLocalOps.calls.reset();
     await rebaseKeptReorders(store, kept('gone'), new Set());
     expect(store.rebasePendingLocalOps).not.toHaveBeenCalled();
+  });
+});
+
+describe('section delete crossing a declared cross-section move (#11139)', () => {
+  const move = addTaskToSection({
+    sectionId: 'beta',
+    sourceSectionId: 'alpha',
+    taskId: 's-a',
+    afterTaskId: null,
+  }) as PersistentAction;
+
+  for (const id of ['alpha', 'beta']) {
+    it(`keeps delete of ${id} and the other half of the move in both reducer orders`, () => {
+      const base = buildBase();
+      const del = deleteSection({ id }) as PersistentAction;
+      const moveOp = toOp(move);
+      const deleteOp = toOp(del);
+      expect(areCommutingSectionOperations(moveOp, deleteOp)).toBeTrue();
+      expect(areCommutingSectionOperations(deleteOp, moveOp)).toBeTrue();
+      expect(isCrossSectionMoveDeclaring(moveOp, id)).toBeTrue();
+      const moverFirst = apply(base, [move, del]);
+      const deleterFirst = apply(base, [del, move]);
+      expect(moverFirst.section).toEqual(deleterFirst.section);
+      expect(moverFirst.section.entities[id]).toBeUndefined();
+      expect(moverFirst.section.entities.alpha?.taskIds ?? []).toEqual(
+        id === 'alpha' ? [] : ['s-b'],
+      );
+      expect(moverFirst.section.entities.beta?.taskIds ?? []).toEqual(
+        id === 'beta' ? [] : ['s-a', 's-c'],
+      );
+      expect(moverFirst.projects).toEqual(base.projects);
+      const projection = projectSectionReplayAgainstState(moveOp, {
+        section: moverFirst.section,
+        project: moverFirst.projects,
+        tag: moverFirst.tag,
+      });
+      expect(projection.kind).toBe('replay');
+      if (projection.kind !== 'replay') return;
+      expect(projection.stateCompensation).toBeUndefined();
+      expect(projection.operation.entityIds).toEqual(['alpha', 'beta']);
+      const reissued = apply(base, [del, convertOpToAction(projection.operation)]);
+      expect(reissued.section).toEqual(moverFirst.section);
+      expect(reissued.projects).toEqual(base.projects);
+    });
+  }
+
+  it('blocks projection when a later move re-files the task after deletion', () => {
+    const base = buildBase();
+    const moved = apply(base, [
+      move,
+      deleteSection({ id: 'beta' }),
+      addTaskToSection({
+        sectionId: 'untouched',
+        taskId: 's-a',
+        afterTaskId: null,
+        sourceSectionId: null,
+      }),
+    ]);
+    expect(
+      projectSectionReplayAgainstState(toOp(move), {
+        section: moved.section,
+        project: moved.projects,
+        tag: moved.tag,
+      }).kind,
+    ).toBe('blocked');
+  });
+
+  it('does not admit a malformed footprint or an unrelated delete', () => {
+    const valid = toOp(move);
+    const malformed = { ...valid, entityIds: ['alpha'] };
+    const unrelated = toOp(deleteSection({ id: 'untouched' }) as PersistentAction);
+    const target = toOp(deleteSection({ id: 'alpha' }) as PersistentAction);
+    expect(areCommutingSectionOperations(valid, unrelated)).toBeFalse();
+    expect(areCommutingSectionOperations(malformed, target)).toBeFalse();
+    expect(isCrossSectionMoveDeclaring(malformed, 'alpha')).toBeFalse();
   });
 });
