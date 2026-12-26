@@ -50,6 +50,7 @@ import { getDomFocusedTaskId } from '../features/tasks/get-dom-focused-task-id';
 import { addSubTask } from '../features/tasks/store/task.actions';
 import { selectTaskFeatureState } from '../features/tasks/store/task.selectors';
 import { parseTimeSpentChanges } from '../features/tasks/short-syntax';
+import { toPluginTaskDefaults } from './util/to-plugin-task-defaults.util';
 import { GlobalConfigService } from '../features/config/global-config.service';
 import { DEFAULT_GLOBAL_CONFIG } from '../features/config/default-global-config.const';
 import { selectConfigFeatureState } from '../features/config/store/global-config.reducer';
@@ -955,32 +956,33 @@ export class PluginBridgeService implements OnDestroy {
       taskData.parentId,
     );
 
-    // One mapping from PluginCreateTaskData to task defaults for both branches:
-    // maintaining it twice is how `dueDay` came to be honoured for main tasks
-    // and silently dropped for subtasks.
-    const additional: Partial<TaskCopy> = {
-      projectId: taskData.projectId || undefined,
-      tagIds: taskData.tagIds || [],
-      notes: taskData.notes || '',
-      timeEstimate: taskData.timeEstimate || 0,
-      isDone: taskData.isDone || false,
-      // The dueDay key must always be present, even when undefined:
-      // createNewTaskWithDefaults only auto-assigns today's date while
-      // `'dueDay' in additional` is false, and a task created through the API
-      // must not inherit a due date from whichever view the user happened to be
-      // on. Matches TaskService.addSubTaskTo().
-      dueDay: taskData.dueDay ?? undefined,
-    };
+    const { id } = taskData;
+    if (
+      id !== undefined &&
+      (!/^[a-zA-Z0-9_-]{1,200}$/.test(id) || id in Object.prototype)
+    ) {
+      throw new Error('Invalid task ID');
+    }
+    if (
+      id &&
+      ((await this._taskArchiveService.hasTask(id)) ||
+        (await this.getTasks()).some((t) => t.id === id))
+    ) {
+      return id;
+    }
+
+    const additional = toPluginTaskDefaults(
+      taskData,
+      this._globalConfigService.cfg()?.tasks?.defaultProjectId,
+    );
 
     let createdTask: Task;
     if (taskData.parentId) {
-      // For subtasks, we use the addSubTask action to properly update the parent.
-      // ShortSyntaxEffects now also parses addSubTask, but we opt this path out via
-      // `isIgnoreShortSyntax` and parse only time here (mirroring MarkdownPasteService):
-      // subtasks created via the plugin API intentionally inherit tags/project from
-      // the parent and must not have them reassigned from the title (see addSubTask
-      // reducer).
-      const subTaskTitleProps = this._parseSubTaskTitleTimeProps(taskData.title);
+      // Let the ordinary addSubTask effect parse due date, deadline and
+      // priority; time estimates are available synchronously on creation.
+      const subTaskTitleProps = taskData.isIgnoreShortSyntax
+        ? { title: taskData.title, timeProps: {} }
+        : this._parseSubTaskTitleTimeProps(taskData.title);
       const newTask = this._taskService.createNewTaskWithDefaults({
         title: subTaskTitleProps.title,
         additional: {
@@ -995,7 +997,7 @@ export class PluginBridgeService implements OnDestroy {
         addSubTask({
           task: newTask,
           parentId: taskData.parentId,
-          isIgnoreShortSyntax: true,
+          isIgnoreShortSyntax: !!taskData.isIgnoreShortSyntax,
         }),
       );
       createdTask = newTask;
@@ -1012,6 +1014,7 @@ export class PluginBridgeService implements OnDestroy {
         false, // isAddToBacklog
         additional,
         false, // isAddToBottom
+        !!taskData.isIgnoreShortSyntax,
       );
 
       PluginLog.log('PluginBridge: Task added successfully', { taskId });
@@ -1780,9 +1783,8 @@ export class PluginBridgeService implements OnDestroy {
    */
   // Mirrors MarkdownPasteService._parseTimeProps: respects the user's
   // shortSyntax.isEnableDue config, returns the cleaned title and any parsed
-  // time fields. Used for subtasks created via the plugin API, which opt out of
-  // the ShortSyntaxEffects pipeline (isIgnoreShortSyntax) to parse time only and
-  // keep tags/project inherited from the parent.
+  // time fields. The remaining syntax is resolved by ShortSyntaxEffects
+  // on addSubTask, unless the plugin explicitly opts out of all parsing.
   private _parseSubTaskTitleTimeProps(originalTitle: string): {
     title: string;
     timeProps: Partial<TaskCopy>;

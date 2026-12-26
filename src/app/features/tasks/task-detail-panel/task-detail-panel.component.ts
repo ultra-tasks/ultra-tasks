@@ -43,7 +43,10 @@ import {
 import { fadeAnimation } from '../../../ui/animations/fade.ani';
 import { DialogTimeEstimateComponent } from '../dialog-time-estimate/dialog-time-estimate.component';
 import { MatDialog } from '@angular/material/dialog';
-import { TaskRepeatCfgService } from '../../task-repeat-cfg/task-repeat-cfg.service';
+import {
+  RepeatSeriesNotesOfferService,
+  TaskRepeatCfgService,
+} from '../../task-repeat-cfg/task-repeat-cfg.service';
 import { DialogEditTaskAttachmentComponent } from '../task-attachment/dialog-edit-attachment/dialog-edit-task-attachment.component';
 import { TaskDetailItemComponent } from './task-additional-info-item/task-detail-item.component';
 import { IssueData, IssueProviderJira } from '../../issue/issue.model';
@@ -147,6 +150,7 @@ export class TaskDetailPanelComponent implements OnInit, AfterViewInit, OnDestro
   attachmentService = inject(TaskAttachmentService);
   taskService = inject(TaskService);
   private readonly _taskUndoService = inject(TaskUndoService);
+  private readonly _repeatSeriesNotes = inject(RepeatSeriesNotesOfferService);
   layoutService = inject(LayoutService);
 
   private _clipboardImageService = inject(ClipboardImageService);
@@ -625,6 +629,7 @@ export class TaskDetailPanelComponent implements OnInit, AfterViewInit, OnDestro
   changeTaskNotes(notes: string): void {
     const task = this.task();
     if ((task.notes ?? '') === notes) return;
+    this._repeatSeriesNotes.offerNotesChange(task, notes);
     if (!this._taskUndoService.updateNotes(task.id, task.notes ?? '', notes)) {
       this.taskService.update(task.id, { notes });
     }

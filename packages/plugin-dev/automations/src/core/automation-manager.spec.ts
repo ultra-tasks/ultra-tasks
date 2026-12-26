@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach, Mock } from 'vitest';
-import { AutomationManager } from './automation-manager';
+import { AutomationManager, getTimedRunId } from './automation-manager';
+import { webcrypto } from 'node:crypto';
 import { PluginAPI } from '@super-productivity/plugin-api';
 import { RuleRegistry } from './rule-registry';
 import { ConditionEvaluator } from './condition-evaluator';
@@ -115,6 +116,55 @@ describe('AutomationManager', () => {
       manager.destroy();
     }
     vi.clearAllMocks();
+  });
+
+  describe('timed rules', () => {
+    beforeEach(() => {
+      vi.useFakeTimers();
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('keeps arbitrary imported IDs deterministic, bounded, and distinct', async () => {
+      vi.stubGlobal('crypto', webcrypto);
+      try {
+        const date = new Date(2026, 0, 5, 9, 4, 30);
+        const ruleId = 'imported rule / é'.repeat(40);
+        const first = await getTimedRunId(ruleId, date);
+        expect(first).toMatch(/^[a-zA-Z0-9_-]{1,190}$/);
+        expect(await getTimedRunId(ruleId, date)).toBe(first);
+        expect(await getTimedRunId(ruleId + 'b', date)).not.toBe(first);
+        expect(await getTimedRunId('safe-id', date)).not.toBe(first);
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    });
+
+    it('should name a run after the rule, the local day and the minute', async () => {
+      vi.setSystemTime(new Date(2026, 0, 5, 9, 4, 30));
+      const actions = [{ type: 'createTask', value: 'Water plants' }];
+      mockRuleRegistry.getEnabledRules.mockResolvedValue([
+        {
+          id: 'rule1',
+          name: 'Morning',
+          isEnabled: true,
+          trigger: { type: 'timeBased', value: '09:04' },
+          conditions: [],
+          actions,
+        },
+      ]);
+      manager.destroy();
+      manager = new AutomationManager(mockPlugin);
+
+      await vi.advanceTimersByTimeAsync(10000);
+
+      expect(mockActionExecutor.executeAll).toHaveBeenCalledExactlyOnceWith(actions, {
+        type: 'timeBased',
+        runId: 'auto_rule1_2026-01-05_0904',
+      });
+    });
   });
 
   describe('onTaskEvent', () => {
