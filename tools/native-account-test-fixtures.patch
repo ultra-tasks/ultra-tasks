@@ -1,5 +1,5 @@
 diff --git a/provider-migration.harness.ts b/provider-migration.harness.ts
-index daef70b..91028d4 100644
+index daef70b..57e81d9 100644
 --- a/provider-migration.harness.ts
 +++ b/provider-migration.harness.ts
 @@ -19,7 +19,9 @@ it('serves synthetic accounts to the provider migration browser tests', async ()
@@ -28,7 +28,7 @@ index daef70b..91028d4 100644
      harness.app.put<{ Body: { available: boolean } }>(
        '/provider-database-availability',
        async (request, reply) => {
-@@ -74,6 +84,22 @@ it('serves synthetic accounts to the provider migration browser tests', async ()
+@@ -74,6 +84,24 @@ it('serves synthetic accounts to the provider migration browser tests', async ()
        'sessionoutage',
      ])
        await harness.register(`${username}@example.test`, username);
@@ -43,6 +43,8 @@ index daef70b..91028d4 100644
 +    } else {
 +      await harness.register('personaleditcompletion@example.test', 'personaleditcompletion');
 +      await harness.register('recoverysettings@example.test', 'recoverysettings');
++      await harness.register('personalcutoffqueue@example.test', 'personalcutoffqueue');
++      await harness.register('personalcutofffrontier@example.test', 'personalcutofffrontier');
 +      for (let i = 1; i <= 24; i += 1) {
 +        await harness.register(`first${i}@example.test`, `first${i}`);
 +        await harness.register(`restore${i}@example.test`, `restore${i}`);

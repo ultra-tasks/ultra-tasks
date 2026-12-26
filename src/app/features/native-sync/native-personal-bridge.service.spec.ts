@@ -28,6 +28,7 @@ describe('NativePersonalBridgeService', () => {
   let applied: Record<string, unknown> | undefined;
   let captureCheckpoint: unknown;
   let failApply: 'before commit' | 'after commit' | undefined;
+  let afterCutoff: (() => void) | undefined;
   let snapshot: jasmine.Spy;
   let client: SyncClient;
   beforeEach(() => {
@@ -35,6 +36,7 @@ describe('NativePersonalBridgeService', () => {
     applied = undefined;
     captureCheckpoint = undefined;
     failApply = undefined;
+    afterCutoff = undefined;
     snapshot = jasmine.createSpy().and.resolveTo({
       task: { ids: [], entities: {} },
       globalConfig: { sync: { isEnabled: false } },
@@ -101,7 +103,10 @@ describe('NativePersonalBridgeService', () => {
                 snapshotState: Record<string, unknown>;
                 nativeBaseline: { data: { namespace: string; envelope: unknown } };
               }>,
+              readBeforeCutoff: () => Promise<void>,
             ) => {
+              await readBeforeCutoff();
+              afterCutoff?.();
               const result = await prepare();
               if (failApply === 'before commit')
                 throw new Error('simulated durable apply failure');
@@ -156,6 +161,44 @@ describe('NativePersonalBridgeService', () => {
     await service.capture();
     expect(snapshot).toHaveBeenCalledTimes(1);
     expect(client.edit).toHaveBeenCalled();
+  });
+  it('excludes a timer edit after the cutoff from the native projection so deferred replay cannot count it twice', async () => {
+    const day = '2026-11-18';
+    const source = (elapsed: number): Record<string, unknown> => ({
+      task: {
+        ids: ['one'],
+        entities: {
+          one: { id: 'one', timeSpent: elapsed, timeSpentOnDay: { [day]: elapsed } },
+        },
+        currentTaskId: null,
+        selectedTaskId: null,
+      },
+      globalConfig: { sync: { isEnabled: false, syncProvider: null } },
+    });
+    const initial = await personalRecords(source(600_000), 'device');
+    await baseline(initial);
+    spyOn(client, 'records').and.returnValue(
+      Object.fromEntries(
+        Object.values(initial.records).map((record) => [
+          record.entityId,
+          { ...record, revision: 1, deleted: false },
+        ]),
+      ),
+    );
+    expect(await service.bind(client)).toBeTrue();
+    snapshot.and.resolveTo(source(600_000));
+    // Simulate a persistent action already reflected in NgRx during the remote
+    // apply window. The op-log hydration layer will replay it after replacement.
+    afterCutoff = () => snapshot.and.resolveTo(source(900_000));
+    await service.apply();
+    expect(client.edit).not.toHaveBeenCalled();
+    expect(applied!['task']).toEqual(
+      jasmine.objectContaining({
+        entities: jasmine.objectContaining({
+          one: jasmine.objectContaining({ timeSpent: 600_000 }),
+        }),
+      }),
+    );
   });
   it('requires an explicit connection after unlinking the same account', async () => {
     await baseline();

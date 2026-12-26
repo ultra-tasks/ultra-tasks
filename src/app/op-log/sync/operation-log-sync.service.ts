@@ -1450,12 +1450,13 @@ export class OperationLogSyncService {
     };
   }
 
-  /** Native hydration holds the op-log lock through the snapshot and deferred replay. */
+  /** Read-only cutoff callback may retry; projection starts only after the cutoff is stable. */
   async applyNativeSnapshot(
     prepare: () => Promise<{
       snapshotState: Record<string, unknown>;
       nativeBaseline: { id: string; data: unknown };
     }>,
+    readBeforeCutoff: () => Promise<void>,
   ): Promise<void> {
     let initial = new Set<string>();
     await this.writeFlushService.flushThenRunExclusive(
@@ -1464,6 +1465,7 @@ export class OperationLogSyncService {
         initial = new Set(
           (await this.opLogStore.getUnsynced()).map((entry) => entry.op.id),
         );
+        await readBeforeCutoff();
       },
     );
   }

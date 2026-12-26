@@ -520,45 +520,52 @@ export class NativePersonalBridgeService {
     let nextBaselineNonce: string | undefined;
     if (this.requiresReload) throw new Error(T.NATIVE_SYNC.ERROR_CAPTURE_RELOAD);
     try {
-      await this.sync.applyNativeSnapshot(async () => {
-        // Called inside the op-log cutoff with deferred capture already open.
-        await this.assertSafeTabFrontier(frontierError);
-        if (assertUnchanged) await assertUnchanged();
-        if (this.baseline) await this.captureSnapshot(await this.snapshot());
-        const heads = client.records(this.scopeId!);
-        const restored = restorePersonal(heads);
-        const data = this.withLocalSettings(withDefaultModelSlices(restored));
-        const validation = await this.validation.validateAndRepair(data);
-        if (!validation.isValid) throw new Error('NATIVE_SYNC.ERROR_DATA');
-        const source = validation.repairedState ?? data;
-        committed = baselineFromHeads(
-          heads,
-          source as unknown as Record<string, unknown>,
-        );
-        const currentTaskId = this.currentTaskId();
-        const task = (source as typeof data).task;
-        const snapshotState = {
-          ...source,
-          task: {
-            ...task,
-            currentTaskId:
-              currentTaskId && task.entities[currentTaskId] ? currentTaskId : null,
-          },
-        } as unknown as Record<string, unknown>;
-        const envelope = await seal(
-          client.account.unlocked!.masterKey,
-          JSON.stringify(committed),
-          this.namespace(client),
-        );
-        nextBaselineNonce = envelope.nonce;
-        return {
-          snapshotState,
-          nativeBaseline: {
-            id: NATIVE_BASELINE,
-            data: { namespace: this.namespace(client), envelope },
-          },
-        };
-      });
+      let localSource: Record<string, unknown> | undefined;
+      await this.sync.applyNativeSnapshot(
+        async () => {
+          // Only capture the exact pre-window state. Actions during remote apply
+          // are deferred and replayed on top of the new snapshot, not captured twice.
+          if (localSource) await this.captureSnapshot(localSource);
+          const heads = client.records(this.scopeId!);
+          const restored = restorePersonal(heads);
+          const data = this.withLocalSettings(withDefaultModelSlices(restored));
+          const validation = await this.validation.validateAndRepair(data);
+          if (!validation.isValid) throw new Error('NATIVE_SYNC.ERROR_DATA');
+          const source = validation.repairedState ?? data;
+          committed = baselineFromHeads(
+            heads,
+            source as unknown as Record<string, unknown>,
+          );
+          const currentTaskId = this.currentTaskId();
+          const task = (source as typeof data).task;
+          const snapshotState = {
+            ...source,
+            task: {
+              ...task,
+              currentTaskId:
+                currentTaskId && task.entities[currentTaskId] ? currentTaskId : null,
+            },
+          } as unknown as Record<string, unknown>;
+          const envelope = await seal(
+            client.account.unlocked!.masterKey,
+            JSON.stringify(committed),
+            this.namespace(client),
+          );
+          nextBaselineNonce = envelope.nonce;
+          return {
+            snapshotState,
+            nativeBaseline: {
+              id: NATIVE_BASELINE,
+              data: { namespace: this.namespace(client), envelope },
+            },
+          };
+        },
+        async () => {
+          await this.assertSafeTabFrontier(frontierError);
+          if (assertUnchanged) await assertUnchanged();
+          localSource = this.baseline ? await this.snapshot() : undefined;
+        },
+      );
     } catch (error) {
       if (nextBaselineNonce) {
         // A failure can happen before commit, or afterward but before NgRx loaded
