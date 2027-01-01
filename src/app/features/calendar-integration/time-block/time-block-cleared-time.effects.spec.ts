@@ -15,6 +15,7 @@ import { PluginBridgeService } from '../../../plugins/plugin-bridge.service';
 import { plannerSharedMetaReducer } from '../../../root-store/meta/task-shared-meta-reducers/planner-shared.reducer';
 import { shortSyntaxSharedMetaReducer } from '../../../root-store/meta/task-shared-meta-reducers/short-syntax-shared.reducer';
 import { taskSharedCrudMetaReducer } from '../../../root-store/meta/task-shared-meta-reducers/task-shared-crud.reducer';
+import { taskSharedDeadlineMetaReducer } from '../../../root-store/meta/task-shared-meta-reducers/task-shared-deadline.reducer';
 import { taskSharedSchedulingMetaReducer } from '../../../root-store/meta/task-shared-meta-reducers/task-shared-scheduling.reducer';
 import {
   createBaseState,
@@ -22,14 +23,20 @@ import {
 } from '../../../root-store/meta/task-shared-meta-reducers/test-utils';
 import { TaskSharedActions } from '../../../root-store/meta/task-shared.actions';
 import { getDbDateStr } from '../../../util/get-db-date-str';
+import { DEFAULT_GLOBAL_CONFIG } from '../../config/default-global-config.const';
+import { CONFIG_FEATURE_NAME } from '../../config/store/global-config.reducer';
 import { ISSUE_PROVIDER_DEFAULT_COMMON_CFG } from '../../issue/issue.const';
 import { IssueProviderActions } from '../../issue/store/issue-provider.actions';
 import { issueProviderReducer } from '../../issue/store/issue-provider.reducer';
 import { PlannerActions } from '../../planner/store/planner.actions';
+import { addSubTask } from '../../tasks/store/task.actions';
+import { TaskInternalEffects } from '../../tasks/store/task-internal.effects';
 import { TASK_FEATURE_NAME, taskReducer } from '../../tasks/store/task.reducer';
 import { Task } from '../../tasks/task.model';
 import { TaskService } from '../../tasks/task.service';
-import { markAutomaticDayPlanAction } from './automatic-day-plan-actions';
+import { WorkContextType } from '../../work-context/work-context.model';
+import { WorkContextService } from '../../work-context/work-context.service';
+import { markAutomaticAction } from './automatic-actions';
 import { COALESCE_MS, TimeBlockSyncEffects } from './time-block-sync.effects';
 
 const TODAY = '2026-05-14';
@@ -63,11 +70,22 @@ describe('TimeBlockSyncEffects: actions that clear the time', () => {
   const setup = (
     tasks: Task[] = [timed, timedToday, planned],
     config: Record<string, unknown> = {},
+    defaultEstimate = 0,
   ): void => {
     deleteEvent = jasmine.createSpy('deleteEvent').and.resolveTo(undefined);
     upsertEvent = jasmine.createSpy('upsertEvent').and.resolveTo(undefined);
     upsertAllDayEvent = jasmine.createSpy('upsertAllDayEvent').and.resolveTo(undefined);
-    const base = createBaseState();
+    const base = {
+      ...createBaseState(),
+      [CONFIG_FEATURE_NAME]: {
+        ...DEFAULT_GLOBAL_CONFIG,
+        timeTracking: {
+          ...DEFAULT_GLOBAL_CONFIG.timeTracking,
+          defaultEstimate,
+          defaultEstimateSubTasks: defaultEstimate,
+        },
+      },
+    };
     const passThrough =
       (value: unknown): ActionReducer<unknown> =>
       (state = value) =>
@@ -103,18 +121,20 @@ describe('TimeBlockSyncEffects: actions that clear the time', () => {
             metaReducers: [
               bulkOperationsMetaReducer,
               taskSharedCrudMetaReducer,
+              taskSharedDeadlineMetaReducer,
               taskSharedSchedulingMetaReducer,
               plannerSharedMetaReducer,
               shortSyntaxSharedMetaReducer,
             ],
           },
         ),
-        EffectsModule.forRoot([TimeBlockSyncEffects]),
+        EffectsModule.forRoot([TimeBlockSyncEffects, TaskInternalEffects]),
       ],
       providers: [
         { provide: MatDialog, useValue: {} },
         { provide: DateService, useValue: { todayStr: () => TODAY } },
         { provide: PluginBridgeService, useValue: {} },
+        { provide: WorkContextService, useValue: { mainListTaskIds$: of([]) } },
         {
           provide: SnackService,
           useValue: jasmine.createSpyObj('SnackService', ['open']),
@@ -374,7 +394,7 @@ describe('TimeBlockSyncEffects: actions that clear the time', () => {
 
   it('sends nothing for the automatic day change', fakeAsync(() => {
     setup();
-    run(markAutomaticDayPlanAction(planForToday([timed.id])));
+    run(markAutomaticAction(planForToday([timed.id])));
 
     expect(getTask(timed.id).dueWithTime).toBeUndefined();
     expect(deleteEvent).not.toHaveBeenCalled();
@@ -661,6 +681,269 @@ describe('TimeBlockSyncEffects: actions that clear the time', () => {
       expect(upsertEvent).not.toHaveBeenCalled();
       expect(deleteEvent).not.toHaveBeenCalled();
     }));
+  });
+
+  // The REST API, assistant captures and copies set the time in the `addTask` itself (#12510).
+  describe('creating a task with a time', () => {
+    const HOUR = 60 * 60 * 1000;
+    const createAdd = (task: Task): ReturnType<typeof TaskSharedActions.addTask> =>
+      TaskSharedActions.addTask({
+        task,
+        workContextId: 'project1',
+        workContextType: WorkContextType.PROJECT,
+        isAddToBacklog: false,
+        isAddToBottom: false,
+      });
+    const createNew = (offsetMs: number, partial: Partial<Task> = {}): Task =>
+      createMockTask({
+        id: 'new',
+        dueWithTime: Date.now() + offsetMs,
+        ...partial,
+      });
+
+    for (const isAutoTimeBlockAllDay of [false, true]) {
+      describe(`with all-day blocks ${isAutoTimeBlockAllDay ? 'on' : 'off'}`, () => {
+        beforeEach(() => setup([], { isAutoTimeBlockAllDay }));
+
+        it('writes one block for an upcoming time', fakeAsync(() => {
+          const task = createNew(HOUR);
+          run(createAdd(task));
+
+          expect(upsertEvent).toHaveBeenCalledTimes(1);
+          expect(upsertEvent.calls.mostRecent().args[0]).toBe(task.id);
+          expect(upsertEvent.calls.mostRecent().args[1].dueWithTime).toBe(
+            task.dueWithTime,
+          );
+          expect(upsertAllDayEvent).not.toHaveBeenCalled();
+          expect(deleteEvent).not.toHaveBeenCalled();
+        }));
+
+        const withoutBlock: [string, () => Task][] = [
+          ['a time whose slot is over', () => createNew(-HOUR)],
+          [
+            'a finished task (duplicated project)',
+            () => createNew(HOUR, { isDone: true }),
+          ],
+          ['a repeat instance', () => createNew(HOUR, { repeatCfgId: 'cfg-1' })],
+          [
+            'a task created from an issue',
+            () =>
+              createNew(HOUR, {
+                issueId: '12',
+                issueProviderId: 'other-provider',
+                issueType: 'GITHUB',
+              }),
+          ],
+        ];
+        for (const [name, createTask] of withoutBlock) {
+          it(`sends nothing for ${name}`, fakeAsync(() => {
+            const task = createTask();
+            run(createAdd(task));
+
+            expect(getTask(task.id).dueWithTime).toBe(task.dueWithTime);
+            expect(upsertEvent).not.toHaveBeenCalled();
+            expect(upsertAllDayEvent).not.toHaveBeenCalled();
+            expect(deleteEvent).not.toHaveBeenCalled();
+          }));
+        }
+      });
+    }
+
+    // The add task bar schedules the task right after adding it.
+    for (const [name, offsetMs] of [
+      ['an upcoming', HOUR],
+      ['a past', -HOUR],
+    ] as const) {
+      it(`writes one block when ${name} time is also scheduled`, fakeAsync(() => {
+        setup([]);
+        const task = createNew(offsetMs);
+        store.dispatch(createAdd(task));
+        run(
+          TaskSharedActions.scheduleTaskWithTime({
+            task,
+            dueWithTime: task.dueWithTime as number,
+            isMoveToBacklog: false,
+          }),
+        );
+
+        expect(upsertEvent).toHaveBeenCalledTimes(1);
+      }));
+    }
+
+    // setDefaultEstimateIfNonGiven$ sets the estimate right after the task is added.
+    describe('with a default estimate', () => {
+      const runAdd = (task: Task): void => {
+        setup([], { isAutoTimeBlockAllDay: true }, HOUR / 2);
+        run(createAdd(task));
+        expect(getTask(task.id).timeEstimate).toBe(HOUR / 2);
+      };
+
+      it('writes one block with the estimate for an upcoming time', fakeAsync(() => {
+        runAdd(createNew(HOUR, { timeEstimate: 0 }));
+
+        expect(upsertEvent).toHaveBeenCalledTimes(1);
+        expect(upsertEvent.calls.mostRecent().args[1].durationMs).toBe(HOUR / 2);
+      }));
+
+      it('sends nothing for a time whose slot is over', fakeAsync(() => {
+        runAdd(createNew(-HOUR, { timeEstimate: 0 }));
+
+        expect(upsertEvent).not.toHaveBeenCalled();
+      }));
+
+      it('sends nothing for a repeat instance on a day', fakeAsync(() => {
+        runAdd(
+          createMockTask({
+            id: 'new',
+            dueDay: getDbDateStr(),
+            repeatCfgId: 'cfg-1',
+            timeEstimate: 0,
+          }),
+        );
+
+        expect(upsertAllDayEvent).not.toHaveBeenCalled();
+      }));
+    });
+
+    // The reducer plans a task that is due today for today; the action has no day.
+    for (const defaultEstimate of [0, HOUR]) {
+      it(`writes an all-day block for a deadline today (default estimate ${defaultEstimate})`, fakeAsync(() => {
+        setup([], { isAutoTimeBlockAllDay: true }, defaultEstimate);
+        const today = getDbDateStr();
+        const task = createMockTask({ id: 'new', deadlineDay: today, timeEstimate: 0 });
+        run({
+          ...createAdd(task),
+          autoPlanToday: today,
+          autoPlanStartOfNextDayDiffMs: 0,
+        } as Action);
+
+        expect(getTask(task.id).dueDay).toBe(today);
+        expect(upsertAllDayEvent).toHaveBeenCalledTimes(1);
+        expect(deleteEvent).not.toHaveBeenCalled();
+      }));
+    }
+
+    it('sends nothing for a task without a day or time', fakeAsync(() => {
+      setup([], { isAutoTimeBlockAllDay: true });
+      run(createAdd(createMockTask({ id: 'new' })));
+
+      expect(upsertEvent).not.toHaveBeenCalled();
+      expect(upsertAllDayEvent).not.toHaveBeenCalled();
+      expect(deleteEvent).not.toHaveBeenCalled();
+    }));
+
+    it('sends nothing for a synced new task', fakeAsync(() => {
+      setup([]);
+      const task = createNew(HOUR);
+      run(
+        bulkApplyOperations({
+          localClientId: 'local',
+          operations: [
+            {
+              id: 'op-1',
+              opType: OpType.Create,
+              entityType: 'TASK',
+              entityId: task.id,
+              actionType: ActionType.TASK_SHARED_ADD,
+              payload: {
+                task,
+                workContextId: 'project1',
+                workContextType: WorkContextType.PROJECT,
+                isAddToBacklog: false,
+                isAddToBottom: false,
+              },
+              vectorClock: { remote: 1 },
+              clientId: 'remote',
+              timestamp: 1,
+              schemaVersion: 1,
+            },
+          ],
+        }),
+      );
+
+      expect(getTask(task.id).dueWithTime).toBe(task.dueWithTime);
+      expect(upsertEvent).not.toHaveBeenCalled();
+    }));
+  });
+
+  // The REST API, plugins and copies create subtasks with `addSubTask`.
+  describe('creating a subtask', () => {
+    const HOUR = 60 * 60 * 1000;
+    const createSub = (partial: Partial<Task>): Task =>
+      createMockTask({ id: 'newSub', parentId: 'emptyParent', ...partial });
+    const imported: Partial<Task> = {
+      issueId: '12',
+      issueProviderId: 'other-provider',
+      issueType: 'CALDAV',
+    };
+
+    // With a default estimate, an `updateTask` follows right after the subtask is added.
+    for (const defaultEstimate of [0, HOUR / 2]) {
+      const runAdd = (task: Task, isAutoTimeBlockAllDay = true): void => {
+        const emptyParent = createMockTask({ id: 'emptyParent' });
+        setup([emptyParent], { isAutoTimeBlockAllDay }, defaultEstimate);
+        run(addSubTask({ task, parentId: emptyParent.id }));
+        expect(getTask(task.id).timeEstimate).toBe(defaultEstimate);
+      };
+
+      describe(`with a default estimate of ${defaultEstimate}`, () => {
+        it('writes one block for an upcoming time', fakeAsync(() => {
+          const dueWithTime = Date.now() + HOUR;
+          runAdd(createSub({ dueWithTime }));
+
+          expect(upsertEvent).toHaveBeenCalledTimes(1);
+          expect(upsertEvent.calls.mostRecent().args[0]).toBe('newSub');
+          expect(upsertEvent.calls.mostRecent().args[1].dueWithTime).toBe(dueWithTime);
+          expect(upsertAllDayEvent).not.toHaveBeenCalled();
+          expect(deleteEvent).not.toHaveBeenCalled();
+        }));
+
+        it('writes one all-day block for a day while that option is on', fakeAsync(() => {
+          runAdd(createSub({ dueDay: '2026-05-20' }));
+
+          expect(upsertAllDayEvent).toHaveBeenCalledTimes(1);
+          expect(upsertAllDayEvent.calls.mostRecent().args[1].dueDay).toBe('2026-05-20');
+          expect(upsertEvent).not.toHaveBeenCalled();
+        }));
+
+        it('sends nothing for a day while all-day blocks are off', fakeAsync(() => {
+          runAdd(createSub({ dueDay: '2026-05-20' }), false);
+
+          expect(upsertAllDayEvent).not.toHaveBeenCalled();
+          expect(upsertEvent).not.toHaveBeenCalled();
+        }));
+
+        const withoutBlock: [string, () => Partial<Task>][] = [
+          ['a time whose slot is over', () => ({ dueWithTime: Date.now() - HOUR })],
+          ['a past day', () => ({ dueDay: '2026-05-13' })],
+          [
+            'a finished subtask (duplicated task)',
+            () => ({ dueWithTime: Date.now() + HOUR, isDone: true }),
+          ],
+          [
+            'a repeat instance',
+            () => ({ dueWithTime: Date.now() + HOUR, repeatCfgId: 'cfg-1' }),
+          ],
+          [
+            'a timed subtask created from an issue',
+            () => ({ dueWithTime: Date.now() + HOUR, ...imported }),
+          ],
+          [
+            'a planned subtask created from an issue',
+            () => ({ dueDay: '2026-05-20', ...imported }),
+          ],
+        ];
+        for (const [name, createPartial] of withoutBlock) {
+          it(`sends nothing for ${name}`, fakeAsync(() => {
+            runAdd(createSub(createPartial()));
+
+            expect(upsertEvent).not.toHaveBeenCalled();
+            expect(upsertAllDayEvent).not.toHaveBeenCalled();
+            expect(deleteEvent).not.toHaveBeenCalled();
+          }));
+        }
+      });
+    }
   });
 
   it('sends nothing for a synced operation', fakeAsync(() => {

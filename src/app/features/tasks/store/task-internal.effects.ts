@@ -26,6 +26,7 @@ import {
   moveProjectTaskToBacklogListAuto,
 } from '../../project/store/project.actions';
 import { DateService } from '../../../core/date/date.service';
+import { markAutomaticAction } from '../../calendar-integration/time-block/automatic-actions';
 import { filterOutTodayTag } from '../../../root-store/meta/task-shared-meta-reducers/task-shared-helpers';
 import { fastArrayCompare } from '../../../util/fast-array-compare';
 import { IN_PROGRESS_TAG, TODAY_TAG } from '../../tag/tag.const';
@@ -89,18 +90,21 @@ export class TaskInternalEffects {
           (action.task.parentId || (action.type === addSubTask.type && action.parentId)
             ? cfg.timeTracking.defaultEstimateSubTasks
             : cfg.timeTracking.defaultEstimate) || 0,
-        task: action.task,
+        action,
       })),
       filter(({ timeEstimate }) => timeEstimate > 0),
-      map(({ task, timeEstimate }) =>
-        TaskSharedActions.updateTask({
-          task: {
-            id: task.id,
-            changes: {
-              timeEstimate,
+      map(({ action, timeEstimate }) =>
+        // Time blocking decides on creation whether a new task gets an event.
+        markAutomaticAction(
+          TaskSharedActions.updateTask({
+            task: {
+              id: action.task.id,
+              changes: {
+                timeEstimate,
+              },
             },
-          },
-        }),
+          }),
+        ),
       ),
     ),
   );

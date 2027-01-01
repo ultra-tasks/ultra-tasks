@@ -33,13 +33,14 @@ import { SnackParams } from '../../../core/snack/snack.model';
 import { SnackService } from '../../../core/snack/snack.service';
 import { getErrorTxt } from '../../../util/get-error-text';
 import { TimeBlockDeleteSidecarService } from './time-block-delete-sidecar.service';
-import { isAutomaticDayPlanAction } from './automatic-day-plan-actions';
+import { isAutomaticAction } from './automatic-actions';
 import { createTimeBlockContext, TimeBlockContext } from './time-block-context';
 import {
   selectAllTasksWithDueTimeSorted,
   selectAllUndoneTasksWithDueDay,
   selectTaskEntities,
 } from '../../tasks/store/task.selectors';
+import { addSubTask } from '../../tasks/store/task.actions';
 import { DateService } from '../../../core/date/date.service';
 import { getDbDateStr } from '../../../util/get-db-date-str';
 import { T } from '../../../t.const';
@@ -137,30 +138,34 @@ export class TimeBlockSyncEffects {
           PlannerActions.transferTask,
           TaskSharedActions.planTasksForToday,
           TaskSharedActions.addTask,
+          addSubTask,
         ),
         mergeMap((action): TimeBlockQueueRequest[] => {
           // Only the user's own actions write to the calendar. Add to Today and
           // creating a task on a day share their actions with automatic
           // dispatches, which are told apart below and skipped.
+          if (isAutomaticAction(action)) {
+            return [];
+          }
           if (action.type === TaskSharedActions.planTasksForToday.type) {
-            // The day-change self-heals (task-due.effects, add-tasks-for-tomorrow)
-            // run on their own, not on a user action.
-            if (isAutomaticDayPlanAction(action)) {
-              return [];
-            }
             const a = action as ReturnType<typeof TaskSharedActions.planTasksForToday>;
             return a.taskIds.map((taskId) => ({ taskId, operation: 'resync' }));
           }
-          if (action.type === TaskSharedActions.addTask.type) {
-            const a = action as ReturnType<typeof TaskSharedActions.addTask>;
-            // A new task with a time gets no block on add (unchanged); one created
-            // on a day (e.g. in Today) gets its all-day block. Repeat instances
-            // (repeatCfgId) and tasks created from an issue or a calendar import
-            // (issueId) are created automatically, so they get none.
+          if (
+            action.type === TaskSharedActions.addTask.type ||
+            action.type === addSubTask.type
+          ) {
+            const a = action as ReturnType<
+              typeof TaskSharedActions.addTask | typeof addSubTask
+            >;
+            // A new task with a time or a day gets its block. The write reads both from
+            // the task: the reducer may set the day itself (a deadline today). Repeat
+            // instances (repeatCfgId) and tasks created from an issue or a calendar
+            // import (issueId) are created automatically, so they get none.
             const isAutoCreated = !!a.task.repeatCfgId || !!a.task.issueId;
-            return a.task.dueDay && !a.task.dueWithTime && !isAutoCreated
-              ? [{ taskId: a.task.id, operation: 'resync' }]
-              : [];
+            return isAutoCreated
+              ? []
+              : [{ taskId: a.task.id, operation: 'upsertIfScheduled' }];
           }
           const request = this._toQueueRequest(action);
           return request ? [request] : [];
@@ -234,7 +239,7 @@ export class TimeBlockSyncEffects {
         withLatestFrom(this._store.pipe(pairwise())),
         filter(
           ([action]) =>
-            !isAutomaticDayPlanAction(action) &&
+            !isAutomaticAction(action) &&
             // A poll, see _toQueueRequest.
             !(
               action.type === TaskSharedActions.updateTask.type &&

@@ -5,7 +5,12 @@ import { Action } from '@ngrx/store';
 import { BehaviorSubject, Subject } from 'rxjs';
 import { TaskInternalEffects } from './task-internal.effects';
 import { TaskSharedActions } from '../../../root-store/meta/task-shared.actions';
-import { setCurrentTask, toggleStart, unsetCurrentTask } from './task.actions';
+import {
+  addSubTask,
+  setCurrentTask,
+  toggleStart,
+  unsetCurrentTask,
+} from './task.actions';
 import { selectTaskFeatureState } from './task.selectors';
 import {
   selectConfigFeatureState,
@@ -21,6 +26,7 @@ import { WorkContextType } from '../../work-context/work-context.model';
 import { selectTodayTaskIds } from '../../work-context/store/work-context.selectors';
 import { DateService } from '../../../core/date/date.service';
 import { IN_PROGRESS_TAG, TODAY_TAG } from '../../tag/tag.const';
+import { isAutomaticAction } from '../../calendar-integration/time-block/automatic-actions';
 import { BatchOperation } from '@super-productivity/plugin-api';
 
 describe('TaskInternalEffects', () => {
@@ -650,6 +656,28 @@ describe('TaskInternalEffects', () => {
       });
 
       actions$.next(createAddTaskAction(newSubTask));
+    });
+
+    it('should mark the default estimate of a new task or subtask as automatic', () => {
+      store.overrideSelector(
+        selectConfigFeatureState,
+        createConfigState({
+          timeTracking: {
+            ...DEFAULT_GLOBAL_CONFIG.timeTracking,
+            defaultEstimate: 3600000,
+            defaultEstimateSubTasks: 1800000,
+          },
+        }),
+      );
+      store.refreshState();
+      const emitted: Action[] = [];
+      effects.setDefaultEstimateIfNonGiven$.subscribe((action) => emitted.push(action));
+
+      actions$.next(createAddTaskAction(createTask('new-task', { timeEstimate: 0 })));
+      const task = createTask('new-subtask', { timeEstimate: 0 });
+      actions$.next(addSubTask({ task, parentId: 'parent' }));
+
+      expect(emitted.map(isAutomaticAction)).toEqual([true, true]);
     });
 
     it('should NOT set default estimate when task already has estimate', (done) => {
