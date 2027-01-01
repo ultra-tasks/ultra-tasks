@@ -326,6 +326,11 @@ describe('NavigateToTaskService', () => {
         });
       };
 
+      it('skips a day tag History hides because its time belongs to another tag', async () => {
+        setArchive(createFamily('', { tagIds: ['tag-b'] }));
+        await expectJump('parent', '/tag/tag-a/history', '2026-02-11');
+      });
+
       it('keeps the first tracked day when the subtask inherits the tag', async () => {
         setArchive(createFamily('', { tagIds: [] }));
         await expectJump('parent', '/tag/tag-a/history', '2026-02-10');
