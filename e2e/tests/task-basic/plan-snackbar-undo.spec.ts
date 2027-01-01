@@ -76,8 +76,10 @@ test('an older plan snack does not undo a later unrelated priority edit', async 
   const b = taskPage.getTaskByText(`${testPrefix} Task B`);
   const undo = await planTodayWithSnack(page, a);
   await b.click({ button: 'right' });
-  await page.getByRole('menuitem', { name: /Priority/ }).click();
-  await page.getByRole('menuitemradio', { name: /High/ }).click();
+  // Desktop Material submenus open on hover; clicking the trigger can close
+  // the menu that hover just opened, leaving its exit animation over the item.
+  await page.getByRole('menuitem', { name: 'Priority', exact: true }).hover();
+  await page.getByRole('menuitemradio', { name: 'High', exact: true }).click();
   await expect(b.locator('task-priority-indicator')).toHaveCount(1);
   await b.focus();
   await page.keyboard.press('Control+Z');
