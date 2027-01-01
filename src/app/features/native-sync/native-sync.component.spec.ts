@@ -218,12 +218,13 @@ describe('NativeSyncComponent', () => {
   /** The label of a Material button, without its icon ligature. */
   const ownText = (b: HTMLElement): string =>
     (b.querySelector('.mdc-button__label') ?? b).textContent?.trim() ?? '';
+  /** By name: an action row is named by its title alone, not by the help line under it. */
   const button = (label: string): HTMLButtonElement | undefined =>
     Array.from(
       (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>(
         'button',
       ),
-    ).find((b) => ownText(b) === label);
+    ).find((b) => ownText(b.querySelector('.action-row__title') ?? b) === label);
   /** Picks a server through the radio, the way a click does (the page is OnPush). */
   const chooseServer = async (
     label: 'Official server' | 'Custom server',
@@ -938,6 +939,21 @@ describe('NativeSyncComponent', () => {
       expect(alerts[0].querySelectorAll('p').length).toBe(1);
       expect(alerts[0].textContent).toContain('The server could not apply the change');
       expect(text()).not.toContain('Up to date');
+      // The reason is part of the failed status, not a second red box under it.
+      expect(alerts[0].closest('.status')).not.toBeNull();
+      expect(fixture.nativeElement.querySelectorAll('.callout--danger').length).toBe(1);
+    });
+
+    it('shows a problem that is not a failed sync in a box of its own', async () => {
+      signIn();
+      await render();
+      fixture.componentInstance.message.set('The dashboard could not be opened');
+      await settle();
+      const alerts = fixture.nativeElement.querySelectorAll('[role="alert"]');
+      expect(alerts.length).toBe(1);
+      expect(alerts[0].textContent).toContain('The dashboard could not be opened');
+      expect(alerts[0].closest('.status')).toBeNull();
+      expect(text()).toContain('Up to date');
     });
 
     it('keeps the account ID read-only, copyable and clearly not a password', async () => {

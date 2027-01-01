@@ -112,8 +112,10 @@ describe('AccountSyncSummaryComponent', () => {
 
       expect(text()).toContain('LABEL.up-to-date');
       expect(text()).toContain('Last synced 14:30');
-      expect(text()).toContain(T.ACCOUNT_STATUS.EMAIL);
-      expect(text()).toContain('synthetic@example.test');
+      expect(el().querySelector('.ass__email')?.textContent).toContain(
+        'synthetic@example.test',
+      );
+      expect(text()).toContain('sync.example.test');
       expect(text()).toContain(T.ACCOUNT_STATUS.ACCOUNT_ID);
       expect(el().querySelector('code.ass__id')?.textContent).toBe(
         '11111111-2222-3333-4444-555555555555',
@@ -151,23 +153,47 @@ describe('AccountSyncSummaryComponent', () => {
       expect(actions.openAccount).toHaveBeenCalledTimes(1);
     });
 
-    it('keeps the other sync options collapsed, with the provider dialog entry inside', () => {
+    it('opens the provider dialog from Other sync options', () => {
       render();
-      const details = el().querySelector<HTMLDetailsElement>('details.ass__other')!;
-      expect(details.open).toBeFalse();
-      expect(details.querySelector('summary')?.textContent).toContain(
-        T.ACCOUNT_STATUS.OTHER_OPTIONS,
-      );
       const requested = jasmine.createSpy('requested');
       fixture.componentInstance.setupRequested.subscribe(requested);
-      details.querySelector<HTMLButtonElement>('button')!.click();
+      buttonByText(T.ACCOUNT_STATUS.OTHER_OPTIONS)!.click();
       expect(requested).toHaveBeenCalledTimes(1);
+    });
+
+    it('names each action row by its title alone and describes it by its help line', () => {
+      render();
+      const rows = Array.from(el().querySelectorAll('button.action-row'));
+      const textOf = (row: Element, attr: string): string | undefined =>
+        el()
+          .querySelector(`#${row.getAttribute(attr)}`)
+          ?.textContent?.trim();
+      expect(
+        rows.map((row) => [
+          textOf(row, 'aria-labelledby'),
+          textOf(row, 'aria-describedby'),
+        ]),
+      ).toEqual([
+        [T.ACCOUNT_STATUS.ACTION_OPEN_ACCOUNT, T.ACCOUNT_STATUS.OPEN_ACCOUNT_HELP],
+        [T.ACCOUNT_STATUS.OTHER_OPTIONS, T.ACCOUNT_STATUS.OTHER_OPTIONS_HELP],
+        [T.NATIVE_SYNC.SIGN_OUT, T.ACCOUNT_PAGE.SIGN_OUT_HELP],
+      ]);
+    });
+
+    it('colours the status band by severity', () => {
+      const band = (): DOMTokenList => el().querySelector('.ass__status')!.classList;
+      render();
+      expect(band()).toContain('callout--success');
+      status.set(make('error', { severity: 'error' }));
+      render();
+      expect(band()).toContain('callout--danger');
+      expect(band()).not.toContain('callout--success');
     });
 
     it('can leave the other options out, for the dialog that is itself that choice', () => {
       fixture.componentRef.setInput('showOtherOptions', false);
       render();
-      expect(el().querySelector('details')).toBeNull();
+      expect(buttonByText(T.ACCOUNT_STATUS.OTHER_OPTIONS)).toBeUndefined();
     });
 
     it('shows the primary action as outlined in a dialog that has its own primary action', () => {
@@ -317,8 +343,8 @@ describe('AccountSyncSummaryComponent', () => {
       expect(text()).toContain('WebDAV');
       expect(text()).toContain(T.PS.SYNC.NEEDS_AUTH);
       expect(text()).toContain(T.PS.SYNC.ENCRYPTED);
-      expect(el().querySelector('.ass__identity')).toBeNull();
-      expect(el().querySelector('details')).toBeNull();
+      expect(el().querySelector('.ass__who')).toBeNull();
+      expect(el().querySelector('.action-list')).toBeNull();
     });
 
     it('syncs the provider and opens its dialog from Configure', () => {

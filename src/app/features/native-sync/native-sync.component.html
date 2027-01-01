@@ -411,17 +411,25 @@
           aria-labelledby="account-title"
         >
           <div class="identity">
-            <h2
-              id="account-title"
-              class="account-email"
+            <span class="avatar icon-tile"
+              ><mat-icon aria-hidden="true">person</mat-icon></span
             >
-              {{ identity()?.email }}
-            </h2>
-            <p class="quiet">{{ serverHost }}</p>
+            <div>
+              <h2
+                id="account-title"
+                class="account-email"
+              >
+                {{ identity()?.email }}
+              </h2>
+              <p class="quiet">{{ serverHost }}</p>
+            </div>
           </div>
           @let status = accountStatus();
           <div
-            class="status"
+            class="status callout"
+            [class.callout--success]="status.severity === 'ok'"
+            [class.callout--warning]="status.severity === 'warning'"
+            [class.callout--danger]="status.severity === 'error'"
             [attr.data-status]="status.id"
             [attr.data-severity]="status.severity"
           >
@@ -441,9 +449,16 @@
             }
             <div class="status-text">
               <p class="status-label">{{ status.labelKey | translate }}</p>
-              <p class="quiet">{{ T.ACCOUNT_STATUS.ENCRYPTED_SYNC | translate }}</p>
               @if (status.detailKey && !showDataCard()) {
                 <p class="quiet">{{ status.detailKey | translate }}</p>
+              }
+              <!-- A failed sync says why in its own red band; any other problem gets a box below. -->
+              @if (status.severity === 'error' && !showDataCard()) {
+                @if (errorText(); as text) {
+                  <div role="alert">
+                    <p>{{ text | translate }}</p>
+                  </div>
+                }
               }
               @if (lastSyncedText(); as time) {
                 <p class="quiet">
@@ -459,22 +474,10 @@
                 </p>
               }
             </div>
-          </div>
-          <p
-            class="cdk-visually-hidden"
-            role="status"
-            aria-live="polite"
-            aria-atomic="true"
-          >
-            {{ announcement() }}
-          </p>
-          @if (!showDataCard()) {
-            <ng-container [ngTemplateOutlet]="stepError" />
-          }
-          <div class="account-actions">
             @if (native.canRecoverPersonal()) {
               <button
                 mat-flat-button
+                class="status-action"
                 color="primary"
                 type="button"
                 (click)="recoverPersonalSync()"
@@ -485,6 +488,7 @@
             } @else if (!showDataCard()) {
               <button
                 mat-flat-button
+                class="status-action"
                 color="primary"
                 type="button"
                 (click)="syncNow()"
@@ -494,25 +498,77 @@
                 >{{ T.NATIVE_SYNC.SYNC | translate }}
               </button>
             }
-            <button
-              mat-stroked-button
-              type="button"
-              (click)="openAccountDashboard()"
-              [disabled]="working()"
-            >
-              {{ T.NATIVE_SYNC.MANAGE_ACCOUNT | translate
-              }}<mat-icon aria-hidden="true">open_in_new</mat-icon>
-            </button>
-            <button
-              mat-stroked-button
-              type="button"
-              (click)="runSignOut()"
-              [disabled]="native.busy() || working()"
-            >
-              {{ T.NATIVE_SYNC.SIGN_OUT | translate }}
-            </button>
           </div>
-          <p class="quiet">{{ T.ACCOUNT_PAGE.SIGN_OUT_HELP | translate }}</p>
+          <p
+            class="cdk-visually-hidden"
+            role="status"
+            aria-live="polite"
+            aria-atomic="true"
+          >
+            {{ announcement() }}
+          </p>
+          @if (!showDataCard() && status.severity !== 'error') {
+            <ng-container [ngTemplateOutlet]="stepError" />
+          }
+          <p class="quiet encrypted">
+            <mat-icon aria-hidden="true">lock</mat-icon>
+            {{ T.ACCOUNT_STATUS.ENCRYPTED_SYNC | translate }}
+          </p>
+        </section>
+        <div class="account-actions action-list">
+          <button
+            class="action-row action-row--accent"
+            type="button"
+            aria-labelledby="account-dashboard"
+            aria-describedby="account-dashboard-help"
+            (click)="openAccountDashboard()"
+            [disabled]="working()"
+          >
+            <span class="icon-tile"
+              ><mat-icon aria-hidden="true">manage_accounts</mat-icon></span
+            >
+            <span class="action-row__text">
+              <span
+                class="action-row__title"
+                id="account-dashboard"
+                >{{ T.NATIVE_SYNC.MANAGE_ACCOUNT | translate }}</span
+              >
+              <span
+                class="action-row__help"
+                id="account-dashboard-help"
+                >{{ T.ACCOUNT_PAGE.DASHBOARD_HELP | translate }}</span
+              >
+            </span>
+            <mat-icon
+              class="action-row__go"
+              aria-hidden="true"
+              >open_in_new</mat-icon
+            >
+          </button>
+          <button
+            class="action-row action-row--warning"
+            type="button"
+            aria-labelledby="account-sign-out"
+            aria-describedby="account-sign-out-help"
+            (click)="runSignOut()"
+            [disabled]="native.busy() || working()"
+          >
+            <span class="icon-tile"><mat-icon aria-hidden="true">logout</mat-icon></span>
+            <span class="action-row__text">
+              <span
+                class="action-row__title"
+                id="account-sign-out"
+                >{{ T.NATIVE_SYNC.SIGN_OUT | translate }}</span
+              >
+              <span
+                class="action-row__help"
+                id="account-sign-out-help"
+                >{{ T.ACCOUNT_PAGE.SIGN_OUT_HELP | translate }}</span
+              >
+            </span>
+          </button>
+        </div>
+        <section class="account-card account-more">
           <details class="account-details">
             <summary>{{ T.ACCOUNT_PAGE.DETAILS | translate }}</summary>
             <div class="details-body">
@@ -588,31 +644,55 @@
           <details class="account-options">
             <summary>{{ T.NATIVE_SYNC.ACCOUNT_OPTIONS | translate }}</summary>
             <div class="options-body">
-              <div class="option">
+              <div class="action-list">
                 <button
-                  mat-stroked-button
+                  class="action-row"
                   type="button"
+                  aria-labelledby="account-lock"
+                  aria-describedby="account-lock-help"
                   (click)="runLock()"
                   [disabled]="native.busy() || working()"
                 >
-                  {{ T.NATIVE_SYNC.LOCK | translate }}
-                </button>
-                <p class="quiet">{{ T.ACCOUNT_PAGE.LOCK_HELP | translate }}</p>
-              </div>
-              <div class="callout callout--danger danger-area">
-                <mat-icon aria-hidden="true">warning</mat-icon>
-                <div>
-                  <p>{{ T.ACCOUNT_PAGE.DELETE_ACCOUNT_HELP | translate }}</p>
-                  <button
-                    mat-stroked-button
-                    color="warn"
-                    type="button"
-                    (click)="deleteAccount()"
-                    [disabled]="native.busy() || working()"
+                  <span class="icon-tile"
+                    ><mat-icon aria-hidden="true">lock</mat-icon></span
                   >
-                    {{ T.NATIVE_SYNC.DELETE_ACCOUNT | translate }}
-                  </button>
-                </div>
+                  <span class="action-row__text">
+                    <span
+                      class="action-row__title"
+                      id="account-lock"
+                      >{{ T.NATIVE_SYNC.LOCK | translate }}</span
+                    >
+                    <span
+                      class="action-row__help"
+                      id="account-lock-help"
+                      >{{ T.ACCOUNT_PAGE.LOCK_HELP | translate }}</span
+                    >
+                  </span>
+                </button>
+                <button
+                  class="danger-area action-row action-row--danger"
+                  type="button"
+                  aria-labelledby="account-delete"
+                  aria-describedby="account-delete-help"
+                  (click)="deleteAccount()"
+                  [disabled]="native.busy() || working()"
+                >
+                  <span class="icon-tile"
+                    ><mat-icon aria-hidden="true">delete_forever</mat-icon></span
+                  >
+                  <span class="action-row__text">
+                    <span
+                      class="action-row__title"
+                      id="account-delete"
+                      >{{ T.NATIVE_SYNC.DELETE_ACCOUNT | translate }}</span
+                    >
+                    <span
+                      class="action-row__help"
+                      id="account-delete-help"
+                      >{{ T.ACCOUNT_PAGE.DELETE_ACCOUNT_HELP | translate }}</span
+                    >
+                  </span>
+                </button>
               </div>
             </div>
           </details>
@@ -631,7 +711,7 @@
                   }
                 </ul>
               }
-              <div class="account-actions">
+              <div class="step-actions">
                 <button
                   mat-stroked-button
                   type="button"
