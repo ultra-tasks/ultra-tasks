@@ -159,11 +159,6 @@ class FocusModeForegroundService : Service() {
     private var taskTitle: String? = null
     private var hasNotifiedCompletion: Boolean = false
 
-    // Stopping by this id is ignored once a newer start is queued. A plain
-    // stopSelf() would tear the service down before that start promotes it,
-    // which crashes the process (see isStartPending).
-    private var lastStartId: Int = 0
-
     private val handler = Handler(Looper.getMainLooper())
 
     // Fires once at the expected countdown end instead of ticking every second —
@@ -260,7 +255,6 @@ class FocusModeForegroundService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        lastStartId = startId
         val isTaskClockAction =
             intent?.action == ACTION_UPDATE_TASK || intent?.action == ACTION_ADJUST_TASK
         if (!isTaskClockAction) {
@@ -439,7 +433,7 @@ class FocusModeForegroundService : Service() {
 
     private fun stopForegroundAndSelf() {
         stopForeground(STOP_FOREGROUND_REMOVE)
-        stopSelf(lastStartId)
+        stopSelf()
     }
 
     private fun stopAfterForegroundFailure(startId: Int) {
@@ -481,7 +475,7 @@ class FocusModeForegroundService : Service() {
         lastUpdateTimestamp = 0
 
         stopForeground(STOP_FOREGROUND_REMOVE)
-        stopSelf(lastStartId)
+        stopSelf()
     }
 
     private fun updateNotification(): Boolean {
