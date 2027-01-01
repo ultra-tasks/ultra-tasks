@@ -225,6 +225,17 @@ jobs:
             .tmp/app-builds/*.deb
             .tmp/app-builds/*.rpm
           if-no-files-found: error
+      # Platform independent, so one leg packs it. A separate artifact keeps the
+      # file at the top level: one upload with two roots would nest every path.
+      - name: Pack Claude Desktop extension
+        if: matrix.platform == 'linux'
+        run: node tools/mcpb/pack.js
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: matrix.platform == 'linux'
+        with:
+          name: desktop-claude-extension
+          path: dist/ultra-tasks.mcpb
+          if-no-files-found: error
   publish:
     if: ${{ !inputs.dry_run && inputs.publish_release }}
     needs: [validate, package]
@@ -254,6 +265,7 @@ jobs:
           test "$(find downloads -name '*.AppImage' | wc -l)" -eq 1
           test "$(find downloads -name '*.deb' | wc -l)" -eq 1
           test "$(find downloads -name '*.rpm' | wc -l)" -eq 1
+          test "$(find downloads -name '*.mcpb' | wc -l)" -eq 1
           (cd downloads && sha256sum * > SHA256SUMS.txt)
           # GITHUB_TOKEN deliberately prevents inherited tag/release workflows
           # from submitting this GitHub-only release to upstream stores.

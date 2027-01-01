@@ -4,13 +4,16 @@ This extension connects Claude Desktop to the Ultra Tasks app on the same
 computer. It relays requests over stdio to `http://127.0.0.1:3876/mcp`.
 Ultra Tasks checks every request against the projects and permissions you grant.
 
-## Build and install
+## Install
 
 1. In Ultra Tasks settings, open **Assistant access**, turn it on, and create a
    **Claude Desktop** connection. Choose the projects and actions Claude may
    access, then copy the connection's access key.
-2. From a source checkout with dependencies installed, run
-   `node tools/mcpb/pack.js`. The bundle is saved to `dist/ultra-tasks.mcpb`.
+2. Download `ultra-tasks.mcpb` from the same
+   [Ultra Tasks release](https://github.com/ultra-tasks/ultra-tasks/releases) as
+   your app. Releases up to 0.5.0-beta.1 do not include it. For those, build it
+   from a source checkout with dependencies installed by running
+   `node tools/mcpb/pack.js`, which saves it to `dist/ultra-tasks.mcpb`.
 3. In Claude Desktop, open **Settings → Desktop app → Extensions → Manage**.
    Under **Advanced settings**, choose **Install Extension…** and select the
    bundle. Paste the access key in the extension settings.

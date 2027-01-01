@@ -32,14 +32,18 @@ on:
       - '!.github/workflows/**'
       - '.github/workflows/electron-smoke.yml'
   push:
-    branches: [master]
+    branches: [main]
     tags: ['ultra-tasks-v*']
+    # Not applied to tag pushes.
+    paths-ignore:
+      - 'docs/**'
+      - '**/*.md'
   workflow_dispatch:
 
 permissions:
   contents: read
 
-# Superseded PR pushes cancel the old run; master and tag runs always finish.
+# Superseded PR pushes cancel the old run; main and tag runs always finish.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
