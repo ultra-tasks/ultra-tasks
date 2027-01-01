@@ -5,6 +5,13 @@ use rfd::AsyncFileDialog;
 use tauri::async_runtime;
 use tauri::{AppHandle, Url, UserAttentionType, WebviewWindow};
 
+/// The packaged renderer's origin: a virtual host over HTTP on WebView2 and a real
+/// custom scheme on WebKit.
+#[cfg(windows)]
+pub(crate) const PACKAGED_ORIGIN: &str = "http://tauri.localhost";
+#[cfg(target_os = "macos")]
+pub(crate) const PACKAGED_ORIGIN: &str = "tauri://localhost";
+
 pub(crate) fn is_renderer_url(url: &Url, dev_url: Option<&Url>) -> bool {
     if !url.username().is_empty() || url.password().is_some() {
         return false;

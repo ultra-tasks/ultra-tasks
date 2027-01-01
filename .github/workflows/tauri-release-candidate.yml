@@ -131,6 +131,20 @@ jobs:
           case "$TAURI_TARGET" in aarch64-*) arch=arm64 ;; *) arch=x86_64 ;; esac
           test "$(lipo -archs "$app/Contents/MacOS/$executable")" = "$arch"
           codesign --verify --deep --strict --verbose=2 "$app"
+          ditto "$app" "$RUNNER_TEMP/Ultra Tasks Tauri.app"
+      - name: Open the packaged macOS app in account mode
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          app="$RUNNER_TEMP/Ultra Tasks Tauri.app"
+          executable=$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$app/Contents/Info.plist")
+          profile="$RUNNER_TEMP/tauri-account-profile"
+          "$app/Contents/MacOS/$executable" --account-sync --account-profile-dir "$profile" &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          sleep 15
+          kill -0 "$pid"
+          test "$(stat -f %z "$profile/webview/store-id")" -eq 16
       - name: Upload candidate packages
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

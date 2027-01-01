@@ -53,9 +53,15 @@ fn main() {
             let mut window =
                 WebviewWindowBuilder::new(app, MAIN_WINDOW, WebviewUrl::App("index.html".into()));
             if let Some(account_window) = account_window {
-                window = window
-                    .data_directory(account_window.data_dir)
-                    .initialization_script(account_window.script);
+                window = window.initialization_script(account_window.script);
+                #[cfg(windows)]
+                {
+                    window = window.data_directory(account_window.data_dir);
+                }
+                #[cfg(target_os = "macos")]
+                {
+                    window = window.data_store_identifier(account_window.data_store_id);
+                }
             }
 
             window

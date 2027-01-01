@@ -1,11 +1,17 @@
 use std::ffi::OsString;
 use std::path::PathBuf;
 
+#[cfg(target_os = "macos")]
+#[path = "account_store_macos.rs"]
+mod platform;
 #[cfg(windows)]
 #[path = "account_store_windows.rs"]
-mod windows;
+mod platform;
+#[cfg(any(windows, target_os = "macos"))]
+#[path = "account_vault.rs"]
+mod vault;
 
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "macos"))]
 use tauri::Manager;
 
 const DENIED: &str = "Protected account storage access denied";
@@ -15,7 +21,10 @@ pub(crate) struct AccountLaunch {
 }
 
 pub(crate) struct AccountWindow {
+    #[cfg(windows)]
     pub(crate) data_dir: PathBuf,
+    #[cfg(target_os = "macos")]
+    pub(crate) data_store_id: [u8; 16],
     pub(crate) script: String,
 }
 
@@ -49,13 +58,14 @@ impl AccountLaunch {
         &self,
         app: &tauri::App,
     ) -> Result<AccountWindow, Box<dyn std::error::Error>> {
-        if cfg!(dev) || !cfg!(windows) {
-            return Err("Account sync requires the packaged Windows app".into());
+        if cfg!(dev) {
+            return Err("Account sync requires the packaged app".into());
         }
 
-        #[cfg(windows)]
+        #[cfg(any(windows, target_os = "macos"))]
         {
             // WebView2 would otherwise let this override the isolated account profile.
+            #[cfg(windows)]
             if std::env::var_os("WEBVIEW2_USER_DATA_FOLDER").is_some_and(|path| !path.is_empty()) {
                 return Err(
                     "Use --account-profile-dir instead of WEBVIEW2_USER_DATA_FOLDER".into(),
@@ -66,17 +76,25 @@ impl AccountLaunch {
                 None => app.path().app_local_data_dir()?,
             };
             let (data_dir, vault_dir) =
-                windows::account_directories(&root, self.profile_dir.is_some())?;
-            let vault = windows::AccountVault::new(vault_dir)?;
+                vault::account_directories(&root, self.profile_dir.is_some())?;
+            #[cfg(target_os = "macos")]
+            let data_store_id = platform::data_store_id(&data_dir)?;
+            let vault = vault::AccountVault::new(vault_dir)?;
             let script = vault.initialization_script();
             app.manage(vault);
-            Ok(AccountWindow { data_dir, script })
+            Ok(AccountWindow {
+                #[cfg(windows)]
+                data_dir,
+                #[cfg(target_os = "macos")]
+                data_store_id,
+                script,
+            })
         }
 
-        #[cfg(not(windows))]
+        #[cfg(not(any(windows, target_os = "macos")))]
         {
             let _ = (&self.profile_dir, app);
-            Err("Account sync requires the packaged Windows app".into())
+            Err("Account sync requires the packaged Windows or macOS app".into())
         }
     }
 }
@@ -89,7 +107,7 @@ pub(crate) async fn protected_account_session(
     method: String,
     value: Option<String>,
 ) -> Result<Option<String>, &'static str> {
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "macos"))]
     {
         if webview.label() != crate::desktop::MAIN_WINDOW
             || !webview
@@ -98,18 +116,18 @@ pub(crate) async fn protected_account_session(
         {
             return Err(DENIED);
         }
-        let vault = app.try_state::<windows::AccountVault>().ok_or(DENIED)?;
+        let vault = app.try_state::<vault::AccountVault>().ok_or(DENIED)?;
         if !capability.is_some_and(|given| vault.accepts(&given)) {
             return Err(DENIED);
         }
         tauri::async_runtime::spawn_blocking(move || {
-            app.state::<windows::AccountVault>()
+            app.state::<vault::AccountVault>()
                 .perform(&method, value.as_deref())
         })
         .await
-        .map_err(|_| windows::UNAVAILABLE)?
+        .map_err(|_| vault::UNAVAILABLE)?
     }
-    #[cfg(not(windows))]
+    #[cfg(not(any(windows, target_os = "macos")))]
     {
         let _ = (app, webview, capability, method, value);
         Err(DENIED)
