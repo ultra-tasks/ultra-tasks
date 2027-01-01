@@ -30,7 +30,7 @@ jobs:
           gh api "repos/$GH_REPO/actions/runs/$BUILD_RUN_ID" > /tmp/source-run.json
           test "$(jq -r .path /tmp/source-run.json)" = '.github/workflows/desktop-release.yml'
           gh api "repos/$GH_REPO/actions/runs/$BUILD_RUN_ID/jobs" > /tmp/source-jobs.json
-          jq -e '[.jobs[] | select(.name == "validate" or .name == "package (windows-latest, win)" or .name == "package (macos-15, mac)" or .name == "package (ubuntu-latest, linux)") | select(.conclusion == "success")] | length == 4' /tmp/source-jobs.json
+          jq -e '[.jobs[] | select(.name == "validate" or .name == "package (windows-latest, win)" or (.name | test("^package \\(macos-15(-intel)?, mac\\)$")) or .name == "package (ubuntu-latest, linux)") | select(.conclusion == "success")] | length == 4' /tmp/source-jobs.json
           echo "sha=$(jq -r .head_sha /tmp/source-run.json)" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
