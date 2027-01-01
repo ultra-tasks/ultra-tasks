@@ -23,6 +23,7 @@ import { LayoutService } from './core-ui/layout/layout.service';
 import { SnackService } from './core/snack/snack.service';
 import { IS_DESKTOP, IS_ELECTRON } from './app.constants';
 import { IS_MAC } from './util/is-mac';
+import { handleHomeEndInTextField } from './util/handle-home-end-in-text-field';
 import { expandAnimation } from './ui/animations/expand.ani';
 import { warpRouteAnimation } from './ui/animations/warp-route';
 import { firstValueFrom, Subscription } from 'rxjs';
@@ -579,14 +580,23 @@ export class AppComponent implements OnDestroy, AfterViewInit {
         });
       };
 
+      // Capture phase: fields like the task title stop keydown propagation.
+      const onKeyDownCapture = (ev: KeyboardEvent): void => {
+        handleHomeEndInTextField(ev);
+      };
+
       doc.addEventListener('dragover', onDragOver, { passive: false });
       doc.addEventListener('drop', onDrop, { passive: false });
       doc.addEventListener('keydown', onKeyDown);
+      if (IS_MAC) {
+        doc.addEventListener('keydown', onKeyDownCapture, true);
+      }
 
       this._destroyRef.onDestroy(() => {
         doc.removeEventListener('dragover', onDragOver);
         doc.removeEventListener('drop', onDrop);
         doc.removeEventListener('keydown', onKeyDown);
+        doc.removeEventListener('keydown', onKeyDownCapture, true);
       });
     });
   }

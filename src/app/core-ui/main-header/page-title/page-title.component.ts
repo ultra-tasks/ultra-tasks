@@ -443,6 +443,10 @@ export class PageTitleComponent {
 
   readonly T = T;
 
+  private _langChange = toSignal(this._translateService.onLangChange, {
+    initialValue: null,
+  });
+
   // Get data directly from services instead of inputs
   activeWorkContextTitle = toSignal(this._workContextService.activeWorkContextTitle$);
   activeWorkContextTypeAndId = toSignal(
@@ -550,6 +554,7 @@ export class PageTitleComponent {
     }
     const key = this._routeTitleKey();
     if (key) {
+      this._langChange();
       return this._translateService.instant(key);
     }
     const pluginId = this.pluginId();

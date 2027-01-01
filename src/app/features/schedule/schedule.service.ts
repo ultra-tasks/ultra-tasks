@@ -33,6 +33,8 @@ import {
   filterTasksByProject,
   ProjectScope,
 } from '../project/filter-by-project.util';
+import { DateTimeFormatService } from '../../core/date-time-format/date-time-format.service';
+import { getLocaleWeekendDays } from '../../util/get-locale-weekend-days';
 
 @Injectable({
   providedIn: 'root',
@@ -43,6 +45,7 @@ export class ScheduleService {
   private _calendarIntegrationService = inject(CalendarIntegrationService);
   private _hiddenCalendarProviders = inject(HiddenCalendarProvidersService);
   private _taskService = inject(TaskService);
+  private _dateTimeFormatService = inject(DateTimeFormatService);
 
   private _timelineTasks = toSignal(this._store.select(selectTimelineTasks));
   private _taskRepeatCfgs = toSignal(
@@ -71,6 +74,10 @@ export class ScheduleService {
     }
     return colors;
   });
+  // untimed work flows past the locale's weekend instead of onto it (#9418)
+  private _weekendDays = computed(() =>
+    getLocaleWeekendDays(this._dateTimeFormatService.currentLocale()),
+  );
   scheduleRefreshTick = toSignal(interval(2 * 60 * 1000).pipe(startWith(0)), {
     initialValue: 0,
   });
@@ -143,6 +150,7 @@ export class ScheduleService {
       timelineCfg?.untimedTaskPlacement === 'tray' && !isAutoPlacementOnly
         ? { isCapacityLimited: !!timelineCfg.isWorkStartEndEnabled }
         : undefined,
+      this._weekendDays(),
     );
   }
 

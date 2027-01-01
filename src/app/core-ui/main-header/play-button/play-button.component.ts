@@ -23,6 +23,7 @@ import { TaskService } from '../../../features/tasks/task.service';
 import { selectLastCurrentTask } from '../../../features/tasks/store/task.selectors';
 import { Store } from '@ngrx/store';
 import { toSignal } from '@angular/core/rxjs-interop';
+import { TrackingPresenceService } from '../../../features/tracking-presence/tracking-presence.service';
 import { animationFrameScheduler, Subscription } from 'rxjs';
 import { distinctUntilChanged, map, auditTime } from 'rxjs/operators';
 
@@ -40,7 +41,10 @@ import { distinctUntilChanged, map, auditTime } from 'rxjs/operators';
     LongPressDirective,
   ],
   template: `
-    <div class="play-btn-wrapper">
+    <div
+      class="play-btn-wrapper"
+      [class.isRemote]="remoteDeviceLabel()"
+    >
       @if (currentTaskId()) {
         <div class="pulse-circle"></div>
       }
@@ -87,6 +91,9 @@ import { distinctUntilChanged, map, auditTime } from 'rxjs/operators';
           <mat-icon>pause</mat-icon>
         }
       </button>
+      @if (remoteDeviceLabel()) {
+        <span class="remote-badge"><mat-icon>devices</mat-icon></span>
+      }
 
       <!-- Anchor only: opened from right-click / long-press (or the context-menu
            key) on the button, so focus returns to the button, not the anchor. -->
@@ -170,6 +177,44 @@ import { distinctUntilChanged, map, auditTime } from 'rxjs/operators';
           pointer-events: none;
         }
 
+        /* Another device tracks: dashed accent ring + device badge. Outside a
+           filled FAB (an edge ring vanishes into its fill), on the edge of the
+           transparent mobile icon button. */
+        &.isRemote .play-btn {
+          outline: 2px dashed var(--c-accent);
+          outline-offset: 3px;
+
+          &.mat-mini-fab-icon {
+            --mat-fab-small-foreground-color: var(--c-accent);
+            outline-width: 1.5px;
+            outline-offset: -2px;
+          }
+        }
+
+        .remote-badge {
+          position: absolute;
+          right: -5px;
+          bottom: -5px;
+          z-index: 7;
+          width: 16px;
+          height: 16px;
+          border-radius: 50%;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          background: var(--c-accent);
+          color: var(--palette-accent-contrast-500);
+          box-shadow: 0 0 0 2px var(--bg);
+          pointer-events: none;
+
+          .mat-icon {
+            font-size: 11px;
+            width: 11px;
+            height: 11px;
+            line-height: 11px;
+          }
+        }
+
         .play-btn {
           position: relative;
           margin-left: 0;
@@ -200,6 +245,7 @@ export class PlayButtonComponent implements OnInit, OnDestroy {
 
   readonly T = T;
   readonly taskService = inject(TaskService);
+  private _presenceService = inject(TrackingPresenceService);
 
   readonly currentTaskId = input<string | null>();
   /** Names the task the button would pause, for the accessible name. */
@@ -216,12 +262,25 @@ export class PlayButtonComponent implements OnInit, OnDestroy {
     () => !this.currentTaskId() && !this.hasTrackableTasks(),
   );
   /**
+   * Device actively tracking elsewhere, else null. Same live-and-tracking rule
+   * as the pill's Stop, so a stale or paused session never rings the button;
+   * hidden while disabled, as the ring offers a takeover that can't happen.
+   * A string, so the staleness tick's fresh view object doesn't re-render.
+   */
+  readonly remoteDeviceLabel = computed(() => {
+    const view = this._presenceService.remoteSessionView();
+    return view?.showStop && !this.isDisabled() ? view.session.payload.deviceLabel : null;
+  });
+  /**
    * What the button does right now, not what it might do: a static "Start/stop
    * tracking time" said neither, and with a task running said nothing about which.
    */
   readonly tooltipKey = computed(() => {
     if (this.isDisabled()) {
       return T.MH.NO_TASKS_TO_TRACK;
+    }
+    if (this.remoteDeviceLabel()) {
+      return T.F.TRACKING_PRESENCE.PLAY_BTN.TOOLTIP;
     }
     if (!this.currentTaskId()) {
       return this._resumeTitle() ? T.MH.RESUME_TRACKING_TASK : T.F.TASK.CMP.TRACK_TIME;
@@ -231,6 +290,7 @@ export class PlayButtonComponent implements OnInit, OnDestroy {
       : T.F.TASK.CMP.TRACK_TIME_STOP;
   });
   readonly tooltipParams = computed(() => ({
+    device: this.remoteDeviceLabel(),
     title: (this.currentTaskId() ? this.currentTaskTitle() : this._resumeTitle()) ?? '',
   }));
 

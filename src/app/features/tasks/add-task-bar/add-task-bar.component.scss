@@ -543,10 +543,6 @@
       .option-icon {
         flex-shrink: 0;
         color: var(--text-color-muted);
-
-        &.archived {
-          color: var(--brand);
-        }
       }
 
       .option-title {

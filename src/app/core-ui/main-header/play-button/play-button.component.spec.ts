@@ -1,20 +1,30 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { signal } from '@angular/core';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
-import { TranslateModule } from '@ngx-translate/core';
 import { BehaviorSubject, of, NEVER, Observable, Subject } from 'rxjs';
 import { Store } from '@ngrx/store';
 import { Task } from '../../../features/tasks/task.model';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { TaskService } from '../../../features/tasks/task.service';
 import { MagicNavConfigService } from '../../magic-side-nav/magic-nav-config.service';
+import { TrackingPresenceService } from '../../../features/tracking-presence/tracking-presence.service';
+import { RemoteSessionView } from '../../../features/tracking-presence/tracking-presence.model';
 import { PlayButtonComponent } from './play-button.component';
 import { T } from '../../../t.const';
+
+const remoteView = (showStop: boolean): RemoteSessionView =>
+  ({
+    session: { payload: { deviceLabel: 'Pixel 8' } },
+    showStop,
+  }) as unknown as RemoteSessionView;
 
 describe('PlayButtonComponent', () => {
   let taskService: jasmine.SpyObj<TaskService>;
   let navConfigService: jasmine.SpyObj<MagicNavConfigService>;
   let component: PlayButtonComponent;
-  let fixture: ComponentFixture<PlayButtonComponent>;
   let lastCurrentTask$: BehaviorSubject<Task | null>;
+  let fixture: ComponentFixture<PlayButtonComponent>;
+  let remoteSessionView: ReturnType<typeof signal<RemoteSessionView | null>>;
 
   const createComponent = (
     currentTask$: Observable<Task | null>,
@@ -30,12 +40,15 @@ describe('PlayButtonComponent', () => {
     );
 
     lastCurrentTask$ = new BehaviorSubject<Task | null>(null);
+    remoteSessionView = signal<RemoteSessionView | null>(null);
+
     TestBed.configureTestingModule({
       imports: [PlayButtonComponent, TranslateModule.forRoot(), NoopAnimationsModule],
       providers: [
         { provide: Store, useValue: { select: () => lastCurrentTask$ } },
         { provide: TaskService, useValue: taskService },
         { provide: MagicNavConfigService, useValue: navConfigService },
+        { provide: TrackingPresenceService, useValue: { remoteSessionView } },
       ],
     });
     fixture = TestBed.createComponent(PlayButtonComponent);
@@ -127,7 +140,7 @@ describe('PlayButtonComponent', () => {
       fixture.detectChanges();
 
       expect(component.tooltipKey()).toBe(T.MH.RESUME_TRACKING_TASK);
-      expect(component.tooltipParams()).toEqual({ title: 'Review PRs' });
+      expect(component.tooltipParams()).toEqual({ device: null, title: 'Review PRs' });
     });
 
     it('does not name a last task that would not be picked up', () => {
@@ -156,7 +169,10 @@ describe('PlayButtonComponent', () => {
       fixture.detectChanges();
 
       expect(component.tooltipKey()).toBe(T.MH.PAUSE_TRACKING_TASK);
-      expect(component.tooltipParams()).toEqual({ title: 'Write the report' });
+      expect(component.tooltipParams()).toEqual({
+        device: null,
+        title: 'Write the report',
+      });
     });
 
     it('falls back to a plain "pause" when the title is not known yet', () => {
@@ -170,6 +186,57 @@ describe('PlayButtonComponent', () => {
       expect(fixture.nativeElement.querySelector('button.play-btn').classList).toContain(
         'mat-mini-fab-touch',
       );
+    });
+  });
+
+  describe('remote tracking indicator', () => {
+    const wrapper = (): HTMLElement =>
+      fixture.nativeElement.querySelector('.play-btn-wrapper');
+    const badge = (): HTMLElement | null =>
+      fixture.nativeElement.querySelector('.remote-badge');
+
+    it('marks the button when another device is actively tracking', () => {
+      remoteSessionView.set(remoteView(true));
+      fixture.detectChanges();
+
+      expect(wrapper().classList).toContain('isRemote');
+      expect(badge()).not.toBeNull();
+      expect(component.remoteDeviceLabel()).toBe('Pixel 8');
+    });
+
+    it('stays plain when the remote session is stale or not tracking', () => {
+      remoteSessionView.set(remoteView(false));
+      fixture.detectChanges();
+
+      expect(wrapper().classList).not.toContain('isRemote');
+      expect(badge()).toBeNull();
+    });
+
+    it('stays plain when no other device tracks', () => {
+      expect(wrapper().classList).not.toContain('isRemote');
+      expect(badge()).toBeNull();
+    });
+
+    it('names the tracking device in the tooltip and aria-label', () => {
+      const translate = TestBed.inject(TranslateService);
+      translate.setTranslation('en', {
+        F: { TRACKING_PRESENCE: { PLAY_BTN: { TOOLTIP: 'Tracking on {{device}}' } } },
+      });
+      translate.use('en');
+      remoteSessionView.set(remoteView(true));
+      fixture.detectChanges();
+
+      const btn: HTMLElement = fixture.nativeElement.querySelector('.play-btn');
+      expect(btn.getAttribute('aria-label')).toBe('Tracking on Pixel 8');
+    });
+
+    it('stays plain while the button is disabled, as no takeover is possible', () => {
+      fixture.componentRef.setInput('hasTrackableTasks', false);
+      remoteSessionView.set(remoteView(true));
+      fixture.detectChanges();
+
+      expect(wrapper().classList).not.toContain('isRemote');
+      expect(badge()).toBeNull();
     });
   });
 });

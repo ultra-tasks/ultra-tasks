@@ -210,6 +210,7 @@
           "IMG": "https://example.com/image.png",
           "LINK": "https://example.com"
         },
+        "REPEAT_INSTANCE_HINT": "This is only added to this instance of the recurring task. Links in the recurring task's \"Default notes\" appear on every new instance.",
         "SELECT_TYPE": "Select a type",
         "TYPES": {
           "FILE": "File (opens in default system app)",
@@ -627,6 +628,8 @@
         "ERR_NOT_CONFIGURED": "{{issueProviderName}}: Not properly configured",
         "IMPORTED_MULTIPLE_ISSUES": "{{issueProviderName}}: Imported {{nr}} new {{issuesStr}}",
         "IMPORTED_SINGLE_ISSUE": "{{issueProviderName}}: Imported {{issueStr}} \"{{issueTitle}}\"",
+        "ISSUE_NOT_FOUND": "Linked issue of \"{{taskTitle}}\" was not found. It may have been deleted, or your access or the integration settings changed. Delete the task?",
+        "ISSUES_NOT_FOUND": "{{nr}} linked issues were not found. They may have been deleted, or your access or the integration settings changed.",
         "ISSUE_NO_UPDATE_REQUIRED": "{{issueProviderName}}: No update required",
         "ISSUE_UPDATE_MULTIPLE": "{{issueProviderName}}: Updated data for {{nr}} {{issuesStr}}",
         "ISSUE_UPDATE_SINGLE": "{{issueProviderName}}: Updated data for \"{{issueTitle}}\"",
@@ -1940,7 +1943,7 @@
         "PLACEHOLDER_CREATE": "A task title #tag @16:00 t25m ",
         "PLACEHOLDER_SEARCH": "Add an existing task or issue…",
         "REPEAT_BUTTON": "Repeat",
-        "SEARCH_INFO_TEXT": "Search issues and existing tasks to add here",
+        "SEARCH_INFO": "Search issues and existing tasks to add here",
         "TAGS_BUTTON": "Tags",
         "TODAY": "Today",
         "TOGGLE_ADD_TOP_OR_BOTTOM": "Toggle adding task to top & bottom of list",
@@ -2451,6 +2454,8 @@
         "QUICK_SETTING": "Repeats",
         "REMIND_AT": "Remind at",
         "REMIND_AT_PLACEHOLDER": "Select when to remind",
+        "DETACH_FOR_DATE": "Separate task for {{date}}",
+        "DETACH_FOR_DATE_TOOLTIP": "Skips this day in the series and adds a normal task for it that you can move and edit. Later changes to the recurring task don't apply to it.",
         "SKIP_FOR_DATE": "Skip for {{date}}",
         "SKIP_INSTANCE": "Skip for today",
         "REPEAT_CYCLE": "Unit",
@@ -2606,6 +2611,9 @@
         "STOPPED_ON": "Stopped on {{device}}",
         "TRACKING_ON": "Tracking on {{device}}",
         "WAS_TRACKING_ON": "Was tracking on {{device}}"
+      },
+      "PLAY_BTN": {
+        "TOOLTIP": "Tracking on {{device}} – start here to take over"
       },
       "B": {
         "MOVED_TO": "Tracking moved to {{device}} – stopped “{{title}}” here"
@@ -3604,6 +3612,8 @@
     "GLOBAL_SHORTCUT_CONFLICT": "{{shortcut}} is not available as a system-wide shortcut. Another app may already be using it. Pick a different one in Settings → Keyboard shortcuts.",
     "GLOBAL_SHORTCUT_CONFLICT_BTN": "Change shortcut",
     "NAVIGATE_TO_TASK_ERR": "Could not focus the task. Did you delete it?",
+    "NAVIGATE_TO_TASK_FILTERED": "This task is hidden by the current filter",
+    "NAVIGATE_TO_TASK_FILTERED_BTN": "Clear filter",
     "NO_TASKS_TO_COPY": "No tasks to copy",
     "NO_TASKS_TO_UNPLAN": "No tasks to unschedule",
     "OPEN_SETTINGS_ERROR": "Could not open settings",
@@ -3825,7 +3835,7 @@
     "ROUND_UP_15M": "Round UP all tasks to 15 minutes",
     "ROUND_UP_30M": "Round UP all tasks to 30 minutes",
     "SAVE_AND_GO_HOME": "Finish the day",
-    "SAVE_AND_GO_HOME_TOOLTIP": "Move all completed tasks to the archive (worklog) and optionally sync all data and close the app.",
+    "SAVE_AND_GO_HOME_TOOLTIP": "Move all completed tasks to the archive (you can find them again in History) and optionally sync all data and close the app.",
     "START_END": "Start – End",
     "SUMMARY_FOR": "Daily Summary for {{dayStr}}",
     "TASKS_COMPLETED": "Tasks Completed",

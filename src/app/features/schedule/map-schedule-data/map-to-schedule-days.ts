@@ -33,6 +33,7 @@ export const mapToScheduleDays = (
   // Set = tray mode: untimed tasks stay out of the grid and are returned per
   // day as `ScheduleDay.tray`. Unset = auto-placement.
   trayCfg?: ScheduleTrayCfg,
+  weekendDays: number[] = [],
 ): ScheduleDay[] => {
   // NOTE to use for failing test cases
   // const params = {
@@ -136,6 +137,7 @@ export const mapToScheduleDays = (
     workStartEndCfg,
     now,
     realNow,
+    weekendDays,
   );
 
   return v;

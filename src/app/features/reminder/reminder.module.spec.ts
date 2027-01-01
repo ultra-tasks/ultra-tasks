@@ -131,6 +131,7 @@ describe('ReminderModule dialog opening', () => {
       state: 'running',
       destination: {},
       close: jasmine.createSpy('close'),
+      suspend: jasmine.createSpy('suspend').and.resolveTo(undefined),
       createBufferSource: () => {
         const source = jasmine.createSpyObj<AudioBufferSourceNode>('source', [
           'connect',

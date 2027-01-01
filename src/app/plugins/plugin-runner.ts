@@ -9,6 +9,8 @@ import { PluginCleanupService } from './plugin-cleanup.service';
 import { PluginLog } from '../core/log';
 import { IS_TAURI_ACCOUNT_SYNC_TOKEN } from '../app.constants';
 import { ACCOUNT_PROFILE_PLUGIN_ERROR } from './plugin.const';
+import { withRevocableApi } from './util/revocable-plugin-api.util';
+import { createPluginTimers } from './util/plugin-timers.util';
 
 /**
  * Simplified plugin runner following KISS principles.
@@ -29,6 +31,8 @@ export class PluginRunner {
   private _pluginApis = new Map<string, PluginAPI>();
   private _readyCallbacks = new Map<string, () => void | Promise<void>>();
   private _unloadCallbacks = new Map<string, () => void | Promise<void>>();
+  // revokes the API and stops the timers handed to the plugin's code on unload
+  private _runtimeDisposers = new Map<string, () => void>();
 
   /**
    * Load and execute a plugin
@@ -135,6 +139,10 @@ export class PluginRunner {
         }
         pluginInstance.loaded = true;
       } catch (error) {
+        // a failed plugin stays registered with an error and may never reach
+        // unloadPlugin (e.g. failed upload, then uninstall) — stop it now
+        this._runtimeDisposers.get(manifest.id)?.();
+        this._runtimeDisposers.delete(manifest.id);
         this._pluginBridge.unregisterPluginHooks(manifest.id);
         pluginInstance.error =
           error instanceof Error ? error.message : 'Failed to load plugin';
@@ -180,9 +188,14 @@ export class PluginRunner {
       try {
         // Simple function execution with plugin API in scope
         // Provide both 'plugin' and 'PluginAPI' for backward compatibility
+        // timer params shadow the window globals so unload can stop them
         const pluginFunction = new Function(
           'plugin',
           'PluginAPI',
+          'setTimeout',
+          'setInterval',
+          'clearTimeout',
+          'clearInterval',
           `
           'use strict';
           try {
@@ -194,7 +207,23 @@ export class PluginRunner {
         );
 
         // Execute with API (pass same object for both parameter names)
-        pluginFunction(api, api);
+        const revocable = withRevocableApi(api, (member) =>
+          PluginLog.warn(`[${manifest.id}] ignored ${member}() call after unload`),
+        );
+        const { timers, dispose } = createPluginTimers();
+        this._runtimeDisposers.set(manifest.id, () => {
+          revocable.revoke();
+          dispose();
+        });
+        const guardedApi = revocable.api;
+        pluginFunction(
+          guardedApi,
+          guardedApi,
+          timers.setTimeout,
+          timers.setInterval,
+          timers.clearTimeout,
+          timers.clearInterval,
+        );
         resolve();
       } catch (error) {
         reject(error);
@@ -214,6 +243,10 @@ export class PluginRunner {
     // service already fired it. Outside the loaded-check so a plugin whose
     // loadPlugin threw after API creation still gets cleaned up.
     this.triggerUnload(pluginId);
+    // after triggerUnload, so the onUnload callback's synchronous part can
+    // still use the API for its own cleanup
+    this._runtimeDisposers.get(pluginId)?.();
+    this._runtimeDisposers.delete(pluginId);
 
     const plugin = this._loadedPlugins.get(pluginId);
     if (plugin) {
