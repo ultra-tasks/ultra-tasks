@@ -187,6 +187,11 @@ export abstract class WebdavBaseProvider<
     await this._api.remove(filePath);
   }
 
+  async assertStorageAnswers(): Promise<void> {
+    const { filePath: folderPath } = await this._getConfigAndPath('');
+    await this._api.assertServerAnswers(folderPath);
+  }
+
   protected _getFilePath(targetPath: string, cfg: WebdavPrivateCfg): string {
     const parts = cfg.syncFolderPath ? [cfg.syncFolderPath] : [];
     if (this._extraPath) {
