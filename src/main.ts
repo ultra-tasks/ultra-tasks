@@ -534,7 +534,7 @@ bootstrapApplication(AppComponent, {
       await Promise.all([
         import('./app/features/focus-mode/store/focus-mode.effects'),
         // Web only: desktop and mobile alert through their own paths (#7550)
-        !IS_ELECTRON && !IS_NATIVE_PLATFORM
+        !IS_DESKTOP && !IS_NATIVE_PLATFORM
           ? import('./app/features/focus-mode/store/focus-mode-web-notification.effects')
           : null,
         IS_IOS_NATIVE
