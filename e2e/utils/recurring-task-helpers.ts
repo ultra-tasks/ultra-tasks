@@ -282,3 +282,10 @@ export const getRepeatSeriesView = (
       tasks,
     };
   }, title);
+
+export const gotoToday = (page: Page): Promise<void> =>
+  gotoHashRoute(
+    page,
+    '/#/tag/TODAY/tasks',
+    page.locator('page-title .page-title-text', { hasText: /^\s*Today\s*$/ }),
+  );

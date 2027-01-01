@@ -9,29 +9,20 @@ test.describe('TickTick malformed file import', () => {
   }) => {
     await workViewPage.waitForTaskList();
     await new ImportPage(page).navigateToImportPage();
-    await page.locator('file-imex button', { hasText: 'Import from TickTick' }).click();
-    const frame = page.frameLocator('plugin-index iframe');
+    const importer = page.locator('file-imex');
+    await importer.getByRole('combobox').click();
+    await page.getByRole('option', { name: 'TickTick', exact: true }).click();
     const csv =
       'List Name,Title,Content,Status\nWork,Valid task,Notes,0\nWork,"Truncated task\nWork,Another task,Notes,0';
-    const input = frame.locator('input[type="file"]');
-    await input.setInputFiles({
+    await importer.locator('input[type="file"]').setInputFiles({
       name: 'truncated.csv',
       mimeType: 'text/csv',
       buffer: Buffer.from(csv),
     });
-    await frame.getByRole('button', { name: 'Load preview' }).click();
-    const importButton = frame.getByRole('button', { name: 'Import', exact: true });
-    await expect
-      .poll(
-        async () =>
-          (await frame.getByRole('alert').isVisible()) ||
-          (await importButton.isVisible()),
-      )
-      .toBe(true);
-    if (await importButton.isVisible()) {
-      await importButton.click();
-      await expect(frame.getByRole('heading', { name: 'Import finished' })).toBeVisible();
-    }
+    await expect(importer.getByRole('alert')).toBeVisible();
+    await expect(
+      importer.getByRole('button', { name: 'Import tasks', exact: true }),
+    ).toHaveCount(0);
     const taskCount = await page.evaluate(() => {
       const helpers = (
         window as unknown as {
@@ -53,7 +44,5 @@ test.describe('TickTick malformed file import', () => {
       return count;
     });
     expect(taskCount).toBe(0);
-    await expect(frame.getByRole('alert')).toBeVisible();
-    await expect(importButton).toHaveCount(0);
   });
 });

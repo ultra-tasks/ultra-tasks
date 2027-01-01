@@ -1,4 +1,5 @@
 import { expect, test } from '../../fixtures/test.fixture';
+import { searchFor, searchResult } from '../../utils/search-helpers';
 import type { Page } from '@playwright/test';
 
 /**
@@ -41,12 +42,8 @@ test.describe('Global Search — customized view (#11482)', () => {
     const taskRow = page.locator(`task[data-task-id="${taskId}"]`);
     await expect(taskRow).toBeVisible();
 
-    await page.keyboard.press('Shift+F');
-    await expect(page).toHaveURL(/\/#\/search$/);
-    await page.locator('search-page .search-field input').fill(taskName);
-    const result = page
-      .locator('search-page mat-list-item')
-      .filter({ hasText: taskName });
+    await searchFor(page, taskName);
+    const result = searchResult(page, taskName);
     await expect(result).toHaveCount(1);
     await result.click();
 
@@ -92,9 +89,7 @@ test.describe('Global Search — customized view (#11482)', () => {
     await expect(taskRow).not.toBeInViewport();
 
     await searchFor(page, taskName);
-    const result = page
-      .locator('search-page mat-list-item')
-      .filter({ hasText: taskName });
+    const result = searchResult(page, taskName);
     await expect(result).toHaveCount(1);
     await result.click();
 
@@ -154,12 +149,8 @@ test.describe('Global Search — customized view (#11482)', () => {
     const taskRow = page.locator(`task[data-task-id="${taskId}"]`);
     await expect(taskRow).toHaveCount(0);
 
-    await page.keyboard.press('Shift+F');
-    await expect(page).toHaveURL(/\/#\/search$/);
-    await page.locator('search-page .search-field input').fill(taskName);
-    const result = page
-      .locator('search-page mat-list-item')
-      .filter({ hasText: taskName });
+    await searchFor(page, taskName);
+    const result = searchResult(page, taskName);
     await expect(result).toHaveCount(1);
     await result.click();
 
@@ -204,12 +195,8 @@ test.describe('Global Search — customized view (#11482)', () => {
     await parentEl.locator('.toggle-sub-tasks-btn').first().click();
     await expect(subTaskRow).toHaveCount(0);
 
-    await page.keyboard.press('Shift+F');
-    await expect(page).toHaveURL(/\/#\/search$/);
-    await page.locator('search-page .search-field input').fill(subTaskName);
-    const result = page
-      .locator('search-page mat-list-item')
-      .filter({ hasText: subTaskName });
+    await searchFor(page, subTaskName);
+    const result = searchResult(page, subTaskName);
     await expect(result).toHaveCount(1);
     await result.click();
 
@@ -251,12 +238,8 @@ test.describe('Global Search — customized view (#11482)', () => {
     await workViewPage.waitForTaskList();
     await expect(taskRow).toHaveCount(0);
 
-    await page.keyboard.press('Shift+F');
-    await expect(page).toHaveURL(/\/#\/search$/);
-    await page.locator('search-page .search-field input').fill(taskName);
-    const result = page
-      .locator('search-page mat-list-item')
-      .filter({ hasText: taskName });
+    await searchFor(page, taskName);
+    const result = searchResult(page, taskName);
     await expect(result).toHaveCount(1);
     await result.click();
 

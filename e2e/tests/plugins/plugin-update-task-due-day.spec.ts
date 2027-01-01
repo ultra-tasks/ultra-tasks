@@ -1,13 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from '../../fixtures/test.fixture';
 import { PlannerPage } from '../../pages/planner.page';
-import {
-  enablePluginWithVerification,
-  getCITimeoutMultiplier,
-  waitForPluginAssets,
-  waitForPluginInMenu,
-  waitForPluginManagementInit,
-} from '../../helpers/plugin-test.helpers';
+import { setApiTestPluginEnabled } from '../../helpers/plugin-test.helpers';
 
 const PLUGIN_IFRAME = 'plugin-index iframe';
 
@@ -61,29 +55,9 @@ const tasksByTitle = async (
 
 test.describe('Plugin API updateTask with dueDay', () => {
   test.beforeEach(async ({ page, workViewPage }) => {
-    const timeoutMultiplier = getCITimeoutMultiplier();
-    test.setTimeout(60000 * timeoutMultiplier);
-    if (!(await waitForPluginAssets(page))) {
-      throw new Error('Plugin assets not available');
-    }
+    test.setTimeout(60000);
     await workViewPage.waitForTaskList();
-    if (!(await waitForPluginManagementInit(page))) {
-      throw new Error('Plugin management failed to initialize');
-    }
-    if (
-      !(await enablePluginWithVerification(
-        page,
-        'API Test Plugin',
-        10000 * timeoutMultiplier,
-      ))
-    ) {
-      throw new Error('Failed to enable API Test Plugin');
-    }
-    if (
-      !(await waitForPluginInMenu(page, 'API Test Plugin', 15000 * timeoutMultiplier))
-    ) {
-      throw new Error('API Test Plugin not found in menu');
-    }
+    await setApiTestPluginEnabled(page, true);
   });
 
   // The Planner's own day move (keyboard here, the same planTaskForDay action

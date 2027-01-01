@@ -1,9 +1,7 @@
 import { expect, test } from '../../fixtures/test.fixture';
 import {
   callPluginApi,
-  enablePluginWithVerification,
-  waitForPluginAssets,
-  waitForPluginManagementInit,
+  setApiTestPluginEnabled,
 } from '../../helpers/plugin-test.helpers';
 import { getStoreCounterByTitle } from '../../utils/audit-concurrency-helpers';
 import { flushPendingWrites } from '../../utils/waits';
@@ -18,9 +16,7 @@ test('a counter created by a plugin is still there after a restart', async ({
 }) => {
   test.setTimeout(120000);
   await workViewPage.waitForTaskList();
-  expect(await waitForPluginAssets(page)).toBe(true);
-  expect(await waitForPluginManagementInit(page)).toBe(true);
-  expect(await enablePluginWithVerification(page, 'API Test Plugin', 15000)).toBe(true);
+  await setApiTestPluginEnabled(page, true);
 
   await callPluginApi(page, 'incrementCounter', 'daily-commits');
   await callPluginApi(page, 'incrementCounter', 'daily-commits', 2);

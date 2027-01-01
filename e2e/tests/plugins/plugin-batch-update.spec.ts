@@ -2,10 +2,7 @@ import type { Locator, Page } from '@playwright/test';
 import { expect, test } from '../../fixtures/test.fixture';
 import {
   callPluginApi,
-  enablePluginWithVerification,
-  getCITimeoutMultiplier,
-  waitForPluginAssets,
-  waitForPluginManagementInit,
+  setApiTestPluginEnabled,
 } from '../../helpers/plugin-test.helpers';
 import { flushPendingWrites } from '../../utils/waits';
 
@@ -58,18 +55,9 @@ const row = (page: Page, id: string): Locator =>
 
 test.describe('Plugin API batchUpdateForProject', () => {
   test.beforeEach(async ({ page, workViewPage }) => {
-    const timeoutMultiplier = getCITimeoutMultiplier();
-    test.setTimeout(90000 * timeoutMultiplier);
+    test.setTimeout(90000);
     await workViewPage.waitForTaskList();
-    expect(await waitForPluginAssets(page)).toBe(true);
-    expect(await waitForPluginManagementInit(page)).toBe(true);
-    expect(
-      await enablePluginWithVerification(
-        page,
-        'API Test Plugin',
-        10000 * timeoutMultiplier,
-      ),
-    ).toBe(true);
+    await setApiTestPluginEnabled(page, true);
   });
 
   test('completing the tracked task stops the timer and dates the task', async ({

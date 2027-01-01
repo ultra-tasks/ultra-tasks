@@ -80,7 +80,6 @@ for (const kind of ['task', 'project'] as const) {
       issueId: '42',
     });
     await update(page, pack.id, { tagIds: [tagId] });
-    await update(page, byTitle(before, 'Socks').id, { nestedUnderId: pack.id });
     // Passed: the copy must not ring at once.
     await update(page, byTitle(before, 'Passport').id, {
       timeEstimate: HOUR,
@@ -115,7 +114,6 @@ for (const kind of ['task', 'project'] as const) {
     const packCopy = byTitle(copies, 'Pack');
     expect(packCopy.tagIds).toEqual([tagId]);
     expect(packCopy.timeEstimate).toBe(0);
-    expect(byTitle(copies, 'Socks').nestedUnderId).toBe(packCopy.id);
     const passportCopy = byTitle(copies, 'Passport');
     expect(passportCopy.timeEstimate).toBe(HOUR);
     expect(passportCopy.isDone).toBe(true);

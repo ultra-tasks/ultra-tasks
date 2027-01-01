@@ -1,4 +1,5 @@
-import { expect, Locator, Page, test } from '../../fixtures/test.fixture';
+import type { Locator, Page } from '@playwright/test';
+import { expect, test } from '../../fixtures/test.fixture';
 
 test.use({ viewport: { width: 1280, height: 900 } });
 

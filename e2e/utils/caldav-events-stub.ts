@@ -1,8 +1,5 @@
 import { expect, type Page } from '@playwright/test';
-import {
-  enablePluginWithVerification,
-  waitForPluginManagementInit,
-} from '../helpers/plugin-test.helpers';
+import { setBundledPluginEnabled } from '../helpers/plugin-test.helpers';
 import { dispatch } from './caldav-vtodo-stub';
 
 /**
@@ -50,8 +47,7 @@ export const addCalendarProvider = async (
       msg.text().includes('caldav-calendar-provider registered issue provider'),
     timeout: 30000,
   });
-  expect(await waitForPluginManagementInit(page)).toBe(true);
-  expect(await enablePluginWithVerification(page, 'CalDAV Events')).toBe(true);
+  await setBundledPluginEnabled(page, 'caldav-calendar-provider', true);
   await isRegistered;
   await dispatch(page, {
     type: '[IssueProvider/API] Add IssueProvider',

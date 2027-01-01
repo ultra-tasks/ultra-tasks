@@ -8,9 +8,7 @@ import {
 } from '../../utils/supersync-helpers';
 import {
   callPluginApi,
-  enablePluginWithVerification,
-  waitForPluginAssets,
-  waitForPluginManagementInit,
+  setApiTestPluginEnabled,
 } from '../../helpers/plugin-test.helpers';
 import {
   getStoreCounterByTitle,
@@ -32,9 +30,7 @@ const DAYS_B = { '2026-01-07': 2, '2026-01-08': 3 };
 const BOTH = { '2026-01-05': 4, '2026-01-06': 7, '2026-01-07': 9, '2026-01-08': 3 };
 
 const enablePlugin = async ({ page }: SimulatedE2EClient): Promise<void> => {
-  expect(await waitForPluginAssets(page)).toBe(true);
-  expect(await waitForPluginManagementInit(page)).toBe(true);
-  expect(await enablePluginWithVerification(page, 'API Test Plugin', 15000)).toBe(true);
+  await setApiTestPluginEnabled(page, true);
 };
 
 const dispatchSaved = async (

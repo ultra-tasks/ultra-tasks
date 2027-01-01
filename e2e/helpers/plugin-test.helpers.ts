@@ -2,28 +2,40 @@ import { expect, type Locator, type Page } from '@playwright/test';
 
 export const API_TEST_PLUGIN_NAME = 'API Test Plugin';
 
-/** The fixture is bundled in development, outside the Marketplace. */
-export const setApiTestPluginEnabled = async (
+/** Switches a bundled plugin by id, without going through the Marketplace. */
+export const setBundledPluginEnabled = async (
   page: Page,
+  pluginId: string,
   enabled: boolean,
 ): Promise<void> => {
   await expect
     .poll(
       () =>
-        page.evaluate(async (value) => {
-          const testWindow = window as Window & {
-            __e2eTestHelpers?: {
-              setApiTestPluginEnabled: (enabled: boolean) => Promise<boolean>;
+        page.evaluate(
+          async ([id, value]) => {
+            const testWindow = window as Window & {
+              __e2eTestHelpers?: {
+                setBundledPluginEnabled: (
+                  id: string,
+                  enabled: boolean,
+                ) => Promise<boolean>;
+              };
             };
-          };
-          return (
-            (await testWindow.__e2eTestHelpers?.setApiTestPluginEnabled(value)) ?? false
-          );
-        }, enabled),
-      { timeout: 15000, message: 'API Test Plugin fixture did not initialize' },
+            return (
+              (await testWindow.__e2eTestHelpers?.setBundledPluginEnabled(id, value)) ??
+              false
+            );
+          },
+          [pluginId, enabled] as const,
+        ),
+      { timeout: 15000, message: `Plugin ${pluginId} did not initialize` },
     )
     .toBe(true);
 };
+
+/** The fixture is bundled in development, outside the Marketplace. */
+export const setApiTestPluginEnabled = (page: Page, enabled: boolean): Promise<void> =>
+  setBundledPluginEnabled(page, 'api-test-plugin', enabled);
 
 export const openDocModeSetting = async (page: Page): Promise<Locator> => {
   await page.locator('a[href="#/config"]').click();

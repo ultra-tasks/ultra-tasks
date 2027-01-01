@@ -10,7 +10,6 @@ import {
   getSuperSyncConfig,
   type SimulatedE2EClient,
 } from '../../utils/supersync-helpers';
-import { allowDevErrorsInCurrentTest } from '../../utils/runtime-errors';
 import { flushPendingWrites, waitForAppReady } from '../../utils/waits';
 
 /**
@@ -352,7 +351,6 @@ test.describe('@supersync Stale issue provider references (#8147)', () => {
     }) => {
       test.slow();
       // Origin can briefly hold a dangling link before validation REPAIR.
-      allowDevErrorsInCurrentTest(/issueProviderId from task not existing/);
       const clients: SimulatedE2EClient[] = [];
       try {
         const config = getSuperSyncConfig(await createTestUser(testRunId));

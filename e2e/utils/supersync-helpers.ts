@@ -670,7 +670,7 @@ export const getTaskElement = (
  * @returns Locator for the subtask element
  */
 export const getSubtaskElement = (
-  client: SimulatedE2EClient,
+  client: Pick<SimulatedE2EClient, 'page'>,
   taskName: string,
 ): Locator => {
   const escapedName = escapeForSelector(taskName);

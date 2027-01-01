@@ -480,10 +480,12 @@ bootstrapApplication(AppComponent, {
         hydrationState: appRef.injector.get(m.HydrationStateService),
         flushPendingWrites: () =>
           appRef.injector.get(OperationWriteFlushService).flushPendingWrites(),
-        setApiTestPluginEnabled: async (enabled: boolean): Promise<boolean> => {
+        setBundledPluginEnabled: async (
+          id: string,
+          enabled: boolean,
+        ): Promise<boolean> => {
           const { PluginService } = await import('./app/plugins/plugin.service');
           const plugins = appRef.injector.get(PluginService);
-          const id = 'api-test-plugin';
           const fixture = plugins.pluginStates().get(id);
           if (!fixture) {
             return false;

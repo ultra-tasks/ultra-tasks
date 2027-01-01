@@ -646,6 +646,7 @@ test.describe('@supersync Network Failure Recovery', () => {
   }) => {
     test.setTimeout(60000);
     let clientA: SimulatedE2EClient | null = null;
+    let clientB: SimulatedE2EClient | null = null;
 
     try {
       const user = await createTestUser(testRunId);
@@ -720,6 +721,7 @@ test.describe('@supersync Network Failure Recovery', () => {
         await unrouteSuperSyncOps(clientA.page).catch(() => {});
       }
       if (clientA) await closeClient(clientA);
+      if (clientB) await closeClient(clientB);
     }
   });
 

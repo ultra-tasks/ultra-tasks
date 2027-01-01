@@ -264,9 +264,10 @@ test.describe('main header title and action row', () => {
   }) => {
     test.setTimeout(120000);
     await workViewPage.waitForTaskList();
-    for (let i = 1; i <= 13; i++) {
-      await createClickCounter(page, `Counter ${i}`);
-    }
+    await createHeaderCounters(
+      page,
+      Array.from({ length: 13 }, (_, i) => `Counter ${i + 1}`),
+    );
     await page.setViewportSize({ width: 390, height: 700 });
     // What the iOS app sets: notch and home-indicator insets, and the body
     // padding that shifts the whole layout below the notch.

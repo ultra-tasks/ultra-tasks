@@ -7,9 +7,9 @@ import {
   closeClient,
   waitForTask,
   type SimulatedE2EClient,
-  type SuperSyncConfig,
   SUPERSYNC_BASE_URL,
 } from '../../utils/supersync-helpers';
+import type { SuperSyncConfig } from '../../pages/supersync.page';
 import { waitForAppReady } from '../../utils/waits';
 import { ImportPage } from '../../pages/import.page';
 

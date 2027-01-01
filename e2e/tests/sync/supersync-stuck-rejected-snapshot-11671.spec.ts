@@ -11,7 +11,6 @@ import {
   waitForTask,
 } from '../../utils/supersync-helpers';
 import { waitForAppReady } from '../../utils/waits';
-import { allowDevErrorsInCurrentTest } from '../../utils/runtime-errors';
 
 /** Wipes the account's sync data, so the next sync seeds it again (SERVER_MIGRATION). */
 const wipeUserSyncData = async (token: string): Promise<void> => {
@@ -92,7 +91,6 @@ const addGhostTagReference = async (page: Page, title: string): Promise<void> =>
   expect(taskId).toBeTruthy();
   // The dangling tag reference is the corruption under test; the validator
   // reports it through devError().
-  allowDevErrorsInCurrentTest(/tagId from task not existing/);
   await page.evaluate((id) => {
     const helpers = (
       window as unknown as {
