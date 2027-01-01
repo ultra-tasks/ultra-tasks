@@ -541,7 +541,9 @@ describe('SuperSyncProvider', () => {
     it('throws AuthFailSPError on 401', async () => {
       const { provider, cfgStore, fetchMock } = buildProvider();
       cfgStore.load.mockResolvedValue(testConfig);
-      fetchMock.mockResolvedValue(errorResponse(401, 'Unauthorized', ''));
+      fetchMock.mockResolvedValue(
+        errorResponse(401, 'Unauthorized', JSON.stringify({ error: 'Token expired' })),
+      );
 
       await expect(provider.getWebSocketTicket('client-1')).rejects.toBeInstanceOf(
         AuthFailSPError,

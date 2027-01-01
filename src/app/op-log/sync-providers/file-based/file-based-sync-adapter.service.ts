@@ -450,10 +450,9 @@ export class FileBasedSyncAdapterService {
    * cursor worth keeping, so the reset is correct there and only there.
    *
    * Not wired to machine-only writes for an UNCHANGED account: OAuth token
-   * refresh goes through the provider credential store directly (never
-   * `setProviderConfig`), and content-only saves — encryption key rotation, the
-   * `isEncryptionEnabled` backfill — WebDAV/Nextcloud password changes, and same-account
-   * OAuth sign-ins are filtered by `isSyncTargetChanged`.
+   * refresh goes through the provider credential store directly, and encryption key
+   * rotation, the `isEncryptionEnabled` backfill, WebDAV/Nextcloud password changes
+   * and same-account OAuth sign-ins are filtered by `isSyncTargetChanged`.
    */
   invalidateAllTargets(): void {
     this._loadPersistedState();
