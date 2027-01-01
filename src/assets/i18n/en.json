@@ -3383,7 +3383,7 @@
         "COPY_FAILED": "Could not copy to the clipboard.",
         "SETUP_VERIFY": "Once your assistant is set up, ask it to check Ultra Tasks status. Then check for activity here.",
         "SETUP_CODEX": "Merge this entry into your personal ~/.codex/config.toml, replace <ACCESS_KEY>, and restart Codex.",
-        "SETUP_CLAUDE_CODE": "Replace <ACCESS_KEY> and run this command in a terminal.",
+        "SETUP_CLAUDE_CODE": "Replace <ACCESS_KEY> and run this command in a terminal. If Claude later can’t see Ultra Tasks, check that the app is open and the access key is current.",
         "SETUP_CLAUDE_DESKTOP": "Download ultra-tasks.mcpb from the Ultra Tasks release page. Install it in Claude Desktop on Windows or macOS, and enter the access key when prompted.",
         "SETUP_GEMINI": "Merge this entry into your personal ~/.gemini/settings.json, replace <ACCESS_KEY>, and restart Gemini CLI.",
         "SETUP_VSCODE": "Merge this entry into your personal ~/.copilot/mcp-config.json, replace <ACCESS_KEY>, and start a new local Copilot session in VS Code.",
