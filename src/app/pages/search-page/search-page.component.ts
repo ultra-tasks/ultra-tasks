@@ -649,7 +649,7 @@ export class SearchPageComponent implements OnInit {
     if (item.repeatCfg) {
       this._matDialog.open(DialogEditTaskRepeatCfgComponent, {
         restoreFocus: !this.isPopup(),
-        data: { repeatCfg: item.repeatCfg },
+        data: { repeatCfg: item.repeatCfg, targetDate: item.nextDay ?? undefined },
       });
       return;
     }
