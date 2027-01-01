@@ -44,6 +44,7 @@ import { IS_DONATION_UI_RESTRICTED, IS_SYNC_AVAILABLE } from '../../app.constant
 import { resolveTagIcon } from '../../features/tag/resolve-tag-icon.util';
 import { LayoutService } from '../layout/layout.service';
 import { togglePluginPanel } from '../layout/store/layout.actions';
+import { DIALOG_AUTO_FOCUS_TYPING } from '../../util/dialog-auto-focus';
 
 @Injectable({
   providedIn: 'root',
@@ -629,7 +630,10 @@ export class MagicNavConfigService {
     const { DialogCreateProjectComponent } =
       await import('../../features/project/dialogs/create-project/dialog-create-project.component');
     this._matDialog
-      .open(DialogCreateProjectComponent, { restoreFocus: true })
+      .open(DialogCreateProjectComponent, {
+        restoreFocus: true,
+        autoFocus: DIALOG_AUTO_FOCUS_TYPING,
+      })
       .afterClosed()
       .subscribe((newProjectId: string | undefined) => {
         if (newProjectId) {
@@ -641,6 +645,7 @@ export class MagicNavConfigService {
   private _openCreateProjectFolder(): void {
     this._matDialog
       .open(DialogPromptComponent, {
+        autoFocus: DIALOG_AUTO_FOCUS_TYPING,
         restoreFocus: true,
         data: {
           message: T.F.PROJECT_FOLDER.DIALOG.CREATE_TITLE,
@@ -663,6 +668,7 @@ export class MagicNavConfigService {
   private _openCreateTagFolder(): void {
     this._matDialog
       .open(DialogPromptComponent, {
+        autoFocus: DIALOG_AUTO_FOCUS_TYPING,
         restoreFocus: true,
         data: {
           message: T.F.TAG_FOLDER.DIALOG.CREATE_TITLE,
@@ -685,6 +691,7 @@ export class MagicNavConfigService {
   private _createNewTag(): void {
     this._matDialog
       .open(DialogCreateTagComponent, {
+        autoFocus: DIALOG_AUTO_FOCUS_TYPING,
         restoreFocus: true,
       })
       .afterClosed()

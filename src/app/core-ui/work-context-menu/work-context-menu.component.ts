@@ -50,6 +50,7 @@ import { openWorkContextSettingsDialog } from '../../features/work-context/dialo
 import { Log } from '../../core/log';
 import { PlainspaceShareService } from '../../features/issue/providers/plainspace/plainspace-share.service';
 import { selectIsProjectSharedOnPlainspace } from '../../features/issue/store/issue-provider.selectors';
+import { DIALOG_AUTO_FOCUS_TYPING } from '../../util/dialog-auto-focus';
 
 @Component({
   selector: 'work-context-menu',
@@ -184,6 +185,7 @@ export class WorkContextMenuComponent implements OnInit {
       const result = await firstValueFrom(
         this._matDialog
           .open(DialogPromptComponent, {
+            autoFocus: DIALOG_AUTO_FOCUS_TYPING,
             restoreFocus: true,
             data: {
               txtValue: project.title,
@@ -208,6 +210,7 @@ export class WorkContextMenuComponent implements OnInit {
     const result = await firstValueFrom(
       this._matDialog
         .open(DialogPromptComponent, {
+          autoFocus: DIALOG_AUTO_FOCUS_TYPING,
           restoreFocus: true,
           data: {
             txtValue: tag.title,
@@ -403,6 +406,7 @@ export class WorkContextMenuComponent implements OnInit {
   addSection(): void {
     this._matDialog
       .open(DialogPromptComponent, {
+        autoFocus: DIALOG_AUTO_FOCUS_TYPING,
         // Same prompt as the work view's "Add section" so both entry points
         // name the dialog the same way.
         data: { message: T.MH.ADD_SECTION, placeholder: T.WW.ADD_SECTION_TITLE },

@@ -72,7 +72,7 @@ import { CalendarIntegrationService } from '../calendar-integration/calendar-int
 import { getCalendarEventIdCandidates } from '../calendar-integration/get-calendar-event-id-candidates';
 import { Store } from '@ngrx/store';
 import { getErrorTxt } from '../../util/get-error-text';
-import { getDbDateStr } from '../../util/get-db-date-str';
+import { DateService } from '../../core/date/date.service';
 import { TODAY_TAG } from '../tag/tag.const';
 import typia from 'typia';
 import { GlobalProgressBarService } from '../../core-ui/global-progress-bar/global-progress-bar.service';
@@ -142,6 +142,7 @@ export class IssueService {
   private _pluginAdapter = inject(PluginIssueProviderAdapterService);
   private _pluginRegistry = inject(PluginIssueProviderRegistryService);
   private _globalConfigService = inject(GlobalConfigService);
+  private _dateService = inject(DateService);
 
   private readonly _integrationTaskEntities =
     this._store.selectSignal(selectTaskEntities);
@@ -713,7 +714,7 @@ export class IssueService {
       // The key is set to undefined, not omitted: with the Today view open,
       // TaskService.createNewTaskWithDefaults dates every task that lacks the
       // key, so a background import would land in Today (#12588).
-      dueDay: isAddToBacklog ? undefined : getDbDateStr(),
+      dueDay: isAddToBacklog ? undefined : this._dateService.todayStr(),
       ...additionalFromProviderIssueService,
       ...taskDefaults,
       ...additional,

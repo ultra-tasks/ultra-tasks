@@ -7,6 +7,8 @@ export interface TaskDateDisplayOptions {
   dateStyle: 'numeric' | 'day-month' | 'month-day-ordinal';
   showWeekdays: boolean;
   locale: DateTimeLocale;
+  /** For dates without a year, if it differs from `locale` (ISO 8601). */
+  monthDayLocale?: DateTimeLocale;
   textLocale: string;
 }
 
@@ -60,6 +62,11 @@ export const formatTaskDateLabel = (
     case 'month-day-ordinal':
       return `${englishMonth.format(date)} ${day}${suffixes[ordinal.select(day)]}${year && `,${year}`}`;
     default:
-      return formatMonthDayWithYearIfNeeded(date, options.locale, today);
+      return formatMonthDayWithYearIfNeeded(
+        date,
+        options.locale,
+        today,
+        options.monthDayLocale,
+      );
   }
 };

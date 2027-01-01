@@ -14,10 +14,10 @@ describe('LocalDateStrPipe', () => {
 
   beforeEach(() => {
     mockDateTimeFormatService = jasmine.createSpyObj('DateTimeFormatService', [
-      'currentLocale',
+      'monthDayLocale',
       'taskDateDisplay',
     ]);
-    mockDateTimeFormatService.currentLocale.and.returnValue(DateTimeLocales.en_us);
+    mockDateTimeFormatService.monthDayLocale.and.returnValue(DateTimeLocales.en_us);
     mockDateTimeFormatService.taskDateDisplay.and.returnValue({
       dateStyle: 'numeric',
       showWeekdays: false,

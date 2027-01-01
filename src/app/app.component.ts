@@ -104,6 +104,7 @@ import { QuickTourService } from './features/onboarding/quick-tour.service';
 import { MaterialIconsLoaderService } from './ui/material-icons-loader.service';
 import { BrowserTitleService } from './core/browser-title/browser-title.service';
 import { isAnimationDisabled } from './util/prefers-reduced-motion';
+import { DIALOG_AUTO_FOCUS_TYPING } from './util/dialog-auto-focus';
 
 const ENTRANCE_ANIMATION_DURATION = 1500;
 // A route switch that involves a list of more rows than this goes without its animation.
@@ -547,6 +548,7 @@ export class AppComponent implements OnDestroy, AfterViewInit {
       this._matDialog
         .open(DialogPromptComponent, {
           data: { message: T.MH.ADD_SECTION, placeholder: T.WW.ADD_SECTION_TITLE },
+          autoFocus: DIALOG_AUTO_FOCUS_TYPING,
         })
         .afterClosed(),
     );

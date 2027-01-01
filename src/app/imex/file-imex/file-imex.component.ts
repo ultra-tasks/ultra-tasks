@@ -70,6 +70,7 @@ import {
   BuiltinImportSource,
 } from '../importers/builtin-import.service';
 import { ImportResult } from '../../../../packages/plugin-dev/todoist-import/src/map/run-import';
+import { DIALOG_AUTO_FOCUS_TYPING } from '../../util/dialog-auto-focus';
 
 import { PluginService } from '../../plugins/plugin.service';
 import {
@@ -321,7 +322,7 @@ export class FileImexComponent implements OnInit {
 
   openUrlImportDialog(): void {
     this._matDialog
-      .open(DialogImportFromUrlComponent)
+      .open(DialogImportFromUrlComponent, { autoFocus: DIALOG_AUTO_FOCUS_TYPING })
       .afterClosed()
       .subscribe(async (url: string | undefined) => {
         if (url) {

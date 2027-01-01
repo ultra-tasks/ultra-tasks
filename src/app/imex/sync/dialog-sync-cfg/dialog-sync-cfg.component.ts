@@ -82,6 +82,7 @@ import { useDialogSize } from '../../../ui/dialog-size.util';
 import { useDiscardGuard, useFormsDirty } from '../../../ui/dialog-discard-guard.util';
 import { BackupService } from '../../../op-log/backup/backup.service';
 import { OperationWriteFlushService } from '../../../op-log/sync/operation-write-flush.service';
+import { DIALOG_AUTO_FOCUS_TYPING } from '../../../util/dialog-auto-focus';
 
 // `testWebdavConnection` reports a 404 (auth ok, wrong DAV path) via this
 // HTTP status; the package-side `WebDavHttpStatus` enum is not exported to
@@ -1265,6 +1266,7 @@ export class DialogSyncCfgComponent implements AfterViewInit {
     const { DialogEnableEncryptionComponent } =
       await import('../dialog-enable-encryption/dialog-enable-encryption.component');
     const dialogRef = this._matDialog.open(DialogEnableEncryptionComponent, {
+      autoFocus: DIALOG_AUTO_FOCUS_TYPING,
       disableClose: true,
       data: {
         providerType: 'file-based',

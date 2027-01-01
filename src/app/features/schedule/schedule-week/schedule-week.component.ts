@@ -750,7 +750,7 @@ export class ScheduleWeekComponent implements OnInit, AfterViewInit, OnDestroy {
     if (Number.isNaN(date.getTime())) {
       return dayStr;
     }
-    return formatMonthDay(date, this._dateTimeFormatService.currentLocale());
+    return formatMonthDay(date, this._dateTimeFormatService.monthDayLocale());
   }
 }
 
