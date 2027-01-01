@@ -242,6 +242,11 @@ class FocusModeForegroundService : Service() {
         }
     }
 
+    // Newest start delivered to this instance; every stop passes it to
+    // stopSelf(startId) so a start queued meanwhile survives (#12047). Also
+    // used outside onStartCommand (focus completion runnable), hence a field.
+    private var lastStartId = 0
+
     override fun onCreate() {
         super.onCreate()
         Log.d(TAG, "Service created")
@@ -255,6 +260,7 @@ class FocusModeForegroundService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        lastStartId = startId
         val isTaskClockAction =
             intent?.action == ACTION_UPDATE_TASK || intent?.action == ACTION_ADJUST_TASK
         if (!isTaskClockAction) {
@@ -309,7 +315,7 @@ class FocusModeForegroundService : Service() {
             ACTION_UPDATE -> {
                 if (!isRunning) {
                     Log.d(TAG, "Ignoring ACTION_UPDATE - service not running")
-                    stopForegroundAndSelf()
+                    stopForegroundAndSelf(TAG, lastStartId)
                     return START_NOT_STICKY
                 }
                 title = intent.getStringExtra(EXTRA_TITLE) ?: title
@@ -338,7 +344,7 @@ class FocusModeForegroundService : Service() {
                     )
                     clearPendingTaskUpdate(intent.getLongExtra(EXTRA_TASK_UPDATE_SEQUENCE, -1L))
                 } else {
-                    stopForegroundAndSelf()
+                    stopForegroundAndSelf(TAG, lastStartId)
                 }
             }
 
@@ -351,7 +357,7 @@ class FocusModeForegroundService : Service() {
                         )
                     }
                 } else {
-                    stopForegroundAndSelf()
+                    stopForegroundAndSelf(TAG, lastStartId)
                 }
             }
 
@@ -360,13 +366,13 @@ class FocusModeForegroundService : Service() {
                     stopFocusMode()
                 } else {
                     Log.d(TAG, "Ignoring STOP action - service not running")
-                    stopForegroundAndSelf()
+                    stopForegroundAndSelf(TAG, lastStartId)
                 }
             }
 
             else -> {
                 Log.d(TAG, "Service started without action, stopping")
-                stopForegroundAndSelf()
+                stopForegroundAndSelf(TAG, lastStartId)
             }
         }
 
@@ -431,11 +437,6 @@ class FocusModeForegroundService : Service() {
         return true
     }
 
-    private fun stopForegroundAndSelf() {
-        stopForeground(STOP_FOREGROUND_REMOVE)
-        stopSelf()
-    }
-
     private fun stopAfterForegroundFailure(startId: Int) {
         isRunning = false
         taskClock.clear()
@@ -474,8 +475,7 @@ class FocusModeForegroundService : Service() {
         isPaused = false
         lastUpdateTimestamp = 0
 
-        stopForeground(STOP_FOREGROUND_REMOVE)
-        stopSelf()
+        stopForegroundAndSelf(TAG, lastStartId)
     }
 
     private fun updateNotification(): Boolean {
