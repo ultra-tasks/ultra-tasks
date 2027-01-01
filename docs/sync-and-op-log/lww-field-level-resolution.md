@@ -758,10 +758,10 @@ the copies afterwards competes:
   copy takes the other device's. If it also edited the copy, its edits are resolved
   as for any other task, and the other device's create counts as older than they
   are. That create is applied as a patch of the fields in which the two differ.
-- UltraSync (`pristineRepeatCopy`): a completed copy the account has not seen is
+- Ultra Tasks sync (`pristineRepeatCopy`): a completed copy the account has not seen is
   merged from its state before the completion, not from nothing.
 
 **Limits.** A device on a release without this still sends its blank copy as the
-newer one. On UltraSync only the completion has a known earlier state, so another
+newer one. On Ultra Tasks sync only the completion has a known earlier state, so another
 edit of a copy that has not synced, such as a note, still gives way to a copy that
 another device uploaded first, and is kept as a conflict draft.

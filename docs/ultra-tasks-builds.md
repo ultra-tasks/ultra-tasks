@@ -24,7 +24,7 @@ Ultra Tasks has its own application identity (`app.ultratasks`), data folder, an
 
 ## Optional sync and compatibility
 
-Core tasks and time tracking work offline. Sync is optional. OneDrive and WebDAV are available for personal sync. Existing SuperSync, Dropbox, Nextcloud, and desktop local-file configurations remain usable as deprecated connections. See the [sync comparison](wiki/3.08-Sync-Integration-Comparison.md) for provider and platform differences. UltraSync is in beta. The official service is open for registration, and self-hosting is available. See the [latest release notes](https://github.com/ultra-tasks/ultra-tasks/releases/latest) for the current beta scope.
+Core tasks and time tracking work offline. Sync is optional. OneDrive and WebDAV are available for personal sync. Existing SuperSync, Dropbox, Nextcloud, and desktop local-file configurations remain usable as deprecated connections. See the [sync comparison](wiki/3.08-Sync-Integration-Comparison.md) for provider and platform differences. Ultra Tasks sync is in beta. The official service is open for registration, and self-hosting is available. See the [latest release notes](https://github.com/ultra-tasks/ultra-tasks/releases/latest) for the current beta scope.
 
 Upstream-compatible data and sync remain a project requirement: Ultra Tasks must follow upstream migrations and must not introduce a separate task-storage format, sync protocol, encryption scheme, or conflict-resolution model. New display preferences should stay device-local where possible.
 
