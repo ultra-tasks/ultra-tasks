@@ -16,8 +16,7 @@ Sibling notes: [narrow outbound background sync design](2026-10-30-narrow-mobile
 
 **Survey references.** `#N` is the 0-based row of the response in the
 2026-10 CSV export (94 responses, 2026-10-27/28). The export is never
-committed ([survey plan § Privacy](2026-10-27-user-survey.md#privacy)), so
-answers are paraphrased, never quoted. Counts are responses, not people, from
+committed, so answers are paraphrased, never quoted. Counts are responses, not people, from
 self-selected engaged users.
 
 ## 1. Problem
