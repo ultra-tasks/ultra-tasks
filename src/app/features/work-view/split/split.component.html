@@ -3,16 +3,15 @@
   class="handle bgc-600"
 >
   <button
-    #buttonEl
+    (click)="onClick($event)"
     (dblclick)="toggle()"
-    (keydown.enter)="$event.preventDefault(); toggle()"
-    (keydown.space)="$event.preventDefault(); toggle()"
+    (pointerdown)="onPointerDown($event)"
+    [attr.aria-expanded]="pos < 100"
     [attr.aria-label]="T.WW.RESIZE_TASK_PANELS | translate"
-    (mousedown)="onMouseDown()"
-    (touchstart)="onTouchStart()"
     [class.isAnimate]="isAnimateBtn()"
     color="primary"
     mat-fab
+    type="button"
   >
     @if (counter) {
       <span class="counter">{{ counter }}</span>

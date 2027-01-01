@@ -31,7 +31,7 @@ import { MatIcon } from '@angular/material/icon';
 import { MatTooltip } from '@angular/material/tooltip';
 import { MsToClockStringPipe } from '../../ui/duration/ms-to-clock-string.pipe';
 import { MsToStringPipe } from '../../ui/duration/ms-to-string.pipe';
-import { MomentFormatPipe } from '../../ui/pipes/moment-format.pipe';
+import { ShortTimePipe } from '../../ui/pipes/short-time.pipe';
 import { NumberToMonthPipe } from '../../ui/pipes/number-to-month.pipe';
 import { TranslatePipe } from '@ngx-translate/core';
 import { DateTimeFormatService } from '../../core/date-time-format/date-time-format.service';
@@ -65,7 +65,7 @@ import { BuiltInPluginLauncherService } from '../../plugins/built-in-plugin-laun
     KeyValuePipe,
     MsToClockStringPipe,
     MsToStringPipe,
-    MomentFormatPipe,
+    ShortTimePipe,
     NumberToMonthPipe,
     TranslatePipe,
     WorklogTaskRowComponent,

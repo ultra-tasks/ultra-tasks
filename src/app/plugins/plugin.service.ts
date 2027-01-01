@@ -38,7 +38,7 @@ import { IssueSyncAdapterRegistryService } from '../features/issue/two-way-sync/
 import { SnackService } from '../core/snack/snack.service';
 import { pingWithRetry } from './util/ping-with-retry.util';
 import { PluginBridgeService } from './plugin-bridge.service';
-import { BUNDLED_PLUGIN_IDS, BUNDLED_PLUGIN_PATHS } from './bundled-plugins.const';
+import { BUNDLED_PLUGIN_IDS, PLATFORM_PLUGIN_PATHS } from './bundled-plugins.const';
 import { fetchBuiltInPluginAssets } from './util/fetch-built-in-plugin-assets.util';
 import type {
   DecodedPluginZip,
@@ -87,6 +87,7 @@ export class PluginService implements OnDestroy {
   );
   private readonly _syncAdapterRegistry = inject(IssueSyncAdapterRegistryService);
   private readonly _snackService = inject(SnackService);
+  private readonly _bundledPluginPaths = inject(PLATFORM_PLUGIN_PATHS);
 
   private _isInitialized = false;
   private _initialization?: Promise<void>;
@@ -136,10 +137,7 @@ export class PluginService implements OnDestroy {
   }
 
   private async _discoverBuiltInPlugins(): Promise<void> {
-    const pluginPaths = [
-      ...BUNDLED_PLUGIN_PATHS,
-      'assets/bundled-plugins/ai-productivity-prompts', // discover-only
-    ];
+    const pluginPaths = this._bundledPluginPaths;
 
     // Only load manifests for discovery. Every manifest and icon is a small static
     // asset, so request them all at once: 21 plugins used to cost 42 round trips
