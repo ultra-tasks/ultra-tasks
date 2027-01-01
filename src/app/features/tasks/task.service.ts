@@ -26,7 +26,6 @@ import {
 import { PendingDoneTasks } from './util/pending-done-tasks';
 import { select, Store } from '@ngrx/store';
 import {
-  addSubTask,
   moveSubTask,
   moveSubTaskDown,
   moveSubTaskToBottom,
@@ -41,6 +40,7 @@ import {
   updateTaskUi,
 } from './store/task.actions';
 import { getIdsShownWithRow } from './util/get-ids-shown-with-row';
+import { createAddSubTaskAction } from './util/create-add-sub-task-action';
 import { withStoredSubTasks } from './util/with-stored-sub-tasks';
 import { getNextHideSubTasksMode } from './util/get-next-hide-sub-tasks-mode';
 import { IssueProviderKey } from '../issue/issue.model';
@@ -818,12 +818,7 @@ export class TaskService {
     });
     TaskLog.log('addSubTaskTo', { taskId: task.id, parentId });
 
-    this._store.dispatch(
-      addSubTask({
-        task,
-        parentId,
-      }),
-    );
+    this._store.dispatch(createAddSubTaskAction(this._store, { task, parentId }));
 
     if (!task.title?.trim().length) {
       this.focusTaskById(task.id, true);

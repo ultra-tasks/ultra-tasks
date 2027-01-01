@@ -11,6 +11,7 @@ import {
   SUPERSYNC_BASE_URL,
 } from '../../utils/supersync-helpers';
 import { waitForAppReady } from '../../utils/waits';
+import { ImportPage } from '../../pages/import.page';
 
 /**
  * SuperSync account X → account Y → account X (#12709)
@@ -70,6 +71,8 @@ interface ScenarioOptions {
   isNewToken?: boolean;
   /** Whether B, not A, filled X first and so wrote its initial import. */
   isXFilledByB?: boolean;
+  /** Whether B imports a backup on Y and leaves before it is synced there. */
+  hasUnsyncedImport?: boolean;
 }
 
 test.describe('@supersync Return to a SuperSync account after another (#12709)', () => {
@@ -107,6 +110,7 @@ test.describe('@supersync Return to a SuperSync account after another (#12709)',
       isYPopulated = false,
       isNewToken = false,
       isXFilledByB = false,
+      hasUnsyncedImport = false,
     }: ScenarioOptions = {},
   ): Promise<Scenario> => {
     const userX = await createTestUser(`${testRunId}-x`);
@@ -137,6 +141,11 @@ test.describe('@supersync Return to a SuperSync account after another (#12709)',
     await b.sync.syncAndWait();
     await b.workView.addTask(`B-On-Y-${testRunId}`);
     await b.sync.syncAndWait();
+    if (hasUnsyncedImport) {
+      const importPage = new ImportPage(b.page);
+      await importPage.navigateToImportPage();
+      await importPage.importBackupFile(ImportPage.getFixturePath('test-backup.json'));
+    }
 
     await a.workView.addTask(`A-Meanwhile-${testRunId}`);
     await a.sync.syncAndWait();
@@ -147,7 +156,7 @@ test.describe('@supersync Return to a SuperSync account after another (#12709)',
     const titlesOfA = await sortedTitles(a);
     const titlesOfB = await sortedTitles(b);
     expect(titlesOfA).toHaveLength(2);
-    expect(titlesOfB).toHaveLength(2);
+    expect(titlesOfB).toHaveLength(hasUnsyncedImport ? 3 : 2);
     expect(titlesOfA).not.toEqual(titlesOfB);
 
     const token = isNewToken ? await fetchNewToken(userX.token) : userX.token;
@@ -234,5 +243,36 @@ test.describe('@supersync Return to a SuperSync account after another (#12709)',
 
     await b.sync.syncBtn.click();
     await expect(b.sync.conflictDialog).toBeVisible({ timeout: 15000 });
+  });
+
+  test('cancelling after an unsynced backup import changes neither side', async ({
+    browser,
+    baseURL,
+    testRunId,
+  }) => {
+    const { a, b, titlesOfA, titlesOfB } = await returnToX(browser, baseURL!, testRunId, {
+      hasUnsyncedImport: true,
+    });
+    const dialog = b.sync.syncImportConflictDialog;
+    await expect(dialog).toBeVisible({ timeout: 15000 });
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await expect(dialog).toBeHidden();
+
+    // A new change on X must not reach B in the background either.
+    const taskAfterCancel = `A-After-Cancel-${testRunId}`;
+    await a.workView.addTask(taskAfterCancel);
+    await a.sync.syncAndWait();
+    // A background upload would start about 2 s after the question closes.
+    await b.page.waitForTimeout(6000);
+    await a.sync.syncAndWait();
+    const titlesAfterCancel = await sortedTitles(a);
+    expect(titlesAfterCancel.filter((t) => !t.includes(taskAfterCancel))).toEqual(
+      titlesOfA,
+    );
+    expect(titlesAfterCancel).toHaveLength(titlesOfA.length + 1);
+    expect(await sortedTitles(b)).toEqual(titlesOfB);
+
+    await b.sync.syncBtn.click();
+    await expect(dialog).toBeVisible({ timeout: 15000 });
   });
 });

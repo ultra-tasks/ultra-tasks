@@ -274,6 +274,7 @@ describe('HabitTrackerComponent', () => {
         'c1',
         monday,
         4,
+        1,
       );
     });
 
@@ -290,6 +291,7 @@ describe('HabitTrackerComponent', () => {
         'c1',
         monday,
         4,
+        1,
       );
     });
   });

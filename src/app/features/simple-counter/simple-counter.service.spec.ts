@@ -118,6 +118,7 @@ describe('SimpleCounterService', () => {
           id: 'counter1',
           newVal: 6,
           today: '2024-01-15',
+          increaseBy: 1,
         }),
       );
     }));
@@ -159,6 +160,7 @@ describe('SimpleCounterService', () => {
           id: 'counter1',
           newVal: 4,
           today: '2024-01-15',
+          increaseBy: -1,
         }),
       );
     }));
@@ -445,6 +447,20 @@ describe('SimpleCounterService', () => {
       );
     }));
 
+    it('does not say how much was taken off a stopwatch (#12925)', fakeAsync(() => {
+      // Its total can hold time that no op has reported yet.
+      service.decreaseCounterToday('stopwatch1', 5000);
+      tick();
+
+      expect(dispatchSpy).toHaveBeenCalledWith(
+        setSimpleCounterCounterToday({
+          id: 'stopwatch1',
+          newVal: 15000,
+          today: '2024-01-15',
+        }),
+      );
+    }));
+
     it('should use setSimpleCounterCounterToday for stopwatch sync (not relative duration)', fakeAsync(() => {
       mockCounters([
         createCounter('stopwatch1', {
@@ -492,6 +508,7 @@ describe('SimpleCounterService', () => {
           id: 'counter1',
           newVal: 1,
           today: '2024-01-15',
+          increaseBy: 1,
         }),
       );
     }));
@@ -513,6 +530,7 @@ describe('SimpleCounterService', () => {
           id: 'counter1',
           newVal: 0,
           today: '2024-01-15',
+          increaseBy: -1,
         }),
       );
     }));
@@ -533,6 +551,7 @@ describe('SimpleCounterService', () => {
           id: 'counter1',
           newVal: 11,
           today: '2024-01-15',
+          increaseBy: 1,
         }),
       );
 
@@ -546,6 +565,7 @@ describe('SimpleCounterService', () => {
           id: 'counter2',
           newVal: 21,
           today: '2024-01-15',
+          increaseBy: 1,
         }),
       );
     }));
@@ -575,6 +595,7 @@ describe('SimpleCounterService', () => {
           id: 'counter1',
           newVal: 15,
           today: '2024-01-15',
+          increaseBy: 5,
         }),
       );
     }));
@@ -607,6 +628,7 @@ describe('SimpleCounterService', () => {
           id: 'counter1',
           newVal: 1,
           today: '2024-01-15',
+          increaseBy: 1,
         }),
       );
     }));

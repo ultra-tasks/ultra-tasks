@@ -470,14 +470,41 @@ export class SyncProviderManager {
     localStorage.removeItem(this._NATIVE_SWITCH_KEY);
   }
 
-  /** Keep background sync blocked until the full sync settles a target switch. */
+  /**
+   * Whether the device synced elsewhere since it last synced with this target:
+   * with another provider (#12690) or another account of this one (#12709).
+   * Makes the full sync download the whole history, which a first visit to an
+   * account does not need: it has no cursor, so it starts at the beginning anyway.
+   */
   async isSyncTargetSwitch(provider: SyncProviderBase<SyncProviderId>): Promise<boolean> {
-    if (this.hasPendingSwitchFromNative()) return true;
-    const last = this.getLastSyncedProviderId();
     return (
-      (last !== null && last !== provider.id) ||
+      this.hasPendingSwitchFromNative() ||
+      this._isOtherProviderThanLastSynced(provider) ||
       ((await provider.isReturnToEarlierAccount?.()) ?? false)
     );
+  }
+
+  /**
+   * Whether the device's data comes from another provider or account than this
+   * one. Until the full sync has settled which side to keep, nothing may sync in
+   * the background. Wider than `isSyncTargetSwitch`: a backup import clears the
+   * cursors that one relies on.
+   */
+  async isLocalDataFromOtherTarget(
+    provider: SyncProviderBase<SyncProviderId>,
+  ): Promise<boolean> {
+    return (
+      this.hasPendingSwitchFromNative() ||
+      this._isOtherProviderThanLastSynced(provider) ||
+      ((await provider.isOtherAccountThanLastSynced?.()) ?? false)
+    );
+  }
+
+  private _isOtherProviderThanLastSynced(
+    provider: SyncProviderBase<SyncProviderId>,
+  ): boolean {
+    const last = this.getLastSyncedProviderId();
+    return last !== null && last !== provider.id;
   }
 
   /**
