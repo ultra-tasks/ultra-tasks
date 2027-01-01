@@ -588,6 +588,7 @@ normaliser, never from component SCSS.
 | Canvas  | The content sheet behind the task list (`.route-wrapper`) | 84%                 | none, tint only       |
 | Overlay | Full-width phone right panel (the phone drawer is solid)  | 95%                 | none                  |
 
+- **macOS window:** the system material already evens out the desktop, so the frame is 50% and the canvas 65% there (`VIBRANCY_DESIGN_ALPHA`), in both the Electron and the Tauri app.
 - The canvas sits one step denser than the frame around it, so the focus area stands out while the frame stays see-through.
 - **Only the frame blurs:** the side nav, the header, the right panel and the phone's pill. Behind the canvas is the drawn backdrop, already blurred into a small canvas, so a live blur there changed at most 3/255 per channel and was about half of the GPU work of the phone's three blur layers. The sheet is `contain: layout` instead (glass on only), which keeps what the blur used to give it: it is the containing block of `position: fixed` descendants, so the multi-select bar centres on the content column and not on the window, and a stacking context, so their z-index stays scoped. `container-type` (the sheet is the `main-content` container) does neither in current Chromium. Keep `backdrop-filter` off the sheet and off the routed page inside it.
 - **Opaque on purpose:** task cards, dialogs, menus, popovers and the add-task bar. Content the user reads and edits never sits on a translucent fill.
