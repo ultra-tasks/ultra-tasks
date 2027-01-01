@@ -11,6 +11,7 @@ import { Store } from '@ngrx/store';
 import {
   selectAllTasksWithReminder,
   selectAllTasksWithDeadlineReminder,
+  selectRepeatCfgIdsWithUndoneInstance,
   selectUndoneTasksWithDueDayNoReminder,
 } from '../../tasks/store/task.selectors';
 import { CapacitorReminderService } from '../../../core/platform/capacitor-reminder.service';
@@ -299,10 +300,13 @@ export class MobileNotificationEffects {
               this._store.select(selectActiveTaskRepeatCfgs),
               this._store.select(selectAllTasksWithReminder),
               this._reminderCfg$,
+              this._store
+                .select(selectRepeatCfgIdsWithUndoneInstance)
+                .pipe(distinctUntilChanged((a, b) => a.join() === b.join())),
             ]),
           ),
           debounceTime(REPEAT_RESCHEDULE_DEBOUNCE),
-          tap(async ([cfgs, tasksWithReminders, reminderCfg]) => {
+          tap(async ([cfgs, tasksWithReminders, reminderCfg, openCfgIds]) => {
             try {
               if (reminderCfg?.disableReminders) {
                 for (const previousId of this._scheduledRepeatReminderIds.keys()) {
@@ -315,7 +319,15 @@ export class MobileNotificationEffects {
               }
 
               const now = Date.now();
-              const upcoming = this._getUpcomingRepeatReminders(cfgs, now);
+              const upcoming = this._getUpcomingRepeatReminders(
+                cfgs,
+                now,
+                new Set(
+                  (cfgs || [])
+                    .filter((c) => c.waitForCompletion && !openCfgIds.includes(c.id))
+                    .map((c) => c.id),
+                ),
+              );
               const current = new Map(upcoming.map((u) => [u.taskId, u.triggerAtMs]));
 
               // IDs whose real instance already exists with a live reminder.
@@ -616,6 +628,10 @@ export class MobileNotificationEffects {
   private _getUpcomingRepeatReminders(
     activeCfgs: TaskRepeatCfg[],
     now: number,
+    // `waitForCompletion` configs with no open instance. Only these get an alarm,
+    // and only for their next occurrence: that copy is created on the next app
+    // open, and the one after it waits for that copy to be done (#10781).
+    armableWaitCfgIds: ReadonlySet<string>,
   ): { taskId: string; triggerAtMs: number; title: string }[] {
     const result: {
       taskId: string;
@@ -645,11 +661,6 @@ export class MobileNotificationEffects {
 
       for (const cfg of dueCfgs) {
         const cfgId = cfg.id as string;
-        // waitForCompletion: the next instance only exists once the current one
-        // is completed, so its occurrence cannot be reliably pre-scheduled.
-        if (cfg.waitForCompletion) {
-          continue;
-        }
         if (!isValidSplitTime(cfg.startTime) || !cfg.remindAt) {
           continue;
         }
@@ -661,6 +672,15 @@ export class MobileNotificationEffects {
         );
         const triggerAtMs = remindOptionToMilliseconds(dueMs, cfg.remindAt);
         if (typeof triggerAtMs !== 'number' || triggerAtMs <= now) {
+          continue;
+        }
+
+        // waitForCompletion: only the next occurrence is certain, and only once
+        // no copy is open (see armableWaitCfgIds).
+        if (
+          cfg.waitForCompletion &&
+          (!armableWaitCfgIds.has(cfgId) || countByCfgId.has(cfgId))
+        ) {
           continue;
         }
 

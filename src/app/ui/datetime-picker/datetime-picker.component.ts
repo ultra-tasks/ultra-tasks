@@ -29,6 +29,7 @@ import { MatOption } from '@angular/material/core';
 import { TranslateModule, TranslatePipe } from '@ngx-translate/core';
 import { T } from '../../t.const';
 import { DateService } from '../../core/date/date.service';
+import { getDbDateStr } from '../../util/get-db-date-str';
 // eslint-disable-next-line @typescript-eslint/no-restricted-imports -- grandfathered layer-boundary debt
 import { GlobalConfigService } from '../../features/config/global-config.service';
 // eslint-disable-next-line @typescript-eslint/no-restricted-imports -- grandfathered layer-boundary debt
@@ -45,7 +46,6 @@ import { TimepickerClockStrDirective } from '../timepicker-clock-str/timepicker-
 import { DateTimeFormatService } from '../../core/date-time-format/date-time-format.service';
 import { expandFadeAnimation } from '../animations/expand.ani';
 import { fadeAnimation } from '../animations/fade.ani';
-import { getClockStringFromHours } from '../../util/get-clock-string-from-hours';
 import { IS_ELECTRON_TOKEN } from '../../app.constants';
 import { IS_ANDROID_WEB_VIEW_TOKEN } from '../../util/is-android-web-view';
 
@@ -65,6 +65,9 @@ const QUICK_ACCESS_ITEMS = [
   { id: 'nextWeek', icon: 'date_range', label: T.G.NEXT_WEEK },
   { id: 'nextMonth', icon: 'calendar_month', label: T.G.NEXT_MONTH },
 ] as const satisfies readonly { id: QuickAccessId; icon: string; label: string }[];
+
+/** `<input type="time">` only takes zero-padded hours. */
+const getFullHourStr = (hour: number): string => `${String(hour).padStart(2, '0')}:00`;
 
 @Component({
   selector: 'datetime-picker',
@@ -228,8 +231,10 @@ export class DateTimePickerComponent implements AfterViewInit {
 
       const selDate = this.selectedDate();
       if (selDate) {
-        if (this._dateService.isToday(selDate)) {
-          targetTime = getClockStringFromHours((new Date().getHours() + 1) % 24);
+        // A picked cell already names a logical day. Shifting its local midnight
+        // by the day-start offset would count it as the previous day.
+        if (getDbDateStr(selDate) === this._dateService.todayStr()) {
+          targetTime = getFullHourStr((new Date().getHours() + 1) % 24);
         } else {
           targetTime = DEFAULT_TIME;
         }
@@ -237,7 +242,7 @@ export class DateTimePickerComponent implements AfterViewInit {
         // get current time +1h
         const inAnHour = new Date();
         inAnHour.setHours(inAnHour.getHours() + 1, 0, 0, 0);
-        targetTime = getClockStringFromHours(inAnHour.getHours());
+        targetTime = getFullHourStr(inAnHour.getHours());
         targetDate = this.isLogicalDay()
           ? new Date(inAnHour.getTime() - this._dateService.getStartOfNextDayDiffMs())
           : new Date();

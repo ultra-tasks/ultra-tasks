@@ -11,6 +11,7 @@
 // the chevron in the same 24px leading slot as the cards' done toggles (centre
 // at the card's 1px border + 28) and the title on the 56px text column.
 :host(.task-section) .collapsible-header {
+  position: relative;
   min-height: var(--ctl-sm);
   padding: 0 var(--s) 0 calc(var(--s2) + var(--st-line-width));
   gap: calc(var(--s2) - var(--st-line-width));

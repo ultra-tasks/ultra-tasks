@@ -362,6 +362,7 @@
       }
     },
     "CLIPBOARD_IMAGE": {
+      "PASTE_ERROR": "Could not save or preview the pasted image. Please try again.",
       "PASTE_SUCCESS": "Image pasted successfully",
       "SIZE_EXCEEDED": "Image size ({{actualSize}}) exceeds maximum allowed size ({{maxSize}})",
       "STORAGE_QUOTA_EXCEEDED": "Storage quota exceeded! Please free up space or reduce image sizes."
@@ -778,6 +779,7 @@
         "AUTO_ADD_BACKLOG_JQL_QUERY": "JQL used for importing issues to Ultra Tasks automatically",
         "IS_ADD_WORKLOG_ON_SUB_TASK_DONE": "Open dialog to submit worklog to Jira when subtask is completed",
         "IS_CHECK_TO_RE_ASSIGN_TICKET_ON_TASK_START": "Check if the currently worked on issue is assigned to current user",
+        "IS_SYNC_DEADLINE_TO_JIRA": "Set the Jira due date from the task deadline",
         "IS_WORKLOG_ENABLED": "Open dialog to submit worklog to Jira when task is completed",
         "SEARCH_JQL_QUERY": "JQL Query for limiting searching tasks",
         "WORKLOG_DEFAULT_ALL_TIME": "Fill in all time spent on task",
@@ -2130,7 +2132,9 @@
         "DEADLINE_REMINDER": "Deadline Reminder",
         "DEADLINE_SECTION": "Deadlines",
         "DELETE": "Delete task",
+        "DISMISS_ALL_REMINDERS": "Dismiss all reminders",
         "DISMISS_ALL_REMINDERS_KEEP_TODAY": "Dismiss All Reminders (Keep in Today)",
+        "DISMISS_REMINDER": "Dismiss reminder",
         "DISMISS_REMINDER_KEEP_TODAY": "Dismiss Reminder (Keep in Today)",
         "KEEP_IN_TODAY": "Keep in Today",
         "DUE_SECTION": "Planned",
@@ -2519,6 +2523,8 @@
         "GROUP_DEADLINE": "Deadline",
         "GROUP_DEADLINE_NONE": "No deadline",
         "GROUP_DEFAULT": "No Group",
+        "GROUP_PRIORITY": "Priority",
+        "GROUP_PRIORITY_NONE": "No priority",
         "GROUP_PROJECT": "Project",
         "GROUP_SCHEDULED_DATE": "Planned Date",
         "GROUP_TAG": "Tag",

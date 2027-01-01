@@ -1,4 +1,5 @@
 import { fakeAsync, TestBed, tick } from '@angular/core/testing';
+import { ScannedActionsSubject } from '@ngrx/store';
 import { TaskService } from './task.service';
 import { MockStore, provideMockStore } from '@ngrx/store/testing';
 import { WorkContextService } from '../work-context/work-context.service';
@@ -10,7 +11,13 @@ import { TaskArchiveService } from '../archive/task-archive.service';
 import { GlobalConfigService } from '../config/global-config.service';
 import { TaskFocusService } from './task-focus.service';
 import { ImexViewService } from '../../imex/imex-meta/imex-view.service';
-import { DEFAULT_TASK, Task, TaskWithSubTasks } from './task.model';
+import {
+  DEFAULT_TASK,
+  Task,
+  TaskWithSubTasks,
+  TaskDetailTargetPanel,
+  TaskReminderOptionId,
+} from './task.model';
 import { WorkContextType } from '../work-context/work-context.model';
 import { of, Subject } from 'rxjs';
 import { TaskSharedActions } from '../../root-store/meta/task-shared.actions';
@@ -22,7 +29,6 @@ import {
   moveSubTaskToTop,
   moveSubTaskToBottom,
 } from './store/task.actions';
-import { TaskDetailTargetPanel, TaskReminderOptionId } from './task.model';
 import { TODAY_TAG } from '../tag/tag.const';
 import { INBOX_PROJECT } from '../project/project.const';
 import { signal } from '@angular/core';
@@ -141,6 +147,7 @@ describe('TaskService', () => {
     TestBed.configureTestingModule({
       providers: [
         TaskService,
+        ScannedActionsSubject,
         provideMockStore({
           initialState: {
             tasks: {

@@ -1,12 +1,11 @@
 import { TestBed } from '@angular/core/testing';
 import { ShortcutService } from './shortcut.service';
 import { GlobalConfigService } from '../../features/config/global-config.service';
-import { Router } from '@angular/router';
+import { Router, ActivatedRoute } from '@angular/router';
 import { LayoutService } from '../layout/layout.service';
 import { MatDialog, MatDialogRef, MatDialogState } from '@angular/material/dialog';
 import { TaskService } from '../../features/tasks/task.service';
 import { WorkContextService } from '../../features/work-context/work-context.service';
-import { ActivatedRoute } from '@angular/router';
 import { UiHelperService } from '../../features/ui-helper/ui-helper.service';
 import { AccountSyncActionsService } from '../../features/native-sync/account-sync-actions.service';
 import { Store } from '@ngrx/store';
@@ -108,15 +107,6 @@ describe('ShortcutService', () => {
         { provide: AccountSyncActionsService, useValue: mockSyncActions },
         { provide: Store, useValue: { dispatch: jasmine.createSpy('dispatch') } },
         { provide: PluginBridgeService, useValue: mockPluginBridgeService },
-        {
-          provide: OverlayContainer,
-          useValue: {
-            getContainerElement: () => ({
-              querySelector: () => null,
-              children: [],
-            }),
-          },
-        },
       ],
     });
 
@@ -124,6 +114,30 @@ describe('ShortcutService', () => {
   });
 
   describe('handleKeyDown', () => {
+    it('preserves the selection when a menu has handled Escape from a task row', async () => {
+      const row = document.createElement('task');
+      const escape = (): KeyboardEvent => {
+        const ev = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true });
+        Object.defineProperty(ev, 'target', { value: row });
+        return ev;
+      };
+      const menuEscape = escape();
+      menuEscape.preventDefault();
+      await service.handleKeyDown(menuEscape);
+      expect(mockTaskShortcutService.handleTaskShortcuts).not.toHaveBeenCalled();
+
+      const container = TestBed.inject(OverlayContainer).getContainerElement();
+      container.innerHTML = `
+        <div class="cdk-global-overlay-wrapper">
+          <div class="cdk-overlay-pane"><mat-snack-bar-container></mat-snack-bar-container></div>
+        </div>`;
+      const rowEscape = escape();
+      await service.handleKeyDown(rowEscape);
+      expect(mockTaskShortcutService.handleTaskShortcuts).toHaveBeenCalledOnceWith(
+        rowEscape,
+      );
+    });
+
     it('uses a remapped undo shortcut and leaves the old key alone', async () => {
       mockUndo.canUndo.set(true);
       mockConfigService.cfg.set({ keyboard: { undo: 'Alt+Z' } });
