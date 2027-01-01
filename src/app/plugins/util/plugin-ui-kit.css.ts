@@ -56,7 +56,7 @@ export const PLUGIN_UI_KIT_CSS = `
   button.btn-primary {
     background: var(--c-primary);
     border-color: var(--c-primary);
-    color: #fff;
+    color: var(--palette-accent-ink, #fff);
   }
 
   button.btn-primary:hover {

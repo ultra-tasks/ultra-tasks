@@ -27,6 +27,8 @@ The 17 inline paths in `doc-mode/src/ui/icons.ts` use this same source, includin
 `format_h1`, `format_h2`, `format_h3` for heading levels and `add_task` for actions
 that create a host task. Existing task completion keeps its rounded checkbox.
 
+The six inline paths in `ms-todo-import/src/ui/icons.ts` use this same source.
+
 `sync-md/src/assets/icon.svg` and `yesterday-tasks-plugin/icon.svg` are original
 Ultra Tasks compositions using the Material `description` and `calendar_today`
 outline bases at 90% scale, respectively. The added synchronization/back-arrow

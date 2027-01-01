@@ -15,8 +15,9 @@ const CSV = [
 const importFromTodoist = async (page: Page): Promise<void> => {
   await new ImportPage(page).navigateToImportPage();
   const importer = page.locator('file-imex');
-  await importer.getByRole('combobox').click();
-  await page.getByRole('option', { name: 'Todoist', exact: true }).click();
+  await importer
+    .getByRole('button', { name: 'Import from Todoist', exact: true })
+    .click();
   await importer.locator('input[type="file"]').setInputFiles({
     name: 'Todoist stub.csv',
     mimeType: 'text/csv',

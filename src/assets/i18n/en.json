@@ -4614,6 +4614,12 @@
     },
     "IMPORTER": {
       "ONE_TIME_IMPORTS": "One-time imports",
+      "TODOIST_ROW": "Adds the tasks of a project you exported as CSV.",
+      "TICKTICK_ROW": "Adds your open tasks from a TickTick backup file.",
+      "MS_TODO_ROW": "Sign in with Microsoft and choose the lists to add.",
+      "REPLACE_ROW": "Replaces everything in this workspace.",
+      "LIMITS_TITLE": "What to expect",
+      "FINISHED": "Import finished",
       "ULTRA_STEP_1": "In Ultra Tasks, open Settings → Import & export → Export and download Ultra Tasks JSON.",
       "SP_STEP_1": "In Super Productivity, open Settings → Sync & Backup → Import/Export and export your data as JSON.",
       "NATIVE_STEP_2": "Select the JSON file below. For an encrypted Ultra Tasks export, enter its file passphrase when asked.",
