@@ -1,14 +1,24 @@
 {
   "CFG": {
-    "API_KEY": "Trello API key",
-    "API_KEY_DESC": "Insert the Trello API key here.",
-    "TOKEN": "Trello API token",
-    "TOKEN_DESC": "Insert the Trello API token here.",
-    "BOARD": "Trello board",
+    "API_KEY": "Trello-API-Schlüssel",
+    "API_KEY_DESC": "Füge hier den Trello-API-Schlüssel ein.",
+    "TOKEN": "Trello-API-Token",
+    "TOKEN_DESC": "Füge hier das Trello-API-Token ein.",
+    "BOARD": "Trello-Board",
     "BOARD_DESC": "Select the board to search and import cards from. Enter your API key and token first, then the list loads.",
-    "FILTER_USERNAME": "Filter by Trello username",
-    "FILTER_USERNAME_DESC": "If provided, only imports cards assigned to this Trello username.",
-    "HOW_TO_GET_TOKEN": "Wie bekomme ich einen Token?"
+    "FILTER_USERNAME": "Nach Trello-Benutzername filtern",
+    "FILTER_USERNAME_DESC": "Wenn angegeben, werden nur Karten importiert, die diesem Trello-Benutzernamen zugewiesen sind.",
+    "DEFAULT_LIST_ID": "Standardliste in Trello",
+    "DEFAULT_LIST_ID_DESC": "Wähle die Liste, zu der automatisch erstellte Trello-Karten hinzugefügt werden. Ohne Auswahl wird die erste offene Liste des Boards verwendet. Wähle ein Board und klicke auf „Optionen neu laden“, um diese Auswahl zu füllen.",
+    "HOW_TO_GET_TOKEN": "Wie bekomme ich einen Token?",
+    "MOVE_TO_DONE_LIST": "Karten durch Verschieben in eine „Done“-Liste erledigen",
+    "DONE_LIST": "„Done“-Liste",
+    "COMPLETION_PREVIEW": "Vorschau: Beim Erledigen einer Aufgabe wird ihre Karte in die „Done“-Liste verschoben, ohne sie zu archivieren. Beim Wiederöffnen wird sie in die Standardliste verschoben und aus dem Archiv geholt. Wähle zwei verschiedene Listen auf diesem Board. Änderungen werden nur für Felder gesendet, deren Synchronisierungsrichtung das Zurückschreiben erlaubt."
+  },
+  "ERRORS": {
+    "DEFAULT_LIST_ID_REQUIRED": "Auf dem ausgewählten Trello-Board wurde keine offene Liste zum Erstellen von Karten gefunden.",
+    "COMPLETION_LISTS_REQUIRED": "Wähle auf dem ausgewählten Board eine offene Standardliste und eine andere offene „Done“-Liste, bevor du den Erledigt-Status synchronisierst.",
+    "WRONG_BOARD": "Diese Karte gehört zu einem anderen Trello-Board. Es wurde keine Änderung gesendet."
   },
   "DISPLAY": {
     "SUMMARY": "Zusammenfassung",

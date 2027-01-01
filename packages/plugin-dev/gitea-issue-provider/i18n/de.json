@@ -9,6 +9,7 @@
     "SCOPE_ASSIGNED": "Mir zugewiesen",
     "FILTER_LABELS": "Nach Labels filtern (optional)",
     "EXCLUDE_LABELS": "Labels ausschließen (optional)",
+    "INCLUDE_PULL_REQUESTS": "Pull Requests einbeziehen (Suche und Backlog liefern neben Issues auch PRs)",
     "HOW_TO_GET_TOKEN": "Wie bekomme ich einen Token?"
   },
   "DISPLAY": {

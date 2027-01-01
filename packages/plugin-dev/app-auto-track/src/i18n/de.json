@@ -1,0 +1,6 @@
+{
+  "SUGGEST": "Zeit für „{{title}}“ erfassen?",
+  "TRACK": "Erfassen",
+  "PROBE_ERROR": "Die automatische App-Erfassung kann das aktive Fenster nicht lesen. Erlaube Ultra Tasks unter macOS in „Datenschutz & Sicherheit“ → „Automation“ und „Bedienungshilfen“.",
+  "UNSUPPORTED": "Die automatische App-Erfassung funktioniert nur unter macOS und Windows."
+}
