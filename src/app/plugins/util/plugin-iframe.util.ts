@@ -180,6 +180,23 @@ export const createPluginCssInjection = (): string => {
         --s3: ${getVar('--s3')};
         --s4: ${getVar('--s4')};
 
+        /* Design tokens: see docs/styling-guide.md § Scale */
+        --s1-5: ${getVar('--s1-5')};
+        --r-md: ${getVar('--r-md')};
+        --ctl-md: ${getVar('--ctl-md')};
+        --icon-md: ${getVar('--icon-md')};
+        --icon-lg: ${getVar('--icon-lg')};
+        --type-title: ${getVar('--type-title')};
+        --type-heading: ${getVar('--type-heading')};
+        --type-body: ${getVar('--type-body')};
+        --type-body-strong: ${getVar('--type-body-strong')};
+        --type-meta: ${getVar('--type-meta')};
+        --palette-accent-ink: ${getVar('--palette-accent-ink')};
+        --palette-accent-text: ${getVar('--palette-accent-text')};
+        --palette-border: ${getVar('--palette-border')};
+        --palette-separator: ${getVar('--palette-separator')};
+        --focus-ring-color: ${getVar('--focus-ring-color')};
+
         /* Transition system */
         --transition-duration-xs: ${getVar('--transition-duration-xs')};
         --transition-duration-s: ${getVar('--transition-duration-s')};
@@ -219,6 +236,12 @@ export const createPluginCssInjection = (): string => {
         background: transparent;
         color: var(--text-color);
         font-family: var(--font-primary-stack);
+      }
+
+      /* On the controls only: a color-scheme on :root that differs from the host's
+         makes the browser paint an opaque canvas behind the transparent iframe. */
+      input, select, textarea, progress {
+        color-scheme: ${isDarkTheme ? 'dark' : 'light'};
       }
 
       /* Custom scrollbar styles for plugins */

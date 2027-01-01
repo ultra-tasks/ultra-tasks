@@ -1,6 +1,14 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
+import { MatIcon } from '@angular/material/icon';
 import { TranslatePipe } from '@ngx-translate/core';
 import { firstValueFrom } from 'rxjs';
 import { getBackupTimestamp } from '../../../../electron/shared-with-frontend/get-backup-timestamp';
@@ -16,59 +24,77 @@ import {
 
 @Component({
   selector: 'profile-migration',
-  imports: [MatButton, TranslatePipe],
+  imports: [MatButton, MatIcon, TranslatePipe],
   template: `
-    <p>
-      {{
-        (isElectron ? migrationText.EXPORT_HELP : migrationText.IMPORT_HELP) | translate
-      }}
-    </p>
-    <p>{{ migrationText.CREDENTIALS | translate }}</p>
-    <div [attr.aria-busy]="busy()">
-      @if (isElectron) {
-        <button
-          mat-stroked-button
-          type="button"
-          [disabled]="busy()"
-          (click)="exportFile()"
+    <div
+      class="action-list"
+      [attr.aria-busy]="busy()"
+    >
+      <button
+        class="action-row action-row--accent"
+        type="button"
+        aria-labelledby="profile-migration-action"
+        aria-describedby="profile-migration-help"
+        [disabled]="busy()"
+        (click)="isElectron ? exportFile() : chooseFile()"
+      >
+        <span class="icon-tile"
+          ><mat-icon aria-hidden="true">{{
+            isElectron ? 'download' : 'upload_file'
+          }}</mat-icon></span
         >
-          {{ migrationText.EXPORT | translate }}
-        </button>
-      } @else {
-        <button
-          mat-stroked-button
-          type="button"
-          [disabled]="busy()"
-          (click)="fileInput.click()"
-        >
-          {{ migrationText.IMPORT | translate }}
-        </button>
-        <input
-          #fileInput
-          hidden
-          id="electron-profile-migration-input"
-          type="file"
-          accept=".utprofile,.json"
-          [attr.aria-label]="migrationText.IMPORT | translate"
-          [disabled]="busy()"
-          (change)="previewFile(fileInput)"
-        />
-        @if (preview(); as filePreview) {
-          <section
-            id="electron-profile-migration-preview"
-            aria-labelledby="profile-migration-preview-title"
+        <span class="action-row__text">
+          <span
+            class="action-row__title"
+            id="profile-migration-action"
+            >{{
+              (isElectron ? migrationText.EXPORT : migrationText.IMPORT) | translate
+            }}</span
           >
-            <h4 id="profile-migration-preview-title">
-              {{ migrationText.PREVIEW | translate }}
-            </h4>
-            <dl>
-              <dt>{{ migrationText.ACTIVE_TASKS | translate }}</dt>
-              <dd>{{ filePreview.activeTasks }}</dd>
-              <dt>{{ migrationText.ARCHIVED_TASKS | translate }}</dt>
-              <dd>{{ filePreview.archivedTasks }}</dd>
-            </dl>
+          <span
+            class="action-row__help"
+            id="profile-migration-help"
+            >{{
+              (isElectron ? migrationText.EXPORT_HELP : migrationText.IMPORT_HELP)
+                | translate
+            }}</span
+          >
+        </span>
+      </button>
+    </div>
+    @if (!isElectron) {
+      <input
+        #fileInput
+        hidden
+        id="electron-profile-migration-input"
+        type="file"
+        accept=".utprofile,.json"
+        [attr.aria-label]="migrationText.IMPORT | translate"
+        [disabled]="busy()"
+        (change)="previewFile(fileInput)"
+      />
+    }
+    @if (preview(); as filePreview) {
+      <section
+        id="electron-profile-migration-preview"
+        class="callout"
+        aria-labelledby="profile-migration-preview-title"
+      >
+        <mat-icon aria-hidden="true">move_item</mat-icon>
+        <div class="text">
+          <h4 id="profile-migration-preview-title">
+            {{ migrationText.PREVIEW | translate }}
+          </h4>
+          <dl>
+            <dt>{{ migrationText.ACTIVE_TASKS | translate }}</dt>
+            <dd>{{ filePreview.activeTasks }}</dd>
+            <dt>{{ migrationText.ARCHIVED_TASKS | translate }}</dt>
+            <dd>{{ filePreview.archivedTasks }}</dd>
+          </dl>
+          <div class="actions">
             <button
               mat-flat-button
+              color="primary"
               type="button"
               [disabled]="busy()"
               (click)="applyMigration(filePreview)"
@@ -76,38 +102,81 @@ import {
               {{ migrationText.APPLY | translate }}
             </button>
             <button
-              mat-button
+              mat-stroked-button
               type="button"
               [disabled]="busy()"
               (click)="preview.set(null)"
             >
               {{ cancelLabel | translate }}
             </button>
-          </section>
-        }
-      }
-    </div>
+          </div>
+        </div>
+      </section>
+    }
     @if (busy()) {
       <p role="status">{{ migrationText.WORKING | translate }}</p>
     }
     @if (status(); as message) {
-      <p
+      <div
         class="callout callout--success"
         role="status"
       >
-        {{ message | translate }}
-      </p>
+        <mat-icon aria-hidden="true">check_circle</mat-icon>
+        <p>{{ message | translate }}</p>
+      </div>
       @if (!isElectron) {
-        <p>{{ migrationText.ROLLBACK | translate }}</p>
+        <p class="quiet">{{ migrationText.ROLLBACK | translate }}</p>
       }
     }
     @if (error(); as message) {
-      <p
+      <div
         class="callout callout--danger"
         role="alert"
       >
-        {{ message | translate }}
-      </p>
+        <mat-icon aria-hidden="true">error_outline</mat-icon>
+        <p>{{ message | translate }}</p>
+      </div>
+    }
+    <p class="quiet">{{ migrationText.CREDENTIALS | translate }}</p>
+  `,
+  styles: `
+    :host,
+    .text {
+      display: flex;
+      flex-direction: column;
+      gap: var(--s2);
+    }
+
+    .text {
+      flex: 1;
+    }
+
+    h4,
+    p,
+    dl,
+    dd {
+      margin: 0;
+    }
+
+    h4 {
+      font: var(--type-body-strong);
+    }
+
+    dl {
+      display: grid;
+      grid-template-columns: max-content 1fr;
+      gap: var(--s-half) var(--s2);
+    }
+
+    dt,
+    .quiet {
+      color: var(--text-color-muted);
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--s);
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -121,8 +190,13 @@ export class ProfileMigrationComponent {
   protected readonly status = signal('');
   protected readonly error = signal('');
 
+  private readonly _fileInput = viewChild<ElementRef<HTMLInputElement>>('fileInput');
   private readonly _migration = inject(ElectronProfileMigrationService);
   private readonly _dialog = inject(MatDialog);
+
+  protected chooseFile(): void {
+    this._fileInput()?.nativeElement.click();
+  }
 
   protected async exportFile(): Promise<void> {
     await this._run(this.migrationText.SAVE_FAILED, async () => {

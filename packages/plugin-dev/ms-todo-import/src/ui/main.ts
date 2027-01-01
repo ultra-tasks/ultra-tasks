@@ -10,6 +10,8 @@ import {
 import { runImport, ImportResult } from '../map/run-import';
 import { buildLossyNotes, LossNote } from './build-lossy-notes';
 import { loadTranslations, t } from './i18n';
+import { icon, IconName } from './icons';
+
 interface ImporterApi extends PluginApiType {
   loadMsTodoImportData?: () => Promise<RawGraphData>;
   addTaskRepeatCfg(taskId: string, schedule: MsTodoRepeatSchedule): Promise<string>;
@@ -30,7 +32,7 @@ const PRIVACY_URL =
 const el = <K extends keyof HTMLElementTagNameMap>(
   tag: K,
   props: Partial<HTMLElementTagNameMap[K]> & { text?: string } = {},
-  children: (HTMLElement | string)[] = [],
+  children: (Node | string)[] = [],
 ): HTMLElementTagNameMap[K] => {
   const node = document.createElement(tag);
   const { text, ...rest } = props;
@@ -46,10 +48,59 @@ const el = <K extends keyof HTMLElementTagNameMap>(
 
 const app = (): HTMLElement => document.getElementById('app') as HTMLElement;
 
+/** One card per step. Focus follows the step, so it is announced and never lost. */
 const render = (...children: HTMLElement[]): void => {
   const root = app();
-  root.replaceChildren(...children);
+  const hadFocus = root.contains(document.activeElement);
+  root.replaceChildren(el('section', { className: 'card-step' }, children));
+  if (hadFocus) {
+    root.querySelector('h1')?.focus();
+  }
 };
+
+const stepHead = (intro: string): HTMLElement =>
+  el('div', { className: 'head' }, [
+    el('span', { className: 'tile' }, [icon('task_alt')]),
+    el('div', { className: 'text' }, [
+      el('h1', { text: t('TITLE.IMPORT'), tabIndex: -1 }),
+      el('p', { className: 'quiet', text: intro }),
+    ]),
+  ]);
+
+type Tone = 'neutral' | 'success' | 'warning' | 'danger';
+const TONE_ICON: Record<Tone, IconName> = {
+  neutral: 'playlist_add',
+  success: 'check_circle',
+  warning: 'warning',
+  danger: 'error',
+};
+
+/** The state of the step and, at its end, the one filled button that moves it on. */
+const band = (tone: Tone, children: Node[], action?: HTMLElement): HTMLElement =>
+  el('div', { className: `band band--${tone}` }, [
+    icon(TONE_ICON[tone]),
+    el('div', { className: 'text' }, children),
+    ...(action ? [action] : []),
+  ]);
+
+const noteBand = (tone: 'warning' | 'danger', text: string): HTMLElement => {
+  const node = band(tone, [el('p', { text })]);
+  node.setAttribute('role', tone === 'danger' ? 'alert' : 'status');
+  return node;
+};
+
+const rowText = (title: string, help: string, warning?: string): HTMLElement =>
+  el('span', { className: 'text' }, [
+    el('span', { className: 'title', text: title }),
+    el('span', { className: 'meta quiet', text: help }),
+    ...(warning ? [el('span', { className: 'meta warn', text: warning })] : []),
+  ]);
+
+const lossBlock = (list: HTMLElement): HTMLElement =>
+  el('div', { className: 'block ruled' }, [el('h2', { text: t('LOSS.HEADING') }), list]);
+
+const lossItems = (notes: LossNote[]): HTMLElement[] =>
+  notes.map((note) => el('li', { text: t(note.key, note.params) }));
 
 const parseStrings = (): ParseStrings => ({
   untitledList: t('PARSE.UNTITLED_LIST'),
@@ -68,25 +119,20 @@ const loadModelWithSignIn = async (): Promise<MsTodoImportModel> => {
 };
 
 const renderSignInStep = (errorMsg?: string): void => {
-  const errorLine = errorMsg
-    ? [el('p', { className: 'callout callout--danger', role: 'alert', text: errorMsg })]
-    : [];
   if (!api().loadMsTodoImportData) {
-    render(
-      el('h1', { text: t('TITLE.IMPORT') }),
-      el('p', {
-        className: 'callout callout--danger',
-        text: t('SIGN_IN.NOT_CONFIGURED'),
-      }),
-    );
+    render(stepHead(t('SIGN_IN.INTRO')), noteBand('danger', t('SIGN_IN.NOT_CONFIGURED')));
     return;
   }
-  const signInBtn = el('button', { text: t('BUTTON.SIGN_IN') });
+  const signInBtn = el('button', {
+    className: 'btn-primary',
+    text: t('BUTTON.SIGN_IN'),
+  });
 
   const submit = async (): Promise<void> => {
     render(
-      el('h1', { text: t('TITLE.IMPORT') }),
+      stepHead(t('SIGN_IN.INTRO')),
       el('p', { text: t('SIGN_IN.LOADING'), role: 'status', ariaLive: 'polite' }),
+      el('progress', { ariaLabel: t('SIGN_IN.LOADING') }),
     );
     try {
       const model = await loadModelWithSignIn();
@@ -103,13 +149,13 @@ const renderSignInStep = (errorMsg?: string): void => {
   signInBtn.addEventListener('click', () => void submit());
 
   render(
-    el('h1', { text: t('TITLE.IMPORT') }),
-    el('p', { text: t('SIGN_IN.INTRO') }),
-    ...errorLine,
-    el('p', { className: 'text-muted text-sm', text: t('SIGN_IN.HELP') }),
+    stepHead(t('SIGN_IN.INTRO')),
+    ...(errorMsg ? [noteBand('danger', errorMsg)] : []),
+    el('p', { text: t('SIGN_IN.HELP') }),
+    el('div', { className: 'actions' }, [signInBtn]),
     // Microsoft's API terms want the privacy statement and the no-warranty
     // notice reachable in the app before the user consents
-    el('p', { className: 'text-muted text-sm' }, [
+    el('p', { className: 'meta quiet ruled' }, [
       `${t('SIGN_IN.LEGAL')} `,
       el('a', {
         href: PRIVACY_URL,
@@ -118,7 +164,6 @@ const renderSignInStep = (errorMsg?: string): void => {
         text: t('SIGN_IN.PRIVACY_LINK'),
       }),
     ]),
-    el('div', { className: 'actions' }, [signInBtn]),
   );
 };
 
@@ -149,18 +194,26 @@ const renderPreviewStep = (
     return ids;
   };
 
-  const refreshLossyList = (): void => {
-    lossyList.replaceChildren(
-      ...buildLossyNotes(model, selectedIds()).map((note) =>
-        el('li', { text: t(note.key, note.params) }),
-      ),
-    );
+  const countsOf = (extIds: Iterable<string>): string => {
+    const tasks = [...extIds].flatMap((extId) => tasksByProject.get(extId) || []);
+    const steps = tasks.filter((task) => task.parentExtId).length;
+    return [
+      t('PREVIEW.TASKS', { count: tasks.length - steps }),
+      ...(steps ? [t('PREVIEW.STEPS', { count: steps })] : []),
+    ].join(' · ');
+  };
+
+  const selectionLine = el('p', { className: 'quiet' });
+  const refreshSelection = (): void => {
+    const selected = selectedIds();
+    selectionLine.textContent = [
+      t('PREVIEW.LISTS', { count: selected.size }),
+      countsOf(selected),
+    ].join(' · ');
+    lossyList.replaceChildren(...lossItems(buildLossyNotes(model, selected)));
   };
 
   const projectRows = model.projects.map((project) => {
-    const tasks = tasksByProject.get(project.extId) || [];
-    const rootCount = tasks.filter((t) => !t.parentExtId).length;
-    const subCount = tasks.length - rootCount;
     const title = titleByExtId.get(project.extId) as string;
     const collides = existingTitles.has(title.toLowerCase());
     // flagged emails are mail follow-ups, not tasks the user wrote — opt in
@@ -168,27 +221,22 @@ const renderPreviewStep = (
       type: 'checkbox',
       checked: !collides && !project.isFlaggedEmails,
     });
-    checkbox.addEventListener('change', refreshLossyList);
+    checkbox.addEventListener('change', refreshSelection);
     checkboxByExtId.set(project.extId, checkbox);
-    return el('label', {}, [
+    return el('label', { className: 'row' }, [
       checkbox,
-      ` ${t('PREVIEW.PROJECT_COUNTS', {
+      rowText(
         title,
-        taskCount: rootCount,
-        subTaskCount: subCount,
-      })}`,
-      ...(collides
-        ? [
-            el('span', {
-              className: 'warn',
-              text: ` — ${t('PREVIEW.ALREADY_EXISTS')}`,
-            }),
-          ]
-        : []),
+        countsOf([project.extId]),
+        collides ? t('PREVIEW.ALREADY_EXISTS') : undefined,
+      ),
     ]);
   });
 
-  const importBtn = el('button', { text: t('BUTTON.IMPORT') });
+  const importBtn = el('button', {
+    className: 'btn-primary',
+    text: t('BUTTON.IMPORT'),
+  });
   const backBtn = el('button', { text: t('BUTTON.BACK') });
   backBtn.addEventListener('click', () => renderSignInStep());
   importBtn.addEventListener('click', () => {
@@ -204,15 +252,24 @@ const renderPreviewStep = (
     void executeImport(plan, buildLossyNotes(model, selected));
   });
 
-  refreshLossyList();
+  refreshSelection();
+  const listRows = el('div', { className: 'rows', role: 'group' }, projectRows);
+  listRows.setAttribute('aria-labelledby', 'choose-lists');
   render(
-    el('h1', { text: t('TITLE.PREVIEW') }),
-    el('p', { text: t('PREVIEW.CHOOSE_PROJECTS') }),
-    el('div', {}, projectRows),
-    el('label', {}, [tagImportantBox, ` ${t('PREVIEW.TAG_IMPORTANT')}`]),
-    el('h2', { text: t('PREVIEW.LOSS_HEADING') }),
-    lossyList,
-    el('div', { className: 'actions' }, [importBtn, backBtn]),
+    stepHead(t('PREVIEW.INTRO')),
+    band('neutral', [el('h2', { text: t('TITLE.PREVIEW') }), selectionLine], importBtn),
+    el('div', { className: 'block' }, [
+      el('h2', { id: 'choose-lists', text: t('PREVIEW.CHOOSE_PROJECTS') }),
+      listRows,
+    ]),
+    el('div', { className: 'rows' }, [
+      el('label', { className: 'row' }, [
+        tagImportantBox,
+        rowText(t('PREVIEW.TAG_IMPORTANT'), t('PREVIEW.TAG_IMPORTANT_HELP')),
+      ]),
+    ]),
+    lossBlock(lossyList),
+    el('div', { className: 'actions' }, [backBtn]),
   );
 };
 
@@ -222,11 +279,17 @@ const renderPreviewStep = (
 
 const executeImport = async (plan: ImportPlan, lossyNotes: LossNote[]): Promise<void> => {
   const progressLine = el('p', {
+    className: 'quiet',
     text: t('IMPORT.STARTING'),
     role: 'status',
     ariaLive: 'polite',
   });
-  render(el('h1', { text: t('TITLE.IMPORTING') }), progressLine);
+  const progressBar = el('progress', { max: 1, ariaLabel: t('TITLE.IMPORTING') });
+  render(
+    stepHead(t('PREVIEW.INTRO')),
+    band('neutral', [el('h2', { text: t('TITLE.IMPORTING') }), progressLine]),
+    progressBar,
+  );
 
   const result = await runImport(api(), plan, (progress) => {
     const detail =
@@ -236,6 +299,10 @@ const executeImport = async (plan: ImportPlan, lossyNotes: LossNote[]): Promise<
             total: progress.detailTotal,
           })
         : t(progress.phase === 'project' ? 'IMPORT.PHASE_PROJECT' : 'IMPORT.PHASE_TASKS');
+    const done = progress.detailTotal
+      ? (progress.detailIndex ?? 0) / progress.detailTotal
+      : 0;
+    progressBar.value = (progress.projectIndex + done) / progress.totalProjects;
     progressLine.textContent = t('IMPORT.PROGRESS', {
       current: progress.projectIndex + 1,
       total: progress.totalProjects,
@@ -246,82 +313,42 @@ const executeImport = async (plan: ImportPlan, lossyNotes: LossNote[]): Promise<
   renderSummaryStep(result, lossyNotes);
 };
 
-const projectSummaryLine = (p: ImportResult['imported'][number]): HTMLElement => {
+const projectSummaryRow = (p: ImportResult['imported'][number]): HTMLElement => {
   const isShortfall =
     p.landedTaskCount < p.plannedTaskCount ||
     p.landedSubTaskCount < p.plannedSubTaskCount;
-  return el('li', {
-    className: isShortfall ? 'warn' : '',
-    text:
-      t('SUMMARY.PROJECT_RESULT', {
-        title: p.title,
-        landedTasks: p.landedTaskCount,
-        plannedTasks: p.plannedTaskCount,
-        landedSubTasks: p.landedSubTaskCount,
-        plannedSubTasks: p.plannedSubTaskCount,
-      }) + (isShortfall ? ` — ${t('SUMMARY.SHORTFALL')}` : ''),
-  });
+  const counts = [
+    t('SUMMARY.TASKS', { landed: p.landedTaskCount, planned: p.plannedTaskCount }),
+    ...(p.plannedSubTaskCount
+      ? [
+          t('SUMMARY.STEPS', {
+            landed: p.landedSubTaskCount,
+            planned: p.plannedSubTaskCount,
+          }),
+        ]
+      : []),
+  ].join(' · ');
+  return el('li', { className: 'row' }, [
+    el('span', { className: 'tile' }, [icon('list_alt')]),
+    rowText(p.title, counts, isShortfall ? t('SUMMARY.SHORTFALL') : undefined),
+  ]);
 };
 
 const renderSummaryStep = (result: ImportResult, lossyNotes: LossNote[]): void => {
-  const items = result.imported.map(projectSummaryLine);
-  const failure = result.errorMessage
-    ? [
-        el('p', {
-          className: 'callout callout--danger',
-          role: 'alert',
-          text: result.failedProjectTitle
-            ? t('ERROR.IMPORT_STOPPED', {
-                project: result.failedProjectTitle,
-                error: result.errorMessage,
-              })
-            : t('ERROR.IMPORT_FAILED', { error: result.errorMessage }),
-        }),
-      ]
-    : [];
-  const unverified = result.isCountUnverified
-    ? [
-        el('p', {
-          className: 'callout callout--warning',
-          role: 'status',
-          text: t('SUMMARY.UNVERIFIED'),
-        }),
-      ]
-    : [];
-  const failedRepeats = result.failedRepeatCount
-    ? [
-        el('p', {
-          className: 'callout callout--warning',
-          role: 'status',
-          text: t('SUMMARY.REPEATS_FAILED', { count: result.failedRepeatCount }),
-        }),
-      ]
-    : [];
-  const tagLine = result.createdTagTitles.length
-    ? [
-        el('p', {
-          text: t('SUMMARY.CREATED_TAGS', {
-            tags: result.createdTagTitles.join(', '),
-          }),
-        }),
-      ]
-    : [];
-  const lossy = lossyNotes.length
-    ? [
-        el('h2', { text: t('SUMMARY.NOT_CARRIED_OVER') }),
-        el(
-          'ul',
-          {},
-          lossyNotes.map((note) => el('li', { text: t(note.key, note.params) })),
-        ),
-      ]
-    : [];
+  const failure =
+    result.errorMessage &&
+    (result.failedProjectTitle
+      ? t('ERROR.IMPORT_STOPPED', {
+          project: result.failedProjectTitle,
+          error: result.errorMessage,
+        })
+      : t('ERROR.IMPORT_FAILED', { error: result.errorMessage }));
 
   // hand the user straight to what landed instead of leaving them on this page
   const landing = result.imported[0];
-  const openAction: HTMLElement[] = [];
+  let openBtn: HTMLElement | undefined;
   if (landing && api().openProject) {
-    const openBtn = el('button', {
+    openBtn = el('button', {
       className: 'btn-primary',
       text: t('SUMMARY.OPEN_PROJECT', { title: landing.title }),
     });
@@ -335,28 +362,53 @@ const renderSummaryStep = (result: ImportResult, lossyNotes: LossNote[]): void =
           }),
         );
     });
-    openAction.push(el('p', {}, [openBtn]));
   }
 
   if (!result.errorMessage) {
     api().showSnack({ msg: t('SUMMARY.SNACK_FINISHED'), type: 'SUCCESS' });
   }
+  const status = band(
+    failure ? 'danger' : 'success',
+    [
+      el('h2', { text: t(failure ? 'TITLE.INCOMPLETE' : 'TITLE.FINISHED') }),
+      ...(failure ? [el('p', { text: failure })] : []),
+    ],
+    openBtn,
+  );
+  if (failure) {
+    status.setAttribute('role', 'alert');
+  }
   render(
-    el('h1', {
-      text: t(result.errorMessage ? 'TITLE.INCOMPLETE' : 'TITLE.FINISHED'),
-    }),
-    el('ul', {}, items),
-    ...unverified,
-    ...failedRepeats,
-    ...tagLine,
-    ...failure,
-    ...lossy,
-    el('p', {
-      className: 'text-muted text-sm',
-      text: t('SUMMARY.UNDO'),
-    }),
-    // last, as the obvious next step after reading the summary
-    ...openAction,
+    stepHead(t('SUMMARY.UNDO')),
+    status,
+    ...(result.isCountUnverified ? [noteBand('warning', t('SUMMARY.UNVERIFIED'))] : []),
+    ...(result.failedRepeatCount
+      ? [
+          noteBand(
+            'warning',
+            t('SUMMARY.REPEATS_FAILED', { count: result.failedRepeatCount }),
+          ),
+        ]
+      : []),
+    ...(result.imported.length
+      ? [
+          el('div', { className: 'block' }, [
+            el('h2', { text: t('SUMMARY.PROJECTS') }),
+            el('ul', { className: 'rows' }, result.imported.map(projectSummaryRow)),
+          ]),
+        ]
+      : []),
+    ...(result.createdTagTitles.length
+      ? [
+          el('p', {
+            className: 'quiet',
+            text: t('SUMMARY.CREATED_TAGS', {
+              tags: result.createdTagTitles.join(', '),
+            }),
+          }),
+        ]
+      : []),
+    ...(lossyNotes.length ? [lossBlock(el('ul', {}, lossItems(lossyNotes)))] : []),
   );
 };
 

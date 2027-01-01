@@ -292,7 +292,7 @@ Iframe plugins automatically receive:
 **Button variants:**
 
 - Default `<button>` — Neutral card-background button with border
-- `<button class="btn-primary">` — Filled primary-color button (white text)
+- `<button class="btn-primary">` — Filled primary-color button (text in the palette's ink for the accent)
 - `<button class="btn-outline">` — Transparent button with primary-color border and text, fills on hover
 
 **Card component:**
@@ -313,7 +313,11 @@ Iframe plugins automatically receive:
 - `--c-primary`, `--c-accent`, `--c-warn` — Theme colors
 - `--card-bg`, `--card-shadow`, `--card-border-radius` — Card styling
 - `--divider-color` — Border/divider color
-- `--s`, `--s2`, `--s3`, `--s4`, `--s-half`, `--s-quarter` — Spacing scale
+- `--s`, `--s1-5`, `--s2`, `--s3`, `--s4`, `--s-half`, `--s-quarter` — Spacing scale
+- `--type-title`, `--type-heading`, `--type-body`, `--type-body-strong`, `--type-meta` — Type roles, for the `font` shorthand
+- `--r-md`, `--ctl-md`, `--icon-md`, `--icon-lg` — Corner radius, control height and icon sizes
+- `--palette-accent-text`, `--palette-accent-ink` — Accent-coloured text, and text on an accent fill
+- `--palette-border`, `--palette-separator`, `--focus-ring-color` — Card borders, hairlines between rows, and the focus ring
 - `--transition-standard` — Standard transition
 - `--font-primary-stack` — App font stack
 - `--whiteframe-shadow-1dp` through `--whiteframe-shadow-24dp` — Elevation shadows

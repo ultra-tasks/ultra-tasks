@@ -1,186 +1,284 @@
-<section class="import-section">
-  <h3>{{ T.PS.IMPORTER.ONE_TIME_IMPORTS | translate }}</h3>
-  <div class="setting-row">
-    <button
-      mat-stroked-button
-      type="button"
-      [disabled]="isImporting"
-      [attr.aria-pressed]="importSource === 'todoist'"
-      (click)="selectCsvSource('todoist')"
-    >
-      {{ T.FILE_IMEX.IMPORT_FROM_TODOIST | translate }}
-    </button>
-    <button
-      mat-stroked-button
-      type="button"
-      [disabled]="isImporting"
-      [attr.aria-pressed]="importSource === 'ticktick'"
-      (click)="selectCsvSource('ticktick')"
-    >
-      {{ T.FILE_IMEX.IMPORT_FROM_TICKTICK | translate }}
-    </button>
-    @if (isMsTodoImportAvailable) {
-      <button
-        mat-stroked-button
-        type="button"
-        [disabled]="isImporting"
-        (click)="openMsTodoImport()"
-      >
-        {{ T.FILE_IMEX.IMPORT_FROM_MS_TODO | translate }}
-      </button>
-    }
-  </div>
-  <div class="setting-row">
-    <h3 class="setting-control">{{ T.PS.REFINEMENT.IMPORT | translate }}</h3>
-    <setting-help
-      [label]="T.PS.REFINEMENT.IMPORT | translate"
-      [text]="T.PS.REFINEMENT.IMPORT_HELP | translate"
-    />
-  </div>
-  <div class="setting-row">
-    <mat-form-field class="setting-control">
-      <mat-label>{{ T.PS.REFINEMENT.SOURCE | translate }}</mat-label>
-      <mat-select
-        [(ngModel)]="importSource"
-        (ngModelChange)="resetImport()"
-        [disabled]="isImporting"
-      >
-        <mat-option value="ultra">{{ T.PS.REFINEMENT.NATIVE | translate }}</mat-option>
-        <mat-option value="super-productivity">{{
-          T.PS.REFINEMENT.UPSTREAM | translate
-        }}</mat-option>
-        <mat-option value="todoist">{{ T.PS.REFINEMENT.TODOIST | translate }}</mat-option>
-        <mat-option value="ticktick">{{
-          T.PS.REFINEMENT.TICKTICK | translate
-        }}</mat-option>
-        <mat-option value="url">{{
-          T.FILE_IMEX.OPEN_IMPORT_FROM_URL_DIALOG | translate
-        }}</mat-option>
-      </mat-select>
-    </mat-form-field>
-    <setting-help
-      [label]="T.PS.REFINEMENT.SOURCE | translate"
-      [text]="T.PS.REFINEMENT.IMPORT_HELP | translate"
-    />
-  </div>
-  <div
-    class="import-guide"
-    aria-live="polite"
-  >
-    <h4>{{ selectedGuide.title | translate }}</h4>
-    <ol>
-      @for (step of selectedGuide.steps; track step) {
-        <li>{{ step | translate }}</li>
-      }
-    </ol>
-    @if (selectedGuide.url; as url) {
-      <a
-        [href]="url"
-        target="_blank"
-        rel="noopener noreferrer"
-        >{{ T.PS.IMPORTER.EXPORT_GUIDE | translate }}</a
-      >
-    }
-    <p class="callout callout--warning">{{ selectedGuide.help | translate }}</p>
-  </div>
-  <button
-    (click)="importSelected()"
-    [disabled]="isImporting"
-    mat-stroked-button
-    type="button"
-  >
-    <mat-icon>upload_file</mat-icon
-    >{{ (isCsvImport ? T.PS.IMPORTER.CHOOSE_FILE : T.PS.REFINEMENT.IMPORT) | translate }}
-  </button>
-  <input
-    #fileInput
-    (change)="handleFileInput($event)"
-    hidden
-    id="file"
-    type="file"
-    [accept]="isCsvImport ? '.csv,text/csv' : '.json,application/json'"
-  />
-  @if (importError) {
-    <p
-      class="callout callout--danger"
-      role="alert"
-    >
-      {{ importError | translate }}
-    </p>
-  }
-  @if (importPreview; as preview) {
-    <div
-      class="import-preview"
-      aria-live="polite"
-    >
-      <h4>
-        {{ (importResult ? T.PS.IMPORTER.RESULT : T.PS.IMPORTER.PREVIEW) | translate }}
-      </h4>
-      @if (!importResult) {
-        <p>{{ T.PS.IMPORTER.TASKS | translate }}: {{ preview.taskCount }}</p>
-        <ul>
-          @for (project of preview.plan.projects; track project.extId) {
-            <li>{{ project.title }} · {{ project.taskCount + project.subTaskCount }}</li>
+<input
+  #fileInput
+  (change)="handleFileInput($event)"
+  hidden
+  id="file"
+  type="file"
+  [accept]="isCsvImport ? '.csv,text/csv' : '.json,application/json'"
+/>
+<div class="import-section">
+  @if (!isSourceOpen) {
+    @for (group of sourceGroups; track group.title; let isFirst = $first) {
+      <section>
+        <div class="setting-row">
+          <h3 class="setting-control">{{ group.title | translate }}</h3>
+          @if (isFirst) {
+            <setting-help
+              [label]="group.title | translate"
+              [text]="T.PS.REFINEMENT.IMPORT_HELP | translate"
+            />
           }
-        </ul>
-        @if (preview.skippedCount) {
-          <p>{{ T.PS.IMPORTER.SKIPPED | translate }}: {{ preview.skippedCount }}</p>
-        }
-        @if (preview.truncatedCount) {
-          <p class="callout callout--warning">
-            {{ T.PS.IMPORTER.TRUNCATED | translate }}: {{ preview.truncatedCount }}
-          </p>
-        }
-        <p>{{ T.PS.IMPORTER.ADDITIVE | translate }}</p>
-        <button
-          mat-flat-button
-          type="button"
-          [disabled]="isImporting || !preview.taskCount"
-          (click)="importTasks()"
+        </div>
+        <div class="action-list">
+          @for (source of group.sources; track source) {
+            @let guide = importGuides[source];
+            <button
+              #sourceRow
+              class="action-row"
+              [class.action-row--accent]="!guide.isReplacing"
+              [class.action-row--warning]="guide.isReplacing"
+              type="button"
+              [attr.data-source]="source"
+              [attr.aria-labelledby]="'imex-' + source"
+              [attr.aria-describedby]="'imex-' + source + '-help'"
+              (click)="openSource(source)"
+            >
+              <span class="icon-tile">
+                @if (guide.isSvgIcon) {
+                  <mat-icon
+                    aria-hidden="true"
+                    [svgIcon]="guide.icon"
+                  ></mat-icon>
+                } @else {
+                  <mat-icon aria-hidden="true">{{ guide.icon }}</mat-icon>
+                }
+              </span>
+              <span class="action-row__text">
+                <span
+                  class="action-row__title"
+                  [id]="'imex-' + source"
+                  >{{ guide.title | translate }}</span
+                >
+                <span
+                  class="action-row__help"
+                  [id]="'imex-' + source + '-help'"
+                  >{{ guide.rowHelp | translate }}</span
+                >
+              </span>
+              <mat-icon
+                class="action-row__go"
+                aria-hidden="true"
+                >chevron_right</mat-icon
+              >
+            </button>
+          }
+        </div>
+      </section>
+    }
+  } @else {
+    @let guide = selectedGuide;
+    <section
+      class="step-card"
+      aria-labelledby="imex-step-title"
+      [attr.aria-busy]="isImporting"
+    >
+      <div class="step-head">
+        <span
+          class="icon-tile"
+          [class.icon-tile--replacing]="guide.isReplacing"
         >
-          {{
-            (isImporting ? T.PS.IMPORTER.IMPORTING : T.PS.IMPORTER.IMPORT_TASKS)
-              | translate
-          }}
-        </button>
-      } @else {
-        @if (importResult.errorMessage || importResult.failedProjectTitle) {
-          <p
-            class="callout callout--danger"
-            role="alert"
-          >
-            {{ T.PS.IMPORTER.PARTIAL_ERROR | translate }}
-            {{ importResult.failedProjectTitle }}
-          </p>
-        }
-        @if (importResult.isCountUnverified) {
-          <p class="callout callout--warning">
-            {{ T.PS.IMPORTER.UNVERIFIED | translate }}
-          </p>
-        }
-        <ul>
-          @for (project of importResult.imported; track project.projectId) {
-            <li>
-              {{ project.title }} ·
-              {{
-                importResult.isCountUnverified
-                  ? '—'
-                  : project.landedTaskCount + project.landedSubTaskCount
-              }}
-            </li>
+          @if (guide.isSvgIcon) {
+            <mat-icon
+              aria-hidden="true"
+              [svgIcon]="guide.icon"
+            ></mat-icon>
+          } @else {
+            <mat-icon aria-hidden="true">{{ guide.icon }}</mat-icon>
           }
-        </ul>
+        </span>
+        <div class="step-head__text">
+          <h3
+            #stepTitle
+            id="imex-step-title"
+            tabindex="-1"
+          >
+            {{ guide.title | translate }}
+          </h3>
+          <p class="quiet">
+            {{
+              (guide.isReplacing ? T.PS.IMPORTER.REPLACE_ROW : T.PS.IMPORTER.ADDITIVE)
+                | translate
+            }}
+          </p>
+        </div>
+      </div>
+
+      @if (importPreview; as preview) {
+        <div
+          class="import-preview"
+          aria-live="polite"
+        >
+          @if (!importResult) {
+            <!-- What will happen and the one button that does it, as one band. -->
+            <div class="callout status">
+              <mat-icon aria-hidden="true">playlist_add</mat-icon>
+              <div class="status__text">
+                <h4>{{ T.PS.IMPORTER.PREVIEW | translate }}</h4>
+                <p class="quiet">
+                  {{ T.PS.IMPORTER.TASKS | translate }}: {{ preview.taskCount }}
+                </p>
+              </div>
+              <button
+                class="status__action"
+                mat-flat-button
+                color="primary"
+                type="button"
+                [disabled]="isImporting || !preview.taskCount"
+                (click)="importTasks()"
+              >
+                {{
+                  (isImporting ? T.PS.IMPORTER.IMPORTING : T.PS.IMPORTER.IMPORT_TASKS)
+                    | translate
+                }}
+              </button>
+            </div>
+            <ul class="action-list">
+              @for (project of preview.plan.projects; track project.extId) {
+                <li class="action-row">
+                  <span class="icon-tile"
+                    ><mat-icon aria-hidden="true">list_alt</mat-icon></span
+                  >
+                  <span class="action-row__text">
+                    <span class="action-row__title">{{ project.title }}</span>
+                    <span class="action-row__help"
+                      >{{ T.PS.IMPORTER.TASKS | translate }}:
+                      {{ project.taskCount + project.subTaskCount }}</span
+                    >
+                  </span>
+                </li>
+              }
+            </ul>
+            @if (preview.truncatedCount) {
+              <div class="callout callout--warning">
+                <mat-icon aria-hidden="true">warning</mat-icon>
+                <p>
+                  {{ T.PS.IMPORTER.TRUNCATED | translate }}: {{ preview.truncatedCount }}
+                </p>
+              </div>
+            }
+            @if (preview.skippedCount) {
+              <p class="quiet">
+                {{ T.PS.IMPORTER.SKIPPED | translate }}: {{ preview.skippedCount }}
+              </p>
+            }
+          } @else {
+            @if (importResult.errorMessage || importResult.failedProjectTitle) {
+              <div
+                class="callout callout--danger"
+                role="alert"
+              >
+                <mat-icon aria-hidden="true">error_outline</mat-icon>
+                <p>
+                  {{ T.PS.IMPORTER.PARTIAL_ERROR | translate }}
+                  {{ importResult.failedProjectTitle }}
+                </p>
+              </div>
+            } @else if (importResult.isCountUnverified) {
+              <div class="callout callout--warning">
+                <mat-icon aria-hidden="true">warning</mat-icon>
+                <p>{{ T.PS.IMPORTER.UNVERIFIED | translate }}</p>
+              </div>
+            } @else {
+              <div class="callout callout--success">
+                <mat-icon aria-hidden="true">check_circle</mat-icon>
+                <p class="status__label">{{ T.PS.IMPORTER.FINISHED | translate }}</p>
+              </div>
+            }
+            @if (importResult.imported.length) {
+              <h4>{{ T.PS.IMPORTER.RESULT | translate }}</h4>
+              <ul class="action-list">
+                @for (project of importResult.imported; track project.projectId) {
+                  <li class="action-row">
+                    <span class="icon-tile"
+                      ><mat-icon aria-hidden="true">list_alt</mat-icon></span
+                    >
+                    <span class="action-row__text">
+                      <span class="action-row__title">{{ project.title }}</span>
+                      <span class="action-row__help"
+                        >{{ T.PS.IMPORTER.TASKS | translate }}:
+                        {{
+                          importResult.isCountUnverified
+                            ? '—'
+                            : project.landedTaskCount + project.landedSubTaskCount
+                        }}</span
+                      >
+                    </span>
+                  </li>
+                }
+              </ul>
+            }
+          }
+        </div>
+      } @else {
+        <div class="import-guide">
+          <ol>
+            @for (step of guide.steps; track step) {
+              <li>{{ step | translate }}</li>
+            }
+          </ol>
+          @if (guide.url; as url) {
+            <a
+              [href]="url"
+              target="_blank"
+              rel="noopener noreferrer"
+              >{{ T.PS.IMPORTER.EXPORT_GUIDE | translate }}</a
+            >
+          }
+          @if (guide.isReplacing) {
+            <div class="callout callout--warning">
+              <mat-icon aria-hidden="true">warning</mat-icon>
+              <p>{{ guide.help | translate }}</p>
+            </div>
+          } @else {
+            <div class="limits">
+              <h4>{{ T.PS.IMPORTER.LIMITS_TITLE | translate }}</h4>
+              <p class="quiet">{{ guide.help | translate }}</p>
+            </div>
+          }
+        </div>
       }
-    </div>
+
+      @if (importError) {
+        <div
+          class="callout callout--danger"
+          role="alert"
+        >
+          <mat-icon aria-hidden="true">error_outline</mat-icon>
+          <p>{{ importError | translate }}</p>
+        </div>
+      }
+
+      <div class="step-actions">
+        @if (!importPreview) {
+          <button
+            mat-flat-button
+            color="primary"
+            type="button"
+            [disabled]="isImporting"
+            (click)="importSelected()"
+          >
+            <mat-icon>upload_file</mat-icon
+            >{{
+              (isCsvImport ? T.PS.IMPORTER.CHOOSE_FILE : T.PS.REFINEMENT.IMPORT)
+                | translate
+            }}
+          </button>
+        }
+        <button
+          mat-stroked-button
+          type="button"
+          [disabled]="isImporting"
+          (click)="back()"
+        >
+          {{ T.G.BACK | translate }}
+        </button>
+      </div>
+    </section>
   }
-</section>
+</div>
 <section class="export-section">
   <div class="setting-row">
     <h3 class="setting-control">{{ T.PS.REFINEMENT.EXPORT | translate }}</h3>
-    <setting-help
-      [label]="T.PS.REFINEMENT.EXPORT | translate"
-      [text]="T.PS.REFINEMENT.EXPORT_HELP | translate"
-    />
   </div>
   <div class="setting-row">
     <mat-slide-toggle
@@ -193,13 +291,29 @@
       [text]="T.PS.REFINEMENT.ENCRYPT_HELP | translate"
     />
   </div>
-  <button
-    (click)="downloadBackup()"
-    mat-stroked-button
-    type="button"
-  >
-    <mat-icon>download</mat-icon>{{ T.PS.REFINEMENT.NATIVE | translate }}
-  </button>
+  <div class="action-list">
+    <button
+      class="action-row action-row--accent"
+      type="button"
+      aria-labelledby="imex-export"
+      aria-describedby="imex-export-help"
+      (click)="downloadBackup()"
+    >
+      <span class="icon-tile"><mat-icon aria-hidden="true">download</mat-icon></span>
+      <span class="action-row__text">
+        <span
+          class="action-row__title"
+          id="imex-export"
+          >{{ T.PS.REFINEMENT.NATIVE | translate }}</span
+        >
+        <span
+          class="action-row__help"
+          id="imex-export-help"
+          >{{ T.PS.REFINEMENT.EXPORT_HELP | translate }}</span
+        >
+      </span>
+    </button>
+  </div>
 </section>
 @if (hasProfileMigration) {
   <section>
@@ -219,19 +333,53 @@
       [text]="T.PS.REFINEMENT.BACKUP_HELP | translate"
     />
   </div>
-  <button
-    (click)="openArchiveCompression()"
-    mat-button
-    type="button"
-  >
-    <mat-icon>compress</mat-icon>{{ T.FILE_IMEX.BTN_COMPRESS_ARCHIVE | translate }}
-  </button>
-  <button
-    (click)="privacyAppDataDownload()"
-    mat-button
-    type="button"
-    [matTooltip]="T.FILE_IMEX.PRIVACY_EXPORT_DESCRIPTION | translate"
-  >
-    <mat-icon>download</mat-icon>{{ T.FILE_IMEX.PRIVACY_EXPORT | translate }}
-  </button>
+  <div class="action-list">
+    <button
+      class="action-row"
+      type="button"
+      aria-labelledby="imex-privacy"
+      aria-describedby="imex-privacy-help"
+      (click)="privacyAppDataDownload()"
+    >
+      <span class="icon-tile"><mat-icon aria-hidden="true">download</mat-icon></span>
+      <span class="action-row__text">
+        <span
+          class="action-row__title"
+          id="imex-privacy"
+          >{{ T.FILE_IMEX.PRIVACY_EXPORT | translate }}</span
+        >
+        <span
+          class="action-row__help"
+          id="imex-privacy-help"
+          >{{ T.FILE_IMEX.PRIVACY_EXPORT_DESCRIPTION | translate }}</span
+        >
+      </span>
+    </button>
+    <button
+      class="action-row action-row--warning"
+      type="button"
+      aria-labelledby="imex-compress"
+      aria-describedby="imex-compress-help"
+      (click)="openArchiveCompression()"
+    >
+      <span class="icon-tile"><mat-icon aria-hidden="true">compress</mat-icon></span>
+      <span class="action-row__text">
+        <span
+          class="action-row__title"
+          id="imex-compress"
+          >{{ T.FILE_IMEX.BTN_COMPRESS_ARCHIVE | translate }}</span
+        >
+        <span
+          class="action-row__help"
+          id="imex-compress-help"
+          >{{ T.F.TIME_TRACKING.D_ARCHIVE_COMPRESS.INTRO | translate }}</span
+        >
+      </span>
+      <mat-icon
+        class="action-row__go"
+        aria-hidden="true"
+        >chevron_right</mat-icon
+      >
+    </button>
+  </div>
 </section>
