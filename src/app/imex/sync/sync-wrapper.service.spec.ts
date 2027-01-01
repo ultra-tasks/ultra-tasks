@@ -2138,6 +2138,19 @@ describe('SyncWrapperService', () => {
       );
     });
 
+    it('keeps credentials and offers no overwrite after repeated intermediary responses', async () => {
+      mockSyncService.downloadRemoteOps.and.returnValue(
+        Promise.reject(new WebPageResponseSPError()),
+      );
+      for (let i = 0; i < 4; i++) {
+        expect(await service.sync()).toBe('HANDLED_ERROR');
+      }
+      expect(mockProviderManager.clearAuthCredentials).not.toHaveBeenCalled();
+      expect(mockProviderManager.invalidateCredentialCache).not.toHaveBeenCalled();
+      // Background syncs stay quiet (#12691); only the status reports the error.
+      expect(mockSnackService.open).not.toHaveBeenCalled();
+    });
+
     it('should NOT call clearAuthCredentials on first AuthFailSPError for SuperSync', async () => {
       mockSyncService.downloadRemoteOps.and.returnValue(
         Promise.reject(new AuthFailSPError()),

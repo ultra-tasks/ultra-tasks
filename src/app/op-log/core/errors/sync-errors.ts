@@ -35,6 +35,7 @@ export {
   RemoteFileNotFoundAPIError,
   TooManyRequestsAPIError,
   UploadRevToMatchMismatchAPIError,
+  WebPageResponseSPError,
   WebDavNativeRequestError,
   WebPageResponseSPError,
 } from '@sp/sync-providers/errors';

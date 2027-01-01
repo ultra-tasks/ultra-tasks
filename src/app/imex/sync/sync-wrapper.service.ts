@@ -1037,13 +1037,7 @@ export class SyncWrapperService {
         // handler and surfaced the raw internal message (verbatim the title of
         // #9627) with no way forward.
         //
-        // #9682 initially excluded this branch, arguing that if a server-side
-        // transformation strips the header, force upload just recreates the
-        // broken state. Reversed because the #9627 reporter was in fact
-        // unblocked by force upload. That PR — which would have extended .bak
-        // auto-recovery here — is parked, not declined: a head-strip is not a
-        // shape a torn write produces, so .bak recovery is a poor fit, but it
-        // has explicit merge criteria. Revisit this branch alongside it.
+        // Force overwrite is only appropriate for a genuinely unreadable stored file.
         error instanceof JsonParseError ||
         error instanceof InvalidFilePrefixError
       ) {

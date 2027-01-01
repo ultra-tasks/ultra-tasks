@@ -14,6 +14,7 @@ import {
   RemoteFileNotFoundAPIError as PackageRemoteFileNotFoundAPIError,
   TooManyRequestsAPIError as PackageTooManyRequestsAPIError,
   UploadRevToMatchMismatchAPIError as PackageUploadRevToMatchMismatchAPIError,
+  WebPageResponseSPError as PackageWebPageResponseSPError,
   WebDavNativeRequestError as PackageWebDavNativeRequestError,
   WebPageResponseSPError as PackageWebPageResponseSPError,
 } from '@sp/sync-providers/errors';
@@ -34,6 +35,7 @@ import {
   RemoteFileNotFoundAPIError,
   TooManyRequestsAPIError,
   UploadRevToMatchMismatchAPIError,
+  WebPageResponseSPError,
   WebDavNativeRequestError,
   WebPageResponseSPError,
   WebCryptoNotAvailableError,
@@ -49,6 +51,7 @@ import {
 describe('sync-errors identity (single class definition across import paths)', () => {
   const PAIRS: ReadonlyArray<readonly [string, unknown, unknown]> = [
     ['AuthFailSPError', AuthFailSPError, PackageAuthFailSPError],
+    ['WebPageResponseSPError', WebPageResponseSPError, PackageWebPageResponseSPError],
     [
       'ClientUpdateRequiredSPError',
       ClientUpdateRequiredSPError,
