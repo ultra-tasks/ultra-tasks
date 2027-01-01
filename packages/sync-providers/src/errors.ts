@@ -19,5 +19,4 @@ export {
   WebPageResponseSPError,
   WebDavNativeRequestError,
   WebDavSyncFolderUnusableSPError,
-  WebPageResponseSPError,
 } from './errors/index';

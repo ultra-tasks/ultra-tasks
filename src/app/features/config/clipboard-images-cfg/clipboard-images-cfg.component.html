@@ -18,7 +18,9 @@
     <section class="image-path-section">
       <h3>{{ T.GCF.CLIPBOARD_IMAGES.PATH_TITLE | translate }}</h3>
       <p>{{ T.GCF.CLIPBOARD_IMAGES.MANAGED_PATH_DESCRIPTION | translate }}</p>
-      <p><code>{{ defaultImagePath }}</code></p>
+      <p>
+        <code>{{ defaultImagePath }}</code>
+      </p>
       @if (imagePath && imagePath !== defaultImagePath) {
         <p>
           {{ T.GCF.CLIPBOARD_IMAGES.LEGACY_PATH | translate }}:

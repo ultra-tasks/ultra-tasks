@@ -37,7 +37,6 @@ export {
   UploadRevToMatchMismatchAPIError,
   WebPageResponseSPError,
   WebDavNativeRequestError,
-  WebPageResponseSPError,
 } from '@sp/sync-providers/errors';
 
 export const extractErrorMessage = packageExtractErrorMessage;
