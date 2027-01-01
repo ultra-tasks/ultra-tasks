@@ -148,6 +148,7 @@ describe('OperationLogHydratorService', () => {
     mockValidateStateService = jasmine.createSpyObj('ValidateStateService', [
       'validateAndRepair',
       'validateState',
+      'validateStateWhenIdle',
     ]);
     mockRepairOperationService = jasmine.createSpyObj('RepairOperationService', [
       'createRepairOperation',
@@ -723,6 +724,42 @@ describe('OperationLogHydratorService', () => {
         await service.hydrateStore();
 
         expect(mockSnapshotService.saveCurrentStateAsSnapshot).not.toHaveBeenCalled();
+      });
+
+      it('should defer tail validation off the boot path when there is no save to gate', async () => {
+        const snapshot = createMockSnapshot({ lastAppliedOpSeq: 5 });
+        const tailOps = Array.from({ length: 10 }, (_, i) =>
+          createMockEntry(6 + i, createMockOperation(`op-${6 + i}`)),
+        );
+        mockOpLogStore.loadStateCache.and.returnValue(Promise.resolve(snapshot));
+        mockOpLogStore.getOpsAfterSeq.and.returnValue(Promise.resolve(tailOps));
+
+        await service.hydrateStore();
+
+        expect(mockValidateStateService.validateState).not.toHaveBeenCalled();
+        expect(mockValidateStateService.validateStateWhenIdle).toHaveBeenCalledOnceWith(
+          mockState,
+          'tail-replay',
+        );
+        expect(mockSnapshotService.saveCurrentStateAsSnapshot).not.toHaveBeenCalled();
+      });
+
+      it('should await tail validation when it gates a snapshot save', async () => {
+        const snapshot = createMockSnapshot({ lastAppliedOpSeq: 5 });
+        const tailOps = Array.from({ length: 11 }, (_, i) =>
+          createMockEntry(6 + i, createMockOperation(`op-${6 + i}`)),
+        );
+        mockOpLogStore.loadStateCache.and.returnValue(Promise.resolve(snapshot));
+        mockOpLogStore.getOpsAfterSeq.and.returnValue(Promise.resolve(tailOps));
+        mockOpLogStore.getLastSeq.and.returnValue(Promise.resolve(16));
+
+        await service.hydrateStore();
+
+        expect(mockValidateStateService.validateState).toHaveBeenCalledOnceWith(
+          mockState,
+        );
+        expect(mockValidateStateService.validateStateWhenIdle).not.toHaveBeenCalled();
+        expect(mockSnapshotService.saveCurrentStateAsSnapshot).toHaveBeenCalled();
       });
 
       it('should merge tail ops clocks into local clock after replay', async () => {
@@ -2505,6 +2542,36 @@ describe('OperationLogHydratorService', () => {
       await expectAsync(service.hydrateStore()).toBeRejected();
 
       expect(reloadSpy).not.toHaveBeenCalled();
+    });
+
+    // #11994: iOS Lockdown Mode removes the `indexedDB` global. Guards the
+    // hydrator's availability probe, which the builder spec injects by hand.
+    it('should explain Lockdown Mode when the indexedDB global is missing', async () => {
+      // Test setup may install `indexedDB` as a data property, so spyOnProperty
+      // ('get') is not usable; swap the descriptor and restore it.
+      const original = Object.getOwnPropertyDescriptor(window, 'indexedDB');
+      Object.defineProperty(window, 'indexedDB', {
+        value: undefined,
+        configurable: true,
+      });
+      mockRecoveryService.recoverPendingRemoteOps.and.rejectWith(
+        new IndexedDBOpenError(new ReferenceError("Can't find variable: indexedDB")),
+      );
+
+      try {
+        await expectAsync(service.hydrateStore()).toBeRejected();
+      } finally {
+        if (original) {
+          Object.defineProperty(window, 'indexedDB', original);
+        } else {
+          // Not an own property before: drop ours so the inherited one shows again.
+          Reflect.deleteProperty(window, 'indexedDB');
+        }
+      }
+
+      const msg = (window.alert as jasmine.Spy).calls.mostRecent().args[0] as string;
+      expect(msg).toContain('Lockdown Mode');
+      expect(msg).not.toContain('may need to be cleared');
     });
 
     // #9187: DB_VERSION 8-10 and later schema upgrades form downgrade barriers, so a

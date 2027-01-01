@@ -204,6 +204,16 @@ describe('WebdavApi', () => {
       expect(r.rev).toBe(await md5HashWasm('hello world'));
     });
 
+    it('returns sync file content that contains the error sentence', async () => {
+      // A task title or note can contain the sentence; the file must not read
+      // as "remote file not found" on every download.
+      const body = 'pf_2__{"state":{"task":{"title":"There is nothing here, sorry"}}}';
+      const adapter = makeAdapter();
+      adapter.request.mockResolvedValue(okResponse(body));
+      const r = await makeApi(adapter).download({ path: 'sync-data.json' });
+      expect(r.dataStr).toBe(body);
+    });
+
     // RFC 7617 §2.1 worked example: user "test", password "123£" as UTF-8.
     it('sends non-ASCII Basic credentials as UTF-8', async () => {
       const adapter = makeAdapter();
@@ -337,6 +347,14 @@ describe('WebdavApi', () => {
         makeApi(adapter).download({ path: 'op-1.json' }),
       ).rejects.toBeInstanceOf(RemoteFileNotFoundAPIError);
       expect(adapter.request).toHaveBeenCalledTimes(1);
+    });
+
+    it('throws RemoteFileNotFoundAPIError when a 200 body is the bare not-found sentence', async () => {
+      const adapter = makeAdapter();
+      adapter.request.mockResolvedValue(okResponse('There is nothing here, sorry.'));
+      await expect(
+        makeApi(adapter).download({ path: 'op-1.json' }),
+      ).rejects.toBeInstanceOf(RemoteFileNotFoundAPIError);
     });
   });
 

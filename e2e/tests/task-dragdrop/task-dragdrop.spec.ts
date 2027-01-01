@@ -154,7 +154,8 @@ test.describe('Drag Task to change project and labels', () => {
       // Filling merely on visibility can be overwritten by that initial write.
       await expect(tagNameInput).toBeFocused();
       await tagNameInput.fill(name);
-      await expect(tagNameInput).toHaveValue(name);
+      // Short timeout: the default (20 s) outlasts toPass, so fill never retried.
+      await expect(tagNameInput).toHaveValue(name, { timeout: 1000 });
       const saveBtn = tagDialog.getByRole('button', { name: 'Save' });
       await saveBtn.waitFor({ state: 'visible', timeout: 5000 });
       await expect(saveBtn).toBeEnabled({ timeout: 5000 });

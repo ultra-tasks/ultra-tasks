@@ -1059,11 +1059,11 @@ export class ConflictResolutionService {
       (merged) => !failedMergedResolutions.includes(merged),
     );
 
-    // Reject originals only after successful replay, atomically with follow-up patches.
+    // Reject originals after replay, atomically with patches; kept deltas don't block (#11184).
     const reemittedOps = [
       ...(await this.localWinOps._reemitSurvivingLocalFields(
         resolutions,
-        new Set(remainingLocalOpsToReject),
+        new Set([...remainingLocalOpsToReject, ...keptDeltas.opIds]),
       )),
       ...(await this.localWinOps._reemitStaleLocalWinRows(
         writtenLocalWinOps,
