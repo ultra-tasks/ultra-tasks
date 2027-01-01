@@ -28,6 +28,7 @@ import {
 import { ensureIndicator } from './indicator';
 import { getStartMinimizedMode } from './start-minimized';
 import { onceReadyToShow } from './once-ready-to-show';
+import { canShowTrayIcon } from './tray-host';
 import { getIsMinimizeToTray, getIsQuiting, setIsQuiting } from './shared-state';
 import { createMenuTemplate } from './menu';
 import { loadSimpleStoreAll, saveSimpleStore } from './simple-store';
@@ -864,8 +865,19 @@ const appCloseHandler = (app: App): void => {
         const indicator = ensureIndicator();
         if (indicator) {
           event.preventDefault();
-          mainWin.hide();
-          showTaskWidget();
+          void canShowTrayIcon().then((isShown) => {
+            if (!mainWin || mainWin.isDestroyed()) {
+              return;
+            }
+            if (isShown) {
+              mainWin.hide();
+              showTaskWidget();
+            } else {
+              log('No tray to keep the app in, quitting');
+              setIsQuitRequested(true);
+              mainWin.close();
+            }
+          });
           return;
         }
       }
@@ -915,8 +927,13 @@ const appMinimizeHandler = (app: App): void => {
           return;
         }
         event.preventDefault();
-        mainWin.hide();
         showTaskWidget();
+        void canShowTrayIcon().then((isShown) => {
+          // Without a tray the window stays minimized, in reach of the taskbar.
+          if (isShown && mainWin && !mainWin.isDestroyed() && mainWin.isMinimized()) {
+            mainWin.hide();
+          }
+        });
       } else {
         // For regular minimize (not to tray), also show task widget
         showTaskWidget();

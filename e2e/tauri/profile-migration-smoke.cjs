@@ -178,7 +178,11 @@ async function connectToTauri(child, port) {
   throw new Error('Timed out waiting for packaged Tauri');
 }
 
-async function closeTauri(child) {
+async function closeTauri(page, child) {
+  // Closing hides to the tray by default; this smoke needs the app to quit.
+  await page.evaluate(() =>
+    window.__TAURI__.core.invoke('set_close_to_tray', { isEnabled: false }),
+  );
   const exited = once(child, 'exit');
   await execFileAsync(
     'powershell.exe',
@@ -224,7 +228,7 @@ async function withTauri(executable, profile, run, { accountSync = false } = {})
     expect(page).toBeDefined();
     await page.waitForURL((url) => url.hostname === 'tauri.localhost');
     await run(page);
-    await closeTauri(child);
+    await closeTauri(page, child);
   } finally {
     try {
       await browser?.close();

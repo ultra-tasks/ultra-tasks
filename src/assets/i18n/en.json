@@ -3519,7 +3519,7 @@
         "HOSTED_DOCS": "Hosted relay instructions",
         "EXTENSION_DOCS": "Claude Desktop extension instructions"
       },
-      "IS_MINIMIZE_TO_TRAY": "Minimize to tray (desktop only)",
+      "IS_MINIMIZE_TO_TRAY": "Keep running in the tray or menu bar when the window is closed",
       "IS_SHOW_TIP_LONGER": "Show productivity tip on app start a little longer",
       "IS_TRAY_SHOW_CURRENT_COUNTDOWN": "Show current countdown in the tray / status menu (macOS only)",
       "IS_SHOW_DUE_TASK_BADGE": "Show the number of tasks due today or overdue on the app icon (desktop)",
@@ -4506,7 +4506,7 @@
       "notesTemplate": "Use this text as the starting notes for new tasks.",
       "isConfirmBeforeExitWithoutFinishDay": "Ask before closing the desktop app if you have not finished your day.",
       "isConfirmBeforeExit": "Ask for confirmation before leaving the app.",
-      "isMinimizeToTray": "Keep the desktop app running in the system tray when its window is closed.",
+      "isMinimizeToTray": "Closing the window hides it and the app keeps running. To quit, use Quit in the tray or menu bar icon. Minimizing hides the window too, except in the Tauri preview. When this is off, closing the window quits the app.",
       "isDisableAnimations": "Reduce interface motion by turning off animations.",
       "isDisableCelebration": "Turn off the celebration shown when you complete your work.",
       "isShowProductivityTipLonger": "Keep productivity tips visible for longer.",

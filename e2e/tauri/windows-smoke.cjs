@@ -114,14 +114,35 @@ async function withApp(executable, profile, run) {
   }
 }
 
-async function enableExitConfirmation(page) {
+const isWindowShown = async (child) => {
+  const { stdout } = await execFileAsync(
+    'powershell.exe',
+    [
+      '-NoProfile',
+      '-NonInteractive',
+      '-Command',
+      `(Get-Process -Id ${child.pid} -ErrorAction Stop).MainWindowHandle -ne 0`,
+    ],
+    { windowsHide: true, timeout: 10_000 },
+  );
+  return stdout.trim() === 'True';
+};
+
+async function checkCloseToTray(page, child) {
+  await requestWindowClose(child);
+  await expect.poll(() => isWindowShown(child), { timeout: 10_000 }).toBe(false);
+  expect(child.exitCode).toBe(null);
+  await page.evaluate(() => window.__TAURI__.core.invoke('show_or_focus'));
+  await expect.poll(() => isWindowShown(child), { timeout: 10_000 }).toBe(true);
+}
+
+async function setSetting(page, label, isOn) {
   await page.locator('magic-side-nav .tour-settingsMenuBtn').first().click();
-  const label = 'Confirm before exiting the app';
   await page.getByRole('combobox', { name: 'Search settings' }).fill(label);
   await page.getByRole('option', { name: label }).click();
   const toggle = page.getByRole('switch', { name: label });
   await toggle.click();
-  await expect(toggle).toBeChecked();
+  await expect(toggle).toBeChecked({ checked: isOn });
   await page
     .locator('.settings-window-header')
     .getByRole('button', { name: 'Close' })
@@ -234,7 +255,13 @@ async function runSmoke() {
       });
       await saved;
       if (await input.isVisible()) await input.press('Escape');
-      await enableExitConfirmation(page);
+      await checkCloseToTray(page, child);
+      await setSetting(
+        page,
+        'Keep running in the tray or menu bar when the window is closed',
+        false,
+      );
+      await setSetting(page, 'Confirm before exiting the app', true);
       await closeMainWindow(child, async () => {
         const dialog = exitConfirmation(page);
         await dialog.getByRole('button', { name: 'Cancel' }).click();
@@ -254,7 +281,7 @@ async function runSmoke() {
       });
     });
     console.log(
-      '1 passed (WebView2 APIs, native permissions, task creation, cancel and confirm quit, and restart persistence)',
+      '1 passed (WebView2 APIs, native permissions, task creation, close to tray, cancel and confirm quit, and restart persistence)',
     );
   } finally {
     await fs.rm(profile, {

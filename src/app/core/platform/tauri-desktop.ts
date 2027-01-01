@@ -89,6 +89,9 @@ export const tauriDesktop = {
     void getTauriApi().core.invoke('set_window_theme', { theme });
   },
   ready: (): Promise<void> => getTauriApi().core.invoke('desktop_ready'),
+  /** Whether closing the window hides it to the tray instead of quitting. */
+  setCloseToTray: (isEnabled: boolean): Promise<void> =>
+    getTauriApi().core.invoke('set_close_to_tray', { isEnabled }),
   completeClose: (requestId: number, allow: boolean): Promise<void> =>
     getTauriApi().core.invoke('complete_close', { requestId, allow }),
   showOrFocus: (): Promise<void> => getTauriApi().core.invoke('show_or_focus'),

@@ -217,6 +217,7 @@ describe('StartupService', () => {
         return jasmine.createSpy('stopListeningForCloseExpiry');
       });
       spyOn(tauriDesktop, 'ready').and.resolveTo(undefined);
+      spyOn(tauriDesktop, 'setCloseToTray').and.resolveTo();
       spyOn(tauriDesktop, 'showOrFocus').and.resolveTo();
       finishClose = spyOn(tauriDesktop, 'completeClose').and.resolveTo(undefined);
       flushWrites = spyOn(
@@ -244,6 +245,21 @@ describe('StartupService', () => {
       flush();
 
       expect(showAddTaskBar).toHaveBeenCalledOnceWith();
+    }));
+
+    it('keeps the native close button in step with the tray setting', fakeAsync(() => {
+      const cfg = TestBed.inject(GlobalConfigService).cfg as WritableSignal<
+        ReturnType<GlobalConfigService['cfg']>
+      >;
+      void service['_initTauriDesktop']();
+      flush();
+      TestBed.tick();
+      expect(tauriDesktop.setCloseToTray).toHaveBeenCalledOnceWith(false);
+
+      const config = cfg()!;
+      cfg.set({ ...config, misc: { ...config.misc, isMinimizeToTray: true } });
+      TestBed.tick();
+      expect(tauriDesktop.setCloseToTray).toHaveBeenCalledWith(true);
     }));
 
     it('waits for local writes before accepting a native quit', fakeAsync(() => {

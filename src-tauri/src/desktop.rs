@@ -2,10 +2,11 @@ use std::sync::{Mutex, MutexGuard};
 use std::time::Duration;
 
 use tauri::menu::{Menu, MenuItem};
-use tauri::tray::TrayIconBuilder;
-use tauri::{AppHandle, Emitter, Manager, State, Theme, WebviewWindow};
+use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
+use tauri::{AppHandle, Emitter, Manager, State, Theme, WebviewWindow, Window};
 
 pub(crate) const MAIN_WINDOW: &str = "main";
+const TRAY: &str = "ultra-tasks";
 const ADD_TASK: &str = "desktop:add-task";
 const CLOSE_REQUESTED: &str = "desktop:close-requested";
 const CLOSE_EXPIRED: &str = "desktop:close-expired";
@@ -33,6 +34,7 @@ struct Lifecycle {
     close_request: Option<u32>,
     last_close_request: u32,
     exiting: bool,
+    close_to_tray: bool,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -98,6 +100,11 @@ pub(crate) fn set_window_theme(window: WebviewWindow, theme: Option<Theme>) -> t
 }
 
 #[tauri::command]
+pub(crate) fn set_close_to_tray(state: State<'_, DesktopState>, is_enabled: bool) {
+    state.lifecycle().close_to_tray = is_enabled;
+}
+
+#[tauri::command]
 pub(crate) fn desktop_ready(app: AppHandle, state: State<'_, DesktopState>) -> tauri::Result<()> {
     let pending_add_task = {
         let mut state = state.lifecycle();
@@ -120,6 +127,66 @@ pub(crate) fn complete_close(
     if state.lifecycle().finish_close(request_id, allow) {
         app.exit(0);
     }
+}
+
+/// The window's close button. Hides the window when the person chose that and a
+/// tray icon can bring it back, and quits otherwise. Quit commands use `request_close`.
+pub(crate) fn close_window(window: &Window) {
+    let app = window.app_handle();
+    let close_to_tray = app.state::<DesktopState>().lifecycle().close_to_tray;
+    if !close_to_tray || app.tray_by_id(TRAY).is_none() {
+        request_close(app);
+        return;
+    }
+    // Asking the session bus takes a moment, so it stays off the event loop.
+    let window = window.clone();
+    std::thread::spawn(move || {
+        if !can_show_tray_icon() || window.hide().is_err() {
+            request_close(window.app_handle());
+        }
+    });
+}
+
+/// Whether the desktop can show the tray icon, by the same rules as `canShowTrayIcon`
+/// in `electron/tray-host.ts`, which explains them.
+#[cfg(target_os = "linux")]
+fn can_show_tray_icon() -> bool {
+    const WATCHER: &str = "org.kde.StatusNotifierWatcher";
+    let has = |name: &str, part: &str| {
+        std::env::var(name).is_ok_and(|value| value.to_lowercase().contains(part))
+    };
+    let is_gnome = [
+        "XDG_CURRENT_DESKTOP",
+        "XDG_SESSION_DESKTOP",
+        "DESKTOP_SESSION",
+        "GNOME_SHELL_SESSION_MODE",
+    ]
+    .iter()
+    .any(|name| has(name, "gnome") || has(name, "ubuntu"));
+    let is_wayland = has("XDG_SESSION_TYPE", "wayland")
+        || std::env::var_os("WAYLAND_DISPLAY").is_some_and(|value| !value.is_empty());
+    if !is_gnome && !is_wayland {
+        return true;
+    }
+
+    std::process::Command::new("gdbus")
+        .args(["call", "--session", "--timeout=1"])
+        .arg(format!("--dest={WATCHER}"))
+        .arg("--object-path=/StatusNotifierWatcher")
+        .arg("--method=org.freedesktop.DBus.Properties.Get")
+        .args([WATCHER, "IsStatusNotifierHostRegistered"])
+        .output()
+        .map_or(true, |reply| {
+            let error = String::from_utf8_lossy(&reply.stderr);
+            !String::from_utf8_lossy(&reply.stdout).contains("<false>")
+                && !error.contains("ServiceUnknown")
+                && !error.contains("NameHasNoOwner")
+        })
+}
+
+#[cfg(not(target_os = "linux"))]
+fn can_show_tray_icon() -> bool {
+    true
 }
 
 pub(crate) fn request_close(app: &AppHandle) {
@@ -174,10 +241,27 @@ pub(crate) fn create_tray(app: &AppHandle) -> tauri::Result<()> {
     let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
     let menu = Menu::with_items(app, &[&show, &add, &quit])?;
 
-    TrayIconBuilder::with_id("ultra-tasks")
+    TrayIconBuilder::with_id(TRAY)
         .icon(icon.clone())
         .tooltip("Ultra Tasks Tauri")
         .menu(&menu)
+        // As in the Electron app: on Windows a click opens the window and a
+        // right click opens the menu. Linux reports no clicks.
+        .show_menu_on_left_click(!cfg!(windows))
+        .on_tray_icon_event(|tray, event| {
+            if cfg!(windows)
+                && matches!(
+                    event,
+                    TrayIconEvent::Click {
+                        button: MouseButton::Left,
+                        button_state: MouseButtonState::Up,
+                        ..
+                    }
+                )
+            {
+                let _ = show_main_window(tray.app_handle());
+            }
+        })
         .on_menu_event(|app, event| match event.id.as_ref() {
             "show" => {
                 let _ = show_main_window(app);
