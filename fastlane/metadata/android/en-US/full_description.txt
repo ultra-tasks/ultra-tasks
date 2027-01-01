@@ -12,7 +12,7 @@ Ultra Tasks is a calm, free and open-source to-do list, planner and time tracker
 
 <b>Your data stays yours</b>
 • Tasks, notes and settings are stored on your device
-• Optional sync (WebDAV, OneDrive, self-hosted UltraSync) and optional integrations such as calendars and issue trackers; they only contact the services you configure
+• Optional sync (WebDAV, OneDrive, self-hosted Ultra Tasks sync) and optional integrations such as calendars and issue trackers; they only contact the services you configure
 • Import from Super Productivity, Todoist and TickTick
 • Open source under AGPL-3.0; the F-Droid build contains no Google Play services
 
