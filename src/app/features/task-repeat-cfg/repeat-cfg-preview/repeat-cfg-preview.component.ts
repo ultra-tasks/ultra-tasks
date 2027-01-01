@@ -16,16 +16,16 @@ import { MatIcon } from '@angular/material/icon';
 import { MatTooltip } from '@angular/material/tooltip';
 import { TagListComponent } from '../../tag/tag-list/tag-list.component';
 import { DateTimeFormatService } from '../../../core/date-time-format/date-time-format.service';
-import { getNextCreatedOccurrence } from '../store/get-next-created-occurrence.util';
 import { formatMonthDay } from '../../../util/format-month-day.util';
-import { Log } from '../../../core/log';
+import { dateStrToUtcDate } from '../../../util/date-str-to-utc-date';
+import { LocalDateStrPipe } from '../../../ui/pipes/local-date-str.pipe';
 
 @Component({
   selector: 'repeat-cfg-preview',
   templateUrl: './repeat-cfg-preview.component.html',
   styleUrl: './repeat-cfg-preview.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatIcon, MatTooltip, TagListComponent],
+  imports: [MatIcon, MatTooltip, TagListComponent, LocalDateStrPipe],
 })
 export class RepeatCfgPreviewComponent {
   private _matDialog = inject(MatDialog);
@@ -33,6 +33,7 @@ export class RepeatCfgPreviewComponent {
   private _dateTimeFormatService = inject(DateTimeFormatService);
 
   repeatCfg = input.required<TaskRepeatCfg>();
+  nextDay = input<string | null>(null);
 
   @HostBinding('class.isPaused') get isPaused(): boolean {
     return this.repeatCfg().isPaused;
@@ -40,21 +41,11 @@ export class RepeatCfgPreviewComponent {
 
   T = T;
 
-  nextDueTooltip = computed(() => {
-    const cfg = this.repeatCfg();
-    try {
-      const nextDate = getNextCreatedOccurrence(cfg, new Date());
-      if (!nextDate) {
-        return '';
-      }
-      const locale = this._dateTimeFormatService.currentLocale();
-      const formatted = formatMonthDay(nextDate, locale);
-      const nextLabel = this._translateService.instant(T.SCHEDULE.NEXT);
-      return `${nextLabel} ${formatted}`;
-    } catch (e) {
-      Log.warn('Failed to compute next repeat occurrence', e);
-      return '';
-    }
+  tooltip = computed(() => {
+    const nextDay = this.nextDay();
+    return nextDay
+      ? `${this._translateService.instant(T.SCHEDULE.NEXT)} ${this._monthDay(nextDay)}`
+      : '';
   });
 
   repeatInfoText = computed(() => {
@@ -69,8 +60,16 @@ export class RepeatCfgPreviewComponent {
 
   editTaskRepeatCfg(): void {
     this._matDialog.open(DialogEditTaskRepeatCfgComponent, {
-      restoreFocus: false,
+      // Back to the row, so that keyboard users can go on from there.
+      restoreFocus: true,
       data: { repeatCfg: this.repeatCfg() },
     });
+  }
+
+  private _monthDay(day: string): string {
+    return formatMonthDay(
+      dateStrToUtcDate(day),
+      this._dateTimeFormatService.currentLocale(),
+    );
   }
 }
