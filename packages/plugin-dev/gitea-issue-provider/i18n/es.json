@@ -9,6 +9,7 @@
     "SCOPE_ASSIGNED": "Asignado a mí",
     "FILTER_LABELS": "Filtrar por etiquetas (opcional)",
     "EXCLUDE_LABELS": "Excluir etiquetas (opcional)",
+    "INCLUDE_PULL_REQUESTS": "Incluir pull requests (la búsqueda y el backlog muestran PR junto con las incidencias)",
     "HOW_TO_GET_TOKEN": "¿Cómo obtener un token?"
   },
   "DISPLAY": {

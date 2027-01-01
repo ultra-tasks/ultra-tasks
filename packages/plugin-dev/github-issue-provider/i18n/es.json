@@ -2,22 +2,27 @@
   "CFG": {
     "REPO": "nombreUsuario/nombreRepositorio",
     "TOKEN": "Token de Acceso",
+    "API_BASE_URL": "URL base de la API de GitHub (predeterminada: https://api.github.com)",
     "FILTER_USERNAME": "Nombre de usuario (p. ej., para filtrar cambios hechos por ti mismo)",
     "BACKLOG_QUERY": "Backlog query (default: \"sort:updated state:open assignee:@me\")",
-    "HOW_TO_GET_TOKEN": "How to get a token"
+    "INCLUDE_PULL_REQUESTS": "Incluir pull requests (la búsqueda y el backlog muestran PR junto con las incidencias)",
+    "HOW_TO_GET_TOKEN": "Cómo obtener un token"
   },
   "DISPLAY": {
     "SUMMARY": "Resumen",
     "STATE": "Estado",
     "ASSIGNEE": "Asignado",
     "LABELS": "Etiquetas",
-    "MILESTONE": "Milestone",
-    "CREATOR": "Created by",
+    "MILESTONE": "Hito",
+    "CREATOR": "Creado por",
     "DESCRIPTION": "Descripción"
   },
   "FORM_HELP": "<p>Aquí puedes configurar SuperProductivity para listar incidencias abiertas de GitHub para un repositorio específico en el panel de creación de tareas en la vista de planificación diaria. Se listarán como sugerencias y proporcionarán un enlace a la incidencia así como más información sobre ella.</p> <p>Además puedes importar automáticamente todas las incidencias abiertas.</p><p>Para superar los límites de uso y para acceder puedes proporcionar un token de acceso. <a href='https://docs.github.com/en/free-pro-team@latest/developers/apps/scopes-for-oauth-apps'>Más info sobre sus ámbitos se puede encontrar aquí</a>.",
   "ERRORS": {
+    "LABEL_MUST_EXIST": "Crea la etiqueta en el repositorio de GitHub antes de sincronizarla desde Ultra Tasks.",
     "CONFIG_ERROR": "GitHub: Error al mapear los datos. ¿Es correcto el nombre de tu repositorio?",
-    "ERR_UNKNOWN": "GitHub: Error desconocido {{statusCode}} {{errorMsg}}. ¿Se ha excedido el límite de tasa de la API?"
+    "ERR_UNKNOWN": "GitHub: Error desconocido {{statusCode}} {{errorMsg}}. ¿Se ha excedido el límite de tasa de la API?",
+    "TOKEN_REQUIRED": "GitHub: se necesita un token de acceso personal para crear o actualizar incidencias. Añade un token en los ajustes del proveedor de incidencias.",
+    "INSUFFICIENT_PERMISSIONS": "GitHub: es probable que tu token no tenga permisos suficientes. Los tokens clásicos necesitan el ámbito \"repo\"; los detallados necesitan \"Issues: Read and write\". También puede significar que el repositorio no existe o tiene las incidencias desactivadas."
   }
 }

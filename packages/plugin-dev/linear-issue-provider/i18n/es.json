@@ -1,0 +1,17 @@
+{
+  "CFG": {
+    "API_KEY": "Clave de API",
+    "TEAM_ID": "Equipo (necesario para crear incidencias)",
+    "PROJECT_ID": "Proyecto (opcional)",
+    "HOW_TO_GET_TOKEN": "Obtener tu clave de API"
+  },
+  "DISPLAY": {
+    "SUMMARY": "Resumen",
+    "STATE": "Estado",
+    "PRIORITY": "Prioridad",
+    "ASSIGNEE": "Responsable",
+    "LABELS": "Etiquetas",
+    "DESCRIPTION": "Descripción"
+  },
+  "FORM_HELP": "<p>Configura Ultra Tasks para mostrar e importar tus incidencias asignadas de Linear en el panel de creación de tareas. Aparecerán como sugerencias con un enlace a la incidencia y más información.</p>"
+}

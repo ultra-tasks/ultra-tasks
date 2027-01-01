@@ -1,0 +1,6 @@
+{
+  "SUGGEST": "¿Registrar tiempo en «{{title}}»?",
+  "TRACK": "Registrar",
+  "PROBE_ERROR": "El seguimiento automático de apps no puede leer la ventana activa. En macOS, permite Ultra Tasks en Privacidad y seguridad → Automatización y Accesibilidad.",
+  "UNSUPPORTED": "El seguimiento automático de apps solo funciona en macOS y Windows."
+}

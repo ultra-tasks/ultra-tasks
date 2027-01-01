@@ -1,14 +1,24 @@
 {
   "CFG": {
-    "API_KEY": "Trello API key",
-    "API_KEY_DESC": "Insert the Trello API key here.",
-    "TOKEN": "Trello API token",
-    "TOKEN_DESC": "Insert the Trello API token here.",
-    "BOARD": "Trello board",
+    "API_KEY": "Clave de API de Trello",
+    "API_KEY_DESC": "Introduce aquí la clave de API de Trello.",
+    "TOKEN": "Token de API de Trello",
+    "TOKEN_DESC": "Introduce aquí el token de API de Trello.",
+    "BOARD": "Tablero de Trello",
     "BOARD_DESC": "Select the board to search and import cards from. Enter your API key and token first, then the list loads.",
-    "FILTER_USERNAME": "Filter by Trello username",
-    "FILTER_USERNAME_DESC": "If provided, only imports cards assigned to this Trello username.",
-    "HOW_TO_GET_TOKEN": "¿Cómo obtener un token?"
+    "FILTER_USERNAME": "Filtrar por usuario de Trello",
+    "FILTER_USERNAME_DESC": "Si se indica, solo se importan las tarjetas asignadas a este usuario de Trello.",
+    "DEFAULT_LIST_ID": "Lista predeterminada de Trello",
+    "DEFAULT_LIST_ID_DESC": "Selecciona la lista donde se añaden las tarjetas de Trello creadas automáticamente. Si no se define, se usa la primera lista abierta del tablero. Selecciona un tablero y haz clic en «Recargar opciones» para rellenar este desplegable.",
+    "HOW_TO_GET_TOKEN": "¿Cómo obtener un token?",
+    "MOVE_TO_DONE_LIST": "Completar tarjetas moviéndolas a una lista de hechas",
+    "DONE_LIST": "Lista de hechas",
+    "COMPLETION_PREVIEW": "Vista previa: al completar una tarea, su tarjeta se mueve a la lista de hechas sin archivarse. Al reabrirla, se mueve a la lista predeterminada y se desarchiva. Elige dos listas distintas de este tablero. Los cambios solo se envían para los campos cuya dirección de sincronización permite escribir."
+  },
+  "ERRORS": {
+    "DEFAULT_LIST_ID_REQUIRED": "No hay ninguna lista abierta en el tablero de Trello seleccionado para crear tarjetas.",
+    "COMPLETION_LISTS_REQUIRED": "Elige listas abiertas distintas, una predeterminada y otra de hechas, en el tablero seleccionado antes de sincronizar la finalización.",
+    "WRONG_BOARD": "Esta tarjeta pertenece a otro tablero de Trello. No se envió ningún cambio."
   },
   "DISPLAY": {
     "SUMMARY": "Resumen",

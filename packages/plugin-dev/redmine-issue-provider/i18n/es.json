@@ -2,6 +2,7 @@
   "CFG": {
     "HOST": "Host (por ejemplo: https://redmine.org)",
     "API_KEY": "Clave de acceso a la API",
+    "HOW_TO_GET_TOKEN": "Cómo encontrar tu clave de API (Mi cuenta → Clave de acceso a la API)",
     "PROJECT_ID": "Identificador del proyecto",
     "PROJECT_ID_DESC": "Se puede encontrar como parte de la URL al ver el proyecto en el navegador.",
     "SCOPE": "Alcance",
