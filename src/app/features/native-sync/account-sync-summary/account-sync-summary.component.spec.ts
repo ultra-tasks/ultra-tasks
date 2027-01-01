@@ -137,11 +137,10 @@ describe('AccountSyncSummaryComponent', () => {
 
     it('explains that the Account ID is not a password and proves no ownership', () => {
       render();
-      expect(text()).toContain(T.ACCOUNT_STATUS.ACCOUNT_ID_HINT);
-      // The copy button is described by that hint.
+      // The copy button is described by that hint, which is also its tooltip.
       const copy = el().querySelector<HTMLButtonElement>('.ass__copy')!;
-      const hint = el().querySelector('.ass__hint')!;
-      expect(copy.getAttribute('aria-describedby')).toBe(hint.id);
+      const hint = document.getElementById(copy.getAttribute('aria-describedby')!);
+      expect(hint?.textContent).toBe(T.ACCOUNT_STATUS.ACCOUNT_ID_HINT);
       expect(copy.getAttribute('aria-label')).toBe(T.ACCOUNT_STATUS.COPY_ACCOUNT_ID);
     });
 

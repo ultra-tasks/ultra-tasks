@@ -422,6 +422,31 @@
                 {{ identity()?.email }}
               </h2>
               <p class="quiet">{{ serverHost }}</p>
+              @if (identity()?.id; as id) {
+                <p class="quiet account-id">
+                  <span>{{ T.ACCOUNT_PAGE.ACCOUNT_ID | translate }}</span>
+                  <!-- Together, so the button stays beside an ID that wraps. -->
+                  <span class="id-copy"
+                    ><code class="account-id-value">{{ id }}</code>
+                    <!-- The tooltip also describes the button: what the ID is for, and what it is not. -->
+                    <button
+                      class="copy-id"
+                      mat-icon-button
+                      type="button"
+                      [attr.aria-label]="T.ACCOUNT_PAGE.COPY_ACCOUNT_ID | translate"
+                      [matTooltip]="T.ACCOUNT_PAGE.ACCOUNT_ID_HINT | translate"
+                      (click)="copyAccountId()"
+                    >
+                      <mat-icon aria-hidden="true">{{
+                        copyResult() === 'copied' ? 'check' : 'content_copy'
+                      }}</mat-icon>
+                    </button></span
+                  >
+                </p>
+                @if (copyResult() === 'failed') {
+                  <p class="problem">{{ T.ACCOUNT_PAGE.COPY_FAILED | translate }}</p>
+                }
+              }
             </div>
           </div>
           @let status = accountStatus();
@@ -507,6 +532,17 @@
           >
             {{ announcement() }}
           </p>
+          <p
+            class="cdk-visually-hidden copy-status"
+            role="status"
+            aria-live="polite"
+          >
+            @if (copyResult() === 'copied') {
+              {{ T.ACCOUNT_PAGE.COPIED | translate }}
+            } @else if (copyResult() === 'failed') {
+              {{ T.ACCOUNT_PAGE.COPY_FAILED | translate }}
+            }
+          </p>
           @if (!showDataCard() && status.severity !== 'error') {
             <ng-container [ngTemplateOutlet]="stepError" />
           }
@@ -576,56 +612,6 @@
                 <div>
                   <dt>{{ T.ACCOUNT_PAGE.SERVER_ADDRESS | translate }}</dt>
                   <dd>{{ native.serverUrl }}</dd>
-                </div>
-                <div>
-                  <dt id="account-id-label">
-                    {{ T.ACCOUNT_PAGE.ACCOUNT_ID | translate }}
-                  </dt>
-                  <dd class="copy-row">
-                    <input
-                      class="value"
-                      type="text"
-                      readonly
-                      aria-labelledby="account-id-label"
-                      aria-describedby="account-id-hint"
-                      [value]="identity()?.id ?? ''"
-                      (focus)="$any($event.target).select()"
-                    />
-                    <button
-                      mat-stroked-button
-                      class="mat-button-compact"
-                      type="button"
-                      [attr.aria-label]="T.ACCOUNT_PAGE.COPY_ACCOUNT_ID | translate"
-                      (click)="copyAccountId()"
-                    >
-                      @if (copyResult() === 'copied') {
-                        <mat-icon aria-hidden="true">check</mat-icon
-                        >{{ T.ACCOUNT_PAGE.COPIED | translate }}
-                      } @else {
-                        {{ T.ACCOUNT_PAGE.COPY | translate }}
-                      }
-                    </button>
-                  </dd>
-                  <dd
-                    class="quiet"
-                    id="account-id-hint"
-                  >
-                    {{ T.ACCOUNT_PAGE.ACCOUNT_ID_HINT | translate }}
-                  </dd>
-                  @if (copyResult() === 'failed') {
-                    <dd class="problem">{{ T.ACCOUNT_PAGE.COPY_FAILED | translate }}</dd>
-                  }
-                  <dd
-                    class="cdk-visually-hidden copy-status"
-                    role="status"
-                    aria-live="polite"
-                  >
-                    @if (copyResult() === 'copied') {
-                      {{ T.ACCOUNT_PAGE.COPIED | translate }}
-                    } @else if (copyResult() === 'failed') {
-                      {{ T.ACCOUNT_PAGE.COPY_FAILED | translate }}
-                    }
-                  </dd>
                 </div>
               </dl>
               @if (native.linked()) {

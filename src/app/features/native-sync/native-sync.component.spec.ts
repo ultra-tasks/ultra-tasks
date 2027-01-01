@@ -959,16 +959,15 @@ describe('NativeSyncComponent', () => {
     it('keeps the account ID read-only, copyable and clearly not a password', async () => {
       signIn();
       await render();
-      el<HTMLElement>('details.account-details summary')!.click();
-      await settle();
-      const id = el<HTMLInputElement>('input[readonly]')!;
-      expect(id.value).toBe(ACCOUNT_ID);
-      expect(text()).toContain('Account ID');
-      expect(text()).toContain(
+      // With the identity, so it is there without opening Details.
+      expect(el('.identity code')!.textContent).toBe(ACCOUNT_ID);
+      expect(el('.identity')!.textContent).toContain('Account ID');
+      const copy = el<HTMLButtonElement>('button.copy-id')!;
+      expect(copy.getAttribute('aria-label')).toBe('Copy Account ID');
+      const hint = document.getElementById(copy.getAttribute('aria-describedby')!);
+      expect(hint!.textContent).toBe(
         'Share this ID with support. It is not a password and does not prove you own the account.',
       );
-      const copy = button('Copy')!;
-      expect(copy.getAttribute('aria-label')).toBe('Copy Account ID');
       expect(el('[role="status"].copy-status')!.textContent!.trim()).toBe('');
       copy.click();
       await settle();
@@ -980,7 +979,7 @@ describe('NativeSyncComponent', () => {
       signIn();
       share.copyToClipboard.and.resolveTo({ success: false });
       await render();
-      button('Copy')!.click();
+      el<HTMLButtonElement>('button.copy-id')!.click();
       await settle();
       expect(el('[role="status"].copy-status')!.textContent).toContain('Could not copy');
     });

@@ -140,9 +140,38 @@
 
 .identity {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--s2);
   min-width: 0;
+}
+
+// Read-only and easy to select whole: it is read out to support, not typed.
+.account-id {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--s);
+  font: var(--type-meta);
+
+  code {
+    min-width: 0;
+    font: var(--type-meta);
+    font-family: var(--font-mono-stack);
+    user-select: all;
+    overflow-wrap: anywhere;
+  }
+
+  .id-copy {
+    display: flex;
+    align-items: center;
+    gap: var(--s-half);
+    min-width: 0;
+  }
+
+  button {
+    flex: none;
+    --icon-btn-size: var(--ctl-sm);
+  }
 }
 
 .avatar {
@@ -273,27 +302,6 @@ details {
 .problem {
   color: var(--color-danger);
   font: var(--type-meta);
-}
-
-.copy-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--s);
-
-  .value {
-    flex: 1 1 18rem;
-    min-width: 0;
-    padding: var(--s);
-    font-family: var(--font-mono-stack);
-    font-size: var(--font-size-sm);
-    border: 1px solid var(--input-border-color);
-    border-radius: var(--r-sm);
-    background: transparent;
-    color: inherit;
-
-    @include noIosFocusZoomOnTouch();
-  }
 }
 
 .options-body {

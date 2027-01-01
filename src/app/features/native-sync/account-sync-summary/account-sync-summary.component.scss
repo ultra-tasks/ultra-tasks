@@ -21,7 +21,7 @@
 
 .ass__who {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--s2);
 }
 
@@ -106,15 +106,32 @@
 }
 
 // Read-only and easy to select whole: it is read out to support, not typed.
-.ass__id {
+.ass__account-id {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--s);
   font: var(--type-meta);
-  font-family: var(--font-mono-stack);
-  user-select: all;
-  overflow-wrap: anywhere;
-}
 
-.ass__copy {
-  flex: none;
+  code {
+    min-width: 0;
+    font: var(--type-meta);
+    font-family: var(--font-mono-stack);
+    user-select: all;
+    overflow-wrap: anywhere;
+  }
+
+  .id-copy {
+    display: flex;
+    align-items: center;
+    gap: var(--s-half);
+    min-width: 0;
+  }
+
+  button {
+    flex: none;
+    --icon-btn-size: var(--ctl-sm);
+  }
 }
 
 .ass__provider {

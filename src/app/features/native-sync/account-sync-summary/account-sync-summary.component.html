@@ -17,6 +17,25 @@
             @if (syncSource(); as source) {
               <p class="ass__meta">{{ source }}</p>
             }
+            <p class="ass__meta ass__account-id">
+              <span>{{ T.ACCOUNT_STATUS.ACCOUNT_ID | translate }}</span>
+              <!-- Together, so the button stays beside an ID that wraps. -->
+              <span class="id-copy"
+                ><code class="ass__id">{{ who.id }}</code>
+                <!-- The tooltip also describes the button: what the ID is for, and what it is not. -->
+                <button
+                  class="ass__copy"
+                  mat-icon-button
+                  type="button"
+                  [attr.aria-label]="T.ACCOUNT_STATUS.COPY_ACCOUNT_ID | translate"
+                  [matTooltip]="T.ACCOUNT_STATUS.ACCOUNT_ID_HINT | translate"
+                  (click)="copyAccountId()"
+                >
+                  <!-- The icon turns into a check for a moment, so there is nothing to shift. -->
+                  <mat-icon>{{ copied() ? 'check' : 'content_copy' }}</mat-icon>
+                </button></span
+              >
+            </p>
           </div>
         </div>
       }
@@ -210,34 +229,6 @@
             >chevron_right</mat-icon
           >
         </button>
-      }
-      @if (identity(); as who) {
-        <div class="action-row">
-          <span class="icon-tile"><mat-icon aria-hidden="true">badge</mat-icon></span>
-          <div class="action-row__text">
-            <span class="action-row__title">{{
-              T.ACCOUNT_STATUS.ACCOUNT_ID | translate
-            }}</span>
-            <code class="ass__id">{{ who.id }}</code>
-            <span
-              class="ass__hint action-row__help"
-              [id]="uid + '-id-hint'"
-              >{{ T.ACCOUNT_STATUS.ACCOUNT_ID_HINT | translate }}</span
-            >
-          </div>
-          <button
-            class="ass__copy"
-            mat-icon-button
-            type="button"
-            [attr.aria-label]="T.ACCOUNT_STATUS.COPY_ACCOUNT_ID | translate"
-            [attr.aria-describedby]="uid + '-id-hint'"
-            [matTooltip]="T.ACCOUNT_STATUS.COPY_ACCOUNT_ID | translate"
-            (click)="copyAccountId()"
-          >
-            <!-- The icon turns into a check for a moment, so there is nothing to shift. -->
-            <mat-icon>{{ copied() ? 'check' : 'content_copy' }}</mat-icon>
-          </button>
-        </div>
       }
     </div>
     @if (!compact()) {
