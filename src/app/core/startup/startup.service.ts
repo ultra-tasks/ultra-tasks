@@ -294,12 +294,13 @@ export class StartupService {
   }
 
   private async _initTauriAssistantBridge(): Promise<void> {
-    // A build constant, so that the other platforms do not ship the assistant tools.
-    if (!ULTRA_TASKS_TAURI_BUILD) return;
     try {
-      const { TauriAssistantBridgeService } =
-        await import('../electron/tauri-assistant-bridge.service');
-      await this._injector.get(TauriAssistantBridgeService).init();
+      // A build constant, so that the other platforms do not ship the assistant tools.
+      if (ULTRA_TASKS_TAURI_BUILD) {
+        const { TauriAssistantBridgeService } =
+          await import('../electron/tauri-assistant-bridge.service');
+        await this._injector.get(TauriAssistantBridgeService).init();
+      }
     } catch {
       Log.err('Tauri: Could not start assistant access');
     }
