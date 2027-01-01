@@ -69,6 +69,9 @@ interface TauriClosePrompt {
   dialog?: MatDialogRef<DialogConfirmComponent, boolean>;
 }
 
+/** Set by the `define` option of each build configuration in angular.json. */
+declare const ULTRA_TASKS_TAURI_BUILD: boolean;
+
 @Injectable({
   providedIn: 'root',
 })
@@ -236,6 +239,7 @@ export class StartupService {
       this._uiHelperService.initElectron();
     } else if (IS_TAURI) {
       await this._initTauriDesktop(onTauriAddTask);
+      await this._initTauriAssistantBridge();
     } else {
       // WEB VERSION
       window.addEventListener('beforeunload', (e) => {
@@ -286,6 +290,19 @@ export class StartupService {
       await tauriDesktop.ready();
     } catch {
       Log.err('Tauri: Could not initialize desktop lifecycle events');
+    }
+  }
+
+  private async _initTauriAssistantBridge(): Promise<void> {
+    try {
+      // A build constant, so that the other platforms do not ship the assistant tools.
+      if (ULTRA_TASKS_TAURI_BUILD) {
+        const { TauriAssistantBridgeService } =
+          await import('../electron/tauri-assistant-bridge.service');
+        await this._injector.get(TauriAssistantBridgeService).init();
+      }
+    } catch {
+      Log.err('Tauri: Could not start assistant access');
     }
   }
 

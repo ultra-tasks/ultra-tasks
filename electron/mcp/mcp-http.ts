@@ -6,21 +6,18 @@ import {
   writeJsonResponse,
 } from '../http-utils';
 import {
-  AssistantAuthorization,
   authenticateAssistantCredential,
   isAssistantAccessEnabled,
   recordAssistantRequest,
 } from './assistant-access';
 import {
-  handleMcpMessage,
   INVALID_REQUEST,
   isAcceptedProtocolHeader,
   JsonRpcResponseBody,
-  McpHttpReply,
-  parseErrorReply,
   unsupportedVersionReply,
 } from './mcp-protocol';
-import { ForwardToRenderer, isToolGranted, listGrantedTools, runTool } from './mcp-tools';
+import { handleAuthorizedMcpRequest, isSuccessfulReply } from './mcp-request';
+import { ForwardToRenderer } from './mcp-tools';
 
 /**
  * The HTTP side of the assistant (MCP) endpoint on the local REST API
@@ -146,73 +143,19 @@ export const handleMcpHttpRequest = async (
     return;
   }
 
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(raw.toString('utf8'));
-  } catch {
-    const reply = parseErrorReply();
-    writeReply(res, reply.status, reply.body);
-    return;
-  }
-
-  // A named request uses the same permissions from dispatch through response.
-  // Drop its result if the key was rotated or its grant changed mid-flight.
-  const getCurrentAuthorization = (): AssistantAuthorization | undefined => {
-    const current = authenticateAssistantCredential(credential);
-    if (
-      authorization.projectAccess &&
-      (current?.projectAccess?.scopes !== authorization.projectAccess.scopes ||
-        current.projectAccess.projectIds !== authorization.projectAccess.projectIds)
-    ) {
-      return undefined;
-    }
-    return current;
-  };
-  const getScopes = (): AssistantAuthorization['scopes'] =>
-    getCurrentAuthorization()?.scopes ?? [];
-  const forward: ForwardToRenderer = (request) => {
-    const current = getCurrentAuthorization();
-    if (!current) {
-      return Promise.resolve({
-        status: 403,
-        body: { ok: false, error: { code: 'NOT_PERMITTED', message: '' } },
-      });
-    }
-    if (!current.projectAccess) {
-      return deps.forward(request);
-    }
-    const needsScopedRoute = request.method === 'GET' && request.path !== '/status';
-    return deps.forward({
-      ...request,
-      path: needsScopedRoute ? `/assistant${request.path}` : request.path,
-      source: 'mcp',
-      assistantAccess: current.projectAccess,
-    });
-  };
-  let reply: McpHttpReply;
-  try {
-    reply = await handleMcpMessage(
-      parsed,
-      { mcpMethod: headerValue(req.headers['mcp-method']) },
-      {
-        serverVersion: deps.serverVersion,
-        listTools: () => listGrantedTools(getScopes()),
-        hasTool: (name) => isToolGranted(name, getScopes()),
-        callTool: (name, args) =>
-          runTool(name, args, getScopes, forward, authorization.connectionId),
-      },
-    );
-  } catch {
-    // Never the exception text: it can carry request content.
-    writeError(res, 500, 'Internal error');
-    return;
-  }
+  const reply = await handleAuthorizedMcpRequest({
+    rawBody: raw.toString('utf8'),
+    mcpMethod: headerValue(req.headers['mcp-method']),
+    serverVersion: deps.serverVersion,
+    authorization,
+    getAuthorization: () => authenticateAssistantCredential(credential),
+    forward: deps.forward,
+  });
   if (
     authorization.connectionId &&
-    reply.status === 200 &&
-    reply.body &&
-    'result' in reply.body &&
-    getCurrentAuthorization()
+    isSuccessfulReply(reply) &&
+    authenticateAssistantCredential(credential)?.projectAccess?.scopes ===
+      authorization.projectAccess?.scopes
   ) {
     recordAssistantRequest(authorization.connectionId);
   }

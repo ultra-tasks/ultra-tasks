@@ -165,7 +165,7 @@ export const toNamedEntity = (
 });
 
 export const byteLength = (value: unknown): number =>
-  Buffer.byteLength(JSON.stringify(value), 'utf8');
+  new TextEncoder().encode(JSON.stringify(value)).length;
 
 /**
  * Keeps as many leading items as fit the response cap. The list is already
