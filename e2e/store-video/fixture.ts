@@ -198,16 +198,18 @@ export const test = base.extend<VideoFixtures>({
           opacity: 0 !important;
         }
         /* Hide Material dialogs that would modal over the actual reel, but
-           keep the import encryption warning actionable during the trimmed
+           keep the restore confirmations actionable during the trimmed
            pre-roll seed import. focus-mode-overlay is its own element, not a
            mat-dialog, so it's unaffected. The backdrop goes too: it would
            otherwise dim the whole frame, e.g. behind a reminder dialog. */
         body:not([data-sp-video-variant="updates"]):not([data-sp-video-variant="demo"])
-          .cdk-overlay-pane:has(.mat-mdc-dialog-container):not(:has(dialog-import-encryption-warning)),
+          .cdk-overlay-pane:has(.mat-mdc-dialog-container):not(:has(dialog-confirm, dialog-import-encryption-warning)),
         body:not([data-sp-video-variant="updates"]):not([data-sp-video-variant="demo"])
-          .cdk-overlay-pane:has(mat-dialog-container):not(:has(dialog-import-encryption-warning)),
+          .cdk-overlay-pane:has(mat-dialog-container):not(:has(dialog-confirm, dialog-import-encryption-warning)),
         body:not([data-sp-video-variant="updates"]):not([data-sp-video-variant="demo"])
-          .cdk-overlay-backdrop:has(+ .cdk-overlay-pane mat-dialog-container):not(:has(+ .cdk-overlay-pane dialog-import-encryption-warning)) {
+          .cdk-overlay-backdrop:has(+ .cdk-overlay-pane mat-dialog-container):not(
+            :has(+ .cdk-overlay-pane :is(dialog-confirm, dialog-import-encryption-warning))
+          ) {
           display: none !important;
         }
         /* Hide every Material snack bar — beat 1's task-add and beat 4's
