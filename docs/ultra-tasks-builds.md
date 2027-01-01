@@ -8,9 +8,9 @@
 - **macOS:** choose `arm64` for Apple Silicon, `x64` for Intel, or the Universal DMG for either. Open the DMG and move Ultra Tasks into Applications. ZIP alternatives are also available. The 0.4.0 release workflow requires Developer ID signing and notarization for the published downloads. Local builds can use ad-hoc signing. See the release notes for the signing status of earlier downloads.
 - **Linux (x64):** install the DEB or RPM with your distribution's package manager, or make the AppImage executable and open it. The AppImage may require FUSE support from your distribution.
 
-- **Android:** download a signed APK from the [download page](https://ultratasks.app/download/#android) or GitHub release. Android may ask you to allow installations from your browser or file manager. A variant without Google Play services is also available.
+- **Android:** install from [Google Play](https://ultratasks.app/download/android-play), or download a signed APK from the [download page](https://ultratasks.app/download/#android) or GitHub release. Android may ask you to allow installations from your browser or file manager. A variant without Google Play services is also available.
 
-These downloads are not in app stores yet; iOS is not available. Upstream Super Productivity store links install Super Productivity.
+The desktop downloads are not in app stores yet. The iOS beta is open to invited TestFlight testers. Upstream Super Productivity store links install Super Productivity.
 
 Updates are installed manually. The optional update check notifies you about a new release; it does not install it. Keep a backup before upgrading or trying development builds.
 
