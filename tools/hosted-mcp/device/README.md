@@ -51,5 +51,5 @@ Ultra Tasks key and the corresponding relay access for a lasting disconnect.
 ## Test
 
 ```sh
-npm run quiet -- test:electron:file tools/hosted-mcp/device/index.test.cjs
+npm run quiet -- test:hosted-mcp
 ```

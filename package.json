@@ -189,6 +189,7 @@
     "test:affected": "node tools/test-affected.js",
     "test:file": "cross-env TZ='Europe/Berlin' ng test --watch=false --include",
     "test:electron": "node --test --test-reporter=dot electron/*.test.cjs",
+    "test:hosted-mcp": "node --test --test-reporter=dot tools/hosted-mcp/device/index.test.cjs tools/hosted-mcp/relay/relay.test.mjs tools/hosted-mcp/hosted-flow.test.mjs",
     "test:electron:file": "node --test --test-reporter=spec",
     "test:fast": "cross-env TZ='Europe/Berlin' NODE_OPTIONS='--max-old-space-size=4096' ng test --watch=false --no-code-coverage --source-map=false",
     "test:fast:watch": "cross-env TZ='Europe/Berlin' NODE_OPTIONS='--max-old-space-size=4096' ng test --browsers ChromeHeadless --no-code-coverage --source-map=false",

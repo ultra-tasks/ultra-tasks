@@ -133,5 +133,5 @@ retrying the same `add_task` call.
 ## Test
 
 ```sh
-npm run quiet -- test:electron:file tools/hosted-mcp/relay/relay.test.mjs tools/hosted-mcp/hosted-flow.test.mjs
+npm run quiet -- test:hosted-mcp
 ```

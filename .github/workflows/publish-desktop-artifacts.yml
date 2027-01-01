@@ -60,6 +60,7 @@ jobs:
           test "$(find downloads -name '*.AppImage' | wc -l)" -eq 1
           test "$(find downloads -name '*.deb' | wc -l)" -eq 1
           test "$(find downloads -name '*.rpm' | wc -l)" -eq 1
+          test "$(find downloads -name '*.mcpb' | wc -l)" -eq 1
           if [ "$PUBLISH_EXISTING_DRAFT" = true ]; then
             gh api --paginate --slurp "repos/$GH_REPO/releases?per_page=100" |
               jq -e --arg tag "$TAG" --arg sha "$SOURCE_SHA" --argjson prerelease "$PRERELEASE" '

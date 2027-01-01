@@ -32,6 +32,7 @@ jobs:
       - run: npm run lint
       - run: npx playwright install --with-deps chromium
       - run: npm run test:ci
+      - run: npm run test:hosted-mcp
       - run: npm run int:test
       - run: npm run buildFrontend:e2e
       - name: Verify settings and plugin flows
@@ -147,6 +148,13 @@ jobs:
           else
             npx electron-builder --config electron-builder.desktop.yaml --${{ matrix.platform }} --publish never
           fi
+      - name: Package Claude Desktop extension
+        # Platform-independent, so one job builds it for every download.
+        if: matrix.platform == 'linux'
+        run: |
+          node tools/mcpb/pack.js
+          # upload-artifact keeps paths relative to a common parent folder.
+          cp dist/ultra-tasks.mcpb .tmp/app-builds/
       - name: Verify packaged require targets
         shell: bash
         run: |
@@ -224,6 +232,7 @@ jobs:
             .tmp/app-builds/*.AppImage
             .tmp/app-builds/*.deb
             .tmp/app-builds/*.rpm
+            .tmp/app-builds/*.mcpb
           if-no-files-found: error
   publish:
     if: ${{ !inputs.dry_run && inputs.publish_release }}
@@ -254,6 +263,7 @@ jobs:
           test "$(find downloads -name '*.AppImage' | wc -l)" -eq 1
           test "$(find downloads -name '*.deb' | wc -l)" -eq 1
           test "$(find downloads -name '*.rpm' | wc -l)" -eq 1
+          test "$(find downloads -name '*.mcpb' | wc -l)" -eq 1
           (cd downloads && sha256sum * > SHA256SUMS.txt)
           # GITHUB_TOKEN deliberately prevents inherited tag/release workflows
           # from submitting this GitHub-only release to upstream stores.

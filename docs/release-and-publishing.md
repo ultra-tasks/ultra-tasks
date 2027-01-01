@@ -111,6 +111,9 @@ workflow revisions. It does not rebuild or move an existing tag.
 macOS currently also produces a Universal DMG through the inherited target list,
 so publication expects three DMGs, two ZIPs, two Windows executables, and one
 Linux x64 download each in AppImage, DEB, and RPM format.
+Publication also expects the Claude Desktop extension, `ultra-tasks.mcpb`, which
+the Linux job packs. Build runs from before this file was added cannot be published
+with the current workflow.
 
 For Ultra Tasks desktop downloads, dispatch **Desktop GitHub Release**
 (`desktop-release.yml`) from the reviewed `main` commit. It validates the app,
