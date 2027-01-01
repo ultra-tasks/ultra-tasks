@@ -1,0 +1,144 @@
+name: Stage Release Draft
+# Collects tested packages from finished builds of one commit into a draft GitHub
+# release. Publish the draft afterwards with publish-desktop-artifacts.yml and
+# publish_existing_draft=true.
+on:
+  workflow_dispatch:
+    inputs:
+      desktop_run_id:
+        description: Desktop GitHub Release run
+        required: true
+        type: string
+      tauri_run_id:
+        description: Tauri Desktop Release Candidate run with sign_macos enabled
+        required: true
+        type: string
+      android_run_id:
+        description: Android APK run
+        required: true
+        type: string
+      web_run_id:
+        description: Web App on Release run
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: stage-release
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+      DESKTOP_RUN: ${{ inputs.desktop_run_id }}
+      TAURI_RUN: ${{ inputs.tauri_run_id }}
+      ANDROID_RUN: ${{ inputs.android_run_id }}
+      WEB_RUN: ${{ inputs.web_run_id }}
+    steps:
+      - name: Verify the builds passed and share one commit
+        id: source
+        shell: bash
+        run: |
+          set -euo pipefail
+          sha=
+          verify_run() {
+            [[ "$1" =~ ^[0-9]+$ ]]
+            gh api "repos/$GH_REPO/actions/runs/$1" > /tmp/run.json
+            jq -e --arg path ".github/workflows/$2" '
+              .path == $path and .event == "workflow_dispatch" and .conclusion == "success"' /tmp/run.json
+            local head
+            head=$(jq -r .head_sha /tmp/run.json)
+            test "${sha:=$head}" = "$head"
+          }
+          verify_run "$DESKTOP_RUN" desktop-release.yml
+          verify_run "$TAURI_RUN" tauri-release-candidate.yml
+          verify_run "$ANDROID_RUN" build-android.yml
+          verify_run "$WEB_RUN" build-update-web-app-on-release.yml
+          # A dry run also succeeds, so check that the desktop run validated the app.
+          gh api "repos/$GH_REPO/actions/runs/$DESKTOP_RUN/jobs?per_page=50" |
+            jq -e 'any(.jobs[]; .name == "validate" and .conclusion == "success")'
+          # Public Mac downloads must be notarized.
+          gh api "repos/$GH_REPO/actions/runs/$TAURI_RUN/jobs?per_page=50" |
+            jq -e '[.jobs[].steps[] | select(.name == "Notarize and staple the macOS disk image" and .conclusion == "success")] | length == 2'
+          # Later commits may change only automation, docs and the notes themselves.
+          gh api "repos/$GH_REPO/compare/$sha...$GITHUB_SHA" |
+            jq -e '(.status == "identical" or .status == "ahead") and
+              all(.files[]?.filename; startswith(".github/workflows/") or startswith("docs/") or . == "build/desktop-release-notes.md")'
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Collect and name the packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s globstar nullglob
+          VERSION=$(node -p "require('./package.json').version")
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/stage/assets"
+          cd "$RUNNER_TEMP/stage"
+          one() {
+            local target="$1"
+            shift
+            test "$#" -eq 1 || { echo "::error::Expected one file for $target, found $#"; exit 1; }
+            test ! -e "assets/$target"
+            mv -- "$1" "assets/$target"
+          }
+          for name in win mac linux claude-extension; do
+            gh run download "$DESKTOP_RUN" --name "desktop-$name" --dir "desktop-$name"
+          done
+          for file in desktop-*/*; do one "${file##*/}" "$file"; done
+          test "$(ls assets/*.exe | wc -l)" -eq 2
+          test "$(ls assets/*.dmg | wc -l)" -eq 3
+          test "$(ls assets/*.zip | wc -l)" -eq 2
+          test "$(ls assets/*.{AppImage,deb,rpm,mcpb} | wc -l)" -eq 4
+
+          gh run download "$TAURI_RUN" --dir tauri
+          tauri="Ultra-Tasks-Tauri-Preview-$VERSION"
+          for arch in x64 arm64; do
+            one "$tauri-Windows-$arch.exe" tauri/tauri-candidate-windows-$arch-*/**/*-setup.exe
+            one "$tauri-macOS-$arch.dmg" tauri/tauri-candidate-macos-$arch-*/**/*.dmg
+          done
+          for type in AppImage deb rpm; do
+            one "$tauri-Linux-x64.$type" tauri/tauri-candidate-linux-x64-*/**/*."$type"
+          done
+
+          gh run download "$ANDROID_RUN" --name sup-android-release --dir android
+          one "Ultra-Tasks-$VERSION-Android.apk" android/**/play/release/*.apk
+          one "Ultra-Tasks-$VERSION-Android-FDroid.apk" android/**/fdroid/release/*.apk
+
+          gh run download "$WEB_RUN" --name ultra-tasks-web --dir web
+          (cd web && sha256sum --strict --check "ultra-tasks-web-$VERSION.tar.gz.sha256")
+          one "ultra-tasks-web-$VERSION.tar.gz" web/*.tar.gz
+          one "ultra-tasks-web-$VERSION.tar.gz.sha256" web/*.sha256
+
+          cd assets
+          for file in *; do
+            case "$file" in
+              *"$VERSION"* | ultra-tasks.mcpb) ;;
+              *) echo "::error::$file is not version $VERSION"; exit 1 ;;
+            esac
+          done
+          LC_ALL=C sha256sum -- * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+      - name: Create the draft release
+        shell: bash
+        env:
+          SOURCE_SHA: ${{ steps.source.outputs.sha }}
+        run: |
+          set -euo pipefail
+          TAG="ultra-tasks-v$VERSION"
+          gh api --paginate --slurp "repos/$GH_REPO/releases?per_page=100" |
+            jq -e --arg tag "$TAG" 'all(flatten(1)[]; .tag_name != $tag)' > /dev/null ||
+            { echo "::error::A release or draft for $TAG already exists"; exit 1; }
+          PRERELEASE=$(node -p "require('./tools/release-version').getReleaseInfo('$TAG').prerelease")
+          head -1 build/desktop-release-notes.md | grep -Fx "# Ultra Tasks $VERSION"
+          cp build/desktop-release-notes.md "$RUNNER_TEMP/notes.md"
+          printf '\nBuilt and tested from commit `%s`.\n' "$SOURCE_SHA" >> "$RUNNER_TEMP/notes.md"
+          gh release create "$TAG" "$RUNNER_TEMP"/stage/assets/* --target "$SOURCE_SHA" \
+            --title "Ultra Tasks $VERSION" --notes-file "$RUNNER_TEMP/notes.md" --draft --prerelease="$PRERELEASE"
