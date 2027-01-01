@@ -1,6 +1,6 @@
 # Tauri v2 desktop evaluation
 
-This branch adds a separate desktop host for the existing Angular app. Its name is **Ultra Tasks Tauri** and its application identifier is `app.ultratasks.tauri`. The default local trial uses its own WebView profile and runs with sync disabled. An opt-in mode in the packaged Windows and macOS builds opens a separate profile for UltraSync account use.
+This branch adds a separate desktop host for the existing Angular app. Its name is **Ultra Tasks Tauri** and its application identifier is `app.ultratasks.tauri`. The default local trial uses its own WebView profile and runs with sync disabled. An opt-in mode in the packaged Windows and macOS builds opens a separate profile for Ultra Tasks account use.
 
 ## Build and test
 
@@ -45,7 +45,7 @@ Quit Tauri and reopen Electron with the original profile. The export leaves the 
 
 Tauri changes made after export stay in the trial profile. Create an ordinary encrypted backup in Tauri if you need to preserve them before switching back. Reconcile those changes in Electron before syncing. A full backup restore replaces the receiving app's dataset and can propagate that replacement to other devices when sync is active.
 
-## Test cutover with an existing UltraSync account
+## Test cutover with an existing Ultra Tasks account
 
 Use the packaged app on Windows or on macOS 14 or later. Close any open Tauri window first, then launch the account mode from PowerShell or the macOS Terminal.
 
@@ -61,7 +61,7 @@ Use `--account-profile-dir <absolute folder>` to select a new directory for a di
 
 Plugins are unavailable in this mode. Synced plugin preferences still belong to the account and apply when you reopen Electron.
 
-1. In Electron, connect to an UltraSync test account and wait for the workspace to finish syncing. Keep the original Electron profile signed in so it can receive changes when you return to it. Confirm any changes from a second device have arrived before leaving Electron.
+1. In Electron, connect to an Ultra Tasks test account and wait for the workspace to finish syncing. Keep the original Electron profile signed in so it can receive changes when you return to it. Confirm any changes from a second device have arrived before leaving Electron.
 2. Open the fresh Tauri account-mode profile. Sign in to the same account again, complete its verification steps, and wait for the existing account workspace to download. Compare representative tasks, project membership, and any recent edits with Electron. Quit and relaunch Tauri with the same account-mode arguments to check that the protected session is restored.
 3. For a two-device check, make a distinct task edit in each app and confirm both edits arrive in the other app. Wait for Tauri to report **Up to date** before closing it. Reopen the original Electron profile and wait for it to sync. The server carries the Tauri edits back to Electron. If Tauri is offline or still has pending edits, reopen it and let it sync before returning to Electron.
 
@@ -85,7 +85,7 @@ Start with an opt-in trial before broad desktop adoption. Keep an Electron downl
 
 The [candidate workflow](../.github/workflows/tauri-release-candidate.yml) packages Windows x64 and ARM64, macOS Intel and Apple Silicon, and Linux x64 when the pilot branch is pushed. It uploads test artifacts to GitHub Actions. Windows runs the installed-app smoke, with migration and rollback on x64. Linux checks the packaged GTK window under X11. macOS verifies the disk image and app bundle. Device testing still needs to cover native macOS behavior, Linux Wayland, accessibility, and production signing and upgrade paths.
 
-For a first public Windows preview, verify the signed installer on a clean machine and keep its separate app identity. Try an encrypted backup from the current Electron release and reopen the original Electron profile afterward. If the preview enables UltraSync, verify its packaged origin and password and browser sign-in with a disposable account on the actual target server. Browser sign-in runs through the system browser. Keep Tauri open until sign-in completes. If Tauri quits while waiting, start sign-in again.
+For a first public Windows preview, verify the signed installer on a clean machine and keep its separate app identity. Try an encrypted backup from the current Electron release and reopen the original Electron profile afterward. If the preview enables Ultra Tasks sync, verify its packaged origin and password and browser sign-in with a disposable account on the actual target server. Browser sign-in runs through the system browser. Keep Tauri open until sign-in completes. If Tauri quits while waiting, start sign-in again.
 
 ## Desktop release gates
 
