@@ -188,7 +188,7 @@ describe('DailySummaryComponent', () => {
             useValue: {
               todayStr: () => '2026-01-15',
               getStartOfNextDayDiffMs: () => 0,
-              // Read only in the first hours of a day, when yesterday is included.
+              // Read only in the first hours after midnight, when yesterday counts too.
               getLogicalTodayDate: () => new Date(2026, 0, 15),
             },
           },
