@@ -8,9 +8,8 @@ import {
 import { Store } from '@ngrx/store';
 import { DateService } from '../../core/date/date.service';
 import { PlannerActions } from './store/planner.actions';
-import { selectTaskFeatureState } from '../tasks/store/task.selectors';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { switchMap, distinctUntilChanged, map } from 'rxjs/operators';
+import { switchMap } from 'rxjs/operators';
 import {
   filterPlannerDayMapByProject,
   ProjectScope,
@@ -26,7 +25,6 @@ import { selectPlannerDayMap } from './store/planner.selectors';
 import { PlannerUnscheduledPanelComponent } from './planner-unscheduled-panel/planner-unscheduled-panel.component';
 import { PlannerUnscheduledPanelService } from './planner-unscheduled-panel/planner-unscheduled-panel.service';
 import { GlobalTrackingIntervalService } from '../../core/global-tracking-interval/global-tracking-interval.service';
-import { combineLatest } from 'rxjs';
 
 @Component({
   selector: 'planner',
@@ -95,24 +93,12 @@ export class PlannerComponent {
   });
 
   constructor() {
-    // Keyed on the ids array (its ref survives entity-only updates such as the
-    // per-second time-tracking tick) plus the logical day, the two inputs the
-    // cleanup reducer actually depends on.
-    combineLatest([
-      this._store.select(selectTaskFeatureState).pipe(
-        map((taskState) => taskState.ids as string[]),
-        distinctUntilChanged(),
-      ),
-      this._globalTrackingIntervalService.todayDateStr$,
-    ])
+    this._globalTrackingIntervalService.todayDateStr$
       .pipe(takeUntilDestroyed())
-      .subscribe(([allTaskIds]) => {
+      .subscribe(() =>
         this._store.dispatch(
-          PlannerActions.cleanupOldAndUndefinedPlannerTasks({
-            today: this._dateService.todayStr(),
-            allTaskIds,
-          }),
-        );
-      });
+          PlannerActions.cleanupOldPlannerDays({ today: this._dateService.todayStr() }),
+        ),
+      );
   }
 }

@@ -23,6 +23,7 @@ import {
   TaskState,
   TaskWithSubTasks,
 } from './task.model';
+import { PendingDoneTasks } from './util/pending-done-tasks';
 import { select, Store } from '@ngrx/store';
 import {
   addSubTask,
@@ -205,6 +206,7 @@ export class TaskService {
   private _lastFocusedTaskEl: WeakRef<HTMLElement> | null = null;
   private _allTasks$: Observable<Task[]> = this._store.pipe(select(selectAllTasks));
   private _taskEntities = this._store.selectSignal(selectTaskEntities);
+  private _pendingDone = new PendingDoneTasks();
 
   private _unsyncedContexts: Map<
     string,
@@ -1232,25 +1234,28 @@ export class TaskService {
    * Toggle done state, skipping the checkmark animation when animations are off.
    * `record` lets a user gesture enter a history; when it declines (returns false)
    * the ordinary update runs.
-   * Returns the timeout handle so callers can clear it on destroy.
    */
   toggleDoneWithAnimation(
     taskId: string,
     isDone: boolean,
     setAnimation: (animate: boolean) => void,
     record?: (expected: boolean, value: boolean) => boolean,
-  ): number | undefined {
+  ): void {
+    // A second toggle while the checkmark still animates unticks the task.
+    if (this._pendingDone.cancel(taskId) && !isDone) return setAnimation(false);
     if (
       isDone ||
       this._globalConfigService.misc()?.isDisableAnimations ||
       globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches
     ) {
-      setAnimation(false);
       if (!record?.(isDone, !isDone)) this.update(taskId, { isDone: !isDone });
-      return undefined;
+      return setAnimation(false);
     }
     setAnimation(true);
-    return window.setTimeout(() => record?.(false, true) || this.setDone(taskId), 200);
+    this._pendingDone.add(taskId, () => {
+      const isOpen = this._taskEntities()[taskId]?.isDone === false;
+      if (isOpen && !record?.(false, true)) this.setDone(taskId);
+    });
   }
 
   showSubTasks(id: string): void {
@@ -1310,12 +1315,8 @@ export class TaskService {
   // BEWARE: does only work for task model updates, but not for related models
   async updateEverywhere(id: string, changedFields: Partial<Task>): Promise<void> {
     const state = await this.taskFeatureState$.pipe(first()).toPromise();
-    const { entities } = state;
-    if (entities[id]) {
-      this.update(id, changedFields);
-    } else {
-      await this.updateArchiveTask(id, changedFields);
-    }
+    if (state.entities[id]) this.update(id, changedFields);
+    else await this.updateArchiveTask(id, changedFields);
   }
 
   // TODO remove in favor of calling this directly

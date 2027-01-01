@@ -24,6 +24,7 @@ import { map } from 'rxjs/operators';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { PREFERS_REDUCED_MOTION } from '../../util/prefers-reduced-motion';
+import { isInputElement } from '../../util/dom-element';
 
 // Mirror $layout-xs and $layout-sm in styles/mixins/_media-queries.scss: `mq(xs, max)`
 // and `mq(sm, max)` are exactly these two queries.
@@ -217,8 +218,19 @@ export class LayoutService {
       return;
     }
 
+    const focusedBefore = document.activeElement;
     this._pendingTaskRevealTimeout = window.setTimeout(() => {
       this._pendingTaskRevealTimeout = undefined;
+      // Someone who moved on to a text field since, e.g. by opening the search
+      // again, keeps it. The field the jump started in may still be closing.
+      const focused = document.activeElement;
+      if (
+        focused !== focusedBefore &&
+        focused instanceof HTMLElement &&
+        isInputElement(focused)
+      ) {
+        return;
+      }
       this.focusTaskInViewWhenReady(taskId, onSuccess, retriesLeft - 1);
     }, LayoutService._TASK_FOCUS_RETRY_DELAY);
   }

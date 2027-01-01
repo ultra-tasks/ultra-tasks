@@ -275,27 +275,23 @@ describe('IssueService', () => {
       const backgroundLookup = new Promise<null>((resolve) => {
         releaseBackgroundLookup = () => resolve(null);
       });
-      taskServiceSpy.checkForTaskWithIssueEverywhere.and.returnValues(
-        backgroundLookup,
-        Promise.resolve(null),
-        Promise.resolve(null),
-      );
+      taskServiceSpy.checkForTaskWithIssueEverywhere.and.returnValue(backgroundLookup);
 
       const backgroundImport = service.addTaskFromIssue({
         ...options,
         isAutoImport: true,
         isAddToBacklog: true,
       });
-      let results: (string | undefined)[] = [];
+      let results: unknown[] = [];
       Promise.all([
         backgroundImport,
-        issueSearch.addTaskFromExistingTaskOrIssue(suggestion, false, true),
-        issueSearch.addTaskFromExistingTaskOrIssue(suggestion, false, true),
-      ]).then((ids) => (results = ids));
+        issueSearch.addTaskFromExistingTaskOrIssue(suggestion, false),
+        issueSearch.addTaskFromExistingTaskOrIssue(suggestion, false),
+      ]).then((added) => (results = added));
       flushMicrotasks();
 
-      // Both foreground lookups saw no task while the background owns the import.
-      expect(taskServiceSpy.checkForTaskWithIssueEverywhere).toHaveBeenCalledTimes(3);
+      // Both foreground selections leave the lookup to the running import.
+      expect(taskServiceSpy.checkForTaskWithIssueEverywhere).toHaveBeenCalledTimes(1);
       expect(taskServiceSpy.add).not.toHaveBeenCalled();
       releaseBackgroundLookup();
       flushMicrotasks();
@@ -304,7 +300,11 @@ describe('IssueService', () => {
       expect(taskServiceSpy.add.calls.mostRecent().args[1]).toBeTrue();
       // The Planner caller needs this ID to plan its selected day and emit
       // afterTaskAdd. A duplicate selection must not emit a second completion.
-      expect(results).toEqual(['new-task-id', 'new-task-id', undefined]);
+      expect(results).toEqual([
+        'new-task-id',
+        { taskId: 'new-task-id', isNewTask: true },
+        undefined,
+      ]);
       injector.destroy();
     }));
 
@@ -535,6 +535,31 @@ describe('IssueService', () => {
       // For non-ICAL types, should still call moveToCurrentWorkContext
       expect(taskServiceSpy.moveToCurrentWorkContext).toHaveBeenCalled();
     });
+  });
+
+  describe('addOrReuseTaskFromIssue - existing task (#12810)', () => {
+    for (const isFromArchive of [true, false]) {
+      it(`returns the task it ${isFromArchive ? 'restored from the archive' : 'moved here'}`, async () => {
+        const task = createMockTask({ issueType: 'GITHUB' });
+        taskServiceSpy.checkForTaskWithIssueEverywhere.and.resolveTo({
+          task,
+          subTasks: null,
+          isFromArchive,
+        });
+        taskServiceSpy.getByIdWithSubTaskData$.and.returnValue(
+          of(task as TaskWithSubTasks),
+        );
+
+        expect(
+          await service.addOrReuseTaskFromIssue({
+            issueDataReduced: { id: '43', title: 'Fix login' },
+            issueProviderId: 'github-provider-1',
+            issueProviderKey: 'GITHUB',
+          }),
+        ).toEqual({ taskId: task.id, isNewTask: false });
+        expect(taskServiceSpy.add).not.toHaveBeenCalled();
+      });
+    }
   });
 
   describe('addTaskFromIssue - getTaskDefaults', () => {

@@ -102,7 +102,6 @@
 
   // State-based styles using host classes
   &.isCtrlKeyPressed {
-    .current-time,
     .work-start > div,
     .work-end > div,
     schedule-event,
@@ -128,7 +127,6 @@
   // When dragging without shift key, disable pointer events on schedule-events
   // This prevents dropping tasks on other events (forces time-based scheduling)
   &.is-dragging:not(.isShiftKeyPressed) {
-    .current-time,
     schedule-event,
     schedule-event ::ng-deep * {
       pointer-events: none !important;
@@ -422,6 +420,8 @@ schedule-tray {
 }
 
 .current-time {
+  // A click in the row the line is drawn in belongs to the day column below it.
+  pointer-events: none;
   border-top: 2px solid var(--c-accent);
   position: relative;
   top: calc(50% - 1px);

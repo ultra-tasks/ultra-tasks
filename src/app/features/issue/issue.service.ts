@@ -12,6 +12,7 @@ import { unique } from '../../util/unique';
 import { generateCalendarTaskId } from '../calendar-integration/generate-calendar-task-id';
 import { generatePlainspaceTaskId } from './providers/plainspace/generate-plainspace-task-id';
 import {
+  AddedIssueTask,
   BuiltInIssueProviderKey,
   IssueData,
   IssueDataReduced,
@@ -119,7 +120,7 @@ export class IssueService {
 
   private _pendingIssueImports = new Map<
     string,
-    { promise: Promise<string | undefined>; hasForegroundRequest: boolean }
+    { promise: Promise<AddedIssueTask | undefined>; hasForegroundRequest: boolean }
   >();
   private _taskService = inject(TaskService);
   private _pendingRemoteIssueDelete = inject(PendingRemoteIssueDeleteService);
@@ -537,7 +538,16 @@ export class IssueService {
     }
   }
 
+  /** Returns the ID of the new task, or undefined if the issue already has a task. */
   async addTaskFromIssue(options: AddTaskFromIssueOptions): Promise<string | undefined> {
+    const added = await this.addOrReuseTaskFromIssue(options);
+    return added?.isNewTask ? added.taskId : undefined;
+  }
+
+  /** Like `addTaskFromIssue`, but also returns the task the issue already had. */
+  async addOrReuseTaskFromIssue(
+    options: AddTaskFromIssueOptions,
+  ): Promise<AddedIssueTask | undefined> {
     const { issueDataReduced, issueProviderId } = options;
     if (!issueDataReduced || !issueDataReduced.id || !issueProviderId) {
       throw new Error('No issueData');
@@ -575,21 +585,21 @@ export class IssueService {
     isForceDefaultProject = false,
     isAutoImport = false,
     isSourceDetail = false,
-  }: AddTaskFromIssueOptions): Promise<string | undefined> {
+  }: AddTaskFromIssueOptions): Promise<AddedIssueTask | undefined> {
     const issueIdCandidates = this._getIssueIdCandidates(
       issueProviderKey,
       issueDataReduced,
     );
 
-    if (
-      await this._checkAndHandleIssueAlreadyAdded(
-        issueProviderKey,
-        issueProviderId,
-        issueDataReduced.id.toString(),
-        { issueIdCandidates },
-      )
-    ) {
-      return undefined;
+    const existingTaskId = await this._checkAndHandleIssueAlreadyAdded(
+      issueProviderKey,
+      issueProviderId,
+      issueDataReduced.id.toString(),
+      issueIdCandidates,
+    );
+    if (existingTaskId === null) return undefined;
+    if (existingTaskId) {
+      return { taskId: existingTaskId, isNewTask: false };
     }
 
     // Search/backlog rows can contain decorated titles and omit writable fields.
@@ -789,7 +799,7 @@ export class IssueService {
       );
     }
 
-    return taskId;
+    return { taskId, isNewTask: true };
   }
 
   private async _addSubTasks(
@@ -935,24 +945,20 @@ export class IssueService {
     }
   }
 
+  /**
+   * Returns the ID of the task the issue already has, which it restores or moves here,
+   * or null if that task has to be left alone.
+   */
   private async _checkAndHandleIssueAlreadyAdded(
     issueType: IssueProviderKey,
     issueProviderId: string,
     issueId: string,
-    opts?: { issueIdCandidates?: string[] },
-  ): Promise<boolean> {
-    const idsToCheck = Array.from(
-      new Set(
-        opts?.issueIdCandidates && opts.issueIdCandidates.length
-          ? [issueId, ...opts.issueIdCandidates]
-          : [issueId],
-      ),
-    );
-
+    issueIdCandidates: string[] = [],
+  ): Promise<string | null | undefined> {
     let res: Awaited<
       ReturnType<typeof this._taskService.checkForTaskWithIssueEverywhere>
     > | null = null;
-    for (const candidateId of idsToCheck) {
+    for (const candidateId of unique([issueId, ...issueIdCandidates])) {
       res = await this._taskService.checkForTaskWithIssueEverywhere(
         candidateId,
         issueType,
@@ -964,7 +970,7 @@ export class IssueService {
     }
 
     // Snapshot/stopped provenance also reserves the identity; polling must not restore it.
-    if (res?.task.integration) return true;
+    if (res?.task.integration) return null;
     if (res?.isFromArchive) {
       this._taskService.restoreTask(res.task, res.subTasks || []);
       this._snackService.open({
@@ -972,7 +978,7 @@ export class IssueService {
         msg: T.F.TASK.S.FOUND_RESTORE_FROM_ARCHIVE,
         translateParams: { title: res.task.title },
       });
-      return true;
+      return res.task.id;
     } else if (res?.task) {
       if (
         res.task.projectId &&
@@ -998,7 +1004,7 @@ export class IssueService {
               this._navigateToTaskService.navigate(taskId, false);
             },
           });
-          return true;
+          return res.task.id;
         }
         this._projectService.moveTaskToTodayList(res.task.id, res.task.projectId);
         this._snackService.open({
@@ -1006,7 +1012,7 @@ export class IssueService {
           msg: T.F.TASK.S.FOUND_MOVE_FROM_BACKLOG,
           translateParams: { title: res.task.title },
         });
-        return true;
+        return res.task.id;
       } else if (issueType === ICAL_TYPE) {
         // For calendar events, don't move to today - just show snackbar with navigation
         const taskId = res.task.id;
@@ -1019,14 +1025,14 @@ export class IssueService {
             this._navigateToTaskService.navigate(taskId, false);
           },
         });
-        return true;
+        return res.task.id;
       } else {
         const taskWithTaskSubTasks = await this._taskService
           .getByIdWithSubTaskData$(res.task.id)
           .toPromise();
         // Nothing to move if the task vanished between the lookup and here (#9946).
         if (!taskWithTaskSubTasks) {
-          return false;
+          return undefined;
         }
         this._taskService.moveToCurrentWorkContext(taskWithTaskSubTasks);
         this._snackService.open({
@@ -1040,11 +1046,11 @@ export class IssueService {
               : 'another tag',
           },
         });
-        return true;
+        return res.task.id;
       }
     }
 
-    return false;
+    return undefined;
   }
 
   /**

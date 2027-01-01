@@ -45,9 +45,21 @@ describe('PluginBridgeTaskUpdateService', () => {
   it('dismisses the reminder when the time is removed', () => {
     setTask({ dueWithTime, remindAt: dueWithTime });
 
-    service.update('t1', { dueWithTime: undefined });
+    service.update('t1', { dueWithTime: null });
 
-    expect(taskService.update).toHaveBeenCalledOnceWith('t1', { dueWithTime: undefined });
+    expect(taskService.update).toHaveBeenCalledOnceWith('t1', { dueWithTime: null });
+    expect(dispatchSpy).toHaveBeenCalledOnceWith(
+      TaskSharedActions.dismissReminderOnly({ id: 't1', isSkipSnack: true }),
+    );
+  });
+
+  // The plugin API maps null to undefined, which JSON drops from the synced update.
+  it('dismisses the reminder a plugin clears itself', () => {
+    setTask({ dueWithTime, remindAt: dueWithTime });
+
+    service.update('t1', { remindAt: undefined });
+
+    expect(taskService.update).toHaveBeenCalledOnceWith('t1', { remindAt: undefined });
     expect(dispatchSpy).toHaveBeenCalledOnceWith(
       TaskSharedActions.dismissReminderOnly({ id: 't1', isSkipSnack: true }),
     );
