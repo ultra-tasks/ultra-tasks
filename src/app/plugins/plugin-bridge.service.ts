@@ -947,7 +947,6 @@ export class PluginBridgeService implements OnDestroy {
       this._globalConfigService.cfg()?.tasks?.defaultProjectId,
     );
 
-    let createdTask: Task;
     if (taskData.parentId) {
       // Let the ordinary addSubTask effect parse due date, deadline and
       // priority; time estimates are available synchronously on creation.
@@ -971,13 +970,12 @@ export class PluginBridgeService implements OnDestroy {
           isIgnoreShortSyntax: !!taskData.isIgnoreShortSyntax,
         }),
       );
-      createdTask = newTask;
 
       PluginLog.log('PluginBridge: Subtask added successfully', {
-        taskId: createdTask.id,
+        taskId: newTask.id,
       });
 
-      return createdTask.id;
+      return newTask.id;
     } else {
       // For main tasks, use the regular add method
       const taskId = this._taskService.add(
@@ -1765,9 +1763,10 @@ export class PluginBridgeService implements OnDestroy {
     if (!shortSyntaxConfig.isEnableDue) {
       return { title: originalTitle, timeProps: {} };
     }
-    const { title: cleanedTitle, ...timeProps } = parseTimeSpentChanges({
-      title: originalTitle,
-    });
+    const { title: cleanedTitle, ...timeProps } = parseTimeSpentChanges(
+      { title: originalTitle },
+      this._dateService.todayStr(),
+    );
     return { title: cleanedTitle ?? originalTitle, timeProps };
   }
 

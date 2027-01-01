@@ -1,7 +1,7 @@
 import {
   integrationForTask,
   matchesIntegration,
-  canDeleteIntegrationTimeBlock,
+  allowsIntegrationWrites,
 } from '../integrations/integration.model';
 import { nanoid } from 'nanoid';
 import typia from 'typia';
@@ -508,9 +508,7 @@ export class TaskService {
           issueProviderId: t.issueProviderId!,
         })),
     );
-    this._timeBlockDeleteSidecar.set(
-      tasks.filter(canDeleteIntegrationTimeBlock).map((t) => t.id),
-    );
+    this._timeBlockDeleteSidecar.set(tasks.filter(allowsIntegrationWrites));
     this._store.dispatch(TaskSharedActions.deleteTasks({ taskIds, tasks }));
   }
 

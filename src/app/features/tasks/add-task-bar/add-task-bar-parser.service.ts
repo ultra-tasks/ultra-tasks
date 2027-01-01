@@ -156,6 +156,7 @@ export class AddTaskBarParserService {
       'replace',
       true,
       dateLocale,
+      this._dateService.todayStr(),
     );
 
     if (parseRunId !== this._parseRunId) {

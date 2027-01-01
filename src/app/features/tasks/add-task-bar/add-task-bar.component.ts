@@ -73,6 +73,7 @@ import { dateStrToUtcDate } from '../../../util/date-str-to-utc-date';
 import { isValidSplitTime } from '../../../util/is-valid-split-time';
 import { getRepeatDueWithTime } from '../../task-repeat-cfg/store/get-repeat-due-with-time.util';
 import { remindOptionToMilliseconds } from '../util/remind-option-to-milliseconds';
+import { getNewTagsConfirmData } from '../util/get-new-tags-confirm';
 import { unique } from '../../../util/unique';
 import { MentionConfigService } from '../mention-config.service';
 import { TaskRepeatCfgService } from '../../task-repeat-cfg/task-repeat-cfg.service';
@@ -95,7 +96,6 @@ import { DateService } from '../../../core/date/date.service';
 import { MenuTreeService } from '../../menu-tree/menu-tree.service';
 import { SelectOptionRowComponent } from '../../../ui/select-option-row/select-option-row.component';
 import { toPersistableRemindOption } from '../../planner/dialog-schedule-task/task-reminder-options.const';
-import { escapeHtml } from '../../../util/escape-html';
 import { ShortSyntaxConfig } from '../../config/global-config.model';
 import { Project } from '../../project/project.model';
 import { Tag } from '../../tag/tag.model';
@@ -332,6 +332,7 @@ export class AddTaskBarComponent implements AfterViewInit, OnInit, OnDestroy {
           defaultColor: activeWorkContext?.theme?.primary || DEFAULT_PROJECT_COLOR,
           shortSyntaxConfig,
           dateLocale: this._dateTimeFormatService.dateInputLocale(),
+          todayStr: this._dateService.todayStr(),
         }),
       ),
     ),
@@ -1135,24 +1136,12 @@ export class AddTaskBarComponent implements AfterViewInit, OnInit, OnDestroy {
 
   private async _confirmNewTags(): Promise<boolean> {
     const newTagTitles = unique(this.stateService.state().newTagTitles);
-    const isMultiple = newTagTitles.length > 1;
     // Same dialog as creating tags from a title edit. The confirm button has
     // focus: Enter creates the tags the user just typed instead of silently
     // dropping them.
     const dialogRef = this._matDialog.open(DialogConfirmComponent, {
       restoreFocus: true,
-      data: {
-        okTxt: isMultiple
-          ? T.F.TASK.D_CONFIRM_SHORT_SYNTAX_NEW_TAGS.OK
-          : T.F.TASK.D_CONFIRM_SHORT_SYNTAX_NEW_TAG.OK,
-        message: isMultiple
-          ? T.F.TASK.D_CONFIRM_SHORT_SYNTAX_NEW_TAGS.MSG
-          : T.F.TASK.D_CONFIRM_SHORT_SYNTAX_NEW_TAG.MSG,
-        translateParams: {
-          tagsTxt: `<strong>${escapeHtml(newTagTitles.join(', '))}</strong>`,
-        },
-        isFocusConfirm: true,
-      },
+      data: getNewTagsConfirmData(newTagTitles),
     });
     const isConfirmed = await dialogRef.afterClosed().toPromise();
     // Back to the bar for the next task

@@ -25,7 +25,7 @@ import { WorkContextService } from '../../work-context/work-context.service';
 import { Router } from '@angular/router';
 import { TODAY_TAG } from '../tag.const';
 import { fastArrayCompare } from '../../../util/fast-array-compare';
-import { getDbDateStr } from '../../../util/get-db-date-str';
+import { DateService } from '../../../core/date/date.service';
 import { TranslateService } from '@ngx-translate/core';
 import { PlannerService } from '../../planner/planner.service';
 import { selectAllTasksDueToday } from '../../planner/store/planner.selectors';
@@ -47,6 +47,7 @@ export class TagEffects {
   private _translateService = inject(TranslateService);
   private _plannerService = inject(PlannerService);
   private _taskPlanUndo = inject(TaskPlanUndoService);
+  private _dateService = inject(DateService);
 
   snackUpdateBaseSettings$ = createEffect(
     () =>
@@ -80,12 +81,18 @@ export class TagEffects {
             ico: 'today',
             translateParams: {
               date: formattedDate,
-              extra: await this._plannerService.getSnackExtraStr(getDbDateStr()),
+              extra: await this._plannerService.getSnackExtraStr(
+                this._dateService.todayStr(),
+              ),
             },
             // Undo for a single task planned through the task history (the swipe
             // menu's Today): the same Undo as Ctrl+Z.
             ...(taskIds.length === 1
-              ? this._taskPlanUndo.getSnackAction(undefined, getDbDateStr(), taskIds[0])
+              ? this._taskPlanUndo.getSnackAction(
+                  undefined,
+                  this._dateService.todayStr(),
+                  taskIds[0],
+                )
               : {}),
           });
         }),

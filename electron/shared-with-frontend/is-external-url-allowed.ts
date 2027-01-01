@@ -58,7 +58,14 @@ export const ALLOWED_EXTERNAL_URL_SCHEMES = [
   // only permit deep-links to explicit chat or project timelines, blocking arbitrary
   // prompt pre-fills or local folder initialization routes.
   'claude:',
+  // SnapNote note links (#12606). Its URL handler is undocumented, so this is
+  // restricted below in `isExternalUrlSchemeAllowed` to the one form known to
+  // carry only an opaque id.
+  'snapnote:',
 ];
+
+const SNAPNOTE_NOTE_URL_RE =
+  /^snapnote:\/\/note\?uuid=[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 const LOCAL_FILE_URL_PREFIX = 'file:///';
 const ASCII_CONTROL_CHAR_RE = /[\u0000-\u001f\u007f]/;
@@ -127,6 +134,9 @@ export const isExternalUrlSchemeAllowed = (url: unknown): boolean => {
     }
     const path = parsed.pathname;
     return path.startsWith('/chat/') || path.startsWith('/project/');
+  }
+  if (parsed.protocol === 'snapnote:') {
+    return SNAPNOTE_NOTE_URL_RE.test(trimmed);
   }
   if (parsed.protocol === 'file:') {
     // Allow ONLY the canonical local form `file:///<path>`. Anything with an

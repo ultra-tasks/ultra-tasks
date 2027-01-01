@@ -41,7 +41,10 @@ import {
   ScheduleFromCalendarEvent,
 } from '../schedule/schedule.model';
 import { getDbDateStr } from '../../util/get-db-date-str';
-import { selectCalendarProviders } from '../issue/store/issue-provider.selectors';
+import {
+  selectCalendarProviders,
+  selectEnabledIssueProviders,
+} from '../issue/store/issue-provider.selectors';
 import {
   IssueProvider,
   IssueProviderCalendar,
@@ -61,7 +64,6 @@ import {
 import { getEffectiveCheckInterval } from '../issue/providers/calendar/calendar.const';
 import { PluginIssueProviderRegistryService } from '../../plugins/issue-provider/plugin-issue-provider-registry.service';
 import { PluginHttpService } from '../../plugins/issue-provider/plugin-http.service';
-import { selectEnabledIssueProviders } from '../issue/store/issue-provider.selectors';
 import { PluginSearchResult } from '../../plugins/issue-provider/plugin-issue-provider.model';
 import { HiddenCalendarEventsService } from './hidden-calendar-events.service';
 import { TaskArchiveService } from '../archive/task-archive.service';
@@ -400,6 +402,8 @@ export class CalendarIntegrationService {
   public readonly skippedEventIds$ = new BehaviorSubject<string[]>([]);
 
   constructor() {
+    // The calendar day here and when saving below: this can run before the config,
+    // and with it the start of the next day, is loaded.
     if (localStorage.getItem(LS.CALENDER_EVENTS_LAST_SKIP_DAY) === getDbDateStr()) {
       try {
         const skippedEvIds = JSON.parse(

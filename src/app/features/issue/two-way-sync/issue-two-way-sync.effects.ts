@@ -52,6 +52,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { CaldavSyncAdapterService } from '../providers/caldav/caldav-sync-adapter.service';
 import { PlainspaceSyncAdapterService } from '../providers/plainspace/plainspace-sync-adapter.service';
 import { SnackService } from '../../../core/snack/snack.service';
+import { DateService } from '../../../core/date/date.service';
 import { DateTimeFormatService } from '../../../core/date-time-format/date-time-format.service';
 import {
   DeletedTaskIssueSidecarService,
@@ -184,6 +185,7 @@ export class IssueTwoWaySyncEffects {
   private readonly _adapterRegistry = inject(IssueSyncAdapterRegistryService);
   private readonly _snackService = inject(SnackService);
   private readonly _dateTimeFormatService = inject(DateTimeFormatService);
+  private readonly _dateService = inject(DateService);
   private readonly _deletedTaskIssueSidecar = inject(DeletedTaskIssueSidecarService);
   private readonly _pendingRemoteIssueDelete = inject(PendingRemoteIssueDeleteService);
   private readonly _deletedTagTitlesSidecar = inject(DeletedTagTitlesSidecarService);
@@ -739,6 +741,7 @@ export class IssueTwoWaySyncEffects {
       'combine',
       false,
       this._dateTimeFormatService.dateInputLocale(),
+      this._dateService.todayStr(),
     );
     return { title: r?.taskChanges.title ?? task.title, projectId: r?.projectId };
   }

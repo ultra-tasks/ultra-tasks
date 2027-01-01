@@ -170,14 +170,17 @@
           @if (customizedUndoneTasks(); as customized) {
             @if (customized.groups) {
               @for (group of customized.groups; track group.key) {
+                @let isCollapsed =
+                  customizerService.collapsedGroupIds().includes(group.key);
                 <collapsible
                   #groupPanel
                   class="task-section"
-                  [title]="group.key | scheduledDateGroup: todayStr()"
-                  [isIconBefore]="true"
-                  [isExpanded]="
-                    !customizerService.collapsedGroupIds().includes(group.key)
+                  [title]="
+                    (group.key | scheduledDateGroup: todayStr()) +
+                    (isCollapsed ? ' (' + group.tasks.length + ')' : '')
                   "
+                  [isIconBefore]="true"
+                  [isExpanded]="!isCollapsed"
                   (isExpandedChange)="onGroupExpandedChange(group.key, $event)"
                   [isGroup]="true"
                 >
@@ -380,13 +383,16 @@
                   @if (overduePanel.wasExpanded()) {
                     @if (overdueGroups(); as groups) {
                       @for (group of groups; track group.key) {
+                        @let isCollapsed =
+                          customizerService.collapsedGroupIds().includes(group.key);
                         <collapsible
                           class="task-section"
-                          [title]="group.key | scheduledDateGroup: todayStr()"
-                          [isIconBefore]="true"
-                          [isExpanded]="
-                            !customizerService.collapsedGroupIds().includes(group.key)
+                          [title]="
+                            (group.key | scheduledDateGroup: todayStr()) +
+                            (isCollapsed ? ' (' + group.tasks.length + ')' : '')
                           "
+                          [isIconBefore]="true"
+                          [isExpanded]="!isCollapsed"
                           (isExpandedChange)="onGroupExpandedChange(group.key, $event)"
                           [isGroup]="true"
                         >
@@ -437,13 +443,16 @@
                 @if (laterTodayPanel.wasExpanded()) {
                   @if (laterTodayGroups(); as groups) {
                     @for (group of groups; track group.key) {
+                      @let isCollapsed =
+                        customizerService.collapsedGroupIds().includes(group.key);
                       <collapsible
                         class="task-section"
-                        [title]="group.key | scheduledDateGroup: todayStr()"
-                        [isIconBefore]="true"
-                        [isExpanded]="
-                          !customizerService.collapsedGroupIds().includes(group.key)
+                        [title]="
+                          (group.key | scheduledDateGroup: todayStr()) +
+                          (isCollapsed ? ' (' + group.tasks.length + ')' : '')
                         "
+                        [isIconBefore]="true"
+                        [isExpanded]="!isCollapsed"
                         (isExpandedChange)="onGroupExpandedChange(group.key, $event)"
                         [isGroup]="true"
                       >
