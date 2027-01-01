@@ -33,7 +33,7 @@ const snapshot = (
       .subscribe((value) => (state = value))
       .unsubscribe();
     const cfg = Object.values(state.taskRepeatCfg.entities).find(
-      (entry) => entry?.title === name,
+      (entry) => entry?.title?.endsWith(name), // addTask() prefixes titles
     );
     if (!cfg) return { id: null, count: 0, done: false };
     const id = `rpt_${cfg.id}_2026-06-16`;
