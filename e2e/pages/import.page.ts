@@ -80,35 +80,8 @@ export class ImportPage extends BasePage {
     // Do NOT dispatch an additional change event — that would trigger the import twice.
     await this.fileInput.setInputFiles(filePath);
 
-    // Handle encryption warning dialog if it appears.
-    // The dialog may appear several seconds after setInputFiles because FileReader is async.
-    // Race: either the dialog appears (handle it) or the import completes without it.
-    // Catch the dialog timeout so a slow import (cold dev server, large seed) doesn't
-    // reject the race before importCompletePromise has a chance to resolve.
-    const encryptionWarning = this.page
-      .locator('dialog-import-encryption-warning')
-      .first();
-    const dialogOrImport = await Promise.race([
-      encryptionWarning
-        .waitFor({ state: 'visible', timeout: 15000 })
-        .then(() => 'dialog' as const)
-        .catch(() => 'no_dialog' as const),
-      importCompletePromise.then(() => 'import_complete' as const),
-    ]);
-
-    if (dialogOrImport === 'dialog') {
-      console.log('[ImportPage] Encryption warning dialog appeared - confirming import');
-      const confirmBtn = encryptionWarning.locator('button[color="warn"]');
-      await confirmBtn.click();
-      await encryptionWarning.waitFor({ state: 'hidden', timeout: 10000 });
-      // Now wait for the import to actually complete
-      await importCompletePromise;
-    } else if (dialogOrImport === 'no_dialog') {
-      // Dialog didn't appear within 15s — import is slow but may still complete.
-      // Wait for the import-complete signal (its own 60s timeout will catch a true hang).
-      await importCompletePromise;
-    }
-    // If 'import_complete', the import finished without showing the dialog
+    await this.confirmRestore();
+    await importCompletePromise;
 
     // Wait for Angular router navigation to TODAY tag (happens right after dispatch)
     const startTime = Date.now();
@@ -127,6 +100,19 @@ export class ImportPage extends BasePage {
     // Settings is a dialog: its backdrop covers the app header (sync button,
     // ...) until it is closed, and nothing after an import needs it open.
     await this.closeSettingsWindowIfOpen();
+  }
+
+  /**
+   * Accept the one question a restore asks before it replaces the workspace:
+   * the plain confirmation, or the encryption warning in its place when the
+   * backup's encryption setting differs. The dialog can take a few seconds to
+   * appear, because the file is read asynchronously.
+   */
+  async confirmRestore(): Promise<void> {
+    const dialog = this.page.locator('dialog-confirm, dialog-import-encryption-warning');
+    await dialog.waitFor({ state: 'visible', timeout: 30000 });
+    await dialog.locator('[e2e="confirmBtn"], button[color="warn"]').click();
+    await dialog.waitFor({ state: 'hidden', timeout: 10000 });
   }
 
   /**
