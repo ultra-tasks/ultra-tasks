@@ -53,6 +53,23 @@ describe('SyncBeforeReplacingRemoteService', () => {
     });
   });
 
+  it('only allows the explicit disable action to use its own plaintext rejection', async () => {
+    mockSyncWrapper.sync.and.callFake(async (_triggered, options) => {
+      options?.reportRejectedPlaintext?.();
+      return 'HANDLED_ERROR';
+    });
+    await expectAsync(service.syncForExplicitDisable()).toBeResolvedTo(
+      'rejected-plaintext',
+    );
+    await expectAsync(service.syncOrThrow()).toBeRejectedWithError(
+      /Sync did not complete/,
+    );
+    mockSyncWrapper.sync.and.resolveTo('HANDLED_ERROR');
+    await expectAsync(service.syncForExplicitDisable()).toBeRejectedWithError(
+      /Sync did not complete/,
+    );
+  });
+
   it('should throw while a part of the backlog is not downloaded yet', async () => {
     mockDownloadService.hasUnseenRemoteOps.and.returnValue(true);
 

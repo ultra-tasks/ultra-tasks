@@ -6,6 +6,7 @@ import {
 import { OperationCaptureService } from './operation-capture.service';
 import { OpLog } from '../../core/log';
 import { devError } from '../../util/dev-error';
+import { captureTodayPlanPlacement } from './today-plan-placement.capture';
 
 // ═══════════════════════════════════════════════════════════════════════════
 // ARCHITECTURAL DEBT: Module-Level State for Meta-Reducer Service Injection
@@ -266,6 +267,7 @@ export const operationCaptureMetaReducer = <S, A extends Action = Action>(
 
     // Only process persistent, non-remote actions
     if (isPersistentAction(action) && !(action as PersistentAction).meta.isRemote) {
+      captureTodayPlanPlacement(action, state, afterState);
       // Buffer actions during sync replay - they'll be processed after sync completes
       // with fresh vector clocks that include the newly-applied remote operations.
       // This prevents superseded operations that would immediately conflict.

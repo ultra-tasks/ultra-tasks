@@ -87,8 +87,8 @@
   },
   {
     "class": "remote-win-keeps-local-edit",
-    "ref": "#10260: divergence remains; the whole-entity winner carrying the creation baseline is an accepted residual (preservation oracle audit)",
-    "name": "a habit rename that loses to a count stays on its device only",
+    "ref": "fixed by #11184 (regression pin): the rename that loses whole-entity to the opaque count is re-sent as a patch of the fields the count left in state",
+    "name": "a habit rename that loses to a count reaches every device",
     "steps": [
       {
         "d": "C",
@@ -99,14 +99,13 @@
         "a": ["countHabit", "h1"]
       }
     ],
-    "primary": "divergence:.simpleCounter.entities.*.title",
-    "signatures": ["divergence:.simpleCounter.entities.*.title"],
+    "signatures": [],
     "rejections": []
   },
   {
     "class": "remote-win-keeps-local-edit",
-    "ref": "#10260: divergence remains; the whole-entity winner carrying the creation baseline is an accepted residual (preservation oracle audit)",
-    "name": "a task rename that loses to tracking stays on its device only",
+    "ref": "fixed by #11184 (regression pin); since #11883 the rename and the plan commute, so the server rejects the raw rename once and its patch re-send follows",
+    "name": "a task rename that loses to tracking reaches every device",
     "steps": [
       {
         "d": "C",
@@ -126,9 +125,8 @@
         "a": ["track", "t13", 2000]
       }
     ],
-    "primary": "divergence:.task.entities.*.title",
-    "signatures": ["divergence:.task.entities.*.title"],
-    "rejections": []
+    "signatures": [],
+    "rejections": ["CONFLICT_CONCURRENT [Task Shared] updateTask"]
   },
   {
     "class": "whole-entity-lww-drops-fields",
@@ -575,8 +573,8 @@
   },
   {
     "class": "list-order-divergence",
-    "ref": "#10381",
-    "name": "a task recreated after delete-vs-rename sits at different project positions",
+    "ref": "#10381, fixed here by restoring the relative placement of recreated root tasks (regression pin)",
+    "name": "a task recreated after delete-vs-rename sits at one project position",
     "steps": [
       {
         "d": "A",
@@ -587,17 +585,13 @@
         "a": ["renameTask", "t3", "C29"]
       }
     ],
-    "primary": "divergence:.project.entities.*.taskIds.*",
-    "signatures": [
-      "divergence:.project.entities.*.taskIds.*",
-      "restart-changed:.project.entities.*.taskIds.*"
-    ],
+    "signatures": [],
     "rejections": []
   },
   {
     "class": "restart-changes-state",
-    "ref": "#10381; the title loss is a time-only local side winning with a snapshot read before the batch (#10421), seen since #10428",
-    "name": "after a delete, a recreate and concurrent renames, a restart moves the task in Today; title and time stay",
+    "ref": "#10381; the title loss is a time-only local side winning with a snapshot read before the batch (#10421), seen since #10428; Today's order is fixed here by restoring the relative placement of recreated root tasks",
+    "name": "after a delete, a recreate and concurrent renames, a restart moves the task in the task ids; Today, title and time stay",
     "steps": [
       {
         "d": "A",
@@ -629,12 +623,10 @@
         "s": 1
       }
     ],
-    "primary": "restart-changed:.tag.entities.*.taskIds.*",
+    "primary": "restart-changed:.task.ids.*",
     "signatures": [
-      "divergence:.tag.entities.*.taskIds.*",
       "divergence:.task.ids.*",
       "older-write-won:task.title",
-      "restart-changed:.tag.entities.*.taskIds.*",
       "restart-changed:.task.ids.*"
     ],
     "rejections": ["CONFLICT_CONCURRENT [TASK] LWW Update"]

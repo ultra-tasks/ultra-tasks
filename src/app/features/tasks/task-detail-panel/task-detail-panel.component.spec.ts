@@ -722,6 +722,26 @@ describe('TaskDetailPanelComponent stale-focus guard', () => {
     editable.remove();
   }));
 
+  for (const closeClass of ['edge-close-handle', 'task-detail-close-btn']) {
+    it(`does not steal focus from the ${closeClass} while opening`, fakeAsync(() => {
+      (component as unknown as { itemEls: () => TaskDetailItemComponent[] }).itemEls =
+        () => [makeItem()];
+      const focusItemSpy = spyOn(component, 'focusItem');
+      const close = document.createElement('button');
+      close.className = closeClass;
+      document.body.appendChild(close);
+      try {
+        (component as unknown as { _focusFirst: () => void })._focusFirst();
+        close.focus();
+        tick(200);
+        expect(focusItemSpy).not.toHaveBeenCalled();
+        expect(document.activeElement).toBe(close);
+      } finally {
+        close.remove();
+      }
+    }));
+  }
+
   it('still focuses the panel item when focus is not in a text field', fakeAsync(() => {
     (component as unknown as { itemEls: () => TaskDetailItemComponent[] }).itemEls =
       () => [makeItem()];

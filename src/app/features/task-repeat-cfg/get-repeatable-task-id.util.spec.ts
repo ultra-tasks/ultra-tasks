@@ -1,4 +1,9 @@
-import { getRepeatableTaskId } from './get-repeatable-task-id.util';
+import {
+  getRepeatInstanceDay,
+  getRepeatableSubTaskId,
+  getRepeatableTaskId,
+  isRepeatableTaskId,
+} from './get-repeatable-task-id.util';
 
 describe('getRepeatableTaskId', () => {
   describe('valid inputs', () => {
@@ -91,5 +96,35 @@ describe('getRepeatableTaskId', () => {
         /dueDay must be in YYYY-MM-DD format/,
       );
     });
+  });
+});
+
+describe('getRepeatInstanceDay', () => {
+  it('uses the stable deterministic date instead of a rewritten created timestamp', () => {
+    expect(
+      getRepeatInstanceDay(
+        { id: 'rpt_cfg_2026-06-18', created: new Date(2026, 5, 15, 12).getTime() },
+        'cfg',
+      ),
+    ).toBe('2026-06-18');
+  });
+  it('uses the immutable creation date for legacy or other-series IDs', () => {
+    const created = new Date(2026, 5, 15, 12).getTime();
+    for (const id of ['old-task', 'rpt_other_2026-06-18', 'rpt_cfg_2026-06-18_sub_0']) {
+      expect(getRepeatInstanceDay({ id, created }, 'cfg')).toBe('2026-06-15');
+    }
+  });
+});
+
+describe('isRepeatableTaskId', () => {
+  it('recognizes a copy and the subtasks its series gave it', () => {
+    const id = getRepeatableTaskId('a_b', '2026-06-22');
+    expect(isRepeatableTaskId(id)).toBeTrue();
+    expect(isRepeatableTaskId(getRepeatableSubTaskId(id, 12))).toBeTrue();
+  });
+
+  it('rejects other task ids', () => {
+    for (const id of ['abc', 'rpt_cfg', 'x_rpt_cfg_2026-06-22', 'rpt_cfg_2026-06-22_x'])
+      expect(isRepeatableTaskId(id)).withContext(id).toBeFalse();
   });
 });

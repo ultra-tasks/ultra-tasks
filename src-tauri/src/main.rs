@@ -25,6 +25,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             desktop::complete_close,
             desktop::desktop_ready,
+            desktop::set_window_theme,
             desktop::show_or_focus,
             native_services::open_external,
             account_store::protected_account_session,
@@ -62,6 +63,19 @@ fn main() {
                 {
                     window = window.data_store_identifier(account_window.data_store_id);
                 }
+            }
+
+            // The material lives as long as the window. The renderer shows it through a
+            // transparent page while Glass is on and covers it otherwise.
+            #[cfg(target_os = "macos")]
+            {
+                use tauri::window::{Effect, EffectState, EffectsBuilder};
+                window = window.transparent(true).effects(
+                    EffectsBuilder::new()
+                        .effect(Effect::UnderWindowBackground)
+                        .state(EffectState::FollowsWindowActiveState)
+                        .build(),
+                );
             }
 
             window

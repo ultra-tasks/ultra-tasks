@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { Store } from '@ngrx/store';
 import {
   canonical,
+  mergeRecord,
   randomKey,
   seal,
   personalRecords,
@@ -28,6 +29,7 @@ describe('NativePersonalBridgeService', () => {
   let applied: Record<string, unknown> | undefined;
   let captureCheckpoint: unknown;
   let failApply: 'before commit' | 'after commit' | undefined;
+  let afterCutoff: (() => void) | undefined;
   let snapshot: jasmine.Spy;
   let client: SyncClient;
   beforeEach(() => {
@@ -35,6 +37,7 @@ describe('NativePersonalBridgeService', () => {
     applied = undefined;
     captureCheckpoint = undefined;
     failApply = undefined;
+    afterCutoff = undefined;
     snapshot = jasmine.createSpy().and.resolveTo({
       task: { ids: [], entities: {} },
       globalConfig: { sync: { isEnabled: false } },
@@ -101,7 +104,10 @@ describe('NativePersonalBridgeService', () => {
                 snapshotState: Record<string, unknown>;
                 nativeBaseline: { data: { namespace: string; envelope: unknown } };
               }>,
+              readBeforeCutoff: () => Promise<void>,
             ) => {
+              await readBeforeCutoff();
+              afterCutoff?.();
               const result = await prepare();
               if (failApply === 'before commit')
                 throw new Error('simulated durable apply failure');
@@ -156,6 +162,44 @@ describe('NativePersonalBridgeService', () => {
     await service.capture();
     expect(snapshot).toHaveBeenCalledTimes(1);
     expect(client.edit).toHaveBeenCalled();
+  });
+  it('excludes a timer edit after the cutoff from the native projection so deferred replay cannot count it twice', async () => {
+    const day = '2026-11-18';
+    const source = (elapsed: number): Record<string, unknown> => ({
+      task: {
+        ids: ['one'],
+        entities: {
+          one: { id: 'one', timeSpent: elapsed, timeSpentOnDay: { [day]: elapsed } },
+        },
+        currentTaskId: null,
+        selectedTaskId: null,
+      },
+      globalConfig: { sync: { isEnabled: false, syncProvider: null } },
+    });
+    const initial = await personalRecords(source(600_000), 'device');
+    await baseline(initial);
+    spyOn(client, 'records').and.returnValue(
+      Object.fromEntries(
+        Object.values(initial.records).map((record) => [
+          record.entityId,
+          { ...record, revision: 1, deleted: false },
+        ]),
+      ),
+    );
+    expect(await service.bind(client)).toBeTrue();
+    snapshot.and.resolveTo(source(600_000));
+    // Simulate a persistent action already reflected in NgRx during the remote
+    // apply window. The op-log hydration layer will replay it after replacement.
+    afterCutoff = () => snapshot.and.resolveTo(source(900_000));
+    await service.apply();
+    expect(client.edit).not.toHaveBeenCalled();
+    expect(applied!['task']).toEqual(
+      jasmine.objectContaining({
+        entities: jasmine.objectContaining({
+          one: jasmine.objectContaining({ timeSpent: 600_000 }),
+        }),
+      }),
+    );
   });
   it('requires an explicit connection after unlinking the same account', async () => {
     await baseline();
@@ -717,6 +761,106 @@ describe('NativePersonalBridgeService', () => {
       expect(client.edit).toHaveBeenCalledTimes(expectedEdits);
     });
   }
+  describe('a repeat copy that two devices created', () => {
+    const COPY = 'rpt_weekly_2026-12-28';
+    const BLANK = { id: COPY, title: 'Weekly', isDone: false, repeatCfgId: 'weekly' };
+    const DONE = { ...BLANK, isDone: true, doneOn: 1000 };
+    type Copy = typeof BLANK & { doneOn?: number; notes?: string };
+
+    const sourceWith = (copy?: Copy): Record<string, unknown> => ({
+      globalConfig: { sync: { isEnabled: false } },
+      task: {
+        ids: copy ? [copy.id] : [],
+        entities: copy ? { [copy.id]: copy } : {},
+        currentTaskId: null,
+        selectedTaskId: null,
+      },
+    });
+    const headsOf = async (copy?: Copy): Promise<Record<string, PlainHead>> =>
+      Object.fromEntries(
+        Object.values((await personalRecords(sourceWith(copy), 'other')).records).map(
+          (record) => [record.entityId, { ...record, revision: 1, deleted: false }],
+        ),
+      );
+
+    /** Queues the local copy, then rebases the queue as SyncClient.rebase does. */
+    const syncCopies = async (
+      local: Copy,
+      remote: Copy,
+      isRemoteDownloadedFirst: boolean,
+    ): Promise<{ copy: Copy; edits: number }> => {
+      await baseline(await personalRecords(sourceWith(), 'device'));
+      let heads = await headsOf(isRemoteDownloadedFirst ? remote : undefined);
+      const queue: { change: RecordChange; base: unknown }[] = [];
+      spyOn(client, 'records').and.callFake(() => heads);
+      (client.edit as jasmine.Spy).and.callFake(
+        async (_scopeId: string, changes: RecordChange[]) => {
+          for (const change of changes)
+            queue.push({ change, base: heads[change.entityId]?.value });
+          heads = {
+            ...heads,
+            ...Object.fromEntries(
+              changes.map((c) => [c.entityId, { ...c, revision: 0, deleted: false }]),
+            ),
+          } as Record<string, PlainHead>;
+        },
+      );
+      await service.bind(client);
+      snapshot.and.resolveTo(sourceWith(local));
+      await service.capture();
+
+      const merged = await headsOf(remote);
+      for (const { change, base } of queue) {
+        const value = mergeRecord(
+          base,
+          change.value,
+          merged[change.entityId]?.value,
+        ).value;
+        merged[change.entityId] = {
+          ...change,
+          value,
+          revision: 1,
+          deleted: false,
+        } as PlainHead;
+      }
+      heads = merged;
+      snapshot.and.resolveTo(sourceWith(local));
+      await service.apply();
+      const task = applied!['task'] as { entities: Record<string, Copy> };
+      return {
+        copy: task.entities[COPY],
+        edits: (client.edit as jasmine.Spy).calls.count(),
+      };
+    };
+
+    for (const isRemoteDownloadedFirst of [false, true]) {
+      const order = isRemoteDownloadedFirst ? 'already downloaded' : 'not yet seen';
+
+      it(`keeps this device's done beside a blank copy (${order})`, async () => {
+        const { copy } = await syncCopies(DONE, BLANK, isRemoteDownloadedFirst);
+        expect(copy).toEqual(DONE);
+      });
+
+      it(`keeps another device's done beside a blank copy (${order})`, async () => {
+        const { copy } = await syncCopies(BLANK, DONE, isRemoteDownloadedFirst);
+        expect(copy).toEqual(DONE);
+      });
+
+      it(`keeps a done beside another device's notes (${order})`, async () => {
+        const { copy } = await syncCopies(
+          DONE,
+          { ...BLANK, notes: 'Bring keys' },
+          isRemoteDownloadedFirst,
+        );
+        expect(copy).toEqual({ ...DONE, notes: 'Bring keys' });
+      });
+    }
+
+    it('queues a blank copy once', async () => {
+      const { edits } = await syncCopies(BLANK, BLANK, false);
+      expect(edits).toBe(1);
+    });
+  });
   it('cannot checkpoint a volatile SDK intent after a partially failed capture batch', async () => {
     await baseline();
     await service.bind(client);

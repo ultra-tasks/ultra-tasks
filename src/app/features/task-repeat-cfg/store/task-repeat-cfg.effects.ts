@@ -35,6 +35,7 @@ import { getDbDateStr } from '../../../util/get-db-date-str';
 import { TaskArchiveService } from '../../archive/task-archive.service';
 import { AddTasksForTomorrowService } from '../../add-tasks-for-tomorrow/add-tasks-for-tomorrow.service';
 import { DateService } from '../../../core/date/date.service';
+import { getNewestRepeatInstance } from '../get-newest-repeat-instance.util';
 import { LocalExternalSyncSuppressionService } from '../../integrations/local-external-sync-suppression.service';
 import {
   addSubTask,
@@ -548,10 +549,11 @@ export class TaskRepeatCfgEffects {
                         if (!liveInstances || liveInstances.length === 0) {
                           return EMPTY;
                         }
-                        const newest = liveInstances.reduce((a, b) =>
-                          a.created > b.created ? a : b,
+                        const newest = getNewestRepeatInstance(
+                          liveInstances,
+                          this._dateService.todayStr(),
                         );
-                        if (newest.id !== parent.id) {
+                        if (!newest || newest.id !== parent.id) {
                           return EMPTY;
                         }
                         // Build templates from newest.subTaskIds order
@@ -628,12 +630,10 @@ export class TaskRepeatCfgEffects {
             return this._taskService.getTasksByRepeatCfgId$(repeatCfgId).pipe(
               first(),
               switchMap((liveInstances) => {
-                let newestLive: Task | null = null;
-                if (liveInstances && liveInstances.length) {
-                  newestLive = liveInstances.reduce((a, b) =>
-                    a.created > b.created ? a : b,
-                  );
-                }
+                const newestLive = getNewestRepeatInstance(
+                  liveInstances ?? [],
+                  this._dateService.todayStr(),
+                );
 
                 if (newestLive) {
                   return this._taskService.getByIdsLive$(newestLive.subTaskIds).pipe(
@@ -647,10 +647,11 @@ export class TaskRepeatCfgEffects {
                   this._taskService.getArchiveTasksForRepeatCfgId(repeatCfgId),
                 ).pipe(
                   switchMap((arch) => {
-                    if (!arch || arch.length === 0) {
-                      return rxOf({ cfg, subs: [] as Task[] });
-                    }
-                    const newest = arch.reduce((a, b) => (a.created > b.created ? a : b));
+                    const newest = getNewestRepeatInstance(
+                      arch ?? [],
+                      this._dateService.todayStr(),
+                    );
+                    if (!newest) return rxOf({ cfg, subs: [] as Task[] });
                     return from(this._taskArchiveService.load()).pipe(
                       map((archiveState) => {
                         const subs = newest.subTaskIds

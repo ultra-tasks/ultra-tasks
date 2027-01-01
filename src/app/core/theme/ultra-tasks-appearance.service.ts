@@ -1,6 +1,7 @@
 import { computed, Injectable, Signal, signal } from '@angular/core';
 import { lsSetItem, readBoolLS } from '../../util/ls-util';
 import { NativeGlassMaterial } from '../../../../electron/shared-with-frontend/native-glass.model';
+import { tauriDesktop } from '../platform/tauri-desktop';
 
 // Keep the saved preference from builds released under the former product name.
 export const ULTRA_TASKS_GLASS_KEY = 'superTasksGlassEnabled';
@@ -49,7 +50,9 @@ export class UltraTasksAppearanceService {
 
   /** Fixed for the window's lifetime; null outside the desktop app. */
   readonly nativeMaterial: NativeGlassMaterial | null =
-    (typeof window !== 'undefined' && window.ea?.getNativeGlassMaterial?.()) || null;
+    (typeof window !== 'undefined' &&
+      (window.ea ?? tauriDesktop).getNativeGlassMaterial?.()) ||
+    null;
 
   private readonly _isReducedTransparency = mediaQuerySignal(
     '(prefers-reduced-transparency: reduce)',

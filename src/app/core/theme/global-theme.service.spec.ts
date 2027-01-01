@@ -15,6 +15,7 @@ import {
 import { Log } from '../log';
 import { GlassBackdrop } from './ultra-tasks-appearance.service';
 import { NativeGlassState } from '../../../../electron/shared-with-frontend/native-glass.model';
+import { tauriDesktop } from '../platform/tauri-desktop';
 
 interface GlobalThemeInitHarness {
   init(): void;
@@ -187,6 +188,18 @@ describe('GlobalThemeService glass appearance', () => {
     expect(sent.at(-1)).toEqual({
       isEnabled: false,
       themeSource: 'system',
+      solidColor: '#131314',
+    });
+  });
+
+  it('reports the effective state to the Tauri window', () => {
+    (window as unknown as { ea?: unknown }).ea = undefined;
+    const setNativeGlass = spyOn(tauriDesktop, 'setNativeGlass');
+    initGlass(createHarness('native', 'vibrancy'));
+    TestBed.tick();
+    expect(setNativeGlass).toHaveBeenCalledOnceWith({
+      isEnabled: true,
+      themeSource: 'dark',
       solidColor: '#131314',
     });
   });

@@ -27,6 +27,7 @@ describe('FileBasedEncryptionService', () => {
   let mockSyncWrapper: jasmine.SpyObj<SyncWrapperService>;
   let mockGlobalConfigService: jasmine.SpyObj<GlobalConfigService>;
   let mockProvider: FileSyncProvider<SyncProviderId>;
+  let configEpoch: number;
   let mockAdapter: {
     uploadSnapshot: jasmine.Spy;
     setLastServerSeq: jasmine.Spy;
@@ -69,13 +70,18 @@ describe('FileBasedEncryptionService', () => {
       'getActiveProvider',
       'getEncryptAndCompressCfg',
       'setProviderConfig',
+      'setSyncStatus',
     ]);
+    configEpoch = 0;
+    Object.defineProperty(mockProviderManager, 'configEpoch', { get: () => configEpoch });
     mockProviderManager.getActiveProvider.and.returnValue(mockProvider);
     mockProviderManager.getEncryptAndCompressCfg.and.returnValue({
       isCompress: true,
       isEncrypt: false,
     });
-    mockProviderManager.setProviderConfig.and.resolveTo();
+    mockProviderManager.setProviderConfig.and.callFake(async () => {
+      configEpoch++;
+    });
 
     mockStateSnapshotService = jasmine.createSpyObj('StateSnapshotService', [
       'getStateSnapshotAsync',
@@ -377,6 +383,77 @@ describe('FileBasedEncryptionService', () => {
   });
 
   describe('disableEncryption', () => {
+    const reportPlaintext = async (): Promise<void> => {
+      mockSyncWrapper.sync.and.callFake(async (_triggered, opts) => {
+        opts?.reportRejectedPlaintext?.();
+        return 'HANDLED_ERROR';
+      });
+    };
+
+    it('adopts explicit disable after a plaintext rejection without uploading a stale snapshot', async () => {
+      await reportPlaintext();
+      await service.disableEncryption();
+      expect(mockAdapter.uploadSnapshot).not.toHaveBeenCalled();
+      expect(mockAdapter.setLastServerSeq).not.toHaveBeenCalled();
+      expect(mockProviderManager.setProviderConfig).toHaveBeenCalledOnceWith(
+        SyncProviderId.WebDAV,
+        jasmine.objectContaining({ encryptKey: undefined, isEncryptionEnabled: false }),
+      );
+      expect(mockGlobalConfigService.updateSection).toHaveBeenCalledWith('sync', {
+        isEncryptionEnabled: false,
+        encryptKey: '',
+      });
+      expect(mockProviderManager.setSyncStatus).toHaveBeenCalledWith(
+        'UNKNOWN_OR_CHANGED',
+      );
+    });
+
+    it('does not disable after a different handled error', async () => {
+      mockSyncWrapper.sync.and.resolveTo('HANDLED_ERROR');
+      await expectAsync(service.disableEncryption()).toBeRejectedWithError(
+        /Sync did not complete/,
+      );
+      expect(mockProviderManager.setProviderConfig).not.toHaveBeenCalled();
+      expect(mockAdapter.uploadSnapshot).not.toHaveBeenCalled();
+    });
+
+    it('does not apply plaintext evidence after the same provider changes config during preflight', async () => {
+      mockSyncWrapper.sync.and.callFake(async (_triggered, opts) => {
+        opts?.reportRejectedPlaintext?.();
+        configEpoch++;
+        return 'HANDLED_ERROR';
+      });
+      await expectAsync(service.disableEncryption()).toBeRejectedWithError(
+        /Sync provider changed/,
+      );
+      expect(mockProviderManager.setProviderConfig).not.toHaveBeenCalled();
+      expect(mockAdapter.uploadSnapshot).not.toHaveBeenCalled();
+    });
+
+    it('does not apply plaintext evidence when config changes while waiting for the lock', async () => {
+      await reportPlaintext();
+      mockSyncWrapper.runWithSyncBlocked.and.callFake(<T>(op: () => Promise<T>) => {
+        configEpoch++;
+        return op();
+      });
+      await expectAsync(service.disableEncryption()).toBeRejectedWithError(
+        /Sync provider changed/,
+      );
+      expect(mockProviderManager.setProviderConfig).not.toHaveBeenCalled();
+    });
+
+    it('does not update global encryption when provider settings are changed during save', async () => {
+      await reportPlaintext();
+      mockProviderManager.setProviderConfig.and.callFake(async () => {
+        configEpoch += 2;
+      });
+      await expectAsync(service.disableEncryption()).toBeRejectedWithError(
+        /Sync provider changed/,
+      );
+      expect(mockGlobalConfigService.updateSection).not.toHaveBeenCalled();
+      expect(mockProviderManager.setSyncStatus).not.toHaveBeenCalled();
+    });
+
     it('should create unencrypted adapter and upload snapshot', async () => {
       await service.disableEncryption();
 

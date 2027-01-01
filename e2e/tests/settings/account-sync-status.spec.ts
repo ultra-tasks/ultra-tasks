@@ -59,7 +59,7 @@ test('a connected account is one status in the header, Account and search, never
   await expect(
     account.getByRole('button', { name: 'Set up sync', exact: true }),
   ).toHaveCount(0);
-  // Other options stay available, one disclosure away.
+  // Other options stay available, as a row of their own.
   await expect(summary.getByText('Other sync options', { exact: true })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(account).toBeHidden();

@@ -4,6 +4,7 @@ import { LS } from '../persistence/storage-keys.const';
 import { paletteCssVars, PaletteThemeService } from './palette-theme.service';
 import { normalizePalette } from './palette-normalize.util';
 import { DEFAULT_PALETTE } from './palette.util';
+import { UltraTasksAppearanceService } from './ultra-tasks-appearance.service';
 
 const ROLE_TOKENS = [
   '--palette-background',
@@ -106,6 +107,15 @@ describe('PaletteThemeService', () => {
     expect(style.getPropertyValue('--palette-accent-500')).toBe(
       DEFAULT_PALETTE.light.accent,
     );
+  });
+  it('is more see-through in the macOS window', () => {
+    TestBed.overrideProvider(UltraTasksAppearanceService, {
+      useValue: { nativeMaterial: 'vibrancy' },
+    });
+    TestBed.inject(PaletteThemeService).apply(true);
+    const style = documentMock.documentElement.style;
+    expect(style.getPropertyValue('--glass-panel-alpha')).toBe('50%');
+    expect(style.getPropertyValue('--glass-canvas-alpha')).toBe('65%');
   });
   it('writes the warn palette from the danger role, never from the accent', () => {
     const service = TestBed.inject(PaletteThemeService);

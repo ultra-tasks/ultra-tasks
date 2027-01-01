@@ -1075,6 +1075,28 @@ describe('TaskRepeatCleanupEffects', () => {
       sub.unsubscribe();
     }));
 
+    it('keeps an empty overdue instance when the later copy was completed early', fakeAsync(() => {
+      repeatCfgs$.next([skipOverdueCfg('cfg-early', '', { title: 'Water plants' })]);
+      const instance = (day: string, isDone: boolean): Task => ({
+        ...DEFAULT_TASK,
+        projectId: 'p1',
+        id: `rpt_cfg-early_${day}`,
+        title: 'Water plants',
+        repeatCfgId: 'cfg-early',
+        created: new Date(`${day}T12:00:00`).getTime(),
+        dueDay: day,
+        isDone,
+      });
+      repeatableTasks$.next([
+        wrapWithSubTasks(instance(getDbDateStr(yesterdayMs), false)),
+        wrapWithSubTasks(instance('2099-06-20', true)),
+      ]);
+      const sub = effects.cleanupDuplicateRepeatInstances$.subscribe();
+      tick(3001);
+      expect(getDispatchedDeleteIds()).toEqual([]);
+      sub.unsubscribe();
+    }));
+
     it("keeps yesterday's TRACKED instance even with skipOverdue (never destroy work)", fakeAsync(() => {
       repeatCfgs$.next([skipOverdueCfg('cfg-so2')]);
       const yesterdayTracked: Task = {

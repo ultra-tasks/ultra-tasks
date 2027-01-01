@@ -8,7 +8,7 @@ import {
   upsertTaskRepeatCfg,
   deleteTaskRepeatCfgInstance,
 } from './store/task-repeat-cfg.actions';
-import { Observable } from 'rxjs';
+import { firstValueFrom, Observable } from 'rxjs';
 import {
   TaskRepeatCfg,
   TaskRepeatCfgCopy,
@@ -36,6 +36,9 @@ import { getRepeatDueWithTime } from './store/get-repeat-due-with-time.util';
 import { remindOptionToMilliseconds } from '../tasks/util/remind-option-to-milliseconds';
 import { getNewestPossibleDueDate } from './store/get-newest-possible-due-date.util';
 import { getDbDateStr } from '../../util/get-db-date-str';
+import { dateStrToUtcDate } from '../../util/date-str-to-utc-date';
+import { INBOX_PROJECT } from '../project/project.const';
+import { isRepeatDayCompletable } from './is-repeat-day-completable.util';
 import { DateService } from '../../core/date/date.service';
 import { TODAY_TAG } from '../tag/tag.const';
 import {
@@ -49,6 +52,7 @@ import {
 import {
   getRepeatableSubTaskId,
   getRepeatableTaskId,
+  getRepeatInstanceDay,
 } from './get-repeatable-task-id.util';
 import { getDeadlineAutoPlanFields } from '../tasks/util/get-deadline-auto-plan-fields';
 import { getTaskPriority } from '../tasks/task-priority.const';
@@ -66,6 +70,7 @@ export class TaskRepeatCfgService {
     Partial<TaskRepeatCfg>,
     { id: string; notes: string | undefined }
   >();
+  private readonly _earlyInFlight = new Set<string>();
 
   taskRepeatCfgs$: Observable<TaskRepeatCfg[]> = this._store$.pipe(
     select(selectAllTaskRepeatCfgs),
@@ -185,6 +190,65 @@ export class TaskRepeatCfgService {
     });
   }
 
+  /**
+   * Adds the copy of a past occurrence that was never created (#12243), e.g.
+   * yesterday's daily copy when the app is first opened today, so a
+   * notification Done can complete it. The copy is added open and built the
+   * way the series builds it (deterministic ids, reminder, subtasks);
+   * only the creation cursor is left alone. Another device that creates it
+   * too then sends the same task ops, and the caller's Done stays a separate
+   * field change that wins in both orders (an already-done or reduced copy
+   * lost the Done to the other device's create). Accepted: device-dependent
+   * fields (Today flag, active context, deadline auto-plan) can differ, and
+   * then a create after the Done wins; that needs the devices on different days.
+   *
+   * Adds nothing if the series is gone or paused, the day was skipped, or a
+   * copy for that day already exists (live or archived).
+   *
+   * @returns whether the copy was added
+   */
+  async addCopyOfPastOccurrence(repeatCfgId: string, dayStr: string): Promise<boolean> {
+    const taskRepeatCfg = await firstValueFrom(
+      this.getTaskRepeatCfgByIdAllowUndefined$(repeatCfgId),
+    );
+    if (
+      !taskRepeatCfg ||
+      taskRepeatCfg.isPaused ||
+      taskRepeatCfg.deletedInstanceDates?.includes(dayStr)
+    ) {
+      return false;
+    }
+    const [liveInstances, archivedInstances] = await Promise.all([
+      firstValueFrom(this._taskService.getTasksWithSubTasksByRepeatCfgId$(repeatCfgId)),
+      this._taskService.getArchiveTasksForRepeatCfgId(repeatCfgId),
+    ]);
+    if (
+      [...liveInstances, ...archivedInstances].some(
+        (t) => getRepeatInstanceDay(t, repeatCfgId) === dayStr,
+      )
+    ) {
+      return false;
+    }
+
+    const created = dateStrToUtcDate(dayStr);
+    // Noon, like the series' own copies: `created` labels the repeat day.
+    created.setHours(12, 0, 0, 0);
+    const task: Task = {
+      ...this._getTaskRepeatTemplate(taskRepeatCfg, dayStr).task,
+      created: created.getTime(),
+    };
+    // Built before the first dispatch, so the copy's ops go out back to back.
+    const actions = [
+      this._getAddTaskAction(taskRepeatCfg, task),
+      // A past reminder is neither scheduled natively nor shown before the
+      // caller's Done (mobile-notification.effects, reminder worker interval).
+      ...this._getScheduleActions(taskRepeatCfg, task, created),
+      ...this._getSubTaskActions(taskRepeatCfg, task),
+    ];
+    actions.forEach((action) => this._store$.dispatch(action));
+    return true;
+  }
+
   deleteTaskRepeatCfgWithDialog(id: string): void {
     this._matDialog
       .open(DialogConfirmComponent, {
@@ -201,6 +265,143 @@ export class TaskRepeatCfgService {
           await this.deleteTaskRepeatCfg(id);
         }
       });
+  }
+
+  private async _getEarlyCompletionContext(
+    repeatCfgId: string,
+    dateStr: string,
+  ): Promise<{
+    cfg: TaskRepeatCfg;
+    live: Task[];
+    archive: Task[];
+    today: string;
+  } | null> {
+    const getCfg = (): Promise<TaskRepeatCfg | undefined> =>
+      firstValueFrom(this.getTaskRepeatCfgByIdAllowUndefined$(repeatCfgId));
+    const firstCfg = await getCfg();
+    if (!firstCfg) return null;
+    const archive = await this._taskService.getArchiveTasksForRepeatCfgId(repeatCfgId);
+    // Read live state and the config after the asynchronous archive read, not before.
+    const [live, cfg] = await Promise.all([
+      firstValueFrom(this._taskService.getTasksWithSubTasksByRepeatCfgId$(repeatCfgId)),
+      getCfg(),
+    ]);
+    const today = this._dateService.todayStr();
+    if (
+      !cfg ||
+      !!cfg.repeatFromCompletionDate !== !!firstCfg.repeatFromCompletionDate ||
+      !isRepeatDayCompletable(
+        cfg,
+        dateStr,
+        today,
+        [...live, ...archive].some((task) => !task.isDone),
+      )
+    )
+      return null;
+    return { cfg, live, archive, today };
+  }
+
+  async canCompleteTaskRepeatCfgInstance(
+    repeatCfgId: string,
+    dateStr: string,
+  ): Promise<boolean> {
+    return !!(await this._getEarlyCompletionContext(repeatCfgId, dateStr));
+  }
+
+  /** Finish a projected occurrence before its day, preserving the scheduled identity. */
+  async completeTaskRepeatCfgInstance(
+    repeatCfgId: string,
+    dateStr: string,
+  ): Promise<boolean> {
+    if (this._earlyInFlight.has(repeatCfgId)) return false;
+    this._earlyInFlight.add(repeatCfgId);
+    try {
+      const context = await this._getEarlyCompletionContext(repeatCfgId, dateStr);
+      if (!context) return false;
+      const { cfg, live, archive, today } = context;
+      const isAfterCompletion = !!cfg.repeatFromCompletionDate;
+      const day = isAfterCompletion ? today : dateStr;
+      const created = dateStrToUtcDate(day);
+      created.setHours(12, 0, 0, 0);
+      const mark = updateTaskRepeatCfg({
+        taskRepeatCfg: {
+          id: repeatCfgId,
+          changes: isAfterCompletion
+            ? { lastTaskCreation: created.getTime(), lastTaskCreationDay: day }
+            : {
+                deletedInstanceDates: [
+                  ...new Set([...(cfg.deletedInstanceDates ?? []), day]),
+                ],
+              },
+        },
+      });
+      const matchesDay = (task: Task): boolean =>
+        !task.parentId && getRepeatInstanceDay(task, repeatCfgId) === day;
+      const active = live.find(matchesDay);
+      const archived = archive.find(matchesDay);
+      if (archived && !archived.isDone) return false; // Never rewrite archive history.
+      if (active || archived) {
+        this._store$.dispatch(mark);
+        if (active && !active.isDone) this._taskService.setDone(active.id);
+        return true;
+      }
+      const { task: template, isAddToBottom } = this._getTaskRepeatTemplate(cfg, day);
+      const projectId = cfg.projectId || INBOX_PROJECT.id;
+      const dueWithTime =
+        isValidSplitTime(cfg.startTime) && cfg.remindAt
+          ? getRepeatDueWithTime(
+              cfg.startTime as string,
+              created,
+              this._dateService.getStartOfNextDayDiffMs(),
+            )
+          : undefined;
+      const task: Task = {
+        ...template,
+        projectId,
+        created: created.getTime(),
+        ...(dueWithTime !== undefined ? { dueWithTime, dueDay: undefined } : {}),
+      };
+      // Construct all rows before dispatch; deterministic IDs deduplicate concurrent
+      // creation. The skip/cursor must be persisted before the new occurrence.
+      const subActions = (
+        cfg.shouldInheritSubtasks ? (cfg.subTaskTemplates ?? []) : []
+      ).map((sub, index) =>
+        addSubTask({
+          parentId: task.id,
+          task: this._taskService.createNewTaskWithDefaults({
+            title: sub.title,
+            id: getRepeatableSubTaskId(task.id, index),
+            additional: {
+              notes: sub.notes ?? '',
+              timeEstimate: sub.timeEstimate ?? 0,
+              parentId: task.id,
+              projectId,
+              isDone: false,
+            },
+          }),
+        }),
+      );
+      this._store$.dispatch(mark);
+      this._store$.dispatch(
+        TaskSharedActions.addTask({
+          task,
+          workContextType: WorkContextType.PROJECT,
+          workContextId: projectId,
+          isAddToBacklog: false,
+          isAddToBottom,
+          ...getDeadlineAutoPlanFields(
+            this._dateService,
+            task.deadlineDay,
+            task.deadlineWithTime,
+          ),
+        }),
+      );
+      subActions.forEach((action) => this._store$.dispatch(action));
+      this._taskService.setDone(task.id);
+      return true;
+    } finally {
+      this._earlyInFlight.delete(repeatCfgId);
+    }
   }
 
   // NOTE: this is public for testing purposes only
@@ -260,10 +461,20 @@ export class TaskRepeatCfgService {
     // We use `created` (immutable, set to noon on the repeat-schedule day) instead of
     // `dueDay` because dueDay is mutable — planTasksForToday changes it when users
     // reschedule overdue tasks to today, causing false-positive duplicate matches (#6192).
-    const taskAlreadyExists = existingTaskInstances.some((taskI) => {
-      const existingDateStr = getDbDateStr(taskI.created);
-      return taskI.id === expectedTaskId || existingDateStr === targetDateStr;
-    });
+    const skippedDates = taskRepeatCfg.deletedInstanceDates ?? [];
+    const taskAlreadyExists =
+      existingTaskInstances.some(
+        (taskI) =>
+          taskI.id === expectedTaskId ||
+          getRepeatInstanceDay(taskI, taskRepeatCfg.id) === targetDateStr,
+      ) ||
+      (skippedDates.length > 0 &&
+        !skippedDates.includes(targetDateStr) &&
+        (await this._taskService.getArchiveTasksForRepeatCfgId(taskRepeatCfg.id)).some(
+          (taskI) =>
+            taskI.id === expectedTaskId ||
+            getRepeatInstanceDay(taskI, taskRepeatCfg.id) === targetDateStr,
+        ));
 
     if (taskAlreadyExists) {
       // Task already exists for this date. Still advance lastTaskCreationDay so
@@ -324,10 +535,7 @@ export class TaskRepeatCfgService {
       ];
     }
 
-    const { task, isAddToBottom } = this._getTaskRepeatTemplate(
-      taskRepeatCfg,
-      targetDateStr,
-    );
+    const { task } = this._getTaskRepeatTemplate(taskRepeatCfg, targetDateStr);
     const taskWithTargetDates: Task = {
       ...task,
       // NOTE if moving this to top isCreateNew check above would not work as intended
@@ -341,26 +549,7 @@ export class TaskRepeatCfgService {
       | ReturnType<typeof TaskSharedActions.scheduleTaskWithTime>
       | ReturnType<typeof addSubTask>
     )[] = [
-      TaskSharedActions.addTask({
-        task: taskWithTargetDates,
-        // Use the repeat config's projectId when available to ensure the task
-        // is associated with the correct project regardless of which project is
-        // currently active on this device. Falls back to active context for
-        // tag-based repeat configs without a project.
-        workContextType: taskRepeatCfg.projectId
-          ? WorkContextType.PROJECT
-          : (this._workContextService.activeWorkContextType as WorkContextType),
-        workContextId: taskRepeatCfg.projectId
-          ? taskRepeatCfg.projectId
-          : (this._workContextService.activeWorkContextId as string),
-        isAddToBacklog: false,
-        isAddToBottom,
-        ...getDeadlineAutoPlanFields(
-          this._dateService,
-          taskWithTargetDates.deadlineDay,
-          taskWithTargetDates.deadlineWithTime,
-        ),
-      }),
+      this._getAddTaskAction(taskRepeatCfg, taskWithTargetDates),
       updateTaskRepeatCfg({
         taskRepeatCfg: {
           id: taskRepeatCfg.id,
@@ -372,33 +561,75 @@ export class TaskRepeatCfgService {
       }),
     ];
 
-    // Schedule if given
-    if (isValidSplitTime(taskRepeatCfg.startTime) && taskRepeatCfg.remindAt) {
-      // NOTE: schedule tasks against the computed repeat day to avoid mismatched due dates.
-      const dateTime = getRepeatDueWithTime(
-        taskRepeatCfg.startTime as string,
-        targetCreated,
-        this._dateService.getStartOfNextDayDiffMs(),
-      );
-      createNewActions.push(
-        TaskSharedActions.scheduleTaskWithTime({
-          task: taskWithTargetDates,
-          dueWithTime: dateTime,
-          remindAt: remindOptionToMilliseconds(dateTime, taskRepeatCfg.remindAt),
-          isMoveToBacklog: false,
-          // Only keep in today list if scheduled for today (#5594)
-          isSkipAutoRemoveFromToday: this._dateService.isToday(dateTime),
-        }),
-      );
-    }
+    createNewActions.push(
+      ...this._getScheduleActions(taskRepeatCfg, taskWithTargetDates, targetCreated),
+      ...this._getSubTaskActions(taskRepeatCfg, taskWithTargetDates),
+    );
 
-    if (
-      taskRepeatCfg.shouldInheritSubtasks &&
-      taskRepeatCfg.subTaskTemplates &&
-      taskRepeatCfg.subTaskTemplates.length > 0
-    ) {
-      taskRepeatCfg.subTaskTemplates.forEach((subTask, i) => {
-        const newSubTask = this._taskService.createNewTaskWithDefaults({
+    return createNewActions;
+  }
+
+  private _getAddTaskAction(
+    taskRepeatCfg: TaskRepeatCfg,
+    task: Task,
+  ): ReturnType<typeof TaskSharedActions.addTask> {
+    return TaskSharedActions.addTask({
+      task,
+      // Use the repeat config's projectId when available to ensure the task
+      // is associated with the correct project regardless of which project is
+      // currently active on this device. Falls back to active context for
+      // tag-based repeat configs without a project.
+      workContextType: taskRepeatCfg.projectId
+        ? WorkContextType.PROJECT
+        : (this._workContextService.activeWorkContextType as WorkContextType),
+      workContextId: taskRepeatCfg.projectId
+        ? taskRepeatCfg.projectId
+        : (this._workContextService.activeWorkContextId as string),
+      isAddToBacklog: false,
+      isAddToBottom: taskRepeatCfg.order > 0,
+      ...getDeadlineAutoPlanFields(
+        this._dateService,
+        task.deadlineDay,
+        task.deadlineWithTime,
+      ),
+    });
+  }
+
+  /** Schedules the copy for the start time of its series, if it has one. */
+  private _getScheduleActions(
+    taskRepeatCfg: TaskRepeatCfg,
+    task: Task,
+    repeatDay: Date,
+  ): ReturnType<typeof TaskSharedActions.scheduleTaskWithTime>[] {
+    if (!isValidSplitTime(taskRepeatCfg.startTime) || !taskRepeatCfg.remindAt) {
+      return [];
+    }
+    // NOTE: schedule tasks against the computed repeat day to avoid mismatched due dates.
+    const dateTime = getRepeatDueWithTime(
+      taskRepeatCfg.startTime as string,
+      repeatDay,
+      this._dateService.getStartOfNextDayDiffMs(),
+    );
+    return [
+      TaskSharedActions.scheduleTaskWithTime({
+        task,
+        dueWithTime: dateTime,
+        remindAt: remindOptionToMilliseconds(dateTime, taskRepeatCfg.remindAt),
+        isMoveToBacklog: false,
+        // Only keep in today list if scheduled for today (#5594)
+        isSkipAutoRemoveFromToday: this._dateService.isToday(dateTime),
+      }),
+    ];
+  }
+
+  private _getSubTaskActions(
+    taskRepeatCfg: TaskRepeatCfg,
+    task: Task,
+  ): ReturnType<typeof addSubTask>[] {
+    if (!taskRepeatCfg.shouldInheritSubtasks) return [];
+    return (taskRepeatCfg.subTaskTemplates ?? []).map((subTask, i) =>
+      addSubTask({
+        task: this._taskService.createNewTaskWithDefaults({
           title: subTask.title,
           // Deterministic, so a second creation run for the same day is a
           // no-op instead of a second set of subtasks (#9728).
@@ -410,18 +641,10 @@ export class TaskRepeatCfgService {
             projectId: taskRepeatCfg.projectId || undefined,
             isDone: false, // Always start fresh
           },
-        });
-
-        createNewActions.push(
-          addSubTask({
-            task: newSubTask,
-            parentId: task.id,
-          }),
-        );
-      });
-    }
-
-    return createNewActions;
+        }),
+        parentId: task.id,
+      }),
+    );
   }
 
   private _getTaskRepeatTemplate(

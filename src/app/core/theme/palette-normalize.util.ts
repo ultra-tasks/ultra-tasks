@@ -122,6 +122,10 @@ const HARMONIZE = { share: 0.2, maxDeg: 8, nearDeg: 45, farDeg: 100, minAccentC:
  * content one step denser than its surround.
  */
 export const GLASS_DESIGN_ALPHA = { panel: 0.75, canvas: 0.84, overlay: 0.95 } as const;
+/** In the macOS window, whose material already evens out the desktop behind it. */
+export const VIBRANCY_DESIGN_ALPHA = { panel: 0.5, canvas: 0.65, overlay: 0.95 } as const;
+/** What is behind the glass: a backdrop the app draws (or acrylic), or macOS vibrancy. */
+export type GlassBehind = 'backdrop' | 'vibrancy';
 /** Safety cap for the accent fixed point. */
 const MAX_ACCENT_ROUNDS = 12;
 /** Muted text on glass stays this far (contrast ratio) from the ink; 2:1 plus margin. */
@@ -134,6 +138,11 @@ const GLASS_MUTED_STEP = 2.05;
  * keeps the guarantee honest while letting the frame be translucent.
  */
 const GLASS_WORST_BACKDROP_LIFT = 0.35;
+/**
+ * The worst the macOS `under-window` material gets: over a black desktop in light mode
+ * and a white one in dark mode (measured on macOS 15.8, 2027-01).
+ */
+const VIBRANCY_WORST_BACKDROP = { light: '#c4c4c4', dark: '#5c5c5c' } as const;
 /** 8-bit rounding must not re-trigger an envelope clamp (keeps normalising idempotent). */
 const ENVELOPE_TOLERANCE = 0.004;
 /** deltaE-OK above which the editor reports a colour as adjusted. */
@@ -315,6 +324,7 @@ const interactionTints = (
 export const normalizePalette = (
   input: PaletteColors,
   mode: PaletteMode,
+  glassBehind: GlassBehind = 'backdrop',
 ): PaletteRoles => {
   const rules = PALETTE_RULES[mode];
   const ink = rules.ink;
@@ -486,7 +496,7 @@ export const normalizePalette = (
     tooltip,
     tooltipInk: contrastingInk(tooltip),
     alphas,
-    glass: glassRoles(mode, background, surface, accent, accentText),
+    glass: glassRoles(mode, background, surface, accent, accentText, glassBehind),
     adjusted: {
       background: deltaE(raw.background, background) > ADJUSTED_DELTA_E,
       surface: deltaE(raw.surface, surface) > ADJUSTED_DELTA_E,
@@ -501,7 +511,7 @@ export const normalizePalette = (
  * Glass tints use the background role. Final alpha = max(design, floor); the
  * floor keeps body ink >= 4.5:1 over the worst backdrop (a near-black backdrop
  * behind black ink, near-white behind white ink; see
- * GLASS_WORST_BACKDROP_LIFT), so it holds for any realistic image, OS material
+ * GLASS_WORST_BACKDROP_LIFT and VIBRANCY_WORST_BACKDROP), so it holds for any realistic image, OS material
  * or gradient, and leaves room for a muted tier (worst composite luminance
  * >= 0.41 in light, <= 0.064 in dark). Muted text on glass gets its own role.
  */
@@ -511,6 +521,7 @@ const glassRoles = (
   surface: string,
   accent: string,
   accentText: string,
+  glassBehind: GlassBehind,
 ): PaletteGlassRoles => {
   const rules = PALETTE_RULES[mode];
   const ink = rules.ink;
@@ -520,7 +531,11 @@ const glassRoles = (
     mode === 'light'
       ? relativeLuminance(composite) + 0.05 >= 0.05 * GLASS_MUTED_STEP * TEXT_CONTRAST
       : relativeLuminance(composite) + 0.05 <= 1.05 / (GLASS_MUTED_STEP * TEXT_CONTRAST);
-  const worstBackdrop = mixColors(ink, background, GLASS_WORST_BACKDROP_LIFT);
+  const isVibrancy = glassBehind === 'vibrancy';
+  const design = isVibrancy ? VIBRANCY_DESIGN_ALPHA : GLASS_DESIGN_ALPHA;
+  const worstBackdrop = isVibrancy
+    ? VIBRANCY_WORST_BACKDROP[mode]
+    : mixColors(ink, background, GLASS_WORST_BACKDROP_LIFT);
   let floor = 1;
   for (let percent = 0; percent <= 100; percent++) {
     const composite = mixColors(worstBackdrop, background, percent / 100);
@@ -530,9 +545,9 @@ const glassRoles = (
     }
   }
   const alpha = {
-    panel: Math.max(GLASS_DESIGN_ALPHA.panel, floor),
-    canvas: Math.max(GLASS_DESIGN_ALPHA.canvas, floor),
-    overlay: Math.max(GLASS_DESIGN_ALPHA.overlay, floor),
+    panel: Math.max(design.panel, floor),
+    canvas: Math.max(design.canvas, floor),
+    overlay: Math.max(design.overlay, floor),
   };
   const panelWorst = mixColors(worstBackdrop, background, alpha.panel);
   const [, bgC, bgH] = hexToOklch(background);

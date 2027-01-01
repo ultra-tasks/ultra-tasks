@@ -42,8 +42,12 @@ describe('SyncImportConflictGateService', () => {
     opLogStoreSpy = jasmine.createSpyObj('OperationLogStoreService', [
       'getUnsynced',
       'hasSyncedOps',
+      'getLatestFullStateOpEntry',
+      'getVectorClock',
     ]);
     opLogStoreSpy.getUnsynced.and.resolveTo([]);
+    opLogStoreSpy.getLatestFullStateOpEntry.and.resolveTo(undefined);
+    opLogStoreSpy.getVectorClock.and.resolveTo({});
     opLogStoreSpy.hasSyncedOps.and.resolveTo(false);
 
     writeFlushServiceSpy = jasmine.createSpyObj('OperationWriteFlushService', [
@@ -173,12 +177,14 @@ describe('SyncImportConflictGateService', () => {
     it('defers an incoming causal REPAIR instead of prompting', async () => {
       const incomingRepair = createOperation({
         id: 'remote-causal-repair',
+        clientId: 'clientB',
         actionType: ActionType.REPAIR_AUTO,
         opType: OpType.Repair,
         syncImportReason: 'REPAIR',
         repairBaseServerSeq: 4,
       });
       opLogStoreSpy.getUnsynced.and.resolveTo([createPendingTaskEntry()]);
+      opLogStoreSpy.getVectorClock.and.resolveTo({ clientB: 1 });
 
       const result = await service.checkIncomingFullStateConflict([incomingRepair]);
 
@@ -186,6 +192,227 @@ describe('SyncImportConflictGateService', () => {
       expect(result.hasMeaningfulPending).toBeTrue();
       expect(result.dialogData).toBeUndefined();
       expect(result.deferredRepairOpId).toBe('remote-causal-repair');
+    });
+
+    describe('prefix coverage (#12203)', () => {
+      // Built by clientB after its own 2 ops and clientC's 5; the REPAIR is
+      // clientB's 3rd clock tick.
+      const createRepair = (): Operation =>
+        createOperation({
+          id: 'remote-causal-repair',
+          actionType: ActionType.REPAIR_AUTO,
+          opType: OpType.Repair,
+          syncImportReason: 'REPAIR',
+          repairBaseServerSeq: 7,
+          clientId: 'clientB',
+          vectorClock: { clientB: 3, clientC: 5 },
+        });
+
+      beforeEach(() => {
+        opLogStoreSpy.getUnsynced.and.resolveTo([createPendingTaskEntry()]);
+      });
+
+      it('defers when this device already holds every op the REPAIR covers', async () => {
+        opLogStoreSpy.getVectorClock.and.resolveTo({
+          clientB: 2,
+          clientC: 5,
+          clientA: 1,
+        });
+
+        const result = await service.checkIncomingFullStateConflict([createRepair()]);
+
+        expect(result.deferredRepairOpId).toBe('remote-causal-repair');
+        expect(result.dialogData).toBeUndefined();
+      });
+
+      it('defers when the missing ops arrive ahead of the REPAIR in the batch', async () => {
+        opLogStoreSpy.getVectorClock.and.resolveTo({
+          clientB: 2,
+          clientC: 4,
+        });
+        const prefixOp = createOperation({
+          id: 'prefix-op',
+          opType: OpType.Update,
+          clientId: 'clientC',
+          vectorClock: { clientB: 2, clientC: 5 },
+        });
+
+        const result = await service.checkIncomingFullStateConflict([
+          prefixOp,
+          createRepair(),
+        ]);
+
+        expect(result.deferredRepairOpId).toBe('remote-causal-repair');
+      });
+
+      it('accepts a foreign author counter gap only with a complete delivered server prefix', async () => {
+        opLogStoreSpy.getVectorClock.and.resolveTo({ clientB: 2 });
+        const repair = createRepair();
+        const prefix = createOperation({
+          id: 'foreign-prefix',
+          opType: OpType.Update,
+          clientId: 'clientC',
+          vectorClock: { clientB: 2, clientC: 5 },
+        });
+        expect(
+          (await service.checkIncomingFullStateConflict([prefix, repair])).dialogData,
+        ).toBeDefined();
+        expect(
+          (
+            await service.checkIncomingFullStateConflict([prefix, repair], {
+              completeRepairPrefixIds: [repair.id],
+            })
+          ).deferredRepairOpId,
+        ).toBe(repair.id);
+        // The author could have folded its own unuploaded work into the REPAIR.
+        opLogStoreSpy.getVectorClock.and.resolveTo({ clientB: 1 });
+        expect(
+          (
+            await service.checkIncomingFullStateConflict([prefix, repair], {
+              completeRepairPrefixIds: [repair.id],
+            })
+          ).dialogData,
+        ).toBeDefined();
+        // A proven server prefix cannot promote a foreign clock stamped on an op.
+        opLogStoreSpy.getVectorClock.and.resolveTo({ clientB: 2 });
+        const stampOnly = { ...prefix, clientId: 'clientD' };
+        expect(
+          (
+            await service.checkIncomingFullStateConflict([stampOnly, repair], {
+              completeRepairPrefixIds: [repair.id],
+            })
+          ).dialogData,
+        ).toBeDefined();
+      });
+
+      it('defers when an earlier applied import reset the local clock', async () => {
+        // Applying a full-state op keeps only its author's and this device's
+        // entries; the import's own clock still counts what its snapshot holds.
+        opLogStoreSpy.getVectorClock.and.resolveTo({ clientA: 1 });
+        opLogStoreSpy.getLatestFullStateOpEntry.and.resolveTo({
+          source: 'remote',
+          applicationStatus: 'applied',
+          op: createOperation({
+            id: 'earlier-import',
+            opType: OpType.SyncImport,
+            clientId: 'clientD',
+            vectorClock: { clientB: 2, clientC: 5, clientD: 1 },
+          }),
+        } as OperationLogEntry);
+
+        const result = await service.checkIncomingFullStateConflict([createRepair()]);
+
+        expect(result.deferredRepairOpId).toBe('remote-causal-repair');
+      });
+
+      it('prompts when the REPAIR clock may have been pruned at its size cap', async () => {
+        // The server trims clocks to the 20 highest counts; a client cut from
+        // the REPAIR's clock can't be checked, so coverage is unconfirmable.
+        const fullClock: Record<string, number> = {};
+        for (let i = 0; i < 20; i++) fullClock[`client${i}`] = 1;
+        opLogStoreSpy.getVectorClock.and.resolveTo(fullClock);
+        const repair = { ...createRepair(), clientId: 'client0', vectorClock: fullClock };
+
+        const result = await service.checkIncomingFullStateConflict([repair]);
+
+        expect(result.deferredRepairOpId).toBeUndefined();
+        expect(result.dialogData?.syncImportReason).toBe('REPAIR');
+      });
+
+      it('prompts instead of deferring when covered ops are missing (pruned prefix)', async () => {
+        opLogStoreSpy.getVectorClock.and.resolveTo({
+          clientB: 2,
+          clientC: 4,
+        });
+
+        const result = await service.checkIncomingFullStateConflict([createRepair()]);
+
+        expect(result.deferredRepairOpId).toBeUndefined();
+        expect(result.dialogData?.syncImportReason).toBe('REPAIR');
+      });
+
+      it('prompts when the REPAIR knows a client this device has never seen', async () => {
+        opLogStoreSpy.getVectorClock.and.resolveTo({ clientB: 2 });
+
+        const result = await service.checkIncomingFullStateConflict([createRepair()]);
+
+        expect(result.deferredRepairOpId).toBeUndefined();
+        expect(result.dialogData).toBeDefined();
+      });
+
+      // clientB:2 is either an edit folded into the snapshot or a rejected op;
+      // the clock can't tell, so the prefix arriving ahead doesn't settle it.
+      it('prompts when the author count skips an op, even with the prefix ahead', async () => {
+        opLogStoreSpy.getVectorClock.and.resolveTo({
+          clientB: 1,
+          clientC: 4,
+        });
+        const prefixOp = createOperation({
+          id: 'prefix-op',
+          opType: OpType.Update,
+          clientId: 'clientC',
+          vectorClock: { clientB: 1, clientC: 5 },
+        });
+
+        const result = await service.checkIncomingFullStateConflict([
+          prefixOp,
+          createRepair(),
+        ]);
+
+        expect(result.deferredRepairOpId).toBeUndefined();
+        expect(result.dialogData?.syncImportReason).toBe('REPAIR');
+      });
+
+      it('rechecks the original prefix without assuming it is held', async () => {
+        opLogStoreSpy.getVectorClock.and.resolveTo({ clientB: 2, clientC: 4 });
+        const repair = createRepair();
+        const prefix = createOperation({
+          opType: OpType.Update,
+          clientId: 'clientC',
+          vectorClock: { clientB: 2, clientC: 5 },
+        });
+        expect(
+          (
+            await service.checkIncomingFullStateConflict([repair], {
+              repairPrefixOps: [prefix, repair],
+            })
+          ).deferredRepairOpId,
+        ).toBe('remote-causal-repair');
+        expect(
+          (
+            await service.checkIncomingFullStateConflict([repair], {
+              repairPrefixOps: [repair],
+            })
+          ).dialogData,
+        ).toBeDefined();
+      });
+
+      it('does not treat another author clock stamped on the received op as a received edit', async () => {
+        opLogStoreSpy.getVectorClock.and.resolveTo({ clientB: 1, clientC: 4 });
+        const prefix = createOperation({
+          opType: OpType.Update,
+          clientId: 'clientC',
+          vectorClock: { clientB: 2, clientC: 5 },
+        });
+        const result = await service.checkIncomingFullStateConflict([
+          prefix,
+          createRepair(),
+        ]);
+        expect(result.deferredRepairOpId).toBeUndefined();
+        expect(result.dialogData).toBeDefined();
+      });
+
+      it('does not use a persisted but unapplied remote snapshot as coverage', async () => {
+        opLogStoreSpy.getVectorClock.and.resolveTo({ clientB: 2, clientC: 4 });
+        opLogStoreSpy.getLatestFullStateOpEntry.and.resolveTo({
+          source: 'remote',
+          applicationStatus: 'pending',
+          op: createOperation({ vectorClock: { clientB: 2, clientC: 5 } }),
+        } as OperationLogEntry);
+        expect(
+          (await service.checkIncomingFullStateConflict([createRepair()])).dialogData,
+        ).toBeDefined();
+      });
     });
 
     it('still prompts for an incoming SYNC_IMPORT', async () => {
