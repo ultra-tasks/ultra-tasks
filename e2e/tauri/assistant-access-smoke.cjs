@@ -87,7 +87,7 @@ const send = (body, { method = 'POST', url = '/mcp', headers = {} } = {}) =>
     );
     request.on('error', reject);
     request.on('timeout', () => request.destroy(new Error('MCP request timed out')));
-    request.end(body);
+    request.end(body ?? undefined);
   });
 
 const rpc = (key, method, params, headers = {}) =>
@@ -123,7 +123,8 @@ const checkRefusals = async (key) => {
     assert.equal(await status({ headers: { ...auth, Origin } }), 403);
   }
   assert.equal(await status({ headers: auth, url: '/tasks' }), 404);
-  assert.equal(await status({ headers: auth, method: 'GET' }, undefined), 405);
+  // Without a body: Node sends one on GET unframed, which breaks the next request.
+  assert.equal(await status({ headers: auth, method: 'GET' }, null), 405);
   const unauthorized = await send(ping);
   assert.equal(unauthorized.status, 401);
   assert.equal(unauthorized.headers['www-authenticate'], 'Bearer');
@@ -237,7 +238,12 @@ const checkTasks = async (manager, outsider) => {
     console.log('Tauri assistant access smoke passed');
   } finally {
     await quit();
-    fs.rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+    try {
+      fs.rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+    } catch (error) {
+      // WebView2 can hold its files a little longer. Never hide a failed check.
+      console.warn(`Could not remove the test profile (${error.code})`);
+    }
   }
 })().catch((error) => {
   console.error(error);

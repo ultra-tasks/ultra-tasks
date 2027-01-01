@@ -69,6 +69,9 @@ interface TauriClosePrompt {
   dialog?: MatDialogRef<DialogConfirmComponent, boolean>;
 }
 
+/** Set by the `define` option of each build configuration in angular.json. */
+declare const ULTRA_TASKS_TAURI_BUILD: boolean;
+
 @Injectable({
   providedIn: 'root',
 })
@@ -291,8 +294,9 @@ export class StartupService {
   }
 
   private async _initTauriAssistantBridge(): Promise<void> {
+    // A build constant, so that the other platforms do not ship the assistant tools.
+    if (!ULTRA_TASKS_TAURI_BUILD) return;
     try {
-      // Loaded on demand: no other platform runs the assistant tools in the renderer.
       const { TauriAssistantBridgeService } =
         await import('../electron/tauri-assistant-bridge.service');
       await this._injector.get(TauriAssistantBridgeService).init();

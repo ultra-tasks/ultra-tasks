@@ -55,7 +55,10 @@
               "dayjs",
               "query-string"
             ],
-            "externalDependencies": ["marked-katex-extension", "crypto"]
+            "externalDependencies": ["marked-katex-extension", "crypto"],
+            "define": {
+              "ULTRA_TASKS_TAURI_BUILD": "false"
+            }
           },
           "configurations": {
             "development": {
@@ -186,7 +189,10 @@
                 "browser": "browser"
               },
               "sourceMap": false,
-              "serviceWorker": false
+              "serviceWorker": false,
+              "define": {
+                "ULTRA_TASKS_TAURI_BUILD": "true"
+              }
             },
             "stage": {
               "baseHref": "",
