@@ -298,7 +298,7 @@ fewer duplicate tab stops. Do not remove the shared help component globally.
 
 These are existing improvements in the audited commit, not new recommendations:
 
-- [New-install feature defaults](../../src/app/features/config/new-install-app-features.const.ts)
+- [New-install feature defaults](../../src/app/features/config/new-install-config.const.ts)
   already emphasize tasks, Planner and time tracking; Schedule, Boards, Habits,
   Issues, Finish day and Focus start off. Existing users retain their settings.
 - Search already renders first beneath the brand. Mobile Add and side-panel
