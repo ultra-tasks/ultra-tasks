@@ -711,6 +711,10 @@ export class AddTaskBarParserService {
         break;
     }
 
+    // Nothing was cut out, so leave the spaces alone: one at the end separates the
+    // word the user types next
+    if (cleanedInput === currentInput) return currentInput;
+
     // Clean up extra whitespace
     return cleanedInput.replace(/\s+/g, ' ').trim();
   }

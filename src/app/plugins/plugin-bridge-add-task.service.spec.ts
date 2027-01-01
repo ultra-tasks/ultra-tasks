@@ -44,7 +44,12 @@ describe('PluginBridgeService.addTask() — subtask creation', () => {
     store: jasmine.SpyObj<Store>;
     taskService: jasmine.SpyObj<TaskService>;
   } => {
-    const storeSpy = jasmine.createSpyObj('Store', ['select', 'dispatch']);
+    const storeSpy = jasmine.createSpyObj('Store', [
+      'select',
+      'selectSignal',
+      'dispatch',
+    ]);
+    storeSpy.selectSignal.and.returnValue(signal({}));
     const taskServiceSpy = jasmine.createSpyObj('TaskService', [
       'allTasks$',
       'createNewTaskWithDefaults',

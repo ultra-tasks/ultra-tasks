@@ -5,7 +5,7 @@ import { TODAY_TAG } from '../../tag/tag.const';
 import { resolveDisplayTagIds } from '../../tasks/util/resolve-display-tag-ids.util';
 
 export const getCompleteStateForWorkContext = (
-  workContext: WorkContext,
+  workContext: Pick<WorkContext, 'id' | 'type'>,
   taskState: EntityState<Task>,
   archive: EntityState<Task>,
 ): {

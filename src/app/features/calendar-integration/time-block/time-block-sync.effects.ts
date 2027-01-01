@@ -4,7 +4,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { PluginBridgeService } from '../../../plugins/plugin-bridge.service';
 import { Action, Store } from '@ngrx/store';
 import { createEffect, ofType } from '@ngrx/effects';
-import { EMPTY, Observable, combineLatest, from } from 'rxjs';
+import { EMPTY, Observable, combineLatest, from, of } from 'rxjs';
 import {
   catchError,
   concatMap,
@@ -29,7 +29,6 @@ import { PluginHttpService } from '../../../plugins/issue-provider/plugin-http.s
 import { PluginIssueProviderRegistryService } from '../../../plugins/issue-provider/plugin-issue-provider-registry.service';
 import { selectEnabledIssueProviders } from '../../issue/store/issue-provider.selectors';
 import { ICAL_TYPE } from '../../issue/issue.const';
-import { IssueProviderPluginType, isPluginIssueProvider } from '../../issue/issue.model';
 import { IssueProviderActions } from '../../issue/store/issue-provider.actions';
 import { SnackParams } from '../../../core/snack/snack.model';
 import { SnackService } from '../../../core/snack/snack.service';
@@ -54,7 +53,7 @@ import { shouldScopePluginOAuth } from '../../../plugins/oauth/plugin-oauth-toke
  *   poll never creates an all-day block.
  * - `resync` (a task's day changed): like `upsertIfScheduled`, and while all-day
  *   blocks are on (`isAutoTimeBlockAllDay`) it deletes the block of a task left
- *   with neither a time nor a day.
+ *   with neither a time nor a day, or moved to a past day.
  * - `delete`: remove the block (while all-day blocks are on, a task left with a
  *   day gets its all-day block instead).
  */
@@ -94,9 +93,9 @@ export const COALESCE_MS = 1000;
 
 /**
  * Cap on parallel HTTP writes across tasks. Each task's queue is already
- * serialized internally; this limits cross-task fan-out (bulk delete, backfill)
- * to stay under Google Calendar's per-user QPS while still being faster than
- * strictly sequential.
+ * serialized internally; this limits cross-task fan-out (bulk delete, backfill,
+ * task import) to stay under Google Calendar's per-user QPS while still being
+ * faster than strictly sequential.
  */
 const MAX_PARALLEL_TIME_BLOCK_HTTP = 3;
 
@@ -168,10 +167,13 @@ export class TimeBlockSyncEffects {
           const request = this._toQueueRequest(action);
           return request ? [request] : [];
         }),
-        concatMap((request) =>
-          this._hasTimeBlockContext$().pipe(
-            filter(Boolean),
-            map(() => request),
+        // The state around the action, see deleteOnTimeCleared$.
+        withLatestFrom(this._store.pipe(pairwise())),
+        concatMap(([request, [before, after]]) =>
+          this._withTimeBlockContext$((ctx) =>
+            this._isFirstPlannedWithoutBlock(request, before, after, ctx)
+              ? EMPTY
+              : of(request),
           ),
         ),
         // Coalesce rapid changes to the same task; idle groups auto-complete.
@@ -179,14 +181,11 @@ export class TimeBlockSyncEffects {
         groupBy(({ taskId, operation }) => `${operation === 'upsertIfTimed'}:${taskId}`, {
           duration: (g) => g.pipe(debounceTime(COALESCE_MS * 5)),
         }),
-        mergeMap((request$) =>
-          request$.pipe(
-            debounceTime(COALESCE_MS),
-            tap(
-              ({ taskId, operation }) =>
-                void this._queueTimeBlockOperation(taskId, { type: operation }),
-            ),
-          ),
+        mergeMap((request$) => request$.pipe(debounceTime(COALESCE_MS))),
+        mergeMap(
+          ({ taskId, operation }) =>
+            this._queueTimeBlockOperation(taskId, { type: operation }),
+          MAX_PARALLEL_TIME_BLOCK_HTTP,
         ),
       ),
     { dispatch: false },
@@ -215,8 +214,8 @@ export class TimeBlockSyncEffects {
   );
 
   /**
-   * When planning a task for a day or dragging a subtask to the Done list clears
-   * its time, delete the timed block.
+   * When planning a task for a day, dragging a subtask to the Done list or a plain
+   * update (plugin, REST API) clears its time, delete the timed block.
    *
    * Compares the state around the action: the payloads can't tell whether the
    * reducer dropped a time ("Add to Today" keeps one that is already today).
@@ -230,11 +229,20 @@ export class TimeBlockSyncEffects {
           TaskSharedActions.applyShortSyntax,
           TaskSharedActions.planTasksForToday,
           TaskSharedActions.convertToMainTask,
+          TaskSharedActions.updateTask,
         ),
         // The raw store emits once per action, before the action reaches effects.
         // A selector would skip unchanged states and leave an older pair here.
         withLatestFrom(this._store.pipe(pairwise())),
-        filter(([action]) => !isAutomaticDayPlanAction(action)),
+        filter(
+          ([action]) =>
+            !isAutomaticDayPlanAction(action) &&
+            // A poll, see _toQueueRequest.
+            !(
+              action.type === TaskSharedActions.updateTask.type &&
+              action.task.changes.issueWasUpdated
+            ),
+        ),
         concatMap(([action, [before, after]]) => {
           const tasksBefore = selectTaskEntities(before);
           const tasksAfter = selectTaskEntities(after);
@@ -244,7 +252,9 @@ export class TimeBlockSyncEffects {
           if (!clearedTasks.length) return EMPTY;
           // `upsertOnTaskChange$` handles the other actions while all-day blocks are on.
           const isAllDayHandled =
-            action.type !== TaskSharedActions.convertToMainTask.type;
+            action.type === TaskSharedActions.updateTask.type
+              ? !!action.task.changes.dueDay
+              : action.type !== TaskSharedActions.convertToMainTask.type;
           return this._queueDeleteOfClearedTasks$(clearedTasks, isAllDayHandled);
         }),
       ),
@@ -393,7 +403,11 @@ export class TimeBlockSyncEffects {
         return { taskId: a.task.id as string, operation: 'resync' };
       }
       const isRelevant =
-        'title' in changes || 'timeEstimate' in changes || 'isDone' in changes;
+        'title' in changes ||
+        'timeEstimate' in changes ||
+        'isDone' in changes ||
+        // deleteOnTimeCleared$ handles a cleared time.
+        (!!changes.dueWithTime && !isPoll);
       return isRelevant
         ? {
             taskId: a.task.id as string,
@@ -418,19 +432,36 @@ export class TimeBlockSyncEffects {
     return { taskId: a.task.id, operation: 'upsert' };
   }
 
-  private _hasTimeBlockContext$(filterProviderId?: string): Observable<boolean> {
-    return this._store.select(selectEnabledIssueProviders).pipe(
-      first(),
-      map((providers) =>
-        providers.some(
-          (p): p is IssueProviderPluginType =>
-            (!filterProviderId || p.id === filterProviderId) &&
-            isPluginIssueProvider(p.issueProviderKey) &&
-            !!(p as IssueProviderPluginType).pluginConfig?.['isAutoTimeBlock'] &&
-            !!this._pluginRegistry.getProvider(p.issueProviderKey)?.definition.timeBlock,
-        ),
-      ),
-    );
+  /**
+   * Whether the change gave a task without a block its first day or time, and that gets
+   * none either: it is past or the task is finished (e.g. a task import), or a poll set
+   * the time. A block the task may already have still has to be updated or deleted.
+   */
+  private _isFirstPlannedWithoutBlock(
+    { taskId, operation }: TimeBlockQueueRequest,
+    before: object,
+    after: object,
+    ctx: TimeBlockContext,
+  ): boolean {
+    const taskBefore = selectTaskEntities(before)[taskId];
+    const task = selectTaskEntities(after)[taskId];
+    const hadBlock =
+      !!taskBefore?.dueWithTime ||
+      (!!taskBefore?.dueDay &&
+        this._isAllDayEnabled(ctx) &&
+        !this._isCalendarEventTask(taskBefore, ctx));
+    // `upsert`: a time the user picks in the app gets its block, even a past one.
+    if (!task || hadBlock || operation === 'upsert') return false;
+    if (task.dueWithTime) {
+      // A slot that is still running isn't past: a script may schedule a task for now.
+      const end = task.dueWithTime + this._calcDurationMs(task);
+      return operation === 'upsertIfTimed' || task.isDone || end < Date.now();
+    }
+    return !!task.dueDay && (task.isDone || this._isPastDay(task.dueDay));
+  }
+
+  private _isPastDay(day: string): boolean {
+    return day < this._dateService.todayStr();
   }
 
   private _queueTimeBlockOperation(
@@ -518,7 +549,13 @@ export class TimeBlockSyncEffects {
             );
           }
           if (type === 'upsertIfTimed') return EMPTY;
-          if (isAllDay && task?.dueDay) {
+          // Setting a past day deletes the block, also when the day is unchanged: making
+          // an overdue task repeatable sets its day again, and an import does that too.
+          // Completing or renaming an overdue task still writes its block (or creates
+          // it: the providers insert a missing event).
+          const isMovedToPast =
+            type === 'resync' && !!task?.dueDay && this._isPastDay(task.dueDay);
+          if (isAllDay && task?.dueDay && !isMovedToPast) {
             return from(this._upsertAllDayEvent(ctx, task, task.dueDay)).pipe(
               catchError((err) => this._handleError(err, ctx)),
             );
@@ -572,10 +609,11 @@ export class TimeBlockSyncEffects {
       | typeof TaskSharedActions.applyShortSyntax
       | typeof TaskSharedActions.planTasksForToday
       | typeof TaskSharedActions.convertToMainTask
+      | typeof TaskSharedActions.updateTask
     >,
   ): string[] {
     if ('taskIds' in action) return action.taskIds;
-    return ['fromTask' in action ? action.fromTask.id : action.task.id];
+    return ['fromTask' in action ? action.fromTask.id : (action.task.id as string)];
   }
 
   private _queueDeleteOfClearedTasks$(

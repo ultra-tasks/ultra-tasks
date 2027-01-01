@@ -2002,7 +2002,8 @@
         "TIME": "Time spent / estimate",
         "TITLE_PLACEHOLDER": "Enter a title",
         "OPEN_IN_FULLSCREEN": "Open in fullscreen",
-        "OPEN_DESCRIPTION_EDITOR": "Open description editor"
+        "OPEN_DESCRIPTION_EDITOR": "Open description editor",
+        "PROJECT": "Project"
       },
       "B": {
         "ADD_ALL_TO_TODAY": "Add all to today",

@@ -20,7 +20,7 @@ import { sortWorklogEntriesAlphabetically } from './sort-worklog-entries';
 // That last fallback is skipped after `todayStr`, because a recurring task whose
 // first occurrence lies ahead gets that day as `created`, which would otherwise
 // show up as a worked day in the future.
-const _getTimeSpentOnDay = (
+export const getWorklogTimeSpentOnDay = (
   entities: Dictionary<Task>,
   task: Task,
   todayStr: string,
@@ -57,7 +57,7 @@ export const mapArchiveToWorklog = (
   let totalTimeSpent = 0;
   Object.keys(entities).forEach((id) => {
     const task = entities[id] as Task;
-    const timeSpentOnDay = _getTimeSpentOnDay(entities, task, todayStr);
+    const timeSpentOnDay = getWorklogTimeSpentOnDay(entities, task, todayStr);
 
     Object.keys(timeSpentOnDay).forEach((dateStr) => {
       const split = dateStr.split('-');

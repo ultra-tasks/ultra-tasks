@@ -5,7 +5,7 @@ import { taskAdapter } from '../../tasks/store/task.adapter';
 import { localDateStrAt } from '../../../util/local-date-str.test-helper';
 
 describe('mapArchiveToWorklog timezone test', () => {
-  describe('_getTimeSpentOnDay function behavior', () => {
+  describe('getWorklogTimeSpentOnDay function behavior', () => {
     it('should handle task doneOn date correctly across timezones', () => {
       // Test case: Task done at a specific UTC time
       const taskDoneTime = new Date('2025-01-17T06:00:00Z').getTime(); // 6 AM UTC

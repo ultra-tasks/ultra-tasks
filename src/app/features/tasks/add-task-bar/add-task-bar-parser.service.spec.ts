@@ -2226,6 +2226,67 @@ describe('AddTaskBarParserService', () => {
       expect(realState.state().deadlineDate).toBe('2027-05-01');
     });
 
+    // The space is what separates the next typed word, so losing it glues the
+    // two together ("Buy milkand eggs")
+    const PICKS: {
+      field: string;
+      pick: () => void;
+      picked: () => unknown;
+      expected: unknown;
+    }[] = [
+      {
+        field: 'date',
+        pick: () => service.applyUserDatePick('2027-03-29', null, null),
+        picked: () => realState.state().date,
+        expected: '2027-03-29',
+      },
+      {
+        field: 'deadline',
+        pick: () => service.applyUserDeadlinePick('2027-05-01', null, null),
+        picked: () => realState.state().deadlineDate,
+        expected: '2027-05-01',
+      },
+      {
+        field: 'repeat',
+        pick: () =>
+          service.applyUserRepeatPick({ type: 'PRESET', quickSetting: 'DAILY' }),
+        picked: () => realState.state().repeat,
+        expected: { type: 'PRESET', quickSetting: 'DAILY' },
+      },
+      {
+        field: 'estimate',
+        pick: () => service.applyUserEstimatePick(60000),
+        picked: () => realState.state().estimate,
+        expected: 60000,
+      },
+      {
+        field: 'priority',
+        pick: () => service.applyUserPriorityPick(3),
+        picked: () => realState.state().priority,
+        expected: 3,
+      },
+    ];
+
+    PICKS.forEach(({ field, pick, picked, expected }) => {
+      it(`should keep the space at the end of the text on a ${field} pick`, async () => {
+        realState.updateInputTxt('Buy milk ');
+        await parse('Buy milk ');
+
+        // Nothing is stripped, so this parse still lands and must keep the pick
+        const inFlight = parse('Buy milk ');
+        pick();
+        await inFlight;
+
+        expect(realState.inputTxt()).toBe('Buy milk ');
+        expect(picked()).toEqual(expected);
+
+        realState.updateInputTxt('Buy milk and eggs');
+        await parse('Buy milk and eggs');
+
+        expect(picked()).toEqual(expected);
+      });
+    });
+
     it('should replace a typed priority token with a menu-picked priority', async () => {
       realState.updateInputTxt('Fix bug p2 #work');
       await parse('Fix bug p2 #work');
@@ -2407,7 +2468,7 @@ describe('AddTaskBarParserService', () => {
       expect(realState.state().time).toBeNull();
     });
 
-    it('should keep a date picked with the schedule button for the next task', async () => {
+    it('should keep the day, but not the time, picked with the schedule button for the next task', async () => {
       realState.updateInputTxt('Standup');
       await parse('Standup', today);
       service.applyUserDatePick('2027-03-29', '09:00', null);
@@ -2417,7 +2478,7 @@ describe('AddTaskBarParserService', () => {
       await parse('Retro', today);
 
       expect(realState.state().date).toBe('2027-03-29');
-      expect(realState.state().time).toBe('09:00');
+      expect(realState.state().time).toBeNull();
     });
 
     it('should give "@every 2 weeks" typed key by key the same date as pasted', async () => {

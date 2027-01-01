@@ -251,7 +251,7 @@ export const addInboxTaskAction = (
       projectId: INBOX_PROJECT.id,
       created: task.createdAt,
       timeEstimate: defaultEstimate,
-      ...toSchedule(task, defaultRemindOption),
+      ...toSchedule(task, defaultRemindOption, task.createdAt),
       // Inside the addTask, so the capture stays one op. LINK is fixed: an
       // IMG attachment would load the URL as soon as the task is shown.
       attachments: task.link
