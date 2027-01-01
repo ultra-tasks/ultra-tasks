@@ -27,7 +27,10 @@ import {
 } from './operation-encryption.service';
 import { SuperSyncStatusService } from './super-sync-status.service';
 import { CLIENT_ID_PROVIDER } from '../util/client-id.provider';
-import { OperationIntegrityError } from '../core/errors/sync-errors';
+import {
+  NetworkUnavailableSPError,
+  OperationIntegrityError,
+} from '../core/errors/sync-errors';
 import { SyncProviderManager } from '../sync-providers/provider-manager.service';
 
 describe('OperationLogDownloadService', () => {
@@ -139,6 +142,49 @@ describe('OperationLogDownloadService', () => {
         await service.downloadRemoteOps(mockApiProvider);
 
         expect(mockApiProvider.downloadOps).toHaveBeenCalled();
+      });
+
+      it('proves a repair prefix only when its entire incremental server range is consecutive', async () => {
+        mockApiProvider.getLastServerSeq.and.resolveTo(2);
+        const ordinary: SyncOperation = {
+          id: 'prefix',
+          clientId: 'otherClient',
+          actionType: ActionType.TASK_SHARED_UPDATE,
+          opType: OpType.Update,
+          entityType: 'TASK',
+          entityId: 't',
+          payload: {},
+          vectorClock: { otherClient: 3 },
+          timestamp: 1,
+          schemaVersion: 4,
+        };
+        const repair: SyncOperation = {
+          ...ordinary,
+          id: 'repair',
+          entityId: undefined,
+          entityType: 'ALL',
+          opType: OpType.Repair,
+          actionType: '[SP_ALL] Load(import) all data' as ActionType,
+          repairBaseServerSeq: 3,
+        };
+        const response = (
+          seq: number,
+        ): Awaited<ReturnType<OperationSyncCapable['downloadOps']>> => ({
+          ops: [
+            { serverSeq: 3, receivedAt: 1, op: ordinary },
+            { serverSeq: seq, receivedAt: 2, op: repair },
+          ],
+          hasMore: false,
+          latestSeq: seq,
+        });
+        mockApiProvider.downloadOps.and.resolveTo(response(4));
+        expect(
+          (await service.downloadRemoteOps(mockApiProvider)).completeRepairPrefixIds,
+        ).toEqual(['repair']);
+        mockApiProvider.downloadOps.and.resolveTo(response(5));
+        expect(
+          (await service.downloadRemoteOps(mockApiProvider)).completeRepairPrefixIds,
+        ).toBeUndefined();
       });
 
       describe('cursor that outlived the op log (#11099)', () => {
@@ -3029,6 +3075,64 @@ describe('OperationLogDownloadService', () => {
           const result = await service.downloadRemoteOps(mockApiProvider);
 
           expect(result.needsFullStateUpload).toBeFalsy();
+        });
+
+        // A server that is down can look empty too (#12876).
+        describe('when compaction removed all synced ops', () => {
+          let assertStorageAnswers: jasmine.Spy;
+
+          beforeEach(() => {
+            mockApiProvider.getLastServerSeq.and.resolveTo(5);
+            mockApiProvider.downloadOps.and.resolveTo({
+              ops: [],
+              hasMore: false,
+              latestSeq: 0,
+            });
+            mockOpLogStore.hasSyncedOps.and.resolveTo(false);
+            assertStorageAnswers = jasmine
+              .createSpy('assertStorageAnswers')
+              .and.resolveTo();
+            mockApiProvider.assertStorageAnswers = assertStorageAnswers;
+          });
+
+          it('starts over after the storage confirmed that it is empty', async () => {
+            const result = await service.downloadRemoteOps(mockApiProvider);
+
+            expect(assertStorageAnswers).toHaveBeenCalledTimes(1);
+            expect(result.success).toBeTrue();
+            expect(result.latestServerSeq).toBe(0);
+            expect(result.needsFullStateUpload).toBeFalsy();
+          });
+
+          it('fails while the storage does not answer', async () => {
+            assertStorageAnswers.and.rejectWith(new Error('The server is down.'));
+
+            await expectAsync(
+              service.downloadRemoteOps(mockApiProvider),
+            ).toBeRejectedWithError('The server is down.');
+          });
+
+          it('fails if the remote is back by then, so the next sync reads it', async () => {
+            assertStorageAnswers.and.callFake(async () => {
+              mockApiProvider.downloadOps.and.resolveTo({
+                ops: [],
+                hasMore: false,
+                latestSeq: 5,
+              });
+            });
+
+            await expectAsync(
+              service.downloadRemoteOps(mockApiProvider),
+            ).toBeRejectedWithError(NetworkUnavailableSPError);
+          });
+
+          it('does not ask if it has no place to lose', async () => {
+            mockApiProvider.getLastServerSeq.and.resolveTo(0);
+
+            await service.downloadRemoteOps(mockApiProvider);
+
+            expect(assertStorageAnswers).not.toHaveBeenCalled();
+          });
         });
 
         it('should NOT set needsFullStateUpload when server has data', async () => {

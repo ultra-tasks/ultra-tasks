@@ -32,6 +32,7 @@ import { SyncWrapperService } from '../../imex/sync/sync-wrapper.service';
 import { DateService } from '../../core/date/date.service';
 import { ShareService } from '../../core/share/share.service';
 import { getAllEnv } from '../../util/env';
+import { IS_ONLINE$ } from '../../util/is-online.token';
 import { environment as appEnvironment } from '../../../environments/environment';
 import { CalendarPublicationService } from '../integrations/calendar-publication.service';
 import { ProjectService } from '../project/project.service';
@@ -127,9 +128,11 @@ describe('NativeSyncComponent', () => {
   let router: { navigateByUrl: jasmine.Spy };
   let share: { copyToClipboard: jasmine.Spy };
   let fixture: ComponentFixture<NativeSyncComponent>;
+  let online$: BehaviorSubject<boolean>;
 
   const configure = async (): Promise<void> => {
     native = createNative();
+    online$ = new BehaviorSubject(true);
     accountLogin = {
       active: signal(false),
       completing: signal(false),
@@ -164,6 +167,7 @@ describe('NativeSyncComponent', () => {
         { provide: MatDialog, useValue: {} },
         { provide: Store, useValue: { selectSignal: () => signal([]) } },
         { provide: NativeSyncService, useValue: native },
+        { provide: IS_ONLINE$, useValue: online$ },
         { provide: NativeAccountLoginService, useValue: accountLogin },
         { provide: StateSnapshotService, useValue: {} },
         { provide: DateService, useValue: {} },
@@ -218,12 +222,13 @@ describe('NativeSyncComponent', () => {
   /** The label of a Material button, without its icon ligature. */
   const ownText = (b: HTMLElement): string =>
     (b.querySelector('.mdc-button__label') ?? b).textContent?.trim() ?? '';
+  /** By name: an action row is named by its title alone, not by the help line under it. */
   const button = (label: string): HTMLButtonElement | undefined =>
     Array.from(
       (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>(
         'button',
       ),
-    ).find((b) => ownText(b) === label);
+    ).find((b) => ownText(b.querySelector('.action-row__title') ?? b) === label);
   /** Picks a server through the radio, the way a click does (the page is OnPush). */
   const chooseServer = async (
     label: 'Official server' | 'Custom server',
@@ -938,21 +943,35 @@ describe('NativeSyncComponent', () => {
       expect(alerts[0].querySelectorAll('p').length).toBe(1);
       expect(alerts[0].textContent).toContain('The server could not apply the change');
       expect(text()).not.toContain('Up to date');
+      // The reason is part of the failed status, not a second red box under it.
+      expect(alerts[0].closest('.status')).not.toBeNull();
+      expect(fixture.nativeElement.querySelectorAll('.callout--danger').length).toBe(1);
+    });
+
+    it('shows a problem that is not a failed sync in a box of its own', async () => {
+      signIn();
+      await render();
+      fixture.componentInstance.message.set('The dashboard could not be opened');
+      await settle();
+      const alerts = fixture.nativeElement.querySelectorAll('[role="alert"]');
+      expect(alerts.length).toBe(1);
+      expect(alerts[0].textContent).toContain('The dashboard could not be opened');
+      expect(alerts[0].closest('.status')).toBeNull();
+      expect(text()).toContain('Up to date');
     });
 
     it('keeps the account ID read-only, copyable and clearly not a password', async () => {
       signIn();
       await render();
-      el<HTMLElement>('details.account-details summary')!.click();
-      await settle();
-      const id = el<HTMLInputElement>('input[readonly]')!;
-      expect(id.value).toBe(ACCOUNT_ID);
-      expect(text()).toContain('Account ID');
-      expect(text()).toContain(
+      // With the identity, so it is there without opening Details.
+      expect(el('.identity code')!.textContent).toBe(ACCOUNT_ID);
+      expect(el('.identity')!.textContent).toContain('Account ID');
+      const copy = el<HTMLButtonElement>('button.copy-id')!;
+      expect(copy.getAttribute('aria-label')).toBe('Copy Account ID');
+      const hint = document.getElementById(copy.getAttribute('aria-describedby')!);
+      expect(hint!.textContent).toBe(
         'Share this ID with support. It is not a password and does not prove you own the account.',
       );
-      const copy = button('Copy')!;
-      expect(copy.getAttribute('aria-label')).toBe('Copy Account ID');
       expect(el('[role="status"].copy-status')!.textContent!.trim()).toBe('');
       copy.click();
       await settle();
@@ -964,19 +983,19 @@ describe('NativeSyncComponent', () => {
       signIn();
       share.copyToClipboard.and.resolveTo({ success: false });
       await render();
-      button('Copy')!.click();
+      el<HTMLButtonElement>('button.copy-id')!.click();
       await settle();
       expect(el('[role="status"].copy-status')!.textContent).toContain('Could not copy');
     });
 
-    it('keeps lock, sign out and delete in a separate, closed Account options disclosure', async () => {
+    it('keeps lock and delete in a separate, closed Account options disclosure', async () => {
       signIn();
       await render();
       const options = el<HTMLDetailsElement>('details.account-options')!;
       expect(options.open).toBeFalse();
       expect(options.querySelector('summary')!.textContent).toContain('Account options');
       expect(options.textContent).toContain('Lock');
-      expect(options.textContent).toContain('Sign out of this device');
+      expect(options.textContent).not.toContain('Sign out of this device');
       expect(options.querySelector('.danger-area')!.textContent).toContain(
         'Delete cloud account',
       );
@@ -984,6 +1003,12 @@ describe('NativeSyncComponent', () => {
       button('Lock')!.click();
       await settle();
       expect(native.lock).toHaveBeenCalled();
+    });
+
+    it('offers sign out next to the other account actions', async () => {
+      signIn();
+      await render();
+      expect(el('.account-actions')!.textContent).toContain('Sign out of this device');
       button('Sign out of this device')!.click();
       await settle();
       expect(native.logout).toHaveBeenCalled();
@@ -1088,6 +1113,18 @@ describe('NativeSyncComponent', () => {
       await settle();
       expect(announcement()).toBe('Offline — changes saved on this device');
       native.offline.set(false);
+      await settle();
+      expect(announcement()).toBe('Up to date');
+    });
+
+    it('announces actual browser connectivity changes independently of the engine', async () => {
+      signIn();
+      await render();
+      expect(native.offline()).toBeFalse();
+      online$.next(false);
+      await settle();
+      expect(announcement()).toBe('Offline — changes saved on this device');
+      online$.next(true);
       await settle();
       expect(announcement()).toBe('Up to date');
     });

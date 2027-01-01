@@ -22,6 +22,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatIconModule } from '@angular/material/icon';
 import { MatRadioModule } from '@angular/material/radio';
+import { MatTooltip } from '@angular/material/tooltip';
 import { Store } from '@ngrx/store';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { NativeSyncService } from './native-sync.service';
@@ -85,6 +86,7 @@ const hostOf = (url: string): string => {
     NgTemplateOutlet,
     TranslatePipe,
     MatButtonModule,
+    MatTooltip,
     MatFormFieldModule,
     MatInputModule,
     MatIconModule,

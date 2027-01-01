@@ -100,8 +100,7 @@
 }
 
 .text-links,
-.step-actions,
-.account-actions {
+.step-actions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--s);
@@ -141,38 +140,98 @@
 
 .identity {
   display: flex;
-  flex-direction: column;
-  gap: var(--s-half);
+  align-items: flex-start;
+  gap: var(--s2);
+  min-width: 0;
 }
 
-.status {
+// Read-only and easy to select whole: it is read out to support, not typed.
+.account-id {
   display: flex;
-  align-items: flex-start;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--s);
+  font: var(--type-meta);
+
+  code {
+    min-width: 0;
+    font: var(--type-meta);
+    font-family: var(--font-mono-stack);
+    user-select: all;
+    overflow-wrap: anywhere;
+  }
+
+  .id-copy {
+    display: flex;
+    align-items: center;
+    gap: var(--s-half);
+    min-width: 0;
+  }
+
+  button {
+    flex: none;
+    --icon-btn-size: var(--ctl-sm);
+  }
+}
+
+.avatar {
+  --tile-c: var(--palette-accent-text);
+
+  width: var(--ctl-lg);
+  height: var(--ctl-lg);
+  border-radius: var(--r-full);
+}
+
+// The shared callout gives the band its colour; the button sits at its end, and under the text
+// where there is no room beside it.
+.status {
+  flex-wrap: wrap;
+  align-items: center;
   gap: var(--s1-5);
 }
 
 .status-icon {
   flex: none;
-  width: var(--icon-md);
-  height: var(--icon-md);
-  font-size: var(--icon-md);
-  color: var(--text-color-muted);
+  width: var(--icon-lg);
+  height: var(--icon-lg);
+  font-size: var(--icon-lg);
 }
 
-.status[data-severity='ok'] .status-icon {
-  color: var(--color-success);
+.status-action {
+  flex: none;
+
+  @include mq(xs, max) {
+    width: 100%;
+  }
 }
 
-.status[data-severity='warning'] .status-icon {
-  color: var(--color-warning);
+.encrypted {
+  display: flex;
+  align-items: center;
+  gap: var(--s);
+  font: var(--type-meta);
+
+  mat-icon {
+    flex: none;
+    width: var(--icon-sm);
+    height: var(--icon-sm);
+    font-size: var(--icon-sm);
+  }
 }
 
-.status[data-severity='error'] .status-icon {
-  color: var(--color-danger);
+// Two disclosures, each a row of its own height: the card adds no gap around them.
+.account-more {
+  gap: 0;
+  padding-block: var(--s);
+
+  details:first-child {
+    border-block-start: 0;
+  }
 }
 
 .status-text {
   display: flex;
+  flex: 1 1 12rem;
   flex-direction: column;
   gap: var(--s-half);
   min-width: 0;
@@ -180,6 +239,10 @@
 
 .status-label {
   font: var(--type-body-strong);
+}
+
+.status-text .quiet {
+  font: var(--type-meta);
 }
 
 .spin {
@@ -202,7 +265,6 @@
   }
 }
 
-// Two quiet disclosures at the foot of the card, each a hairline row (shared `<details>` look).
 details {
   border-block-start: 1px solid var(--palette-separator);
 }
@@ -242,47 +304,11 @@ details {
   font: var(--type-meta);
 }
 
-.copy-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--s);
-
-  .value {
-    flex: 1 1 18rem;
-    min-width: 0;
-    padding: var(--s);
-    font-family: var(--font-mono-stack);
-    font-size: var(--font-size-sm);
-    border: 1px solid var(--input-border-color);
-    border-radius: var(--r-sm);
-    background: transparent;
-    color: inherit;
-
-    @include noIosFocusZoomOnTouch();
-  }
-}
-
 .options-body {
   display: flex;
   flex-direction: column;
   gap: var(--s2);
   padding-block: var(--s) var(--s2);
-}
-
-.option {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--s);
-}
-
-.danger-area {
-  margin-block-start: var(--s);
-
-  button {
-    margin-block-start: var(--s);
-  }
 }
 
 // Shared projects need a non-private server and are not extended here: they only sit in the same

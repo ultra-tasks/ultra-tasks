@@ -1,4 +1,9 @@
 import type { AccountSessionStoreApi } from '../../../../electron/shared-with-frontend/account-session-api';
+import type {
+  NativeGlassMaterial,
+  NativeGlassState,
+} from '../../../../electron/shared-with-frontend/native-glass.model';
+import { IS_MAC } from '../../util/is-mac';
 
 interface TauriApi {
   core: {
@@ -76,6 +81,13 @@ export const tauriDesktop = {
     getTauriApi().event.listen<number>('desktop:close-expired', ({ payload }) =>
       callback(payload),
     ),
+  /** The macOS window always has the blurred material behind the page. */
+  getNativeGlassMaterial: (): NativeGlassMaterial | null =>
+    IS_TAURI && IS_MAC ? 'vibrancy' : null,
+  setNativeGlass: ({ isEnabled, themeSource }: NativeGlassState): void => {
+    const theme = isEnabled && themeSource !== 'system' ? themeSource : null;
+    void getTauriApi().core.invoke('set_window_theme', { theme });
+  },
   ready: (): Promise<void> => getTauriApi().core.invoke('desktop_ready'),
   completeClose: (requestId: number, allow: boolean): Promise<void> =>
     getTauriApi().core.invoke('complete_close', { requestId, allow }),

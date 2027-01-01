@@ -3,6 +3,7 @@ import {
   ULTRA_TASKS_GLASS_KEY,
   UltraTasksAppearanceService,
 } from './ultra-tasks-appearance.service';
+import { tauriDesktop } from '../platform/tauri-desktop';
 
 describe('UltraTasksAppearanceService', () => {
   let original: string | null;
@@ -64,6 +65,12 @@ describe('UltraTasksAppearanceService', () => {
       const service = new UltraTasksAppearanceService();
       expect(service.nativeMaterial).toBe('vibrancy');
       expect(service.backdrop()).toBe('native');
+    });
+
+    it('uses the window material of the Tauri app', () => {
+      (window as unknown as { ea?: unknown }).ea = undefined;
+      spyOn(tauriDesktop, 'getNativeGlassMaterial').and.returnValue('vibrancy');
+      expect(new UltraTasksAppearanceService().backdrop()).toBe('native');
     });
 
     it('is solid when the OS asks for less transparency or forced colors', () => {

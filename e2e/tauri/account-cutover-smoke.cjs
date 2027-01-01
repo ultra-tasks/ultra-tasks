@@ -385,7 +385,6 @@ async function runSmoke() {
           await initialize(target, /\bisTauri\b/, false);
           await expectSynced(target);
           const account = await openAccount(target);
-          await account.locator('details.account-options > summary').click();
           await account.getByRole('button', { name: 'Sign out of this device' }).click();
           await expect(
             account.getByRole('button', { name: 'Sync now', exact: true }),

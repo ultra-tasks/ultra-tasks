@@ -159,6 +159,30 @@ describe('OperationWriteFlushService', () => {
       expect(fn).toHaveBeenCalledTimes(1);
     });
 
+    it('releases and re-flushes if an action lands during the async initial queue read', async () => {
+      spyOn(service, 'flushPendingWrites').and.resolveTo();
+      const fn = jasmine.createSpy('fn').and.resolveTo('done');
+      const read = jasmine.createSpy('read').and.resolveTo();
+      captureServiceSpy.getPendingCount.and.returnValues(0, 1, 0, 0);
+      expect(await service.flushThenRunExclusive(fn, read)).toBe('done');
+      expect(service.flushPendingWrites).toHaveBeenCalledTimes(2);
+      expect(lockServiceSpy.request).toHaveBeenCalledTimes(2);
+      expect(read).toHaveBeenCalledTimes(2);
+      expect(fn).toHaveBeenCalledTimes(1);
+    });
+
+    it('never replaces state if every async initial queue read races a local capture', async () => {
+      spyOn(service, 'flushPendingWrites').and.resolveTo();
+      const fn = jasmine.createSpy('fn');
+      const read = jasmine.createSpy('read').and.resolveTo();
+      captureServiceSpy.getPendingCount.and.returnValues(0, 1, 0, 1, 0, 1, 0, 1, 0, 1);
+      await expectAsync(service.flushThenRunExclusive(fn, read)).toBeRejectedWithError(
+        /cutoff not reached/,
+      );
+      expect(read).toHaveBeenCalledTimes(5);
+      expect(fn).not.toHaveBeenCalled();
+    });
+
     it('should abort after bounded attempts under continuous dispatch activity', async () => {
       spyOn(service, 'flushPendingWrites').and.resolveTo();
       captureServiceSpy.getPendingCount.and.returnValue(1);

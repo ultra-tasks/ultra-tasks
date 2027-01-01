@@ -61,6 +61,7 @@ import { colorChannels } from './palette.util';
 import { BUILT_IN_SVG_ICONS } from './built-in-svg-icons.const';
 import { UltraTasksAppearanceService } from './ultra-tasks-appearance.service';
 import { pickGlassBackgroundImage } from './glass-backdrop/glass-backdrop.util';
+import { tauriDesktop } from '../platform/tauri-desktop';
 
 export type DarkModeCfg = 'dark' | 'light' | 'system';
 
@@ -319,7 +320,7 @@ export class GlobalThemeService {
 
     if (this._appearanceService.nativeMaterial) {
       effect(() => {
-        window.ea.setNativeGlass({
+        (window.ea ?? tauriDesktop).setNativeGlass({
           isEnabled: this._appearanceService.backdrop() === 'native',
           themeSource: this.darkMode(),
           solidColor: this._paletteThemeService.roles(this.isDarkTheme()).background,
