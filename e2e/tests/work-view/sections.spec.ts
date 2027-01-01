@@ -38,7 +38,7 @@ test.describe('Sections', () => {
     await trigger.waitFor({ state: 'visible', timeout: 10000 });
     await trigger.click();
     await page
-      .locator('work-context-menu')
+      .locator('.work-context-menu-panel')
       .first()
       .waitFor({ state: 'visible', timeout: 5000 });
   };
@@ -602,7 +602,7 @@ test.describe('Sections', () => {
     await workViewPage.addTask('Existing suggested task');
     await openProjectContextMenu(page);
     await page
-      .locator('work-context-menu button[mat-menu-item]')
+      .locator('.work-context-menu-panel button[mat-menu-item]')
       .filter({ hasText: 'Settings' })
       .click();
     const settingsDialog = page.locator('dialog-work-context-settings');

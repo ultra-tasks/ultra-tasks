@@ -1,4 +1,10 @@
-import { CUSTOM_ELEMENTS_SCHEMA, Component, signal } from '@angular/core';
+import {
+  CUSTOM_ELEMENTS_SCHEMA,
+  Component,
+  input,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { CdkDragPlaceholder } from '@angular/cdk/drag-drop';
 import { MatIconButton } from '@angular/material/button';
@@ -12,6 +18,7 @@ import { provideMockStore, MockStore } from '@ngrx/store/testing';
 import { TranslateModule, TranslateService, TranslatePipe } from '@ngx-translate/core';
 
 import { NavItemComponent } from './nav-item.component';
+import { WorkContextMenuComponent } from '../../work-context-menu/work-context-menu.component';
 import { GlobalThemeService } from '../../../core/theme/global-theme.service';
 import { MagicNavConfigService } from '../magic-nav-config.service';
 import {
@@ -30,11 +37,14 @@ import { PluginIconComponent } from '../../../plugins/ui/plugin-icon/plugin-icon
 
 @Component({
   selector: 'work-context-menu',
-  template: '',
+  template: `<mat-menu></mat-menu>`,
+  imports: [MatMenu],
   standalone: true,
 })
 class WorkContextMenuStubComponent {
-  menu = (): MatMenu => ({}) as MatMenu;
+  readonly contextId = input<string>();
+  readonly contextType = input<WorkContextType>();
+  readonly menu = viewChild.required(MatMenu);
 }
 
 @Component({
@@ -201,7 +211,12 @@ describe('NavItemComponent Today count', () => {
           useValue: { isHideNavTaskCount: signal(false) },
         },
       ],
-    }).compileComponents();
+    })
+      .overrideComponent(NavItemComponent, {
+        remove: { imports: [WorkContextMenuComponent] },
+        add: { imports: [WorkContextMenuStubComponent] },
+      })
+      .compileComponents();
     const translate = TestBed.inject(TranslateService);
     translate.setTranslation('en', {
       G: { TODAY_TASK_COUNT: '{{today}} today · {{overdue}} overdue' },

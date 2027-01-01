@@ -1,4 +1,11 @@
-import { Component, input, signal, WritableSignal } from '@angular/core';
+import {
+  Component,
+  input,
+  signal,
+  TemplateRef,
+  viewChild,
+  WritableSignal,
+} from '@angular/core';
 import { ComponentFixture, fakeAsync, flush, TestBed, tick } from '@angular/core/testing';
 import { MatMenuItem } from '@angular/material/menu';
 import { TranslateModule } from '@ngx-translate/core';
@@ -18,16 +25,19 @@ import { BuiltInPluginLauncherService } from '../../../plugins/built-in-plugin-l
   selector: 'work-context-menu',
   standalone: true,
   imports: [MatMenuItem],
-  template: `<button
-    mat-menu-item
-    class="stub-context-row"
-  >
-    {{ contextType() }}:{{ contextId() }}
-  </button>`,
+  template: `<ng-template #items>
+    <button
+      mat-menu-item
+      class="stub-context-row"
+    >
+      {{ contextType() }}:{{ contextId() }}
+    </button>
+  </ng-template>`,
 })
 class WorkContextMenuStubComponent {
   readonly contextId = input.required<string>();
   readonly contextType = input.required<WorkContextType>();
+  readonly items = viewChild.required<TemplateRef<unknown>>('items');
 }
 
 describe('PageOptionsMenuComponent', () => {

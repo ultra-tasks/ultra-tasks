@@ -1,166 +1,180 @@
-<!-- Five groups, set apart by dividers so a long menu reads as a few choices:
-     name and history | list actions | settings | project lifecycle | delete. A
-     divider only renders where the group after it does. -->
-@if (isForProject ? contextId !== INBOX_PROJECT.id : contextId !== TODAY_TAG_ID) {
-  <button
-    (click)="rename()"
-    mat-menu-item
-  >
-    <mat-icon>edit</mat-icon>
-    <span class="text">{{ T.G.RENAME | translate }}</span>
-  </button>
-}
-
-<button
-  [routerLink]="[base, contextId, 'history']"
-  mat-menu-item
+<!-- The items sit in this template, next to their <mat-menu>: MatMenu's arrow
+     keys only reach items written in its own template (#11403). -->
+<mat-menu
+  #menu="matMenu"
+  class="work-context-menu-panel"
 >
-  <mat-icon>history</mat-icon>
-  <span class="text">{{ T.MH.HISTORY | translate }}</span>
-</button>
-
-@if (isForProject || contextId === TODAY_TAG_ID) {
-  <button
-    [routerLink]="[base, contextId, 'metrics']"
-    mat-menu-item
+  <ng-template
+    #items
+    matMenuContent
   >
-    <mat-icon>bar_chart</mat-icon>
-    <span class="text">{{ T.MH.METRICS | translate }}</span>
-  </button>
-}
+    <!-- Five groups, set apart by dividers so a long menu reads as a few choices:
+         name and history | list actions | settings | project lifecycle | delete. A
+         divider only renders where the group after it does. -->
+    @if (isForProject ? contextId !== INBOX_PROJECT.id : contextId !== TODAY_TAG_ID) {
+      <button
+        (click)="rename()"
+        mat-menu-item
+      >
+        <mat-icon>edit</mat-icon>
+        <span class="text">{{ T.G.RENAME | translate }}</span>
+      </button>
+    }
 
-<mat-divider></mat-divider>
-
-@if (isForProject || contextId === TODAY_TAG_ID) {
-  <button
-    (click)="addSection()"
-    mat-menu-item
-  >
-    <mat-icon>playlist_add</mat-icon>
-    <span class="text">{{ T.MH.ADD_SECTION | translate }}</span>
-  </button>
-}
-
-@if (contextId === TODAY_TAG_ID) {
-  <button
-    (click)="unplanAllTodayTasks()"
-    mat-menu-item
-  >
-    <mat-icon>event_busy</mat-icon>
-    <span class="text">{{ T.MH.UNPLAN_ALL_TASKS | translate }}</span>
-  </button>
-}
-
-<button
-  (click)="shareTasksAsMarkdown()"
-  mat-menu-item
->
-  <mat-icon>{{ shareSupport === 'none' ? 'content_copy' : 'ios_share' }}</mat-icon>
-  <span class="text">
-    {{
-      (shareSupport === 'none'
-        ? T.MH.COPY_TASK_LIST_MARKDOWN
-        : T.MH.SHARE_TASK_LIST_MARKDOWN
-      ) | translate
-    }}
-  </span>
-</button>
-
-@if (
-  isForProject &&
-  contextId !== INBOX_PROJECT.id &&
-  !(isArchived$ | async) &&
-  !(isSharedOnPlainspace$ | async)
-) {
-  <button
-    (click)="shareProjectOnPlainspace()"
-    mat-menu-item
-  >
-    <mat-icon>group_add</mat-icon>
-    <span class="text">{{ T.PLAINSPACE.SHARE_MENU | translate }}</span>
-  </button>
-}
-
-@if (isForProject && (inviteUrl$ | async); as inviteUrl) {
-  <button
-    (click)="copyPlainspaceInviteUrl(inviteUrl)"
-    mat-menu-item
-  >
-    <mat-icon>content_copy</mat-icon>
-    <span class="text">{{ T.PLAINSPACE.COPY_INVITE_LINK | translate }}</span>
-  </button>
-}
-
-<mat-divider></mat-divider>
-
-<!-- "Settings" alone repeated the global Settings name and gear; saying whose
-     settings these are keeps the two apart. -->
-<button
-  (click)="openSettings()"
-  mat-menu-item
->
-  <mat-icon>settings</mat-icon>
-  <span class="text">{{
-    (isForProject ? T.MH.CONTEXT_MENU.PROJECT_SETTINGS : T.MH.CONTEXT_MENU.TAG_SETTINGS)
-      | translate
-  }}</span>
-</button>
-
-@if (isForProject && contextId !== INBOX_PROJECT.id) {
-  <mat-divider></mat-divider>
-  @if (isArchived$ | async) {
     <button
-      (click)="restoreProject()"
+      [routerLink]="[base, contextId, 'history']"
       mat-menu-item
     >
-      <mat-icon>{{ (isDone$ | async) ? 'restore' : 'unarchive' }}</mat-icon>
+      <mat-icon>history</mat-icon>
+      <span class="text">{{ T.MH.HISTORY | translate }}</span>
+    </button>
+
+    @if (isForProject || contextId === TODAY_TAG_ID) {
+      <button
+        [routerLink]="[base, contextId, 'metrics']"
+        mat-menu-item
+      >
+        <mat-icon>bar_chart</mat-icon>
+        <span class="text">{{ T.MH.METRICS | translate }}</span>
+      </button>
+    }
+
+    <mat-divider></mat-divider>
+
+    @if (isForProject || contextId === TODAY_TAG_ID) {
+      <button
+        (click)="addSection()"
+        mat-menu-item
+      >
+        <mat-icon>playlist_add</mat-icon>
+        <span class="text">{{ T.MH.ADD_SECTION | translate }}</span>
+      </button>
+    }
+
+    @if (contextId === TODAY_TAG_ID) {
+      <button
+        (click)="unplanAllTodayTasks()"
+        mat-menu-item
+      >
+        <mat-icon>event_busy</mat-icon>
+        <span class="text">{{ T.MH.UNPLAN_ALL_TASKS | translate }}</span>
+      </button>
+    }
+
+    <button
+      (click)="shareTasksAsMarkdown()"
+      mat-menu-item
+    >
+      <mat-icon>{{ shareSupport === 'none' ? 'content_copy' : 'ios_share' }}</mat-icon>
       <span class="text">
         {{
-          ((isDone$ | async)
-            ? T.F.PROJECT.COMPLETE.REOPEN
-            : T.F.PROJECT.ARCHIVED_PROJECTS.UNARCHIVE
+          (shareSupport === 'none'
+            ? T.MH.COPY_TASK_LIST_MARKDOWN
+            : T.MH.SHARE_TASK_LIST_MARKDOWN
           ) | translate
         }}
       </span>
     </button>
-  } @else {
-    <button
-      (click)="completeProject()"
-      mat-menu-item
-    >
-      <mat-icon>check_circle</mat-icon>
-      <span class="text">{{ T.MH.COMPLETE_PROJECT | translate }}</span>
-    </button>
-  }
-  <!-- Its own glyph: "Copy task list" above is the clipboard copy. -->
-  <button
-    (click)="duplicateProject()"
-    mat-menu-item
-  >
-    <mat-icon>library_add</mat-icon>
-    <span class="text">{{ T.MH.DUPLICATE_PROJECT | translate }}</span>
-  </button>
-}
 
-@if (isForProject ? contextId !== INBOX_PROJECT.id : contextId !== TODAY_TAG_ID) {
-  <mat-divider></mat-divider>
-  @if (isForProject) {
+    @if (
+      isForProject &&
+      contextId !== INBOX_PROJECT.id &&
+      !(isArchived$ | async) &&
+      !(isSharedOnPlainspace$ | async)
+    ) {
+      <button
+        (click)="shareProjectOnPlainspace()"
+        mat-menu-item
+      >
+        <mat-icon>group_add</mat-icon>
+        <span class="text">{{ T.PLAINSPACE.SHARE_MENU | translate }}</span>
+      </button>
+    }
+
+    @if (isForProject && (inviteUrl$ | async); as inviteUrl) {
+      <button
+        (click)="copyPlainspaceInviteUrl(inviteUrl)"
+        mat-menu-item
+      >
+        <mat-icon>content_copy</mat-icon>
+        <span class="text">{{ T.PLAINSPACE.COPY_INVITE_LINK | translate }}</span>
+      </button>
+    }
+
+    <mat-divider></mat-divider>
+
+    <!-- "Settings" alone repeated the global Settings name and gear; saying whose
+         settings these are keeps the two apart. -->
     <button
-      (click)="deleteProject()"
-      class="mat-menu-item-warn"
+      (click)="openSettings()"
       mat-menu-item
     >
-      <mat-icon>delete_forever</mat-icon>
-      <span class="text">{{ T.MH.DELETE_PROJECT | translate }}</span>
+      <mat-icon>settings</mat-icon>
+      <span class="text">{{
+        (isForProject
+          ? T.MH.CONTEXT_MENU.PROJECT_SETTINGS
+          : T.MH.CONTEXT_MENU.TAG_SETTINGS
+        ) | translate
+      }}</span>
     </button>
-  } @else {
-    <button
-      (click)="deleteTag()"
-      class="mat-menu-item-warn"
-      mat-menu-item
-    >
-      <mat-icon>delete_forever</mat-icon>
-      <span class="text">{{ T.MH.DELETE_TAG | translate }}</span>
-    </button>
-  }
-}
+
+    @if (isForProject && contextId !== INBOX_PROJECT.id) {
+      <mat-divider></mat-divider>
+      @if (isArchived$ | async) {
+        <button
+          (click)="restoreProject()"
+          mat-menu-item
+        >
+          <mat-icon>{{ (isDone$ | async) ? 'restore' : 'unarchive' }}</mat-icon>
+          <span class="text">
+            {{
+              ((isDone$ | async)
+                ? T.F.PROJECT.COMPLETE.REOPEN
+                : T.F.PROJECT.ARCHIVED_PROJECTS.UNARCHIVE
+              ) | translate
+            }}
+          </span>
+        </button>
+      } @else {
+        <button
+          (click)="completeProject()"
+          mat-menu-item
+        >
+          <mat-icon>check_circle</mat-icon>
+          <span class="text">{{ T.MH.COMPLETE_PROJECT | translate }}</span>
+        </button>
+      }
+      <!-- Its own glyph: "Copy task list" above is the clipboard copy. -->
+      <button
+        (click)="duplicateProject()"
+        mat-menu-item
+      >
+        <mat-icon>library_add</mat-icon>
+        <span class="text">{{ T.MH.DUPLICATE_PROJECT | translate }}</span>
+      </button>
+    }
+
+    @if (isForProject ? contextId !== INBOX_PROJECT.id : contextId !== TODAY_TAG_ID) {
+      <mat-divider></mat-divider>
+      @if (isForProject) {
+        <button
+          (click)="deleteProject()"
+          class="mat-menu-item-warn"
+          mat-menu-item
+        >
+          <mat-icon>delete_forever</mat-icon>
+          <span class="text">{{ T.MH.DELETE_PROJECT | translate }}</span>
+        </button>
+      } @else {
+        <button
+          (click)="deleteTag()"
+          class="mat-menu-item-warn"
+          mat-menu-item
+        >
+          <mat-icon>delete_forever</mat-icon>
+          <span class="text">{{ T.MH.DELETE_TAG | translate }}</span>
+        </button>
+      }
+    }
+  </ng-template>
+</mat-menu>

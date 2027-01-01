@@ -65,7 +65,7 @@ import { MarkdownPasteService } from './features/tasks/markdown-paste.service';
 import { TaskClipboardService } from './features/tasks/task-clipboard.service';
 import { TaskService } from './features/tasks/task.service';
 import { TaskAttachmentService } from './features/tasks/task-attachment/task-attachment.service';
-import { MatMenuItem } from '@angular/material/menu';
+import { MatMenu, MatMenuContent, MatMenuItem } from '@angular/material/menu';
 import { MatIcon } from '@angular/material/icon';
 import { NoteStartupBannerService } from './features/note/note-startup-banner.service';
 import { SyncSafetyBannerService } from './imex/sync/sync-safety-banner.service';
@@ -137,6 +137,8 @@ interface BeforeInstallPromptEvent extends Event {
     RouterOutlet,
     GlobalProgressBarComponent,
     FocusModeOverlayComponent,
+    MatMenu,
+    MatMenuContent,
     MatMenuItem,
     MatIcon,
     TranslatePipe,
