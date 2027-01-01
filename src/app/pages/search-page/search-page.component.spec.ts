@@ -1,3 +1,14 @@
+import { MatDialog } from '@angular/material/dialog';
+import {
+  DEFAULT_TASK_REPEAT_CFG,
+  TaskRepeatCfg,
+} from '../../features/task-repeat-cfg/task-repeat-cfg.model';
+import { DialogEditTaskRepeatCfgComponent } from '../../features/task-repeat-cfg/dialog-edit-task-repeat-cfg/dialog-edit-task-repeat-cfg.component';
+import { MockStore, provideMockStore } from '@ngrx/store/testing';
+import { selectTodayStr } from '../../root-store/app-state/app-state.selectors';
+import { selectActiveTaskRepeatCfgs } from '../../features/task-repeat-cfg/store/task-repeat-cfg.selectors';
+import { selectRepeatCfgIdsWithUndoneInstance } from '../../features/tasks/store/task.selectors';
+import { DateTimeFormatService } from '../../core/date-time-format/date-time-format.service';
 import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { signal, WritableSignal } from '@angular/core';
 import { Router } from '@angular/router';
@@ -128,6 +139,22 @@ describe('SearchPageComponent', () => {
     await TestBed.configureTestingModule({
       imports: [SearchPageComponent, NoopAnimationsModule, TranslateModule.forRoot()],
       providers: [
+        provideMockStore({
+          selectors: [
+            { selector: selectTodayStr, value: '2026-12-25' },
+            { selector: selectActiveTaskRepeatCfgs, value: [] },
+            { selector: selectRepeatCfgIdsWithUndoneInstance, value: [] },
+          ],
+        }),
+        {
+          provide: DateTimeFormatService,
+          useValue: {
+            currentLocale: () => 'en-US',
+            textLocale: () => 'en-US',
+            formatDate: (date: Date) => date.toISOString().slice(0, 10),
+          },
+        },
+
         { provide: TaskService, useValue: taskServiceSpy },
         {
           provide: ProjectService,
@@ -222,6 +249,66 @@ describe('SearchPageComponent', () => {
     if (!found) throw new Error(`no command ${id}`);
     return found;
   };
+
+  const repeatCfg = (changes: Partial<TaskRepeatCfg> = {}): TaskRepeatCfg => ({
+    ...DEFAULT_TASK_REPEAT_CFG,
+    id: 'series-1',
+    title: 'Recurring appointment',
+    notes: 'repeat note',
+    projectId: 'proj-1',
+    repeatCycle: 'DAILY',
+    startDate: '2026-12-24',
+    lastTaskCreationDay: '2026-12-25',
+    ...changes,
+  });
+
+  it('finds a series by notes between copies and opens its settings', fakeAsync(() => {
+    const cfg = repeatCfg();
+    const store = TestBed.inject(MockStore);
+    store.overrideSelector(selectActiveTaskRepeatCfgs, [cfg]);
+    store.refreshState();
+    const dialog = spyOn(TestBed.inject(MatDialog), 'open');
+    initAndFlush();
+    typeAndFlush('repeat note');
+    expect(latestResults.length).toBe(1);
+    expect(latestResults[0].repeatCfg).toEqual(cfg);
+    expect(latestResults[0].nextDay).toBe('2026-12-26');
+    expect(component.isPeekable(latestResults[0])).toBeFalse();
+    expect(component.trackByFn(0, latestResults[0])).toBe('repeat:series-1');
+    component.navigateToItem(latestResults[0]);
+    expect(dialog).toHaveBeenCalledWith(
+      DialogEditTaskRepeatCfgComponent,
+      jasmine.objectContaining({ data: { repeatCfg: cfg } }),
+    );
+    expect(navigateToTaskServiceSpy.navigate).not.toHaveBeenCalled();
+  }));
+
+  it('shows the existing live copy rather than a duplicate series', fakeAsync(() => {
+    const cfg = repeatCfg();
+    const store = TestBed.inject(MockStore);
+    store.overrideSelector(selectActiveTaskRepeatCfgs, [cfg]);
+    store.overrideSelector(selectRepeatCfgIdsWithUndoneInstance, [cfg.id]);
+    store.refreshState();
+    allTasks$.next([createTask({ title: cfg.title!, repeatCfgId: cfg.id })]);
+    initAndFlush();
+    typeAndFlush('Recurring appointment');
+    expect(latestResults.length).toBe(1);
+    expect(latestResults[0].repeatCfg).toBeUndefined();
+    expect(latestResults[0].id).toBe('task-1');
+  }));
+
+  it('does not promise a date held back by an archived unfinished copy', fakeAsync(() => {
+    const cfg = repeatCfg({ repeatFromCompletionDate: true });
+    archivedTasks = [createTask({ repeatCfgId: cfg.id, isDone: false })];
+    const store = TestBed.inject(MockStore);
+    store.overrideSelector(selectActiveTaskRepeatCfgs, [cfg]);
+    store.refreshState();
+    initAndFlush();
+    typeAndFlush('Recurring appointment');
+    expect(latestResults.length).toBe(1);
+    expect(latestResults[0].repeatCfg).toEqual(cfg);
+    expect(latestResults[0].nextDay).toBeNull();
+  }));
 
   it('opens the existing task composer from the Add task action', () => {
     component.runCommand(command('add-task'));

@@ -1,3 +1,8 @@
+import { provideMockStore } from '@ngrx/store/testing';
+import { selectTodayStr } from '../../root-store/app-state/app-state.selectors';
+import { selectActiveTaskRepeatCfgs } from '../../features/task-repeat-cfg/store/task-repeat-cfg.selectors';
+import { selectRepeatCfgIdsWithUndoneInstance } from '../../features/tasks/store/task.selectors';
+import { DateTimeFormatService } from '../../core/date-time-format/date-time-format.service';
 import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { Router } from '@angular/router';
@@ -87,6 +92,22 @@ describe('SearchPageComponent commands (real template)', () => {
     await TestBed.configureTestingModule({
       imports: [SearchPageComponent, NoopAnimationsModule, TranslateModule.forRoot()],
       providers: [
+        provideMockStore({
+          selectors: [
+            { selector: selectTodayStr, value: '2026-12-25' },
+            { selector: selectActiveTaskRepeatCfgs, value: [] },
+            { selector: selectRepeatCfgIdsWithUndoneInstance, value: [] },
+          ],
+        }),
+        {
+          provide: DateTimeFormatService,
+          useValue: {
+            currentLocale: () => 'en-US',
+            textLocale: () => 'en-US',
+            formatDate: (date: Date) => date.toISOString().slice(0, 10),
+          },
+        },
+
         { provide: TaskService, useValue: taskServiceSpy },
         {
           provide: ProjectService,
