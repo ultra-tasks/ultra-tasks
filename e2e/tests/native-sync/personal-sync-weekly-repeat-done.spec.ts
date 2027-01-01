@@ -23,13 +23,14 @@ const ACCOUNT_API = '**/api/v2/accounts/**';
 const abort = (route: Route): Promise<void> => route.abort('internetdisconnected');
 
 /**
- * The phone completes this week's copy while it is offline. The desktop creates
- * and uploads its own blank copy of the same day first.
+ * The phone restarts and completes this week's copy before it signs in again, so
+ * the account first sees that copy already done. By then the desktop has uploaded
+ * its own blank copy of the same day.
  */
 test.describe('@ultra personal sync and a weekly task', () => {
   test.describe.configure({ timeout: 240000 });
 
-  test('keeps an offline completion beside a blank copy from another device', async ({
+  test('keeps a completion made before sign-in beside a blank copy from another device', async ({
     browser,
   }) => {
     const account = 'personalweekly';
@@ -55,6 +56,9 @@ test.describe('@ultra personal sync and a weekly task', () => {
         await page.route(ACCOUNT_API, abort);
         await page.goto('/#/tag/TODAY/tasks');
       }
+      await phone.page.reload();
+      await phone.workView.waitForTaskList();
+      expect(await engineView(phone.page)).toMatchObject({ unlocked: false });
       const id = await createNextCopy(phone.page, title, '09:00');
       await completeCopy(phone.page, title, id);
       await waitForStatePersistence(phone.page);
@@ -64,6 +68,10 @@ test.describe('@ultra personal sync and a weekly task', () => {
       await desktop.page.unroute(ACCOUNT_API, abort);
       await engineCall(desktop.page, 'syncNow');
       await phone.page.unroute(ACCOUNT_API, abort);
+      await signIn(phone.page, account);
+      await expect
+        .poll(() => engineView(phone.page), { timeout: 60000 })
+        .toMatchObject({ linked: true, error: '' });
       for (const { page } of [phone, desktop, phone, desktop])
         await engineCall(page, 'syncNow');
 
