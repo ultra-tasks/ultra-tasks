@@ -162,8 +162,21 @@
           {{ T.ACCOUNT_STATUS.ACTION_OPEN_ACCOUNT | translate }}
         </button>
       }
+      @if (!compact()) {
+        <button
+          mat-button
+          type="button"
+          [disabled]="s.busy || isSigningOut()"
+          (click)="signOut()"
+        >
+          {{ T.NATIVE_SYNC.SIGN_OUT | translate }}
+        </button>
+      }
     }
   </div>
+  @if (isAccount() && !compact()) {
+    <p class="ass__hint">{{ T.ACCOUNT_PAGE.SIGN_OUT_HELP | translate }}</p>
+  }
 
   @if (isAccount() && showOtherOptions()) {
     <details class="ass__other">

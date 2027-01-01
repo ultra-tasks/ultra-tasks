@@ -75,6 +75,7 @@ export class AccountSyncSummaryComponent implements OnDestroy {
   readonly identity = this._native.accountIdentity;
   readonly lastSynced = this._text.lastSynced;
   readonly copied = signal(false);
+  readonly isSigningOut = signal(false);
 
   readonly isAccount = computed(() => this.status().engine === 'account');
   readonly isProvider = computed(() => this.status().engine === 'provider');
@@ -99,6 +100,12 @@ export class AccountSyncSummaryComponent implements OnDestroy {
 
   openAccount(): void {
     void this._actions.openAccount();
+  }
+
+  async signOut(): Promise<void> {
+    this.isSigningOut.set(true);
+    await this._actions.signOut();
+    this.isSigningOut.set(false);
   }
 
   requestSetup(): void {

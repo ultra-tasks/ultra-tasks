@@ -78,10 +78,12 @@ describe('AccountSyncSummaryComponent', () => {
       'syncNow',
       'openAccount',
       'copyAccountId',
+      'signOut',
     ]);
     actions.run.and.resolveTo();
     actions.syncNow.and.resolveTo();
     actions.openAccount.and.resolveTo();
+    actions.signOut.and.resolveTo();
     actions.copyAccountId.and.resolveTo(true);
     announcer = jasmine.createSpyObj('LiveAnnouncer', ['announce']);
     announcer.announce.and.resolveTo();
@@ -116,6 +118,19 @@ describe('AccountSyncSummaryComponent', () => {
       expect(el().querySelector('code.ass__id')?.textContent).toBe(
         '11111111-2222-3333-4444-555555555555',
       );
+    });
+
+    it('signs out from the Account window, and says the tasks stay', () => {
+      render();
+      expect(text()).toContain(T.ACCOUNT_PAGE.SIGN_OUT_HELP);
+      buttonByText(T.NATIVE_SYNC.SIGN_OUT)!.click();
+      expect(actions.signOut).toHaveBeenCalledTimes(1);
+    });
+
+    it('leaves signing out to the Account window in a dialog with its own action', () => {
+      fixture.componentRef.setInput('compact', true);
+      render();
+      expect(buttonByText(T.NATIVE_SYNC.SIGN_OUT)).toBeUndefined();
     });
 
     it('explains that the Account ID is not a password and proves no ownership', () => {

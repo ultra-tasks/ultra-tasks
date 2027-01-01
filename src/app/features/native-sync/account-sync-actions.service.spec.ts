@@ -63,6 +63,7 @@ describe('AccountSyncActionsService', () => {
     native = jasmine.createSpyObj('NativeSyncService', [
       'syncNow',
       'resumeDataConnection',
+      'disconnect',
     ]);
     native.syncNow.and.resolveTo();
     verifiedPass = signal(0);
@@ -92,6 +93,24 @@ describe('AccountSyncActionsService', () => {
       ],
     });
     service = TestBed.inject(AccountSyncActionsService);
+  });
+
+  describe('signOut', () => {
+    it('signs this device out of the account', async () => {
+      native.disconnect.and.resolveTo();
+      await service.signOut();
+      expect(native.disconnect).toHaveBeenCalledTimes(1);
+      expect(snack.open).not.toHaveBeenCalled();
+    });
+
+    it('says why when signing out failed', async () => {
+      native.disconnect.and.rejectWith(new Error('NATIVE_SYNC.ERROR_SESSION'));
+      await service.signOut();
+      expect(snack.open).toHaveBeenCalledOnceWith({
+        type: 'ERROR',
+        msg: 'NATIVE_SYNC.ERROR_SESSION',
+      });
+    });
   });
 
   describe('syncQuietly', () => {
