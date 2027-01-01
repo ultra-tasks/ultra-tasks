@@ -362,8 +362,10 @@ for (const isUseSplitSyncFiles of [false, true]) {
         const pendingId = await phoneSyncsOnceThenEditsOffline();
 
         await desktopUploadsBatch(10); // sv=2
-        await desktopUploadsBatch(1000); // sv=3
-        await desktopUploadsBatch(900); // sv=4 → 1911 + seed ≤ 2000
+        // Half the cap: every op is stored one by one on this path, and ~1900 took 26-30s,
+        // where a slow machine hits the test limit and Karma's silence limit.
+        await desktopUploadsBatch(500); // sv=3
+        await desktopUploadsBatch(400); // sv=4 → 911 + seed ≤ 2000
         expect(desktopCounter + 1).toBeLessThanOrEqual(
           FILE_BASED_SYNC_CONSTANTS.MAX_RECENT_OPS,
         );
