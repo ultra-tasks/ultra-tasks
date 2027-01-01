@@ -12,6 +12,7 @@ import { MatIcon } from '@angular/material/icon';
 import { MatInput } from '@angular/material/input';
 import { TranslatePipe } from '@ngx-translate/core';
 import { T } from '../../../t.const';
+import { TagService } from '../../tag/tag.service';
 import { TaskViewCustomizerService } from '../task-view-customizer.service';
 import {
   BaseOption,
@@ -35,7 +36,7 @@ type FilterPreset = BaseOption<
   FILTER_COMMON | FILTER_SCHEDULE | FILTER_TIME | FILTER_PRIORITY
 >;
 
-/** The fixed values each filter kind offers. Tag and project take free text. */
+/** The fixed values each filter kind offers. Tags are ticked, a project is typed. */
 const PRESETS_BY_FILTER_TYPE: Partial<Record<FILTER_OPTION_TYPE, FilterPreset[]>> = {
   [FILTER_OPTION_TYPE.tag]: PRESETS.tag,
   [FILTER_OPTION_TYPE.scheduledDate]: PRESETS.schedule,
@@ -66,6 +67,7 @@ const PRESETS_BY_FILTER_TYPE: Partial<Record<FILTER_OPTION_TYPE, FilterPreset[]>
 })
 export class TaskViewCustomizerSheetComponent {
   readonly customizerService = inject(TaskViewCustomizerService);
+  private readonly _tagService = inject(TagService);
 
   readonly T = T;
   readonly DEFAULT = DEFAULT_OPTIONS;
@@ -95,22 +97,33 @@ export class TaskViewCustomizerSheetComponent {
     }
   });
 
-  /** Tag and project are typed, everything else is picked. */
-  readonly isTextFilter = computed(() => {
-    const type = this.activeFilterType();
-    return type === FILTER_OPTION_TYPE.tag || type === FILTER_OPTION_TYPE.project;
-  });
-  readonly textFilterPlaceholder = computed(() =>
-    this.activeFilterType() === FILTER_OPTION_TYPE.project
-      ? T.F.TASK_VIEW.CUSTOMIZER.ENTER_PROJECT
-      : T.F.TASK_VIEW.CUSTOMIZER.ENTER_TAG,
+  /** A project is typed, everything else is picked. */
+  readonly isTextFilter = computed(
+    () => this.activeFilterType() === FILTER_OPTION_TYPE.project,
   );
+  readonly isTagFilter = computed(
+    () => this.activeFilterType() === FILTER_OPTION_TYPE.tag,
+  );
+
+  readonly allTags = this._tagService.tagsNoMyDayAndNoListInTreeOrder;
+  /** The tags the filter is set to, without those deleted since. */
+  private readonly _selectedTags = computed(() => {
+    const { type, tagIds } = this.customizerService.selectedFilter();
+    return type === FILTER_OPTION_TYPE.tag && tagIds?.length
+      ? this.allTags().filter((tag) => tagIds.includes(tag.id))
+      : [];
+  });
+  readonly selectedTagIds = computed(() => this._selectedTags().map((tag) => tag.id));
+  readonly tagFilterMode = computed(
+    () => this.customizerService.selectedFilter().tagFilterMode ?? 'OR',
+  );
+
   readonly activePresets = computed<FilterPreset[]>(() => {
     const type = this.activeFilterType();
     return (type && PRESETS_BY_FILTER_TYPE[type]) || [];
   });
 
-  /** The text the tag or project filter is set to, for the field. */
+  /** The text the project filter is set to, for the field. */
   readonly filterText = computed(() => {
     const filter = this.customizerService.selectedFilter();
     if (
@@ -134,10 +147,12 @@ export class TaskViewCustomizerSheetComponent {
   });
   readonly filterValueText = computed(() => {
     const filter = this.customizerService.selectedFilter();
-    const isText =
-      filter.type === FILTER_OPTION_TYPE.tag ||
-      filter.type === FILTER_OPTION_TYPE.project;
-    return isText && filter.preset !== FILTER_COMMON.NOT_SPECIFIED ? filter.preset : null;
+    if (filter.type === FILTER_OPTION_TYPE.tag) {
+      return this._selectedTags()
+        .map((tag) => tag.title)
+        .join(', ');
+    }
+    return filter.type === FILTER_OPTION_TYPE.project ? filter.preset : null;
   });
 
   go(view: SheetView): void {
@@ -180,6 +195,30 @@ export class TaskViewCustomizerSheetComponent {
       this.customizerService.setFilterPreset(type, preset.type);
     }
     this.view.set('root');
+  }
+
+  /** Ticks a tag on or off; the sheet stays, so several can be chosen. */
+  toggleTag(tagId: string): void {
+    const kind = OPTIONS.filter.list.find((o) => o.type === FILTER_OPTION_TYPE.tag);
+    if (!kind) {
+      return;
+    }
+    const ids = this.selectedTagIds();
+    const tagIds = ids.includes(tagId)
+      ? ids.filter((id) => id !== tagId)
+      : [...ids, tagId];
+    this.customizerService.setFilter(
+      tagIds.length
+        ? { ...kind, preset: null, tagIds, tagFilterMode: this.tagFilterMode() }
+        : DEFAULT_OPTIONS.filter,
+    );
+  }
+
+  setTagFilterMode(tagFilterMode: 'OR' | 'AND'): void {
+    this.customizerService.setFilter({
+      ...this.customizerService.selectedFilter(),
+      tagFilterMode,
+    });
   }
 
   /** Typed text filters apply as the text changes, as they do in the menu. */

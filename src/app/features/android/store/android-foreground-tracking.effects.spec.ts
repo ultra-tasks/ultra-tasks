@@ -7,8 +7,8 @@ import { DateService } from '../../../core/date/date.service';
 import { Task } from '../../tasks/task.model';
 import * as focusModeActions from '../../focus-mode/store/focus-mode.actions';
 import {
-  creditBackgroundTickGap,
-  getFocusAutoCompleteCapMs,
+  AndroidPauseDeps,
+  handleAndroidPause,
   handleAndroidResume,
   isTimeSpentJumpForNotification,
   NativeElapsedSyncDeps,
@@ -20,7 +20,6 @@ import {
 } from './android-foreground-tracking.effects';
 import { GlobalTrackingIntervalService } from '../../../core/global-tracking-interval/global-tracking-interval.service';
 import { ANDROID_BACKGROUND_TICK_CAP_MS } from '../../../app.constants';
-import { TimerState } from '../../focus-mode/focus-mode.model';
 
 // We need to test the effect logic by reimplementing it in tests since
 // the actual effects are conditionally created based on IS_ANDROID_WEB_VIEW
@@ -1852,45 +1851,6 @@ describe('AndroidForegroundTrackingEffects - enhanced error handling (issue #584
   });
 });
 
-describe('creditBackgroundTickGap - background tick gap (#8243)', () => {
-  let globalTracking: jasmine.SpyObj<GlobalTrackingIntervalService>;
-  let taskService: jasmine.SpyObj<TaskService>;
-
-  beforeEach(() => {
-    globalTracking = jasmine.createSpyObj<GlobalTrackingIntervalService>(
-      'GlobalTrackingIntervalService',
-      ['triggerWakeUpTick', 'resetTrackingStart'],
-    );
-    taskService = jasmine.createSpyObj<TaskService>('TaskService', [
-      'flushAccumulatedTimeSpent',
-    ]);
-  });
-
-  it('should credit a capped wake-up tick, reset the anchor and flush', () => {
-    creditBackgroundTickGap(globalTracking, taskService);
-
-    expect(globalTracking.triggerWakeUpTick).toHaveBeenCalledWith(
-      ANDROID_BACKGROUND_TICK_CAP_MS,
-    );
-    expect(globalTracking.resetTrackingStart).toHaveBeenCalledTimes(1);
-    expect(taskService.flushAccumulatedTimeSpent).toHaveBeenCalledTimes(1);
-  });
-
-  it('should credit the gap before flushing it into a syncTimeSpent op', () => {
-    const callOrder: string[] = [];
-    globalTracking.triggerWakeUpTick.and.callFake(() => {
-      callOrder.push('wakeUpTick');
-      return { duration: 0, date: '2026-06-11', timestamp: 0 };
-    });
-    globalTracking.resetTrackingStart.and.callFake(() => callOrder.push('reset'));
-    taskService.flushAccumulatedTimeSpent.and.callFake(() => callOrder.push('flush'));
-
-    creditBackgroundTickGap(globalTracking, taskService);
-
-    expect(callOrder).toEqual(['wakeUpTick', 'reset', 'flush']);
-  });
-});
-
 describe('handleAndroidResume - credit-before-reconcile ordering (#8243)', () => {
   const GAP_MS = 10 * 60 * 1000;
   const PRE_GAP_TIME_SPENT = 60000;
@@ -2139,35 +2099,6 @@ describe('handleAndroidResume - credit-before-reconcile ordering (#8243)', () =>
   });
 });
 
-describe('getFocusAutoCompleteCapMs', () => {
-  const MIN = 60_000;
-  const timer = (over: Partial<TimerState> = {}): TimerState =>
-    ({
-      isRunning: true,
-      purpose: 'work',
-      duration: 25 * MIN,
-      elapsed: 5 * MIN,
-      startedAt: 0,
-      ...over,
-    }) as TimerState;
-
-  it('returns the remaining time of a running fixed-duration work session', () => {
-    expect(getFocusAutoCompleteCapMs(timer(), false)).toBe(20 * MIN);
-  });
-
-  it('never returns a negative cap', () => {
-    expect(getFocusAutoCompleteCapMs(timer({ elapsed: 30 * MIN }), false)).toBe(0);
-  });
-
-  it('returns null when the tick cannot complete a work session', () => {
-    expect(getFocusAutoCompleteCapMs(timer(), true)).toBeNull();
-    expect(getFocusAutoCompleteCapMs(timer({ duration: 0 }), false)).toBeNull();
-    expect(getFocusAutoCompleteCapMs(timer({ isRunning: false }), false)).toBeNull();
-    expect(getFocusAutoCompleteCapMs(timer({ purpose: 'break' }), false)).toBeNull();
-    expect(getFocusAutoCompleteCapMs(timer({ purpose: null }), false)).toBeNull();
-  });
-});
-
 // Exercises the production reconcile against a fake native session that
 // behaves like TrackingForegroundService + TrackingStateStore: an anchored
 // total that survives a process kill (restored frozen at the kill, so the fake
@@ -2299,5 +2230,31 @@ describe('syncNativeElapsedTimeForTask - recovery after process death', () => {
     expect(didSync).toBeFalse();
     expect(addTimeSpentAndSync).not.toHaveBeenCalled();
     expect(showWarning).toHaveBeenCalled();
+  });
+});
+
+describe('handleAndroidPause - push after time flush', () => {
+  const makeDeps = (order: string[]): AndroidPauseDeps => ({
+    syncElapsedTimeForTask: async (taskId) => {
+      order.push('reconcile:' + taskId);
+      return true;
+    },
+    flushAccumulatedTimeSpent: () => order.push('timeSpent'),
+    flushPendingOperations: async () => void order.push('flush'),
+    pushPendingOps: async () => void order.push('push'),
+  });
+
+  it('pushes only after the tracked time is dispatched and flushed', async () => {
+    const order: string[] = [];
+    await handleAndroidPause(makeDeps(order), { id: 'task-1' } as Task);
+    expect(order).toEqual(['reconcile:task-1', 'timeSpent', 'flush', 'push']);
+  });
+
+  it('still pushes ops persisted earlier when the time flush fails', async () => {
+    const order: string[] = [];
+    const deps = makeDeps(order);
+    deps.flushPendingOperations = () => Promise.reject(new Error('idb'));
+    await expectAsync(handleAndroidPause(deps, null)).toBeRejected();
+    expect(order).toEqual(['timeSpent', 'push']);
   });
 });

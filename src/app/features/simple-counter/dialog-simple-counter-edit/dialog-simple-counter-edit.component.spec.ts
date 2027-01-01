@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/naming-convention */
+import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { TestBed } from '@angular/core/testing';
-import { TranslateService } from '@ngx-translate/core';
 import { T } from '../../../t.const';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { DateService } from 'src/app/core/date/date.service';
@@ -23,6 +23,7 @@ describe('DialogSimpleCounterEditComponent', () => {
   ): DialogSimpleCounterEditComponent => {
     TestBed.configureTestingModule({
       providers: [
+        provideTranslateService(),
         { provide: MAT_DIALOG_DATA, useValue: { simpleCounter, selectedDate } },
         { provide: MatDialogRef, useValue: {} },
         { provide: MatDialog, useValue: {} },
@@ -75,6 +76,20 @@ describe('DialogSimpleCounterEditComponent', () => {
       label(2026, 1, 7),
     ]);
     expect(datasets[0].data).toEqual([3, 0, 0]);
+  });
+
+  // After midnight but before the configured start of the next day, the
+  // logical day is still yesterday; the chart must not show tomorrow early.
+  it('should end the chart on the logical today', () => {
+    jasmine.clock().mockDate(new Date(2026, 0, 8, 2));
+    const component = createComponent({
+      ...EMPTY_SIMPLE_COUNTER,
+      type: SimpleCounterType.ClickCounter,
+      countOnDay: { '2026-01-06': 2 },
+      isTrackStreaks: false,
+    });
+
+    expect(component.chartData().labels).toEqual([label(2026, 1, 6), label(2026, 1, 7)]);
   });
 
   it('should format the selected date as its local day', () => {

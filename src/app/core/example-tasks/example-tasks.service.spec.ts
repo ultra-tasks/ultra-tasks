@@ -101,7 +101,7 @@ describe('ExampleTasksService', () => {
       expect(action.isAddToBottom).toBe(true);
       expect(action.isExampleTask).toBe(true);
     }
-    expect(localStorage.getItem(LS.EXAMPLE_TASKS_CREATED)).toBe('true');
+    expect(localStorage.getItem(LS.EXAMPLE_TASKS_CREATED)).toBe('mock-id-0');
   });
 
   it('should NOT create example tasks when tasks already exist, but mark onboarding done', () => {
@@ -162,7 +162,7 @@ describe('ExampleTasksService', () => {
       expect(taskService.createNewTaskWithDefaults).not.toHaveBeenCalled();
       gate.release('fresh');
       expect(taskService.createNewTaskWithDefaults).toHaveBeenCalledTimes(1);
-      expect(localStorage.getItem(LS.EXAMPLE_TASKS_CREATED)).toBe('true');
+      expect(localStorage.getItem(LS.EXAMPLE_TASKS_CREATED)).toBe('mock-id-0');
     });
 
     it('also creates it when the welcome was skipped or dismissed', () => {

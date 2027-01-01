@@ -139,6 +139,7 @@ import {
 } from '../util/get-scheduled-date-color';
 import { isWontDoTask } from '../util/is-wont-do-task';
 import { IssueSyncStateService } from '../../issue/two-way-sync/issue-sync-state.service';
+import { ProjectTitlePipe } from '../../../ui/pipes/project-title.pipe';
 
 const isInteractiveTarget = (target: EventTarget | null): boolean =>
   target instanceof Element &&
@@ -168,6 +169,7 @@ const isInteractiveTarget = (target: EventTarget | null): boolean =>
     '(click)': 'onHostClick($event)',
   },
   imports: [
+    ProjectTitlePipe,
     MatIcon,
     MatMenuTrigger,
     MatIconButton,
@@ -396,6 +398,7 @@ export class TaskComponent implements OnDestroy, AfterViewInit {
     isDeadlineApproachingFn(
       this.task(),
       this.globalTrackingIntervalService.todayDateStr(),
+      this._dateService.getStartOfNextDayDiffMs(),
     ),
   );
 
@@ -410,7 +413,6 @@ export class TaskComponent implements OnDestroy, AfterViewInit {
   isDragOver: boolean = false;
   isDragReady = signal(false);
   private _dragReadyTimeout: number | undefined;
-  private _doneAnimationTimeout: number | undefined;
   private _touchListenerCleanups: (() => void)[] = [];
   ShowSubTasksMode: typeof HideSubTasksMode = HideSubTasksMode;
   isFirstLineHover: boolean = false;
@@ -698,7 +700,6 @@ export class TaskComponent implements OnDestroy, AfterViewInit {
     );
     window.clearTimeout(this._doubleClickTimeout);
     window.clearTimeout(this._dragReadyTimeout);
-    window.clearTimeout(this._doneAnimationTimeout);
     this._touchListenerCleanups.forEach((fn) => fn());
     this._moveToProjectListSub?.unsubscribe();
   }
@@ -760,7 +761,11 @@ export class TaskComponent implements OnDestroy, AfterViewInit {
     const day = getDbDateStr(dayDate);
     const task = this.task();
     if (task.dueWithTime) {
-      const newDate = combineDateAndTime(dayDate, new Date(task.dueWithTime));
+      const newDate = combineDateAndTime(
+        dayDate,
+        new Date(task.dueWithTime),
+        this._dateService.getStartOfNextDayDiffMs(),
+      );
       const remindCfg = task.reminderId
         ? millisecondsDiffToRemindOption(task.dueWithTime, task.remindAt)
         : (this._configService.cfg()?.reminder.defaultTaskRemindOption ??
@@ -871,7 +876,9 @@ export class TaskComponent implements OnDestroy, AfterViewInit {
     move: (id: string, parentId: string | undefined, isBacklog: boolean) => void,
   ): void {
     const t = this.task();
-    move(t.id, t.parentId, this.isBacklog());
+    // A subtask shown on its own (e.g. in Today without its parent) moves within
+    // the list it's shown in, not among its hidden siblings.
+    move(t.id, this.isInSubTaskList() ? t.parentId : undefined, this.isBacklog());
     // timeout required to let changes take place
     setTimeout(() => this.focusSelf());
     setTimeout(() => this.focusSelf(), 10);
@@ -879,13 +886,13 @@ export class TaskComponent implements OnDestroy, AfterViewInit {
 
   moveTaskUp(): void {
     this._moveAndRefocus((id, parentId, isBacklog) =>
-      this._taskService.moveUp(id, parentId, isBacklog),
+      this._taskService.moveUp(id, parentId, isBacklog, this._elementRef.nativeElement),
     );
   }
 
   moveTaskDown(): void {
     this._moveAndRefocus((id, parentId, isBacklog) =>
-      this._taskService.moveDown(id, parentId, isBacklog),
+      this._taskService.moveDown(id, parentId, isBacklog, this._elementRef.nativeElement),
     );
   }
 
@@ -1106,6 +1113,7 @@ export class TaskComponent implements OnDestroy, AfterViewInit {
     this._matDialog
       .open(DialogTimeEstimateComponent, {
         data: { task: this.task() },
+        delayFocusTrap: false,
       })
       .afterClosed()
       .subscribe(() => this.focusSelf());
@@ -1114,7 +1122,7 @@ export class TaskComponent implements OnDestroy, AfterViewInit {
   addAttachment(): void {
     this._matDialog
       .open(DialogEditTaskAttachmentComponent, {
-        data: {},
+        data: { taskId: this.task().id },
       })
       .afterClosed()
       .subscribe((result) => {
@@ -1196,10 +1204,9 @@ export class TaskComponent implements OnDestroy, AfterViewInit {
 
   toggleTaskDone(): void {
     if (!this._multiSelect.isTouchSelectionMode()) this._multiSelect.clear();
-    window.clearTimeout(this._doneAnimationTimeout);
     this.focusNext(true, true);
     const task = this.task();
-    this._doneAnimationTimeout = this._taskService.toggleDoneWithAnimation(
+    this._taskService.toggleDoneWithAnimation(
       task.id,
       task.isDone,
       (v) => this.showDoneAnimation.set(v),

@@ -1,3 +1,5 @@
+@use '../../../../styles/_globals.scss' as *;
+
 :host {
   --split-line-height: 2px;
 
@@ -30,12 +32,22 @@
     box-shadow: none !important;
   }
 
+  // Closed, the handle sits on the bottom edge of the screen, where the floating phone nav
+  // covers it: lift it clear of the nav.
+  .handle.isClosed button {
+    @include mq(xs, max) {
+      margin-top: calc(-1 * (var(--shell-inset-bottom, 0px) + var(--s4)));
+    }
+  }
+
   button {
     position: absolute;
     z-index: 2;
     transform: translate(-50%, -50%);
     left: 50%;
     cursor: grab;
+    // The drag belongs to the handle, also where the page could scroll.
+    touch-action: none;
     transform-origin: left center;
 
     //$this-size: 56px;

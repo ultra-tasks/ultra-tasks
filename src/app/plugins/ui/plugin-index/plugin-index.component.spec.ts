@@ -7,6 +7,7 @@ import { DataInitStateService } from '../../../core/data-init/data-init-state.se
 import { signal } from '@angular/core';
 import { PluginIframeMessageType } from '@super-productivity/plugin-api';
 import { PluginIndexComponent } from './plugin-index.component';
+import { PLUGIN_IFRAME_SANDBOX } from '../../util/plugin-iframe.util';
 import { PluginService } from '../../plugin.service';
 import { PluginBridgeService } from '../../plugin-bridge.service';
 import { PluginCleanupService } from '../../plugin-cleanup.service';
@@ -100,6 +101,13 @@ describe('PluginIndexComponent', () => {
     await setup();
     expect(getIframe()).toBeTruthy();
     expect(component.isLoading()).toBe(false);
+  });
+
+  it('applies PLUGIN_IFRAME_SANDBOX (including allow-downloads) to the iframe', async () => {
+    await setup();
+    const sandbox = getIframe().getAttribute('sandbox');
+    expect(sandbox).toBe(PLUGIN_IFRAME_SANDBOX);
+    expect(sandbox).toContain('allow-downloads');
   });
 
   it('waits for local hydration before initializing a plugin on a cold route', async () => {

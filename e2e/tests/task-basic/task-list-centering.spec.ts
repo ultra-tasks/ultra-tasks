@@ -50,7 +50,7 @@ test('task lists stay centered across work views, wide windows and the task side
   await expectCentered(todayTask);
   await page.screenshot({ path: '.tmp/e2e-test-results/centered-list-with-details.png' });
   await page
-    .getByRole('button', { name: 'Close right panel or drag to resize' })
+    .getByRole('button', { name: 'Close panel or drag to resize' })
     .press('Enter');
   await expect(page.locator('task-detail-panel')).toHaveCount(0);
   await expectCentered(todayTask);

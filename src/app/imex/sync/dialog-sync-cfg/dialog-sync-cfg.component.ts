@@ -82,6 +82,7 @@ import { useDialogSize } from '../../../ui/dialog-size.util';
 import { useDiscardGuard, useFormsDirty } from '../../../ui/dialog-discard-guard.util';
 import { BackupService } from '../../../op-log/backup/backup.service';
 import { OperationWriteFlushService } from '../../../op-log/sync/operation-write-flush.service';
+import { DIALOG_AUTO_FOCUS_TYPING } from '../../../util/dialog-auto-focus';
 
 // `testWebdavConnection` reports a 404 (auth ok, wrong DAV path) via this
 // HTTP status; the package-side `WebDavHttpStatus` enum is not exported to
@@ -970,18 +971,20 @@ export class DialogSyncCfgComponent implements AfterViewInit {
         | undefined;
       const formOneDriveCfg = this._tmpUpdatedCfg.oneDrive || {};
 
+      // An empty Tenant ID means the documented default, as in the provider.
+      const tenantId = (formOneDriveCfg.tenantId ?? existingCfg?.tenantId) || 'common';
+
       // If useCustomApp / clientId / tenantId changed, existing tokens are
       // bound to the old identity — clear them to force a fresh OAuth flow.
       let identityChanged = !existingCfg;
       if (existingCfg && !identityChanged) {
         const formClientId = formOneDriveCfg.clientId ?? existingCfg.clientId;
-        const formTenantId = formOneDriveCfg.tenantId ?? existingCfg.tenantId;
         const formUseCustomApp = formOneDriveCfg.useCustomApp ?? existingCfg.useCustomApp;
 
         identityChanged =
           formUseCustomApp !== existingCfg.useCustomApp ||
           formClientId !== existingCfg.clientId ||
-          formTenantId !== existingCfg.tenantId;
+          tenantId !== (existingCfg.tenantId || 'common');
       }
 
       // Build the merged cfg explicitly so TS structurally validates the
@@ -990,11 +993,10 @@ export class DialogSyncCfgComponent implements AfterViewInit {
       // NOTE: any new field added to OneDrivePrivateCfg must be added here
       // — the explicit literal will not silently pick it up via spread.
       const clientId = formOneDriveCfg.clientId ?? existingCfg?.clientId;
-      const tenantId = formOneDriveCfg.tenantId ?? existingCfg?.tenantId;
-      if (!clientId || !tenantId) {
+      if (!clientId) {
         // Form validators normally prevent this; surface a snack instead of
         // a silent no-op save if we ever reach it.
-        SyncLog.err('OneDrive cfg save: missing required clientId/tenantId');
+        SyncLog.err('OneDrive cfg save: missing required clientId');
         this._snackService.open({
           type: 'ERROR',
           msg: T.F.SYNC.S.INCOMPLETE_CFG,
@@ -1265,6 +1267,7 @@ export class DialogSyncCfgComponent implements AfterViewInit {
     const { DialogEnableEncryptionComponent } =
       await import('../dialog-enable-encryption/dialog-enable-encryption.component');
     const dialogRef = this._matDialog.open(DialogEnableEncryptionComponent, {
+      autoFocus: DIALOG_AUTO_FOCUS_TYPING,
       disableClose: true,
       data: {
         providerType: 'file-based',

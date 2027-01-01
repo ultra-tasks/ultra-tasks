@@ -208,8 +208,8 @@
             autocomplete="off"
             [ngModel]="filterText()"
             (ngModelChange)="onFilterTextChange($event)"
-            [placeholder]="textFilterPlaceholder() | translate"
-            [attr.aria-label]="textFilterPlaceholder() | translate"
+            [placeholder]="T.F.TASK_VIEW.CUSTOMIZER.ENTER_PROJECT | translate"
+            [attr.aria-label]="T.F.TASK_VIEW.CUSTOMIZER.ENTER_PROJECT | translate"
           />
         </mat-form-field>
       }
@@ -234,6 +234,68 @@
           </button>
         }
       </div>
+      @if (isTagFilter()) {
+        @if (selectedTagIds().length > 1) {
+          <!-- With several tags: tasks with any of them, or with all. -->
+          <div
+            class="sheet-list"
+            role="radiogroup"
+            [attr.aria-label]="title() | translate"
+          >
+            <button
+              type="button"
+              class="sheet-row"
+              role="radio"
+              [class.is-selected]="tagFilterMode() === 'OR'"
+              [attr.aria-checked]="tagFilterMode() === 'OR'"
+              (click)="setTagFilterMode('OR')"
+            >
+              <span class="sheet-label">{{
+                T.F.TASK_VIEW.CUSTOMIZER.TAG_FILTER_OR | translate
+              }}</span>
+              @if (tagFilterMode() === 'OR') {
+                <mat-icon class="sheet-check">check</mat-icon>
+              }
+            </button>
+            <button
+              type="button"
+              class="sheet-row"
+              role="radio"
+              [class.is-selected]="tagFilterMode() === 'AND'"
+              [attr.aria-checked]="tagFilterMode() === 'AND'"
+              (click)="setTagFilterMode('AND')"
+            >
+              <span class="sheet-label">{{
+                T.F.TASK_VIEW.CUSTOMIZER.TAG_FILTER_AND | translate
+              }}</span>
+              @if (tagFilterMode() === 'AND') {
+                <mat-icon class="sheet-check">check</mat-icon>
+              }
+            </button>
+          </div>
+        }
+        <div
+          class="sheet-list"
+          role="group"
+          [attr.aria-label]="title() | translate"
+        >
+          @for (tag of allTags(); track tag.id) {
+            <button
+              type="button"
+              class="sheet-row"
+              role="checkbox"
+              [class.is-selected]="selectedTagIds().includes(tag.id)"
+              [attr.aria-checked]="selectedTagIds().includes(tag.id)"
+              (click)="toggleTag(tag.id)"
+            >
+              <span class="sheet-label">{{ tag.title }}</span>
+              @if (selectedTagIds().includes(tag.id)) {
+                <mat-icon class="sheet-check">check</mat-icon>
+              }
+            </button>
+          }
+        </div>
+      }
     }
   }
 </div>

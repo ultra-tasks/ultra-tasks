@@ -11,7 +11,7 @@ import { By } from '@angular/platform-browser';
 import { MatDialog } from '@angular/material/dialog';
 
 import { TranslateModule } from '@ngx-translate/core';
-import { provideMockStore } from '@ngrx/store/testing';
+import { MockStore, provideMockStore } from '@ngrx/store/testing';
 import { provideMockActions } from '@ngrx/effects/testing';
 import { Store } from '@ngrx/store';
 import { BehaviorSubject, of } from 'rxjs';
@@ -20,15 +20,21 @@ import { Worklog } from '../worklog/worklog.model';
 import { HistoryComponent } from './history.component';
 import { WorklogService } from '../worklog/worklog.service';
 import { WorkContextService } from '../work-context/work-context.service';
+import { WorkContextType } from '../work-context/work-context.model';
 import { SimpleCounterService } from '../simple-counter/simple-counter.service';
 import { TaskArchiveService } from '../archive/task-archive.service';
 import { TaskService } from '../tasks/task.service';
 import { Task } from '../tasks/task.model';
+import { selectTaskEntities } from '../tasks/store/task.selectors';
 import { selectAllProjectColorsAndTitles } from '../project/store/project.selectors';
 import { mapArchiveToWorklog } from '../worklog/util/map-archive-to-worklog';
+import { getCompleteStateForWorkContext } from '../worklog/util/get-complete-state-for-work-context.util';
 import { DateService } from '../../core/date/date.service';
 import { TaskSharedActions } from '../../root-store/meta/task-shared.actions';
 import { DialogWorklogExportComponent } from '../worklog/dialog-worklog-export/dialog-worklog-export.component';
+import { selectLocalizationConfig } from '../config/store/global-config.reducer';
+import { LocalizationConfig } from '../config/global-config.model';
+import { DateTimeLocales } from '../../core/locale.constants';
 
 describe('HistoryComponent', () => {
   let fixture: ComponentFixture<HistoryComponent>;
@@ -102,6 +108,7 @@ describe('HistoryComponent', () => {
               selector: selectAllProjectColorsAndTitles,
               value: [],
             },
+            { selector: selectTaskEntities, value: {} },
           ],
         }),
         provideMockActions(of()),
@@ -147,6 +154,7 @@ describe('HistoryComponent', () => {
         { workStart: {}, workEnd: {} },
         1,
         'en-US',
+        '9999-12-31',
       ),
     );
     fixture.detectChanges();
@@ -185,6 +193,7 @@ describe('HistoryComponent', () => {
         { workStart: {}, workEnd: {} },
         1,
         'en-US',
+        '9999-12-31',
       ),
     );
     fixture.detectChanges();
@@ -199,6 +208,45 @@ describe('HistoryComponent', () => {
       .map((de) => de.nativeElement.textContent.trim());
 
     expect(dayLabels).toEqual(['Wed 1.', 'Thu 2.', 'Fri 3.']);
+  });
+
+  it('shows work start and end in the 12/24-hour format of the dateTimeLocale setting (#5803)', () => {
+    const mockStore = TestBed.inject(MockStore);
+    mockStore.overrideSelector(selectLocalizationConfig, {
+      dateTimeLocale: DateTimeLocales.en_us,
+    } as LocalizationConfig);
+    mockStore.refreshState();
+
+    const dateStr = '2025-01-02';
+    const tasks = [createTaskForDate(dateStr)];
+    worklogData$.next(
+      mapArchiveToWorklog(
+        {
+          ids: tasks.map((task) => task.id),
+          entities: tasks.reduce(
+            (entities, task) => ({ ...entities, [task.id]: task }),
+            {},
+          ),
+        },
+        [],
+        {
+          workStart: { [dateStr]: new Date(2025, 0, 2, 13, 5).getTime() },
+          workEnd: { [dateStr]: new Date(2025, 0, 2, 17, 30).getTime() },
+        },
+        1,
+        'en-US',
+        '9999-12-31',
+      ),
+    );
+    fixture.componentInstance.toggleMonth('2025', '1');
+    fixture.debugElement.injector.get(ChangeDetectorRef).markForCheck();
+    fixture.detectChanges();
+
+    const workRange = fixture.debugElement
+      .query(By.css('td.work-range'))
+      .nativeElement.textContent.replace(/\s+/g, ' ')
+      .trim();
+    expect(workRange).toBe('1:05 PM-5:30 PM');
   });
 
   it('exports the complete worklog date range', () => {
@@ -216,6 +264,7 @@ describe('HistoryComponent', () => {
         { workStart: {}, workEnd: {} },
         1,
         'en-US',
+        '9999-12-31',
       ),
     );
     fixture.detectChanges();
@@ -231,6 +280,134 @@ describe('HistoryComponent', () => {
         },
       }),
     );
+  });
+
+  it('explains how time gets recorded instead of empty totals', () => {
+    const el: HTMLElement = fixture.nativeElement;
+
+    expect(el.textContent).toContain('F.WORKLOG.CMP.NO_TIME_RECORDED');
+    expect(el.querySelector('.total-time strong')).toBeNull();
+    expect(el.querySelector('.year-time-spent')).toBeNull();
+    expect(el.querySelector('.month-time-spent')).toBeNull();
+    expect(el.querySelector<HTMLButtonElement>('.export-all')?.disabled).toBeTrue();
+  });
+
+  it('treats done tasks without tracked time as no tracked time', () => {
+    const task = {
+      ...createTaskForDate('2026-01-05'),
+      isDone: true,
+      timeSpent: 0,
+      timeSpentOnDay: {},
+    } as Task;
+    worklogData$.next(
+      mapArchiveToWorklog(
+        { ids: [task.id], entities: { [task.id]: task } },
+        [],
+        { workStart: {}, workEnd: {} },
+        1,
+        'en-US',
+        '9999-12-31',
+      ),
+    );
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+
+    expect(el.textContent).toContain('F.WORKLOG.CMP.NO_TIME_RECORDED');
+    expect(el.querySelector('.total-time strong')).toBeNull();
+    expect(el.querySelector('.year-time-spent')).toBeNull();
+    expect(el.querySelector('.month-time-spent')).toBeNull();
+    expect(el.querySelector<HTMLButtonElement>('.export-all')?.disabled).toBeTrue();
+  });
+
+  it('shows the total time once time is tracked', () => {
+    const task = createTaskForDate('2026-01-05');
+    worklogData$.next(
+      mapArchiveToWorklog(
+        { ids: [task.id], entities: { [task.id]: task } },
+        [],
+        { workStart: {}, workEnd: {} },
+        1,
+        'en-US',
+        '9999-12-31',
+      ),
+    );
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+
+    expect(el.querySelector('.total-time strong')).not.toBeNull();
+    expect(el.textContent).not.toContain('F.WORKLOG.CMP.NO_TIME_RECORDED');
+  });
+
+  const showTasks = (tasks: Task[]): void => {
+    worklogData$.next(
+      mapArchiveToWorklog(
+        {
+          ids: tasks.map((task) => task.id),
+          entities: tasks.reduce(
+            (entities, task) => ({ ...entities, [task.id]: task }),
+            {},
+          ),
+        },
+        [],
+        { workStart: {}, workEnd: {} },
+        1,
+        'en-US',
+        '9999-12-31',
+      ),
+    );
+    fixture.detectChanges();
+  };
+
+  it('counts time tracked before undo alongside a restored child', () => {
+    const day = '2026-01-05';
+    const parent = { ...createTaskForDate(day, 900000), subTaskIds: ['child'] };
+    const child = {
+      ...createTaskForDate(day, 600000, false, 'child'),
+      parentId: parent.id,
+    };
+    showTasks([parent, child]);
+
+    expect(
+      fixture.nativeElement.querySelector('.week-row td:nth-child(4)').textContent.trim(),
+    ).toBe('0:15');
+    expect(worklogData$.value.totalTimeSpent).toBe(900000);
+  });
+
+  it('counts parent-only time in tag history and opens the complete task', () => {
+    // Undo restores the 10m child after 5m were tracked directly on the parent.
+    const day = '2026-01-05';
+    const parent = {
+      ...createTaskForDate(day, 15 * 60000, false, 'parent'),
+      subTaskIds: ['child'],
+      tagIds: ['a'],
+    };
+    const child = {
+      ...createTaskForDate(day, 10 * 60000, false, 'child'),
+      parentId: parent.id,
+      tagIds: ['b'],
+    };
+    const { completeStateForWorkContext } = getCompleteStateForWorkContext(
+      { type: WorkContextType.TAG, id: 'a' },
+      { ids: [], entities: {} },
+      { ids: [parent.id, child.id], entities: { parent, child } },
+    );
+    showTasks([completeStateForWorkContext.entities[parent.id]!]);
+    const el: HTMLElement = fixture.nativeElement;
+    el.querySelector<HTMLButtonElement>('.day-toggle')?.click();
+    fixture.debugElement.injector.get(ChangeDetectorRef).markForCheck();
+    fixture.detectChanges();
+
+    expect(el.querySelector('.week-row td:nth-child(4)')?.textContent?.trim()).toBe(
+      '0:05',
+    );
+    expect(el.querySelector('td.worked span')?.textContent).toContain('0:05');
+    expect(el.querySelector('td.worked inline-input')).toBeNull();
+    const view = spyOn(fixture.componentInstance, 'viewTaskDetails');
+    el.querySelector<HTMLButtonElement>('td.title button')?.click();
+    expect(view).toHaveBeenCalledOnceWith(parent);
+    const restore = spyOn(fixture.componentInstance, 'restoreTask');
+    el.querySelector<HTMLButtonElement>('td.actions button')?.click();
+    expect(restore).toHaveBeenCalledOnceWith(parent);
   });
 
   it('does not open an export for an empty worklog', () => {
@@ -344,4 +521,77 @@ describe('HistoryComponent', () => {
       startOfNextDayDiffMs: 60 * 60 * 1000,
     });
   }));
+
+  describe('week crossing a month boundary (#9950)', () => {
+    // Mon 2026-08-31 – Sun 2026-09-06 is listed under August and September
+    const setCrossMonthWorklog = (): void => {
+      const tasks = [createTaskForDate('2026-08-31'), createTaskForDate('2026-09-01')];
+      worklogData$.next(
+        mapArchiveToWorklog(
+          {
+            ids: tasks.map((task) => task.id),
+            entities: tasks.reduce(
+              (entities, task) => ({ ...entities, [task.id]: task }),
+              {},
+            ),
+          },
+          [],
+          { workStart: {}, workEnd: {} },
+          1,
+          'en-US',
+          '9999-12-31',
+        ),
+      );
+    };
+    const renderedDayLabels = (): string[] => {
+      fixture.debugElement.injector.get(ChangeDetectorRef).markForCheck();
+      fixture.detectChanges();
+      return fixture.debugElement
+        .queryAll(By.css('.week-row td:first-child'))
+        .map((de) => de.nativeElement.textContent.replace(/\s+/g, ' ').trim());
+    };
+
+    it('lists the whole week under both months, marking days of the other month', () => {
+      setCrossMonthWorklog();
+      fixture.componentInstance.toggleMonth('2026', '9');
+
+      expect(renderedDayLabels()).toEqual(['Mon 31. August', 'Tue 1.']);
+      expect(
+        fixture.debugElement
+          .queryAll(By.css('.week-row.isOtherMonth td:first-child'))
+          .map((de) => de.nativeElement.textContent.replace(/\s+/g, ' ').trim()),
+      ).toEqual(['Mon 31. August']);
+
+      fixture.componentInstance.toggleMonth('2026', '8');
+
+      expect(renderedDayLabels()).toEqual([
+        'Mon 31. August',
+        'Tue 1.',
+        'Mon 31.',
+        'Tue 1. September',
+      ]);
+    });
+
+    it('keeps element ids unique when a day is expanded under both months', () => {
+      setCrossMonthWorklog();
+      fixture.componentInstance.toggleMonth('2026', '8');
+      fixture.componentInstance.toggleMonth('2026', '9');
+      fixture.componentInstance.toggleDay('2026-08-31');
+      renderedDayLabels();
+
+      const ids = fixture.debugElement
+        .queryAll(By.css('[id^="history-day-"]'))
+        .map((de) => de.nativeElement.id);
+      expect(ids.length).toBe(2);
+      expect(new Set(ids).size).toBe(2);
+    });
+
+    it('expands the logical current month by default', () => {
+      dateServiceSpy.todayStr.and.returnValue('2026-09-01');
+      fixture = TestBed.createComponent(HistoryComponent);
+      setCrossMonthWorklog();
+
+      expect(renderedDayLabels()).toEqual(['Mon 31. August', 'Tue 1.']);
+    });
+  });
 });

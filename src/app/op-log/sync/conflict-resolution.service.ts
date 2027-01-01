@@ -38,6 +38,7 @@ import {
 import { keptCommutingReorders, rebaseKeptReorders } from './reorder-conflict.util';
 import {
   collectMultiEntityRemoteOpWinners,
+  orderReplacementDeletes,
   selectTaskReplacementCompensations,
 } from './lww-compensation-selection.util';
 import { ConflictResolutionPlannerService } from './conflict-resolution-planner.service';
@@ -248,10 +249,9 @@ export class ConflictResolutionService {
     ]);
     let localWinsRemoteOps = uniqueOpsById(lwwPartitions.localWinsRemoteOps);
     let remoteOpsToReject = [...new Set(lwwPartitions.remoteOpsToReject)];
-    const newLocalWinOps = uniqueOpsById([
-      ...lwwPartitions.newLocalWinOps,
-      ...additionalLocalIntentOps,
-    ]);
+    const newLocalWinOps = orderReplacementDeletes(
+      uniqueOpsById([...lwwPartitions.newLocalWinOps, ...additionalLocalIntentOps]),
+    );
     const { remoteWinnerAffectedEntityKeys } = lwwPartitions;
     // Keep deltas pending beside patched and time-preserving winners (#10378).
     const keptDeltas = keptLocalTimeDeltas([
@@ -1059,11 +1059,11 @@ export class ConflictResolutionService {
       (merged) => !failedMergedResolutions.includes(merged),
     );
 
-    // Reject originals only after successful replay, atomically with follow-up patches.
+    // Reject originals after replay, atomically with patches; kept deltas don't block (#11184).
     const reemittedOps = [
       ...(await this.localWinOps._reemitSurvivingLocalFields(
         resolutions,
-        new Set(remainingLocalOpsToReject),
+        new Set([...remainingLocalOpsToReject, ...keptDeltas.opIds]),
       )),
       ...(await this.localWinOps._reemitStaleLocalWinRows(
         writtenLocalWinOps,

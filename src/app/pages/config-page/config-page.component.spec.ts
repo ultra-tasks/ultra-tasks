@@ -1,12 +1,16 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { ConfigPageComponent } from './config-page.component';
 import { SyncConfigService } from '../../imex/sync/sync-config.service';
 import { SnackService } from '../../core/snack/snack.service';
 import { SyncProviderManager } from '../../op-log/sync-providers/provider-manager.service';
 import { GlobalConfigService } from '../../features/config/global-config.service';
-import { NEW_INSTALL_APP_FEATURES } from '../../features/config/new-install-app-features.const';
+import {
+  NEW_INSTALL_APP_FEATURES,
+  NEW_INSTALL_IDLE_CONFIG,
+} from '../../features/config/new-install-config.const';
 import {
   AppFeaturesConfig,
+  IdleConfig,
   ConfigFormSection,
 } from '../../features/config/global-config.model';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -19,6 +23,7 @@ import { ShareService } from '../../core/share/share.service';
 import { MatDialog, MatDialogRef, MatDialogState } from '@angular/material/dialog';
 import { TranslateService } from '@ngx-translate/core';
 import { LocalBackupService } from '../../imex/local-backup/local-backup.service';
+import { StoragePersistenceService } from '../../imex/storage-persistence/storage-persistence.service';
 import { IS_ANDROID_WEB_VIEW_TOKEN } from '../../util/is-android-web-view';
 import { T } from '../../t.const';
 import { By } from '@angular/platform-browser';
@@ -27,6 +32,7 @@ import { ConfigSectionComponent } from '../../features/config/config-section/con
 import { CollapsibleComponent } from '../../ui/collapsible/collapsible.component';
 import { WorkContextService } from '../../features/work-context/work-context.service';
 import { LayoutService } from '../../core-ui/layout/layout.service';
+import { FocusModeLocalSettingsService } from '../../features/config/focus-mode-local-settings.service';
 
 describe('ConfigPageComponent', () => {
   let component: ConfigPageComponent;
@@ -106,6 +112,10 @@ describe('ConfigPageComponent', () => {
           useValue: jasmine.createSpyObj('GlobalConfigService', ['updateSection'], {
             cfg$: of({}),
             sync$: of({}),
+            cfg: signal({
+              appFeatures: NEW_INSTALL_APP_FEATURES,
+              idle: NEW_INSTALL_IDLE_CONFIG,
+            }),
             appFeatures: signal(NEW_INSTALL_APP_FEATURES),
           }),
         },
@@ -116,6 +126,10 @@ describe('ConfigPageComponent', () => {
         { provide: ShareService, useValue: {} },
         { provide: MatDialog, useValue: mockMatDialog },
         { provide: LocalBackupService, useValue: mockLocalBackupService },
+        {
+          provide: StoragePersistenceService,
+          useValue: { isBrowserStorageAtRisk: () => Promise.resolve(false) },
+        },
         {
           provide: TranslateService,
           useValue: mockTranslateService,
@@ -171,6 +185,79 @@ describe('ConfigPageComponent', () => {
         config: { ...NEW_INSTALL_APP_FEATURES },
       });
       expect(configService.updateSection).not.toHaveBeenCalled();
+    });
+
+    it('writes only the changed idle fields, not the new-install values', () => {
+      const configService = TestBed.inject(
+        GlobalConfigService,
+      ) as jasmine.SpyObj<GlobalConfigService>;
+      component.saveGlobalCfg({
+        sectionKey: 'idle',
+        config: { ...NEW_INSTALL_IDLE_CONFIG, minIdleTime: 600000 },
+      });
+      expect(configService.updateSection).toHaveBeenCalledOnceWith('idle', {
+        minIdleTime: 600000,
+      } as Partial<IdleConfig>);
+    });
+  });
+
+  describe('focus session end notifications (#7550)', () => {
+    let localSettings: FocusModeLocalSettingsService;
+    let snackService: jasmine.SpyObj<SnackService>;
+    let requestPermissionSpy: jasmine.Spy;
+
+    // a macrotask turn runs every queued microtask of the permission flow
+    const flushPromises = (): Promise<void> =>
+      new Promise((resolve) => setTimeout(resolve));
+
+    const enableNotifications = (): void =>
+      component.saveGlobalCfg({
+        sectionKey: 'focusModeLocal',
+        config: { isLoopBreakEndAlarm: false, isNotifyOnSessionEnd: true },
+      });
+
+    beforeEach(() => {
+      localStorage.removeItem('sp_focus_mode_local_settings');
+      localSettings = TestBed.inject(FocusModeLocalSettingsService);
+      localSettings.update({ isNotifyOnSessionEnd: false });
+      snackService = TestBed.inject(SnackService) as jasmine.SpyObj<SnackService>;
+      spyOnProperty(Notification, 'permission', 'get').and.returnValue('default');
+      requestPermissionSpy = spyOn(Notification, 'requestPermission');
+    });
+
+    afterEach(() => {
+      localStorage.removeItem('sp_focus_mode_local_settings');
+    });
+
+    it('asks for permission when turned on and keeps it on when granted', async () => {
+      requestPermissionSpy.and.resolveTo('granted');
+      enableNotifications();
+      await flushPromises();
+
+      expect(requestPermissionSpy).toHaveBeenCalledTimes(1);
+      expect(localSettings.settings().isNotifyOnSessionEnd).toBe(true);
+      expect(snackService.open).not.toHaveBeenCalled();
+    });
+
+    it('turns the setting back off and informs the user when denied', async () => {
+      requestPermissionSpy.and.resolveTo('denied');
+      enableNotifications();
+      await flushPromises();
+
+      expect(localSettings.settings().isNotifyOnSessionEnd).toBe(false);
+      expect(snackService.open).toHaveBeenCalledWith(
+        jasmine.objectContaining({
+          type: 'ERROR',
+          msg: T.GCF.FOCUS_MODE_LOCAL.S_NOTIFICATION_PERMISSION_DENIED,
+        }),
+      );
+    });
+
+    it('does not ask again when saving with the setting already on', () => {
+      localSettings.update({ isNotifyOnSessionEnd: true });
+      enableNotifications();
+
+      expect(requestPermissionSpy).not.toHaveBeenCalled();
     });
   });
 
@@ -376,6 +463,27 @@ describe('ConfigPageComponent', () => {
 
       expect(component.selectedTabIndex).toBe(0);
     });
+
+    it('opens and briefly highlights a linked section, e.g. Import/Export', fakeAsync(() => {
+      // this suite renders an empty template; stand in for the real section
+      const sectionEl = document.createElement('section');
+      sectionEl.className = 'section-IMEX_YEAH';
+      fixture.nativeElement.appendChild(sectionEl);
+      const scrollSpy = spyOn(sectionEl, 'scrollIntoView');
+      TestBed.inject(ActivatedRoute).queryParams = of({ tab: '5', section: 'IMEX_YEAH' });
+      component.ngOnInit();
+
+      expect(component.expandedSection).toBe('IMEX_YEAH');
+      expect(component.highlightedSection()).toBe('IMEX_YEAH');
+
+      tick(200);
+      expect(scrollSpy).toHaveBeenCalled();
+
+      tick(3800);
+      expect(component.highlightedSection()).toBeNull();
+      // still open: only the highlight fades
+      expect(component.expandedSection).toBe('IMEX_YEAH');
+    }));
   });
 
   describe('App Features open by default', () => {

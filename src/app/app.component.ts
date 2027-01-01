@@ -23,6 +23,8 @@ import { LayoutService } from './core-ui/layout/layout.service';
 import { SnackService } from './core/snack/snack.service';
 import { IS_DESKTOP, IS_ELECTRON } from './app.constants';
 import { IS_MAC } from './util/is-mac';
+import { handleHomeEndInTextField } from './util/handle-home-end-in-text-field';
+import { handleMenuItemHotkey } from './util/handle-menu-item-hotkey';
 import { expandAnimation } from './ui/animations/expand.ani';
 import { warpRouteAnimation } from './ui/animations/warp-route';
 import { firstValueFrom, Subscription } from 'rxjs';
@@ -63,7 +65,7 @@ import { MarkdownPasteService } from './features/tasks/markdown-paste.service';
 import { TaskClipboardService } from './features/tasks/task-clipboard.service';
 import { TaskService } from './features/tasks/task.service';
 import { TaskAttachmentService } from './features/tasks/task-attachment/task-attachment.service';
-import { MatMenuItem } from '@angular/material/menu';
+import { MatMenu, MatMenuContent, MatMenuItem } from '@angular/material/menu';
 import { MatIcon } from '@angular/material/icon';
 import { NoteStartupBannerService } from './features/note/note-startup-banner.service';
 import { SyncSafetyBannerService } from './imex/sync/sync-safety-banner.service';
@@ -77,7 +79,7 @@ import { SectionService } from './features/section/section.service';
 import { DialogPromptComponent } from './ui/dialog-prompt/dialog-prompt.component';
 import { TODAY_TAG } from './features/tag/tag.const';
 import { openWorkContextSettingsDialog } from './features/work-context/dialog-work-context-settings/open-work-context-settings-dialog';
-import { isInputElement } from './util/dom-element';
+import { isEventFromInputElement } from './util/dom-element';
 import { getDroppedUrl } from './core/drop-paste-input/drop-paste-input';
 import { readableUrl } from './util/readable-url';
 import { MobileBottomNavComponent } from './core-ui/mobile-bottom-nav/mobile-bottom-nav.component';
@@ -102,6 +104,7 @@ import { QuickTourService } from './features/onboarding/quick-tour.service';
 import { MaterialIconsLoaderService } from './ui/material-icons-loader.service';
 import { BrowserTitleService } from './core/browser-title/browser-title.service';
 import { isAnimationDisabled } from './util/prefers-reduced-motion';
+import { DIALOG_AUTO_FOCUS_TYPING } from './util/dialog-auto-focus';
 
 const ENTRANCE_ANIMATION_DURATION = 1500;
 // A route switch that involves a list of more rows than this goes without its animation.
@@ -134,6 +137,8 @@ interface BeforeInstallPromptEvent extends Event {
     RouterOutlet,
     GlobalProgressBarComponent,
     FocusModeOverlayComponent,
+    MatMenu,
+    MatMenuContent,
     MatMenuItem,
     MatIcon,
     TranslatePipe,
@@ -384,8 +389,7 @@ export class AppComponent implements OnDestroy, AfterViewInit {
 
   @HostListener('document:paste', ['$event']) onPaste(ev: ClipboardEvent): void {
     // Skip handling inside input elements
-    const target = ev.target as HTMLElement;
-    if (isInputElement(target)) return;
+    if (isEventFromInputElement(ev)) return;
 
     if (this._taskClipboard.paste(ev)) return;
 
@@ -408,6 +412,7 @@ export class AppComponent implements OnDestroy, AfterViewInit {
     // Find the nearest task element via the data-task-id attribute (set
     // on the <task> host). Avoids brittle id-prefix scans that could match
     // unrelated elements whose id happens to start with "t-".
+    const target = ev.target as HTMLElement;
     const taskEl = target.closest<HTMLElement>('[data-task-id]');
 
     if (taskEl) {
@@ -512,9 +517,7 @@ export class AppComponent implements OnDestroy, AfterViewInit {
   onTaskAdded({ taskId }: TaskAddEvent): void {
     this.layoutService.setPendingFocusTaskId(taskId);
     this.layoutService.scrollToNewTask(taskId);
-    if (this.onboardingHintService.shouldAutoCloseFirstTaskComposer(taskId)) {
-      this.layoutService.hideAddTaskBar(taskId);
-    }
+    this.onboardingHintService.autoCloseFirstTaskComposer(taskId);
   }
 
   async openSettings(): Promise<void> {
@@ -545,6 +548,7 @@ export class AppComponent implements OnDestroy, AfterViewInit {
       this._matDialog
         .open(DialogPromptComponent, {
           data: { message: T.MH.ADD_SECTION, placeholder: T.WW.ADD_SECTION_TITLE },
+          autoFocus: DIALOG_AUTO_FOCUS_TYPING,
         })
         .afterClosed(),
     );
@@ -579,14 +583,27 @@ export class AppComponent implements OnDestroy, AfterViewInit {
         });
       };
 
+      // Capture phase: fields like the task title stop keydown propagation, and
+      // an open menu's type-ahead must not see a shortcut the menu lists.
+      const onKeyDownCapture = (ev: KeyboardEvent): void => {
+        if (handleMenuItemHotkey(ev)) {
+          return;
+        }
+        if (IS_MAC) {
+          handleHomeEndInTextField(ev);
+        }
+      };
+
       doc.addEventListener('dragover', onDragOver, { passive: false });
       doc.addEventListener('drop', onDrop, { passive: false });
       doc.addEventListener('keydown', onKeyDown);
+      doc.addEventListener('keydown', onKeyDownCapture, true);
 
       this._destroyRef.onDestroy(() => {
         doc.removeEventListener('dragover', onDragOver);
         doc.removeEventListener('drop', onDrop);
         doc.removeEventListener('keydown', onKeyDown);
+        doc.removeEventListener('keydown', onKeyDownCapture, true);
       });
     });
   }
@@ -599,7 +616,7 @@ export class AppComponent implements OnDestroy, AfterViewInit {
   // document-level drop only sees links dropped on empty app chrome — mirroring
   // the Android "share a link" flow by creating a "Check <url>" task.
   private _createTaskFromDroppedLink(ev: DragEvent): void {
-    if (isInputElement(ev.target as HTMLElement)) {
+    if (isEventFromInputElement(ev)) {
       return;
     }
     const url = getDroppedUrl(ev);

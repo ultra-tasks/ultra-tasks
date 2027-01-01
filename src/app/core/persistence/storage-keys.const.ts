@@ -42,6 +42,10 @@ export enum LS {
   // safe" startup banner, so the nudge is shown at most once ever.
   SYNC_SAFETY_NUDGE_DISMISSED = 'SUP_SYNC_SAFETY_NUDGE_DISMISSED',
 
+  // Set once the "your browser may clear this app's data" warning was shown, so
+  // each browser shows it once. Settings › Sync & Backup keeps saying it.
+  STORAGE_WARNING_SHOWN = 'SUP_STORAGE_WARNING_SHOWN',
+
   // Release tag the user already acted on in the desktop "update available"
   // banner, so each new version is announced at most once. Device-local on
   // purpose: other devices run other builds.
@@ -54,13 +58,26 @@ export enum LS {
   // Epoch ms the iOS reminder-limit notice was last shown (device-local).
   IOS_REMINDER_LIMIT_NOTICE_AT = 'SUP_IOS_REMINDER_LIMIT_NOTICE_AT',
 
+  // Notification ids each mobile reminder effect has armed natively. Native
+  // alarms outlive the app, so the next run needs these to cancel alarms for
+  // tasks completed or deleted (e.g. via sync) while it was closed.
+  MOBILE_ARMED_REMINDER_IDS = 'SUP_MOBILE_ARMED_REMINDER_IDS',
+  MOBILE_ARMED_REPEAT_REMINDER_IDS = 'SUP_MOBILE_ARMED_REPEAT_REMINDER_IDS',
+  MOBILE_ARMED_DUE_DATE_IDS = 'SUP_MOBILE_ARMED_DUE_DATE_IDS',
+  MOBILE_ARMED_DEADLINE_IDS = 'SUP_MOBILE_ARMED_DEADLINE_IDS',
+
   // Epoch ms until which the "encrypt your SuperSync account" migration banner
   // stays hidden. Set when the user picks "Later" (or opens the flow), so — unlike
   // a permanent dismiss — an unencrypted E2EE-intended account is re-nudged calmly
   // rather than nagged every sync or forgotten forever. Device-local, no telemetry.
   SUPER_SYNC_ENCRYPTION_MIGRATION_SNOOZE_UNTIL = 'SUP_SUPER_SYNC_ENCRYPTION_MIGRATION_SNOOZE_UNTIL',
+  // #11671: id of the one rejected SuperSync full-state op this device healed
+  // past. Bounds the heal of pre-v20.1.0 misclassified rejections to one per
+  // device, so a genuine rejection cannot loop. Device-local.
+  SUPER_SYNC_HEALED_REJECTED_FULL_STATE_OP_ID = 'SUP_SUPER_SYNC_HEALED_REJECTED_FULL_STATE_OP_ID',
 
   SELECTED_TIME_VIEW = 'SELECTED_TIME_VIEW',
+  SCHEDULE_IS_CALENDAR_WEEK = 'SUP_SCHEDULE_IS_CALENDAR_WEEK',
   SCHEDULE_WEEK_ROW_HEIGHT = 'SUP_SCHEDULE_WEEK_ROW_HEIGHT',
 
   CAL_EVENTS_CACHE = 'SUP_CAL_EVENTS_CACHE',
@@ -68,6 +85,9 @@ export enum LS {
   CALENDER_EVENTS_LAST_SKIP_DAY = 'SUP_CALENDER_EVENTS_LAST_SKIP_DAY',
   HIDDEN_CALENDAR_EVENT_IDS = 'SUP_HIDDEN_CALENDAR_EVENT_IDS',
   HIDDEN_CALENDAR_PROVIDER_IDS = 'SUP_HIDDEN_CALENDAR_PROVIDER_IDS',
+  // Ids of calendar providers whose last fetch failed, kept across restarts so a
+  // broken calendar is reported once and not on every app start. Device-local.
+  CAL_PROVIDER_FAILING_IDS = 'SUP_CAL_PROVIDER_FAILING_IDS',
 
   ISSUE_SEARCH_CACHE = 'SUP_ISSUE_SEARCH_CACHE',
 
@@ -109,6 +129,8 @@ export enum LS {
   // preference, never synced; the project id is appended: `${LS.PROJECT_LAYOUT}:${id}`.
   PROJECT_LAYOUT = 'SUP_PROJECT_LAYOUT',
   DONE_TASKS_HIDDEN = 'DONE_TASKS_HIDDEN',
+  // Id of the seeded example task, or 'true' (older installs, or tasks
+  // that already existed). Device-local.
   EXAMPLE_TASKS_CREATED = 'SUP_EXAMPLE_TASKS_CREATED',
   LATER_TODAY_TASKS_HIDDEN = 'LATER_TODAY_TASKS_HIDDEN',
   OVERDUE_TASKS_HIDDEN = 'OVERDUE_TASKS_HIDDEN',
@@ -129,6 +151,10 @@ export enum LS {
 
   // Task view customizer
   TASK_VIEW_CUSTOMIZER_BY_CONTEXT = 'SUP_TASK_VIEW_CUSTOMIZER_BY_CONTEXT',
+
+  // Tracked work sessions not yet added to the calendar. Device-local, never
+  // synced: only the device that tracked the time adds the event.
+  WORK_SESSION_LOG = 'SUP_WORK_SESSION_LOG',
 }
 
 // Prefix for device-local, never-synced note drafts (see LocalDraftService).

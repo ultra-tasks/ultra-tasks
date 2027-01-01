@@ -508,7 +508,6 @@ export const TaskSharedActions = createActionGroup({
       startOfNextDayDiffMs?: number;
       parentTaskMap?: { [taskId: string]: string | undefined };
       isShowSnack?: boolean;
-      isSkipRemoveReminder?: boolean;
       isClearScheduledTime?: boolean;
       /** Replay-only insertion anchor captured when a single root task was planned. */
       planBeforeTaskId?: string;
@@ -576,6 +575,9 @@ export const TaskSharedActions = createActionGroup({
       } satisfies PersistentActionMeta,
     }),
 
+    // Replay only, do not dispatch or remove: a drag in the Planner now writes
+    // moveTaskInTodayList, but stored op logs hold this op and released clients
+    // still send it.
     moveTaskInTodayTagList: (taskProps: { toTaskId: string; fromTaskId: string }) => ({
       ...taskProps,
       meta: {
@@ -592,7 +594,10 @@ export const TaskSharedActions = createActionGroup({
       projectId: string;
       operations: BatchOperation[];
       createdTaskIds: { [tempId: string]: string };
-      /** Captured before dispatch so replay creates identical task state. */
+      /**
+       * Captured before dispatch so replay creates identical task state. Also
+       * the completion date of the tasks this batch marks as done.
+       */
       createdTaskTimestamp?: number;
     }) => ({
       ...taskProps,
@@ -655,6 +660,11 @@ export const TaskSharedActions = createActionGroup({
       };
       autoPlanToday?: string;
       autoPlanStartOfNextDayDiffMs?: number;
+      /**
+       * Where a new task was added, so it gets the same position in the lists its
+       * title puts it into. Not set for a title edit.
+       */
+      isAddToBottom?: boolean;
     }) => ({
       ...props,
       meta: {

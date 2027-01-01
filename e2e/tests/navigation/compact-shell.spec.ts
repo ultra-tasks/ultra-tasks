@@ -142,7 +142,10 @@ test.describe('Phone shell (touch)', () => {
         hasText: projectName,
       })
       .tap();
-    await expect(page.locator('.nav-sidenav.mobile')).toBeHidden();
+    // The closed drawer stays rendered, off screen and inert (#10820).
+    const drawer = page.locator('.nav-sidenav.mobile');
+    await expect(drawer).toHaveAttribute('aria-hidden', 'true');
+    await expect(drawer).not.toBeInViewport();
 
     // The project is a page of its own, and none of the three tabs.
     await expect(page).toHaveURL(/#\/project\//);

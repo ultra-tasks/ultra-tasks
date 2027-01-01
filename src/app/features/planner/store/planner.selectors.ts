@@ -25,7 +25,7 @@ import { isValidSplitTime } from '../../../util/is-valid-split-time';
 import { devError } from '../../../util/dev-error';
 import { getTimeLeftForTask } from '../../../util/get-time-left-for-task';
 import { sumSubTaskTimeLeft } from '../../tasks/util/sum-sub-task-time-left';
-import { getDbDateStr } from '../../../util/get-db-date-str';
+import { getDbDateStr, getDbDateStrWithOffset } from '../../../util/get-db-date-str';
 import { oneDayInMilliseconds } from '../../../util/month-time-conversion';
 import { ScheduleCalendarMapEntry } from '../../schedule/schedule.model';
 import { dateStrToUtcDate } from '../../../util/date-str-to-utc-date';
@@ -131,6 +131,7 @@ export const selectPlannerDays = (
           plannedTasksByDay.get(dayDate) || [],
           calendarEventsByDay.get(dayDate) || [],
           unplannedTaskIdsToday,
+          allPlannedIdSet,
           deadlineMap,
           scheduleConfig,
           startOfNextDayDiffMs,
@@ -149,7 +150,11 @@ export const selectPlannerDayMap = createSelector(
 
     Object.keys(plannerState.days).forEach((dayDate) => {
       const tids = plannerState.days[dayDate] || [];
-      map[dayDate] = tids.map((id) => taskMap.get(id) as TaskCopy).filter((t) => !!t);
+      // A timed task belongs to its dueWithTime slot only; data written before
+      // the #11212 fix can still list it in planner.days.
+      map[dayDate] = tids
+        .map((id) => taskMap.get(id) as TaskCopy)
+        .filter((t) => !!t && typeof t.dueWithTime !== 'number');
     });
 
     return map;
@@ -165,6 +170,7 @@ const getPlannerDay = (
   plannedTasksForDay: TaskWithDueTime[],
   calendarEventsForDay: ScheduleFromCalendarEvent[],
   unplannedTaskIdsToday: string[] | false,
+  allPlannedIdSet: Set<string>,
   deadlineTasksByDay: Record<string, TaskCopy[]>,
   scheduleConfig?: ScheduleConfig,
   startOfNextDayDiffMs: number = 0,
@@ -173,10 +179,15 @@ const getPlannerDay = (
   const isTodayI = dayDate === todayStr;
   const currentDayDate = dateStrToUtcDate(dayDate);
   const currentDayTimestamp = currentDayDate.getTime();
+  // Planned (dueWithTime) tasks render as scheduledTaskItems; data written
+  // before the #11212 fix can also list them in planner.days, which would
+  // render them twice and count their estimate twice.
   const tIds =
     isTodayI && unplannedTaskIdsToday
       ? unplannedTaskIdsToday
-      : plannerState.days[dayDate] || [];
+      : ((plannerState.days[dayDate] || []) as string[]).filter(
+          (id) => !allPlannedIdSet.has(id),
+        );
   const normalTasks = tIds
     .map((id) => taskMap.get(id) as TaskCopy)
     .filter((t) => !!t)
@@ -412,7 +423,7 @@ const groupPlannedTasksByDay = (
 ): Map<string, TaskWithDueTime[]> => {
   const byDay = new Map<string, TaskWithDueTime[]>();
   for (const task of allPlannedTasks) {
-    const dayKey = getDbDateStr(new Date(task.dueWithTime - startOfNextDayDiffMs));
+    const dayKey = getDbDateStrWithOffset(task.dueWithTime, startOfNextDayDiffMs);
     const tasksForDay = byDay.get(dayKey);
     if (tasksForDay) {
       tasksForDay.push(task);
@@ -491,7 +502,7 @@ const getCalendarEventDayKeys = (
   lastDayDate: string,
 ): string[] => {
   if (!isAllDayCalendarEvent(calEv)) {
-    return [getDbDateStr(new Date(calEv.start - startOfNextDayDiffMs))];
+    return [getDbDateStrWithOffset(calEv.start, startOfNextDayDiffMs)];
   }
 
   const offsetMs = calEv.isAllDay ? 0 : startOfNextDayDiffMs;
@@ -508,7 +519,7 @@ const getCalendarEventDayKeys = (
   } else {
     // The end is exclusive: an event ending exactly at the start of a day does
     // not cover that day.
-    lastEventDayKey = getDbDateStr(new Date(calEv.start + calEv.duration - 1 - offsetMs));
+    lastEventDayKey = getDbDateStrWithOffset(calEv.start + calEv.duration - 1, offsetMs);
   }
   const lastKey = lastEventDayKey < lastDayDate ? lastEventDayKey : lastDayDate;
 
@@ -562,7 +573,7 @@ export const groupDeadlineTasksByDay = (
 
     let dayKey: string | undefined;
     if (task.deadlineWithTime) {
-      dayKey = getDbDateStr(new Date(task.deadlineWithTime - startOfNextDayDiffMs));
+      dayKey = getDbDateStrWithOffset(task.deadlineWithTime, startOfNextDayDiffMs);
     } else if (task.deadlineDay) {
       dayKey = task.deadlineDay;
     }

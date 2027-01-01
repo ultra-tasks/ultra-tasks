@@ -24,39 +24,41 @@
       </button>
 
       <context-menu
-        [contextMenu]="contextMenu"
+        [menu]="contextMenu"
         [rightClickTriggerEl]="triggerBtn"
         [leftClickTriggerEl]="triggerBtn"
       ></context-menu>
 
-      <ng-template #contextMenu>
-        @if (i > 0) {
+      <mat-menu #contextMenu="matMenu">
+        <ng-template matMenuContent>
+          @if (i > 0) {
+            <button
+              mat-menu-item
+              (click)="moveItem(i, i - 1)"
+            >
+              <mat-icon>arrow_upward</mat-icon>
+              {{ T.G.MOVE_UP | translate }}
+            </button>
+          }
+          @if (i < field.fieldGroup?.length - 1) {
+            <button
+              mat-menu-item
+              (click)="moveItem(i, i + 1)"
+            >
+              <mat-icon>arrow_downward</mat-icon>
+              {{ T.G.MOVE_DOWN | translate }}
+            </button>
+          }
           <button
             mat-menu-item
-            (click)="moveItem(i, i - 1)"
+            class="color-warn-i"
+            (click)="removeItem(i)"
           >
-            <mat-icon>arrow_upward</mat-icon>
-            {{ T.G.MOVE_UP | translate }}
+            <mat-icon class="color-warn-i">delete</mat-icon>
+            {{ T.G.DELETE | translate }}
           </button>
-        }
-        @if (i < field.fieldGroup?.length - 1) {
-          <button
-            mat-menu-item
-            (click)="moveItem(i, i + 1)"
-          >
-            <mat-icon>arrow_downward</mat-icon>
-            {{ T.G.MOVE_DOWN | translate }}
-          </button>
-        }
-        <button
-          mat-menu-item
-          class="color-warn-i"
-          (click)="removeItem(i)"
-        >
-          <mat-icon class="color-warn-i">delete</mat-icon>
-          {{ T.G.DELETE | translate }}
-        </button>
-      </ng-template>
+        </ng-template>
+      </mat-menu>
     </div>
   }
 </div>

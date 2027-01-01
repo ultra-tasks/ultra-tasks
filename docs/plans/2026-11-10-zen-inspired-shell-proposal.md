@@ -12,7 +12,7 @@ One earlier suggestion is retracted: "hide the shell during Focus mode" is moot 
 
 ## Evidence and limits
 
-- Ran `04fce5f`/`8ac83b6` in a Chromium dev server at 1440×900, 1100×560 and 390×844, light and dark. Fresh-profile runs used a normal user agent; runs needing Calendar, Boards or Focus mode used the E2E user agent, because [new installs have those off](../../src/app/features/config/new-install-app-features.const.ts).
+- Ran `04fce5f`/`8ac83b6` in a Chromium dev server at 1440×900, 1100×560 and 390×844, light and dark. Fresh-profile runs used a normal user agent; runs needing Calendar, Boards or Focus mode used the E2E user agent, because [new installs have those off](../../src/app/features/config/new-install-config.const.ts).
 - `npm run checkFile` on the 30 changed `.ts`/`.scss` files passed. `src/app/t.const.ts` is not linted by root ESLint, so it was not validated.
 - Unit specs for the planner, first-run setup and search page passed (8, 5 and 45 tests). E2E specs were **not** run.
 - Contrast of the muted empty-state text was sampled from screenshots: about 6:1 in light mode. Dark mode was not measured reliably.

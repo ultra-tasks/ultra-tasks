@@ -4,6 +4,7 @@ import { ActiveWorkContext, PluginWorkContextHeaderBtnCfg } from './plugin-api.m
 import { BuiltInPluginLauncherService } from './built-in-plugin-launcher.service';
 import { BuiltInPluginService } from './built-in-plugin.service';
 import { PluginBridgeService } from './plugin-bridge.service';
+import { PluginBridgeContextService } from './plugin-bridge-context.service';
 
 describe('BuiltInPluginLauncherService', () => {
   const today: ActiveWorkContext = {
@@ -17,7 +18,7 @@ describe('BuiltInPluginLauncherService', () => {
   const executeShortcut =
     jasmine.createSpy<PluginBridgeService['executeShortcut']>('executeShortcut');
   const getActiveWorkContext =
-    jasmine.createSpy<PluginBridgeService['getActiveWorkContext']>(
+    jasmine.createSpy<PluginBridgeContextService['getActiveWorkContext']>(
       'getActiveWorkContext',
     );
   const workContextEmbedPluginId = signal<string | null>(null);
@@ -41,13 +42,13 @@ describe('BuiltInPluginLauncherService', () => {
           provide: PluginBridgeService,
           useValue: {
             executeShortcut,
-            getActiveWorkContext,
             workContextEmbedPluginId,
             workContextHeaderButtons: () => [
               { pluginId: 'doc-mode', onClick: onDocClick },
             ],
           },
         },
+        { provide: PluginBridgeContextService, useValue: { getActiveWorkContext } },
       ],
     });
     service = TestBed.inject(BuiltInPluginLauncherService);

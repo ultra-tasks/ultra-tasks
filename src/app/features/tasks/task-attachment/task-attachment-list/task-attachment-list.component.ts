@@ -159,10 +159,7 @@ export class TaskAttachmentListComponent {
 
   private _isResolvableClipboardUrl(url: string | undefined): boolean {
     if (!url) return false;
-    return (
-      url.startsWith('indexeddb://clipboard-images/') ||
-      (url.startsWith('file:///') && url.includes('/clipboard-images/'))
-    );
+    return this._clipboardImageService.isResolvableClipboardImageUrl(url);
   }
 
   openEditDialog(attachment?: TaskAttachment): void {
@@ -233,14 +230,14 @@ export class TaskAttachmentListComponent {
         this._snackService.open(T.GLOBAL_SNACK.COPY_TO_CLIPPBOARD);
       } else {
         this._snackService.open({
-          msg: 'Failed to copy to clipboard. Please copy manually.',
+          msg: T.PS.FAILED_TO_COPY_TO_CLIPBOARD,
           type: 'ERROR',
         });
       }
     } catch (error) {
       Log.err('Fallback copy failed:', error);
       this._snackService.open({
-        msg: 'Failed to copy to clipboard. Please copy manually.',
+        msg: T.PS.FAILED_TO_COPY_TO_CLIPBOARD,
         type: 'ERROR',
       });
     } finally {

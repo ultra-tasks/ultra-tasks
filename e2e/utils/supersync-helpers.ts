@@ -148,6 +148,34 @@ export const createTestUser = async (
 };
 
 /**
+ * Set a test user's storage quota on the SuperSync server, so a test can fill
+ * an account without uploading the 100 MB default.
+ *
+ * @returns false when the server has no such test route (the pinned server
+ * release can be older than this route)
+ */
+export const setTestUserStorageQuota = async (
+  userId: number,
+  storageQuotaBytes: number,
+): Promise<boolean> => {
+  const headers = new Headers();
+  headers.set('Content-Type', 'application/json');
+  const response = await fetch(
+    `${SUPERSYNC_BASE_URL}/api/test/user/${userId}/storage-quota`,
+    { method: 'POST', headers, body: JSON.stringify({ storageQuotaBytes }) },
+  );
+  if (response.status === 404) {
+    return false;
+  }
+  if (!response.ok) {
+    throw new Error(
+      `Failed to set storage quota: ${response.status} - ${await response.text()}`,
+    );
+  }
+  return true;
+};
+
+/**
  * Delete a specific test user account on the SuperSync server.
  * Used to test account deletion and re-registration scenarios.
  *
@@ -423,7 +451,7 @@ export const createSimulatedClient = async (
         localStorage.setItem('SUP_ONBOARDING_PRESET_DONE', 'true');
         localStorage.setItem('SUP_ONBOARDING_HINTS_DONE', 'true');
       }
-      // getInitialAppFeatures() starts E2E clients with every feature on only
+      // getInitialNewInstallSections() starts E2E clients with every feature on only
       // while this flag is set.
       if (!isNewInstall) {
         localStorage.setItem('SUP_IS_SHOW_TOUR', 'true');
@@ -649,7 +677,7 @@ export const getTaskElement = (
  * @returns Locator for the subtask element
  */
 export const getSubtaskElement = (
-  client: SimulatedE2EClient,
+  client: Pick<SimulatedE2EClient, 'page'>,
   taskName: string,
 ): Locator => {
   const escapedName = escapeForSelector(taskName);

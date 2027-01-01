@@ -15,6 +15,14 @@ class TaskListWidgetService : RemoteViewsService() {
     }
 }
 
+/**
+ * The row at [position], or null when there is none. Calls [readRows] only once:
+ * onDestroy() and onDataSetChanged() can replace the list on another thread
+ * between a bounds check and a second read.
+ */
+internal fun <T> rowAt(position: Int, readRows: () -> List<T>): T? =
+    readRows().getOrNull(position)
+
 private class TaskListRemoteViewsFactory(
     private val context: Context
 ) : RemoteViewsService.RemoteViewsFactory {
@@ -24,14 +32,21 @@ private class TaskListRemoteViewsFactory(
     override fun onCreate() {}
 
     override fun onDataSetChanged() {
-        tasks = try {
+        val snapshot = try {
             val json = (context.applicationContext as App).keyValStore
                 .get(WidgetData.KEYVAL_KEY, "{}")
-            WidgetData.parse(json, WidgetDoneQueue.peek(context)).take(MAX_TASKS)
+            WidgetData.parse(json, WidgetDoneQueue.peek(context))
         } catch (e: Exception) {
             Log.e(TAG, "Failed to parse widget data", e)
             emptyList()
         }
+        // Separate try: an unreadable inbox must not hide the snapshot's tasks.
+        tasks = try {
+            WidgetData.withPendingCaptures(snapshot, CaptureInbox.forContext(context).pendingJson())
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to read pending quick adds", e)
+            snapshot
+        }.take(MAX_TASKS)
     }
 
     override fun onDestroy() {
@@ -43,11 +58,7 @@ private class TaskListRemoteViewsFactory(
     override fun getViewAt(position: Int): RemoteViews {
         val rv = RemoteViews(context.packageName, R.layout.widget_task_row)
 
-        if (position >= tasks.size) {
-            return rv
-        }
-
-        val task = tasks[position]
+        val task = rowAt(position) { tasks } ?: return rv
         rv.setTextViewText(R.id.widget_task_title, task.title)
         rv.setTextColor(
             R.id.widget_task_title,
@@ -75,12 +86,17 @@ private class TaskListRemoteViewsFactory(
         }
 
         // Checkbox toggles to the opposite of the DISPLAYED state; anywhere else
-        // on the row opens the app.
+        // on the row opens the app. A pending quick add has no task to toggle
+        // yet, so its checkbox opens the app too, which imports it.
         rv.setOnClickFillInIntent(
             R.id.widget_done_checkbox,
-            Intent()
-                .putExtra(TaskListWidgetProvider.EXTRA_TASK_ID, task.id)
-                .putExtra(TaskListWidgetProvider.EXTRA_SET_DONE, !task.isDone)
+            if (task.isPending) {
+                Intent().putExtra(TaskListWidgetProvider.EXTRA_OPEN_APP, true)
+            } else {
+                Intent()
+                    .putExtra(TaskListWidgetProvider.EXTRA_TASK_ID, task.id)
+                    .putExtra(TaskListWidgetProvider.EXTRA_SET_DONE, !task.isDone)
+            }
         )
         rv.setOnClickFillInIntent(
             R.id.widget_task_row,

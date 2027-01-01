@@ -99,10 +99,9 @@ describe('AddTaskBarComponent Mentions Integration', () => {
     const projectServiceSpy = jasmine.createSpyObj('ProjectService', [], {
       list$: of(validProjects),
       listSorted$: of(validProjects),
-      listSortedForUI$: of(validProjects),
       listInTreeOrderForUI$: of(validProjects),
-      listSortedForUI: signal(validProjects),
       listInTreeOrderForUI: signal(validProjects),
+      listInTreeOrder: signal(validProjects),
     });
     tagsSubject = new BehaviorSubject(validTags);
     const tagServiceSpy = jasmine.createSpyObj('TagService', ['addTag'], {
@@ -118,6 +117,7 @@ describe('AddTaskBarComponent Mentions Integration', () => {
       localization: () => ({ timeLocale: DEFAULT_LOCALE }),
       misc$: miscSubject,
       tasks$: new BehaviorSubject({ defaultProjectId: null }),
+      cfg: () => undefined,
     });
     const addTaskBarIssueSearchServiceSpy = jasmine.createSpyObj(
       'AddTaskBarIssueSearchService',

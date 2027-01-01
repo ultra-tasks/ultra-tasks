@@ -8,6 +8,7 @@ import {
   SimpleCounter,
   SimpleCounterType,
 } from '../../simple-counter/simple-counter.model';
+import { T } from '../../../t.const';
 
 export const selectMetricFeatureState =
   createFeatureSelector<MetricState>(METRIC_FEATURE_NAME);
@@ -41,9 +42,14 @@ export const selectMetricById = createSelector(
   },
 );
 
+// Do not forward each chart's props into the shared entity selector: alternating
+// click/stopwatch subscriptions otherwise evict its memoized array on every tick.
+const selectCounterItemsForCharts = (state: object): SimpleCounter[] =>
+  selectAllSimpleCounters(state);
+
 // STATISTICS
 export const selectSimpleCounterClickCounterLineChartData = createSelector(
-  selectAllSimpleCounters,
+  selectCounterItemsForCharts,
   (simpleCounterItems: SimpleCounter[], props: { howMany: number }): LineChartData => {
     const f = -1 * props.howMany;
     const chart: LineChartData = {
@@ -71,7 +77,7 @@ export const selectSimpleCounterClickCounterLineChartData = createSelector(
 );
 
 export const selectSimpleCounterStopWatchLineChartData = createSelector(
-  selectAllSimpleCounters,
+  selectCounterItemsForCharts,
   (simpleCounterItems: SimpleCounter[], props: { howMany: number }): LineChartData => {
     const f = -1 * props.howMany;
     const chart: LineChartData = {
@@ -108,8 +114,8 @@ export const selectFocusSessionLineChartDataComplete = createSelector(
     const chart: LineChartData = {
       labels: [],
       datasets: [
-        { data: [], label: 'Focus sessions' },
-        { data: [], label: 'Focus minutes' },
+        { data: [], label: T.F.METRIC.FOCUS_SESSION_DIALOG.TITLE },
+        { data: [], label: T.F.METRIC.CMP.CHART_FOCUS_MINUTES },
       ],
     };
 
@@ -153,8 +159,8 @@ export const selectEvaluationLineChartData = createSelector(
     const chart: LineChartData = {
       labels: [],
       datasets: [
-        { data: [], label: 'Impact (1-4)' },
-        { data: [], label: 'Energy (1-3)' },
+        { data: [], label: T.F.METRIC.CMP.CHART_IMPACT },
+        { data: [], label: T.F.METRIC.CMP.CHART_ENERGY },
       ],
     };
 

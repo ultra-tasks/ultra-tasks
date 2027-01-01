@@ -24,7 +24,7 @@ import { OperationLogSyncService } from '../../op-log/sync/operation-log-sync.se
 import { OperationWriteFlushService } from '../../op-log/sync/operation-write-flush.service';
 import { LegacyPfDbService } from '../persistence/legacy-pf-db.service';
 import { LegacySupDbService } from '../persistence/legacy-sup-db.service';
-import { confirmDialog } from '../../util/native-dialogs';
+import { confirmDialog, alertDialog } from '../../util/native-dialogs';
 import { download } from '../../util/download';
 import { BannerId } from '../banner/banner.model';
 import { isOnline$ } from '../../util/is-online';
@@ -45,11 +45,8 @@ import { environment } from '../../../environments/environment';
 import { TrackingReminderService } from '../../features/tracking-reminder/tracking-reminder.service';
 import { CapacitorPlatformService } from '../platform/capacitor-platform.service';
 import { tauriDesktop } from '../platform/tauri-desktop';
-import { alertDialog } from '../../util/native-dialogs';
 import { DataInitStateService } from '../data-init/data-init-state.service';
-// eslint-disable-next-line @typescript-eslint/no-restricted-imports -- grandfathered layer-boundary debt
-import { OnboardingHintService } from '../../features/onboarding/onboarding-hint.service';
-import { LocalRestApiHandlerService } from '../electron/local-rest-api-handler.service';
+import { LocalRestApiRouterService } from '../electron/local-rest-api-router.service';
 import { PaletteThemeService } from '../theme/palette-theme.service';
 import { UpdateCheckService } from '../update-check/update-check.service';
 // eslint-disable-next-line @typescript-eslint/no-restricted-imports -- grandfathered layer-boundary debt
@@ -58,6 +55,7 @@ import {
   DialogConfirmComponent,
   DialogConfirmData,
 } from '../../ui/dialog-confirm/dialog-confirm.component';
+import { StoragePersistenceService } from '../../imex/storage-persistence/storage-persistence.service';
 
 const w = window as Window & { productivityTips?: string[][]; randomIndex?: number };
 
@@ -103,6 +101,7 @@ export class StartupService {
   private _paletteThemeService = inject(PaletteThemeService);
   private _jiraElectronBridge = inject(JiraElectronBridgeService);
   private _tauriClosePrompt?: TauriClosePrompt;
+  private _storagePersistenceService = inject(StoragePersistenceService);
 
   constructor() {
     // Claim the privileged Jira IPC capability here, in trusted startup code,
@@ -186,7 +185,7 @@ export class StartupService {
     }
 
     this._initBackups();
-    this._requestPersistence();
+    this._storagePersistenceService.init();
 
     // Apply device-local colors synchronously before dismissing the splash.
     const mode = localStorage.getItem(LS.DARK_MODE);
@@ -228,7 +227,7 @@ export class StartupService {
     }, DEFERRED_INIT_DELAY_MS);
 
     if (IS_ELECTRON) {
-      this._injector.get(LocalRestApiHandlerService).init();
+      this._injector.get(LocalRestApiRouterService).init();
 
       window.ea.on(IPC.TRANSFER_SETTINGS_REQUESTED, () =>
         this._sendCurrentSettingsToElectronAfterDataLoad(),
@@ -582,54 +581,6 @@ export class StartupService {
     });
   }
 
-  private _requestPersistence(): void {
-    // A1 (#7925): always log the outcome so a #7892-style report carries the
-    // durability state of the WebView store. Snack gating below is unchanged.
-    const isNative = this._platformService.isNative;
-    if (
-      typeof navigator.storage?.persisted !== 'function' ||
-      typeof navigator.storage.persist !== 'function'
-    ) {
-      Log.log('Persistence: navigator.storage unavailable', { isNative, IS_ELECTRON });
-      return;
-    }
-    navigator.storage
-      .persisted()
-      .then((persisted) => {
-        if (persisted) {
-          Log.log('Persistence: already granted', { isNative, IS_ELECTRON });
-          return;
-        }
-        return navigator.storage.persist().then((granted) => {
-          Log.log('Persistence: persist() resolved', {
-            // eslint-disable-next-line local-rules/no-user-content-in-logs -- grandfathered log baseline (2026-09), not yet triaged
-            granted,
-            isNative,
-            IS_ELECTRON,
-          });
-          // Installed shells manage their own app data storage.
-          if (
-            !granted &&
-            !isNative &&
-            !IS_DESKTOP &&
-            !OnboardingHintService.isOnboardingInProgress()
-          ) {
-            Log.warn('Persistence not allowed');
-            this._snackService.open({ msg: T.GLOBAL_SNACK.PERSISTENCE_DISALLOWED });
-          }
-        });
-      })
-      .catch((e) => {
-        Log.log('Persistence: error', { isNative, IS_ELECTRON, error: e });
-        const err = e && e.toString ? e.toString() : 'UNKNOWN';
-        this._snackService.open({
-          type: 'ERROR',
-          msg: T.GLOBAL_SNACK.PERSISTENCE_ERROR,
-          translateParams: { err },
-        });
-      });
-  }
-
   private _checkAvailableStorage(): void {
     if (environment.production) {
       if ('storage' in navigator && 'estimate' in navigator.storage) {
@@ -645,9 +596,9 @@ export class StartupService {
           Log.log(details);
           if (quotaInMib - usageInMib <= 333) {
             alertDialog(
-              `There is only very little disk space available (${
-                quotaInMib - usageInMib
-              }mb). This might affect how the app is running.`,
+              this._translateService.instant(T.APP.LOW_DISK_SPACE, {
+                mib: quotaInMib - usageInMib,
+              }),
             );
           }
         });

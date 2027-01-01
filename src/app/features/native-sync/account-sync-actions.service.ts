@@ -124,7 +124,7 @@ export class AccountSyncActionsService {
 
   /** Copies the support ID. The ID is not a secret; it identifies the account to support. */
   async copyAccountId(id: string): Promise<boolean> {
-    const result = await this._share.copyToClipboard(id, 'Account ID');
+    const result = await this._share.copyToClipboard(id);
     if (!result.success) {
       this._snack.open({ type: 'ERROR', msg: T.ACCOUNT_STATUS.COPY_FAILED });
     }

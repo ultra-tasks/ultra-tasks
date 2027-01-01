@@ -1,15 +1,19 @@
 import { TaskMultiDragService } from '../../features/tasks/task-multi-drag.service';
 /* eslint-disable @typescript-eslint/naming-convention */
 import {
+  afterNextRender,
   AfterViewInit,
   ChangeDetectionStrategy,
   Component,
   computed,
   DestroyRef,
   effect,
+  ElementRef,
   HostListener,
   inject,
+  Injector,
   input,
+  linkedSignal,
   OnDestroy,
   output,
   signal,
@@ -57,6 +61,8 @@ const INITIAL_ENTER_ANIMATION_DURATION_MS = 425;
 // buffer is what keeps it from firing before the width has settled and clipping
 // the last of the collapse; the two numbers have to move together.
 const SIDENAV_WIDTH_ANIMATION_DURATION_MS = 370;
+/** Where requestIdleCallback is missing (iOS WKWebView): after boot settles. */
+const MOBILE_NAV_PRERENDER_FALLBACK_DELAY_MS = 2000;
 
 @Component({
   selector: 'magic-side-nav',
@@ -145,6 +151,8 @@ export class MagicSideNavComponent implements OnDestroy, AfterViewInit {
     return body;
   });
 
+  private readonly _elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly _injector = inject(Injector);
   private readonly _destroyRef = inject(DestroyRef);
   private readonly _sideNavConfigService = inject(MagicNavConfigService);
   private readonly _taskService = inject(TaskService);
@@ -211,9 +219,25 @@ export class MagicSideNavComponent implements OnDestroy, AfterViewInit {
   showMobileMenuOverlay = signal(false);
   /** One first-use line in the open phone drawer: the row menus open on a long press. */
   readonly isRowMenuHintShown = signal(false);
-  // Temporarily disable swipe during menu open animation to prevent
-  // the touch event from the toggle button being captured as a swipe
-  swipeEnabled = signal(true);
+  readonly isMobileNavOpen = computed(
+    () => this.isMobile() && this.showMobileMenuOverlay(),
+  );
+  // Set once the main thread is idle after the nav data has loaded.
+  private readonly _isIdlePrerendered = signal(false);
+  // Sticky: once rendered, the mobile drawer is hidden rather than destroyed, so
+  // later opens skip rebuilding every nav row (#10820). Boot skips it, but it is
+  // built hidden while idle afterwards: otherwise the first tap after each app
+  // start creates every row inside the tap (#10820).
+  readonly isMobileNavRendered = linkedSignal<boolean, boolean>({
+    source: () => this.isMobileNavOpen() || this._isIdlePrerendered(),
+    computation: (isRendered, previous) => isRendered || !!previous?.value,
+  });
+  // True during the drawer's enter animation. Swipe is off so the touch from the
+  // toggle button is not captured as a swipe, and taps are ignored so repeated
+  // taps on a slow device do not hit the drawer row that slid under the
+  // finger (#10820: "Create New Tag" opened instead).
+  isOpeningMobileNav = signal(false);
+  private _focusBeforeMobileNavOpen: HTMLElement | null = null;
 
   // Animate only for compactMode/fullMode toggle
   animateWidth = signal(false);
@@ -286,11 +310,50 @@ export class MagicSideNavComponent implements OnDestroy, AfterViewInit {
       untracked(() => this._syncRowMenuHint(isOpen));
     });
 
+    effect((onCleanup) => {
+      if (!this.isMobile() || !this.isDataLoaded() || this.isMobileNavRendered()) {
+        return;
+      }
+      const prerender = (): void => this._isIdlePrerendered.set(true);
+      if (typeof requestIdleCallback === 'function') {
+        const handle = requestIdleCallback(prerender);
+        onCleanup(() => cancelIdleCallback(handle));
+      } else {
+        const handle = window.setTimeout(
+          prerender,
+          MOBILE_NAV_PRERENDER_FALLBACK_DELAY_MS,
+        );
+        onCleanup(() => window.clearTimeout(handle));
+      }
+    });
+
     // Lets app-level overlays (onboarding tips) step aside while the menu is open.
     effect(() => {
       this._layoutService.isMobileSideNavOpen.set(
         this.isMobile() && this.showMobileMenuOverlay(),
       );
+    });
+
+    // The drawer is no longer destroyed on close, so the focus trap does not
+    // restore focus by itself; hand it back to where it was before opening.
+    effect(() => {
+      const isOpen = this.isMobileNavOpen();
+      untracked(() => {
+        if (isOpen) {
+          this._focusBeforeMobileNavOpen = document.activeElement as HTMLElement | null;
+          return;
+        }
+        const previous = this._focusBeforeMobileNavOpen;
+        this._focusBeforeMobileNavOpen = null;
+        // Resized to desktop: the drawer became the regular nav, keep focus there.
+        if (!this.isMobile()) return;
+        const active = document.activeElement as HTMLElement | null;
+        if (active && this._elementRef.nativeElement.contains(active)) {
+          // Blur first: with no focusable opener, focus would stay on a hidden row.
+          active.blur();
+          previous?.focus();
+        }
+      });
     });
 
     // Sync history state with mobile menu visibility status
@@ -312,10 +375,20 @@ export class MagicSideNavComponent implements OnDestroy, AfterViewInit {
       }
     });
 
+    // LayoutService is root-provided and outlives this component, which is
+    // destroyed and rebuilt when focus mode opens/closes. Only presses made
+    // after construction count, otherwise the last one replays on every rebuild.
+    const initialFocusTrigger = untracked(() =>
+      this._layoutService.focusSideNavTrigger(),
+    );
+    const initialModeTrigger = untracked(() =>
+      this._layoutService.toggleSideNavModeTrigger(),
+    );
+
     // Listen for focus trigger from LayoutService
     effect(() => {
       const trigger = this._layoutService.focusSideNavTrigger();
-      if (trigger > 0) {
+      if (trigger > initialFocusTrigger) {
         // Small delay to ensure DOM is ready
         window.setTimeout(() => {
           this.toggleNavFocus();
@@ -325,7 +398,7 @@ export class MagicSideNavComponent implements OnDestroy, AfterViewInit {
 
     effect(() => {
       const trigger = this._layoutService.toggleSideNavModeTrigger();
-      if (trigger > 0) {
+      if (trigger > initialModeTrigger) {
         untracked(() => {
           if (!this.isMobile()) this.toggleSideNavMode();
         });
@@ -446,17 +519,27 @@ export class MagicSideNavComponent implements OnDestroy, AfterViewInit {
   }
 
   toggleMobileNav(): void {
+    // A second toggle while the drawer slides in is a repeated tap, not a
+    // request to close. Closed by any other path (back, route, item), the
+    // next tap opens it again.
+    // shortcut: an earlier open's timer may end a quick reopen's guard early —
+    // track and clear the timer if that ever shows up as a misfire.
+    if (this.isOpeningMobileNav() && this.showMobileMenuOverlay()) return;
     const isOpening = !this.showMobileMenuOverlay();
     this.showMobileMenuOverlay.update((show) => !show);
 
-    // On mobile, briefly disable swipe gesture to prevent
-    // the touch event from the toggle button from being captured by
-    // the drawer's swipe handler during its enter animation.
     if (isOpening && this.isMobile()) {
-      this.swipeEnabled.set(false);
-      window.setTimeout(() => {
-        this.swipeEnabled.set(true);
-      }, 300); // Match animation duration (225ms) + buffer
+      this.isOpeningMobileNav.set(true);
+      // Count from the render that starts the slide-in: a slow first render
+      // would otherwise use up the window before the drawer moves.
+      afterNextRender(
+        () => {
+          window.setTimeout(() => {
+            this.isOpeningMobileNav.set(false);
+          }, 300); // Match animation duration (225ms) + buffer
+        },
+        { injector: this._injector },
+      );
     }
   }
 
@@ -468,7 +551,10 @@ export class MagicSideNavComponent implements OnDestroy, AfterViewInit {
 
   /** Handle "back" button to hide mobile menu overlay */
   @HostListener('window:popstate') onBack(): void {
-    if (this.isMobile() && this.showMobileMenuOverlay()) this.toggleMobileNav();
+    // Bypasses the opening guard: a swallowed back would lose the history entry.
+    if (this.isMobile() && this.showMobileMenuOverlay()) {
+      this.showMobileMenuOverlay.set(false);
+    }
   }
 
   /** Synchronize window history state with the visibility of the mobile menu overlay */
@@ -488,8 +574,11 @@ export class MagicSideNavComponent implements OnDestroy, AfterViewInit {
       else window.history.replaceState(args.state, args.title);
     }
 
-    // Mobile menu is visible but still has state in history - restore it
-    else window.history.back();
+    // Mobile menu is hidden but still has state in history - restore it.
+    // Not while a navigation is in flight (e.g. a nav tap closed the menu): the
+    // popstate would cancel that navigation and drop the tap. The leftover
+    // entry costs one extra back press.
+    else if (!this._router.currentNavigation()) window.history.back();
   }
 
   toggleSideNavMode(): void {
@@ -760,7 +849,7 @@ export class MagicSideNavComponent implements OnDestroy, AfterViewInit {
       event.stopPropagation();
 
       if (this.isMobile() && this.showMobileMenuOverlay()) {
-        this.toggleMobileNav();
+        this.showMobileMenuOverlay.set(false);
         return;
       }
 

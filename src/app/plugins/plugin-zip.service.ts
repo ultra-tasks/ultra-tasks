@@ -6,6 +6,7 @@ import { sanitizeSvgIconContent } from '../util/sanitize-svg-icon.util';
 import { PluginManifest } from './plugin-api.model';
 import {
   MAX_PLUGIN_CODE_SIZE,
+  MAX_PLUGIN_INDEX_HTML_SIZE,
   MAX_PLUGIN_MANIFEST_SIZE,
   MAX_PLUGIN_TRANSLATIONS_TOTAL_SIZE,
   MAX_PLUGIN_ZIP_SIZE,
@@ -157,7 +158,7 @@ export class PluginZipService {
       manifest.iFrame === true && files['index.html'] !== undefined
         ? this._decodeWithinLimit(
             files['index.html'],
-            MAX_PLUGIN_MANIFEST_SIZE,
+            MAX_PLUGIN_INDEX_HTML_SIZE,
             T.PLUGINS.INDEX_HTML_TOO_LARGE,
           )
         : undefined;

@@ -1,3 +1,4 @@
+import { T } from '../../t.const';
 import {
   ComponentFixture,
   discardPeriodicTasks,
@@ -5,9 +6,16 @@ import {
   TestBed,
   tick,
 } from '@angular/core/testing';
-import { Component, ElementRef, inject, NO_ERRORS_SCHEMA, signal } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  inject,
+  NO_ERRORS_SCHEMA,
+  signal,
+  WritableSignal,
+} from '@angular/core';
 import { AsyncPipe } from '@angular/common';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { MockStore, provideMockStore } from '@ngrx/store/testing';
 import { TranslateModule, TranslatePipe } from '@ngx-translate/core';
@@ -27,6 +35,7 @@ import { WorkContextType } from '../work-context/work-context.model';
 import { addSection, addTaskToSection } from '../section/store/section.actions';
 import { initialSectionState, sectionReducer } from '../section/store/section.reducer';
 import { SnackService } from '../../core/snack/snack.service';
+import { SnackParams } from '../../core/snack/snack.model';
 import { GlobalConfigService } from '../config/global-config.service';
 import { TaskWithSubTasks } from '../tasks/task.model';
 import { DEFAULT_TASK_REPEAT_CFG } from '../task-repeat-cfg/task-repeat-cfg.model';
@@ -112,6 +121,7 @@ const configureWorkViewTestBed = (
     doneTasksToArchive?: TaskWithSubTasks[];
     /** Renders the real template with a stub task-list; other children are skipped. */
     isTemplateRendered?: boolean;
+    hasTasksToWorkOn?: boolean;
   } = {},
 ): void => {
   const workContextService = {
@@ -131,7 +141,7 @@ const configureWorkViewTestBed = (
     isActiveWorkContextProject$: of(true),
     isContextChanging$: of(false),
     isContextChangingWithDelay$: of(false),
-    isHasTasksToWorkOn$: of(true),
+    isHasTasksToWorkOn$: of(overrides.hasTasksToWorkOn ?? true),
     doneTodayArchived$: of(0),
     workingTodayArchived$: of(0),
   };
@@ -156,7 +166,10 @@ const configureWorkViewTestBed = (
           ...overrides.taskService,
         },
       },
-      { provide: TakeABreakService, useValue: { resetTimer: () => {} } },
+      {
+        provide: TakeABreakService,
+        useValue: { resetTimer: () => {}, timeWorkingWithoutABreak$: of(0) },
+      },
       {
         provide: LayoutService,
         useValue: {
@@ -501,6 +514,32 @@ describe('WorkViewComponent', () => {
 
       expect(moveToArchive).toHaveBeenCalledOnceWith([listed, earlier]);
     });
+
+    it('offers History, where the archived tasks can be found again', async () => {
+      const done = buildTask('done');
+      configureWorkViewTestBed({
+        taskService: { moveToArchive: () => Promise.resolve() },
+        doneTasksToArchive: [done],
+      });
+      store = TestBed.inject(MockStore);
+      overrideDefaultSelectors(store);
+
+      await TestBed.compileComponents();
+      const open = spyOn(TestBed.inject(SnackService), 'open');
+      const navigate = spyOn(TestBed.inject(Router), 'navigate');
+      const fixture = TestBed.createComponent(WorkViewComponent);
+      fixture.componentRef.setInput('undoneTasks', []);
+      fixture.componentRef.setInput('doneTasks', [done]);
+      fixture.componentRef.setInput('backlogTasks', []);
+      fixture.detectChanges();
+
+      await fixture.componentInstance.moveDoneToArchive();
+
+      const snack = open.calls.mostRecent().args[0] as SnackParams;
+      expect(snack.actionStr).toBe('MH.HISTORY');
+      snack.actionFn?.();
+      expect(navigate).toHaveBeenCalledOnceWith(['/active/history']);
+    });
   });
 
   describe('undoneTasksBySection', () => {
@@ -632,6 +671,7 @@ describe('WorkViewComponent', () => {
       doneTasks?: TaskWithSubTasks[];
       overdueTasks?: TaskWithSubTasks[];
       laterTodayTasks?: TaskWithSubTasks[];
+      panelGroups?: { key: string; tasks: TaskWithSubTasks[] }[] | null;
       undone?: TaskWithSubTasks[];
       grouped?: Record<string, TaskWithSubTasks[]>;
       /** Source for the customized list, for specs where it arrives late. */
@@ -642,16 +682,28 @@ describe('WorkViewComponent', () => {
       sections$?: Observable<readonly Section[]>;
       /** Defaults to "grouping is the only customization", as in the app. */
       isCustomized?: boolean;
+      toggleUpdatesCollapsedGroupIds?: boolean;
       isTodayList?: boolean;
       embedPluginId?: string | null;
+      /** An active customizer filter, e.g. `'priority'`. */
+      filterType?: string;
     }): {
       cmp: WorkViewComponent;
       toggleGroupExpansion: jasmine.Spy;
+      collapsedGroupIds: WritableSignal<string[]>;
       updateSection: jasmine.Spy;
+      setFilter: jasmine.Spy;
     } => {
       const toggleGroupExpansion = jasmine.createSpy('toggleGroupExpansion');
+      const collapsedGroupIds = signal(opts.collapsedGroupIds ?? []);
+      const setFilter = jasmine.createSpy('setFilter');
       const updateSection = jasmine.createSpy('updateSection');
       const undone = opts.undone ?? [];
+      if (opts.toggleUpdatesCollapsedGroupIds) {
+        toggleGroupExpansion.and.callFake((key: string) => {
+          collapsedGroupIds.set(collapsedGroupIds().filter((id) => id !== key));
+        });
+      }
 
       configureWorkViewTestBed({
         customizerService: {
@@ -665,8 +717,11 @@ describe('WorkViewComponent', () => {
                 Object.entries(opts.grouped).map(([key, tasks]) => ({ key, tasks })),
             }),
           isCustomized: signal(opts.isCustomized ?? !!(opts.grouped || opts.customized$)),
-          collapsedGroupIds: signal(opts.collapsedGroupIds ?? []),
+          collapsedGroupIds,
+          groupTasksBySelectedGroup: () => opts.panelGroups ?? null,
+          selectedFilter: signal({ type: opts.filterType ?? null }),
           toggleGroupExpansion,
+          setFilter,
         },
         sectionService: {
           getSectionsByContextId$: () =>
@@ -710,7 +765,9 @@ describe('WorkViewComponent', () => {
       return {
         cmp: fixture.componentInstance,
         toggleGroupExpansion,
+        collapsedGroupIds,
         updateSection,
+        setFilter,
       };
     };
 
@@ -728,6 +785,27 @@ describe('WorkViewComponent', () => {
       });
 
       expect(toggleGroupExpansion).toHaveBeenCalledOnceWith('groupB');
+    });
+
+    it('does not toggle a shared group twice for duplicate expansion events', () => {
+      const { cmp, toggleGroupExpansion, collapsedGroupIds } = setup({
+        collapsedGroupIds: [],
+      });
+      toggleGroupExpansion.and.callFake((key: string) => {
+        const current = collapsedGroupIds();
+        collapsedGroupIds.set(
+          current.includes(key) ? current.filter((id) => id !== key) : [...current, key],
+        );
+      });
+
+      cmp.onGroupExpandedChange('Project A', false);
+      cmp.onGroupExpandedChange('Project A', false);
+      expect(collapsedGroupIds()).toEqual(['Project A']);
+      expect(toggleGroupExpansion).toHaveBeenCalledOnceWith('Project A');
+
+      cmp.onGroupExpandedChange('Project A', true);
+      expect(collapsedGroupIds()).toEqual([]);
+      expect(toggleGroupExpansion).toHaveBeenCalledTimes(2);
     });
 
     it('expands the collapsed group when the focused task is a subtask inside it', () => {
@@ -836,6 +914,23 @@ describe('WorkViewComponent', () => {
       expect(cmp.isOverdueHidden()).toBe(false);
     });
 
+    it('expands the collapsed Overdue group holding the focused task', () => {
+      const { cmp, toggleGroupExpansion } = setup({
+        focusItem: 'overdue-1',
+        overdueTasks: [buildTask('overdue-1')],
+        panelGroups: [{ key: 'Project A', tasks: [buildTask('overdue-1')] }],
+        collapsedGroupIds: ['Project A'],
+        toggleUpdatesCollapsedGroupIds: true,
+        isTodayList: true,
+      });
+      cmp.isOverdueHidden.set(true);
+
+      retriggerFocusAttempt(cmp);
+
+      expect(cmp.isOverdueHidden()).toBe(false);
+      expect(toggleGroupExpansion).toHaveBeenCalledOnceWith('Project A');
+    });
+
     it('expands the collapsed Later Today panel for a later-today task', () => {
       const { cmp } = setup({
         focusItem: 'later-1',
@@ -847,6 +942,23 @@ describe('WorkViewComponent', () => {
       retriggerFocusAttempt(cmp);
 
       expect(cmp.isLaterTodayHidden()).toBe(false);
+    });
+
+    it('expands the collapsed Later Today group holding the focused task', () => {
+      const { cmp, toggleGroupExpansion } = setup({
+        focusItem: 'later-1',
+        laterTodayTasks: [buildTask('later-1')],
+        panelGroups: [{ key: 'Project A', tasks: [buildTask('later-1')] }],
+        collapsedGroupIds: ['Project A'],
+        toggleUpdatesCollapsedGroupIds: true,
+        isTodayList: true,
+      });
+      cmp.isLaterTodayHidden.set(true);
+
+      retriggerFocusAttempt(cmp);
+
+      expect(cmp.isLaterTodayHidden()).toBe(false);
+      expect(toggleGroupExpansion).toHaveBeenCalledOnceWith('Project A');
     });
 
     it('leaves the Today-only panels alone outside the Today list', () => {
@@ -930,6 +1042,141 @@ describe('WorkViewComponent', () => {
 
       expect(updateSection).not.toHaveBeenCalled();
       expect(cmp.isDoneHidden()).toBe(true);
+    });
+
+    describe('task hidden by the active filter (#11482)', () => {
+      const filteredOut$ = (): Observable<CustomizedStub> =>
+        of({ list: [buildTask('other')] });
+
+      it('stops retrying and offers to clear the filter', fakeAsync(() => {
+        const { setFilter } = setup({
+          focusItem: 'wanted',
+          undone: [buildTask('wanted'), buildTask('other')],
+          customized$: filteredOut$(),
+          filterType: 'priority',
+        });
+        const open = spyOn(TestBed.inject(SnackService), 'open');
+
+        tick(250);
+
+        expect(open).toHaveBeenCalledOnceWith(
+          jasmine.objectContaining({ msg: T.GLOBAL_SNACK.NAVIGATE_TO_TASK_FILTERED }),
+        );
+        // The filter is the user's: nothing changes until they ask.
+        expect(setFilter).not.toHaveBeenCalled();
+        tick(5000);
+        expect(open).toHaveBeenCalledTimes(1);
+
+        const params = open.calls.mostRecent().args[0] as unknown as {
+          actionFn: () => void;
+        };
+        params.actionFn();
+        expect(setFilter).toHaveBeenCalledOnceWith(DEFAULT_OPTIONS.filter);
+        discardPeriodicTasks();
+      }));
+
+      it('ignores the action once the view is gone', fakeAsync(() => {
+        const { setFilter } = setup({
+          focusItem: 'wanted',
+          undone: [buildTask('wanted'), buildTask('other')],
+          customized$: filteredOut$(),
+          filterType: 'priority',
+        });
+        const open = spyOn(TestBed.inject(SnackService), 'open');
+        tick(250);
+        const params = open.calls.mostRecent().args[0] as unknown as {
+          actionFn: () => void;
+        };
+
+        fixture?.destroy();
+        params.actionFn();
+
+        expect(setFilter).not.toHaveBeenCalled();
+        discardPeriodicTasks();
+      }));
+
+      it('still blames the filter off Today for an overdue task', fakeAsync(() => {
+        // The overdue list is global, but its panel renders on Today only.
+        setup({
+          focusItem: 'wanted',
+          undone: [buildTask('wanted')],
+          overdueTasks: [buildTask('wanted')],
+          customized$: filteredOut$(),
+          filterType: 'priority',
+          isTodayList: false,
+        });
+        const open = spyOn(TestBed.inject(SnackService), 'open');
+
+        tick(250);
+
+        expect(open).toHaveBeenCalledTimes(1);
+        discardPeriodicTasks();
+      }));
+
+      it('does not blame the filter on Today for a task in the overdue panel', fakeAsync(() => {
+        setup({
+          focusItem: 'wanted',
+          undone: [buildTask('wanted')],
+          overdueTasks: [buildTask('wanted')],
+          customized$: filteredOut$(),
+          filterType: 'priority',
+          isTodayList: true,
+        });
+        const open = spyOn(TestBed.inject(SnackService), 'open');
+
+        tick(5250);
+
+        expect(open).not.toHaveBeenCalled();
+        discardPeriodicTasks();
+      }));
+
+      it('does not blame the filter while a plugin embed replaces the list', fakeAsync(() => {
+        setup({
+          focusItem: 'wanted',
+          undone: [buildTask('wanted')],
+          customized$: filteredOut$(),
+          filterType: 'priority',
+          embedPluginId: 'plugin',
+        });
+        const open = spyOn(TestBed.inject(SnackService), 'open');
+
+        tick(5250);
+
+        expect(open).not.toHaveBeenCalled();
+        discardPeriodicTasks();
+      }));
+
+      it('does not blame the filter when the task passes it', fakeAsync(() => {
+        setup({
+          focusItem: 'wanted',
+          undone: [buildTask('wanted')],
+          customized$: of({ list: [buildTask('wanted')] }),
+          filterType: 'priority',
+        });
+        const open = spyOn(TestBed.inject(SnackService), 'open');
+
+        tick(5250);
+
+        expect(open).not.toHaveBeenCalled();
+        discardPeriodicTasks();
+      }));
+
+      it('does not blame the filter for a task shown in an unfiltered panel', fakeAsync(() => {
+        // The done panel ignores the customizer filter, so the row is reachable.
+        setup({
+          focusItem: 'wanted',
+          undone: [buildTask('wanted')],
+          doneTasks: [buildTask('wanted')],
+          customized$: filteredOut$(),
+          filterType: 'priority',
+        });
+        const open = spyOn(TestBed.inject(SnackService), 'open');
+
+        tick(5250);
+
+        expect(open).not.toHaveBeenCalled();
+        discardPeriodicTasks();
+      }));
     });
 
     it('expands the group once the grouped list arrives on a later retry', fakeAsync(() => {
@@ -1227,6 +1474,53 @@ describe('WorkViewComponent', () => {
           selectedFilter: signal({ type: 'tag' }),
         }),
       ).toBeFalse();
+    });
+  });
+
+  describe('Today with tasks further down', () => {
+    const renderToday = async (
+      tasks: { overdue?: TaskWithSubTasks[]; laterToday?: TaskWithSubTasks[] },
+      doneTasks: TaskWithSubTasks[] = [],
+    ): Promise<HTMLElement> => {
+      configureWorkViewTestBed({
+        isTodayList: true,
+        hasTasksToWorkOn: false,
+        isTemplateRendered: true,
+        customizerService: { groupTasksBySelectedGroup: () => null },
+      });
+      store = TestBed.inject(MockStore);
+      overrideDefaultSelectors(store);
+      store.overrideSelector(selectOverdueTasksWithSubTasks, tasks.overdue ?? []);
+      store.overrideSelector(
+        selectLaterTodayTasksWithSubTasks,
+        (tasks.laterToday ?? []).map((task) => ({
+          ...task,
+          dueWithTime: getEndOfTodayTime(getDbDateStr(), 0),
+        })),
+      );
+      await TestBed.compileComponents();
+      const fixture = TestBed.createComponent(WorkViewComponent);
+      fixture.componentRef.setInput('undoneTasks', []);
+      fixture.componentRef.setInput('doneTasks', doneTasks);
+      fixture.componentRef.setInput('backlogTasks', []);
+      fixture.detectChanges();
+      return fixture.nativeElement as HTMLElement;
+    };
+
+    it('does not say "No tasks planned" above tasks from previous days', async () => {
+      const view = await renderToday({ overdue: [buildTask('o1')] });
+      expect(view.querySelector('.overdue-tasks')).not.toBeNull();
+      expect(view.textContent).not.toContain(T.WW.NO_PLANNED_TASKS);
+    });
+
+    it('does not say "No tasks planned" above tasks for later today', async () => {
+      const view = await renderToday({ laterToday: [buildTask('l1')] });
+      expect(view.textContent).not.toContain(T.WW.NO_PLANNED_TASKS);
+    });
+
+    it('still praises a finished list', async () => {
+      const view = await renderToday({ overdue: [buildTask('o1')] }, [buildTask('d1')]);
+      expect(view.textContent).toContain(T.WW.NO_PLANNED_TASK_ALL_DONE);
     });
   });
 });

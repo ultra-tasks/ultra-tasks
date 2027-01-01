@@ -2,9 +2,12 @@ import { inject, Injectable } from '@angular/core';
 import { Store } from '@ngrx/store';
 import { TaskService } from './task.service';
 import { TaskWithSubTasks } from './task.model';
-import { addSubTask } from './store/task.actions';
 import { PlannerActions } from '../planner/store/planner.actions';
-import { isWontDoTask } from './util/is-wont-do-task';
+import {
+  getAddSubTaskCopyActions,
+  getSubTaskCopies,
+  getTaskCopyFields,
+} from './util/copy-task';
 
 @Injectable({
   providedIn: 'root',
@@ -22,66 +25,27 @@ export class TaskDuplicateService {
       return null;
     }
 
-    const taskData = {
-      isDone: isClipboard ? task.isDone : false,
-      ...(isClipboard && task.doneOn && { doneOn: task.doneOn }),
-      ...(isClipboard && task.wontDoOn && { wontDoOn: task.wontDoOn }),
+    const now = Date.now();
+    const fields = {
+      ...getTaskCopyFields(isClipboard ? task : { ...task, isDone: false }, now),
       projectId: targetProjectId || task.projectId || undefined,
-      tagIds: task.tagIds || [],
-      attachments: task.attachments,
-      ...(task.notes && { notes: task.notes }),
-      ...(task.deadlineDay && { deadlineDay: task.deadlineDay }),
-      ...(task.deadlineWithTime && { deadlineWithTime: task.deadlineWithTime }),
-      ...(task.deadlineRemindAt && { deadlineRemindAt: task.deadlineRemindAt }),
-      ...(task.priority !== undefined && { priority: task.priority }),
-    };
-    const timeData = {
-      ...(task.dueDay && { dueDay: task.dueDay }),
-      ...(task.dueWithTime && { dueWithTime: task.dueWithTime }),
-      ...(task.timeEstimate && { timeEstimate: task.timeEstimate }),
     };
     const taskId = isClipboard
-      ? this._taskService.add(
-          `${task.title} (copy)`,
-          false,
-          { ...taskData, ...timeData },
-          false,
-          true,
-        )
-      : this._taskService.add(
-          `${task.title} (copy)`,
-          false,
-          { ...taskData, ...timeData },
-          false,
-        );
+      ? this._taskService.add(`${task.title} (copy)`, false, fields, false, true)
+      : this._taskService.add(`${task.title} (copy)`, false, fields, false);
 
-    for (const subTask of task.subTasks) {
+    for (const { original: subTask, id, additional } of getSubTaskCopies(
+      task.subTasks,
+      taskId,
+      now,
+    )) {
       const subTaskObj = this._taskService.createNewTaskWithDefaults({
+        id,
         title: subTask.title,
-        additional: {
-          parentId: taskId,
-          isDone: subTask.isDone,
-          ...(isWontDoTask(subTask) && {
-            doneOn: subTask.doneOn,
-            wontDoOn: subTask.wontDoOn,
-          }),
-          projectId: targetProjectId || subTask.projectId,
-          ...(subTask.dueDay && { dueDay: subTask.dueDay }),
-          ...(subTask.dueWithTime && { dueWithTime: subTask.dueWithTime }),
-          timeEstimate: subTask.timeEstimate,
-          notes: subTask.notes,
-          attachments: subTask.attachments,
-          ...(subTask.deadlineDay && { deadlineDay: subTask.deadlineDay }),
-          ...(subTask.deadlineWithTime && { deadlineWithTime: subTask.deadlineWithTime }),
-          ...(subTask.deadlineRemindAt && { deadlineRemindAt: subTask.deadlineRemindAt }),
-          ...(subTask.priority !== undefined && { priority: subTask.priority }),
-        },
+        additional: { ...additional, projectId: targetProjectId || subTask.projectId },
       });
-      this._store.dispatch(
-        addSubTask({
-          task: subTaskObj,
-          parentId: taskId,
-        }),
+      getAddSubTaskCopyActions(subTaskObj, taskId).forEach((action) =>
+        this._store.dispatch(action),
       );
       if (subTask.dueDay) {
         this._store.dispatch(

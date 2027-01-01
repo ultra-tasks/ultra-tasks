@@ -1,4 +1,9 @@
 import {
+  ShortSyntaxConfig,
+  LocalizationConfig,
+  MiscConfig,
+} from '../../config/global-config.model';
+import {
   ComponentFixture,
   fakeAsync,
   flush,
@@ -19,16 +24,14 @@ import { TagService } from '../../tag/tag.service';
 import { GlobalConfigService } from '../../config/global-config.service';
 import { AddTaskBarIssueSearchService } from './add-task-bar-issue-search.service';
 import { SnackService } from '../../../core/snack/snack.service';
-import { WorkContextType } from '../../work-context/work-context.model';
+import { WorkContextType, WorkContext } from '../../work-context/work-context.model';
 import { Project } from '../../project/project.model';
-import { WorkContext } from '../../work-context/work-context.model';
-import { LocalizationConfig, MiscConfig } from '../../config/global-config.model';
 import { first } from 'rxjs/operators';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { signal, Signal } from '@angular/core';
 import { AddTaskSuggestion } from './add-task-suggestions.model';
 import { PlannerActions } from '../../planner/store/planner.actions';
-import { TaskCopy, TaskReminderOptionId } from '../task.model';
+import { TaskCopy, TaskReminderOptionId, TaskWithSubTasks } from '../task.model';
 import { DateTimeFormatService } from 'src/app/core/date-time-format/date-time-format.service';
 import { DEFAULT_LOCALE } from 'src/app/core/locale.constants';
 import { DateService } from '../../../core/date/date.service';
@@ -42,10 +45,9 @@ import { IS_ANDROID_WEB_VIEW_TOKEN } from '../../../util/is-android-web-view';
 type ProjectServiceSignals = {
   list$: Observable<Project[]>;
   listSorted$: Observable<Project[]>;
-  listSortedForUI$: Observable<Project[]>;
   listInTreeOrderForUI$: Observable<Project[]>;
-  listSortedForUI: Signal<Project[]>;
   listInTreeOrderForUI: Signal<Project[]>;
+  listInTreeOrder: Signal<Project[]>;
   listSorted: Signal<Project[]>;
 };
 
@@ -65,6 +67,7 @@ type TagServiceSignals = {
 describe('AddTaskBarComponent', () => {
   let component: AddTaskBarComponent;
   let fixture: ComponentFixture<AddTaskBarComponent>;
+  let mockShortSyntax$: BehaviorSubject<Partial<ShortSyntaxConfig>>;
   let mockTaskService: jasmine.SpyObj<TaskService>;
   let mockWorkContextService: jasmine.SpyObj<WorkContextService>;
   let mockProjectService: jasmine.SpyObj<ProjectService>;
@@ -147,10 +150,9 @@ describe('AddTaskBarComponent', () => {
     return {
       list$: projects$,
       listSorted$: projects$,
-      listSortedForUI$: projects$,
       listInTreeOrderForUI$: projects$,
-      listSortedForUI: signal(projects),
       listInTreeOrderForUI: signal(projects),
+      listInTreeOrder: signal(projects),
       listSorted: signal(projects),
     };
   };
@@ -199,6 +201,7 @@ describe('AddTaskBarComponent', () => {
     mockTaskService = jasmine.createSpyObj('TaskService', [
       'add',
       'getByIdOnce$',
+      'getByIdWithSubTaskData$',
       'scheduleTask',
       'moveToCurrentWorkContext',
     ]);
@@ -229,7 +232,7 @@ describe('AddTaskBarComponent', () => {
       lang$: new BehaviorSubject<LocalizationConfig>(mockLocalizationConfig),
       misc$: new BehaviorSubject<MiscConfig>(mockMiscConfig),
       tasks$: new BehaviorSubject({ defaultProjectId: null }),
-      shortSyntax$: of({}),
+      shortSyntax$: (mockShortSyntax$ = new BehaviorSubject({})),
       localization: () => ({ timeLocale: DEFAULT_LOCALE }),
     });
     mockStore = jasmine.createSpyObj('Store', ['select', 'dispatch', 'pipe']);
@@ -361,6 +364,42 @@ describe('AddTaskBarComponent', () => {
     it('shows typed text as is and a picked suggestion as nothing', () => {
       expect(component.displayInputValue('Buy milk')).toBe('Buy milk');
       expect(component.displayInputValue({ taskId: 'task-1' })).toBe('');
+    });
+  });
+
+  // matAutocomplete defaults its host to autocomplete="off", which Android
+  // keyboards receive as TYPE_TEXT_FLAG_NO_SUGGESTIONS (#12392).
+  it('should leave keyboard suggestions on for the title field', () => {
+    fixture.detectChanges();
+
+    const input = fixture.nativeElement.querySelector('textarea.main-input');
+
+    expect(input.getAttribute('autocomplete')).toBe('on');
+  });
+
+  describe('draft images', () => {
+    it('includes draft images in the task creation and clears them after saving', async () => {
+      mockTaskService.add.and.returnValue('task-1');
+      const attachment = {
+        id: 'image-1',
+        type: 'IMG' as const,
+        path: 'indexeddb://image-1',
+      };
+      spyOn(component.draftImages, 'attachments').and.returnValue([attachment]);
+      const remove = spyOn(component.draftImages, 'remove');
+      component.stateService.updateInputTxt('Task with image');
+      await component.addTask();
+      expect(mockTaskService.add.calls.mostRecent().args[2]?.attachments).toContain(
+        attachment,
+      );
+      expect(remove).toHaveBeenCalledWith('image-1');
+    });
+
+    it('does not submit while a draft image is still saving', async () => {
+      spyOn(component.draftImages, 'isLoading').and.returnValue(true);
+      component.stateService.updateInputTxt('Task with pending image');
+      await component.addTask();
+      expect(mockTaskService.add).not.toHaveBeenCalled();
     });
   });
 
@@ -635,6 +674,67 @@ describe('AddTaskBarComponent', () => {
       expect(mockTaskService.moveToCurrentWorkContext).not.toHaveBeenCalled();
     });
 
+    for (const isNewTask of [true, false]) {
+      it(`plans the ${isNewTask ? 'new' : 'existing'} task of a picked issue for the planner day (#12810)`, async () => {
+        fixture.componentRef.setInput('planForDay', '2024-05-20');
+        fixture.detectChanges();
+        const task = {
+          id: 'task-1',
+          title: 'Fix login',
+        } as Partial<TaskCopy> as TaskCopy;
+        mockTaskService.getByIdOnce$.and.returnValue(of(task));
+        mockAddTaskBarIssueSearchService.addTaskFromExistingTaskOrIssue.and.resolveTo({
+          taskId: 'task-1',
+          isNewTask,
+        });
+        const emitSpy = spyOn(component.afterTaskAdd, 'emit');
+
+        await component.onTaskSuggestionSelected({
+          title: 'Fix login',
+          issueType: 'GITHUB',
+          issueProviderId: 'provider-1',
+          issueData: { id: '43' },
+        } as AddTaskSuggestion);
+
+        expect(mockStore.dispatch).toHaveBeenCalledWith(
+          PlannerActions.planTaskForDay({
+            task,
+            day: '2024-05-20',
+            isAddToTop: true,
+          }),
+        );
+        expect(emitSpy).toHaveBeenCalledOnceWith({
+          taskId: 'task-1',
+          isAddToBottom: false,
+          isNewTask,
+        });
+      });
+    }
+
+    it('keeps the time a picked task already has on the planner day', async () => {
+      const START_OF_DAY = 4 * 60 * 60 * 1000;
+      mockDateService.getStartOfNextDayDiffMs.and.returnValue(START_OF_DAY);
+      fixture.componentRef.setInput('planForDay', '2024-05-20');
+      fixture.detectChanges();
+      const pick = async (dueWithTime: number): Promise<void> => {
+        mockTaskService.getByIdOnce$.and.returnValue(
+          of({ id: 'task-1', dueWithTime } as Partial<TaskCopy> as TaskCopy),
+        );
+        await component.onTaskSuggestionSelected({
+          title: 'Fix login',
+          taskId: 'task-1',
+        } as AddTaskSuggestion);
+      };
+
+      await pick(new Date(2024, 4, 20, 15).getTime());
+      // the night still belongs to the day before it
+      await pick(new Date(2024, 4, 21, 2).getTime());
+      expect(mockStore.dispatch).not.toHaveBeenCalled();
+
+      await pick(new Date(2024, 4, 21, 15).getTime());
+      expect(mockStore.dispatch).toHaveBeenCalledTimes(1);
+    });
+
     it('moves a backlog task picked in a project to its regular list (#10838)', async () => {
       Object.defineProperties(mockWorkContextService, {
         activeWorkContextType: { value: WorkContextType.PROJECT },
@@ -654,6 +754,58 @@ describe('AddTaskBarComponent', () => {
       );
       expect(mockTaskService.moveToCurrentWorkContext).not.toHaveBeenCalled();
     });
+
+    it('moves a task from another project here, sub tasks included', async () => {
+      const task = {
+        id: 'task-1',
+        title: 'Other task',
+        subTaskIds: ['sub-1'],
+        subTasks: [{ id: 'sub-1' }],
+      } as Partial<TaskWithSubTasks> as TaskWithSubTasks;
+      mockWorkContextService.activeWorkContextType = WorkContextType.PROJECT;
+      mockTaskService.getByIdWithSubTaskData$.and.returnValue(of(task));
+      const emitSpy = spyOn(component.afterTaskAdd, 'emit');
+
+      await component.onTaskSuggestionSelected({
+        title: task.title,
+        taskId: task.id,
+        projectId: 'project-2',
+        isFromOtherContextAndTagOnlySearch: true,
+      } as AddTaskSuggestion);
+
+      expect(mockTaskService.moveToCurrentWorkContext).toHaveBeenCalledOnceWith(task);
+      expect(mockSnackService.open).toHaveBeenCalled();
+      expect(emitSpy).toHaveBeenCalled();
+    });
+
+    it('reports nothing when the picked task no longer exists', async () => {
+      mockWorkContextService.activeWorkContextType = WorkContextType.PROJECT;
+      mockTaskService.getByIdWithSubTaskData$.and.returnValue(of(undefined));
+      const emitSpy = spyOn(component.afterTaskAdd, 'emit');
+
+      await component.onTaskSuggestionSelected({
+        title: 'Deleted task',
+        taskId: 'task-1',
+        projectId: 'project-2',
+        isFromOtherContextAndTagOnlySearch: true,
+      } as AddTaskSuggestion);
+
+      expect(mockTaskService.moveToCurrentWorkContext).not.toHaveBeenCalled();
+      expect(mockSnackService.open).not.toHaveBeenCalled();
+      expect(emitSpy).not.toHaveBeenCalled();
+    });
+  });
+
+  it('adds a tag once when it is both a chip and a #tag in the title', async () => {
+    mockTaskService.add.and.returnValue('task-1');
+    component.stateService.updateTagIds(['need']);
+    component.stateService.updateInputTxt('First task #need');
+    component.stateService.updateCleanText('First task');
+    component.stateService.updateTagIdsFromTxt(['need']);
+    await component.addTask();
+
+    const taskData = mockTaskService.add.calls.mostRecent().args[2] as Partial<TaskCopy>;
+    expect(taskData.tagIds).toEqual(['need']);
   });
 
   describe('addTask', () => {
@@ -714,6 +866,50 @@ describe('AddTaskBarComponent', () => {
       await component.addTask();
 
       expect(mockTaskService.add.calls.mostRecent().args[0]).toBe('Inline added task');
+    });
+
+    // #11917: cancelling the new-tag prompt must not save the task with the
+    // rest of what was typed (a schedule moved it out of view); the input stays.
+    describe('new tag prompt', () => {
+      let addTagSpy: jasmine.Spy;
+
+      beforeEach(() => {
+        addTagSpy = jasmine.createSpy('addTag').and.returnValue('tag-new');
+        (mockTagService as unknown as { addTag: jasmine.Spy }).addTag = addTagSpy;
+        mockTaskService.add.and.returnValue('task-1');
+        mockShortSyntax$.next({
+          isEnableProject: true,
+          isEnableDue: true,
+          isEnableTag: true,
+        });
+        component.stateService.updateInputTxt('Call Bob #wrok 16:00');
+        fixture.detectChanges();
+      });
+
+      it('keeps the input and adds nothing when the prompt is cancelled', async () => {
+        mockMatDialog.open.and.returnValue({
+          afterClosed: () => of(false),
+        } as ReturnType<MatDialog['open']>);
+
+        await component.addTask();
+
+        expect(mockTaskService.add).not.toHaveBeenCalled();
+        expect(addTagSpy).not.toHaveBeenCalled();
+        expect(component.stateService.inputTxt()).toBe('Call Bob #wrok 16:00');
+      });
+
+      it('creates the tag and adds the task when the prompt is confirmed', async () => {
+        mockMatDialog.open.and.returnValue({
+          afterClosed: () => of(true),
+        } as ReturnType<MatDialog['open']>);
+
+        await component.addTask();
+
+        expect(addTagSpy).toHaveBeenCalledWith({ title: 'wrok' });
+        const taskData = mockTaskService.add.calls.mostRecent()
+          .args[2] as Partial<TaskCopy>;
+        expect(taskData.tagIds).toContain('tag-new');
+      });
     });
 
     it('should pass a syntax-parsed priority to the new task and reset it after', async () => {
@@ -856,6 +1052,24 @@ describe('AddTaskBarComponent', () => {
       const due = new Date(taskData.dueWithTime!);
       expect(`${due.getHours()}:${due.getMinutes()}`).toBe('9:30');
       expect(addRepeatCfgSpy.calls.mostRecent().args[2].startDate).toBe('2026-03-30');
+    });
+
+    // With the day starting at 04:00, logical day 2026-03-30 runs until 04:00 on
+    // the 31st, so 02:00 picked on it is the night of the 30th (#12012)
+    it('should put a time before a custom day start at the end of the picked day', async () => {
+      mockDateService.getStartOfNextDayDiffMs.and.returnValue(4 * 60 * 60 * 1000);
+      mockTaskService.add.and.returnValue('task-1');
+      mockTaskService.getByIdOnce$.and.returnValue(of({ id: 'task-1' } as TaskCopy));
+
+      component.stateService.updateInputTxt('Night shift');
+      component.stateService.updateCleanText('Night shift');
+      component.stateService.updateDate('2026-03-30', '02:00');
+
+      await component.addTask();
+
+      const taskData = mockTaskService.add.calls.mostRecent()
+        .args[2] as Partial<TaskCopy>;
+      expect(taskData.dueWithTime).toBe(new Date(2026, 2, 31, 2, 0).getTime());
     });
 
     // The schedule pick offers day/week lead times; a repeat config persists the
@@ -1139,21 +1353,45 @@ describe('AddTaskBarComponent', () => {
       expect(taskData.deadlineWithTime).toBeUndefined();
     });
 
-    it('should pass deadlineWithTime and deadlineRemindAt when a deadline is set with a time and reminder', async () => {
+    [
+      // far ahead: a time that already passed gets no reminder
+      { time: '14:30', startHour: 0, expected: new Date(2050, 5, 15, 14, 30) },
+      { time: '02:30', startHour: 4, expected: new Date(2050, 5, 16, 2, 30) },
+    ].forEach(({ time, startHour, expected }) => {
+      it(`saves a ${time} deadline and reminder when the day starts at ${startHour}:00`, async () => {
+        mockDateService.getStartOfNextDayDiffMs.and.returnValue(
+          startHour * 60 * 60 * 1000,
+        );
+        mockTaskService.add.and.returnValue('task-1');
+
+        component.stateService.updateInputTxt('Dentist appointment');
+        component.stateService.updateCleanText('Dentist appointment');
+        component.stateService.updateDeadline('2050-06-15', time);
+        component.stateService.updateDeadlineRemindOption(TaskReminderOptionId.AtStart);
+
+        await component.addTask();
+
+        const taskData = mockTaskService.add.calls.mostRecent()
+          .args[2] as Partial<TaskCopy>;
+        expect(taskData.deadlineWithTime).toBe(expected.getTime());
+        expect(taskData.deadlineRemindAt).toBe(expected.getTime());
+      });
+    });
+
+    it('saves a past deadline time without a reminder (#12434)', async () => {
       mockTaskService.add.and.returnValue('task-1');
 
       component.stateService.updateInputTxt('Dentist appointment');
       component.stateService.updateCleanText('Dentist appointment');
-      component.stateService.updateDeadline('2026-06-15', '14:30');
+      component.stateService.updateDeadline('2020-06-15', '14:30');
       component.stateService.updateDeadlineRemindOption(TaskReminderOptionId.AtStart);
 
       await component.addTask();
 
       const taskData = mockTaskService.add.calls.mostRecent()
         .args[2] as Partial<TaskCopy>;
-      const expectedTimestamp = new Date(2026, 5, 15, 14, 30, 0, 0).getTime();
-      expect(taskData.deadlineWithTime).toBe(expectedTimestamp);
-      expect(taskData.deadlineRemindAt).toBe(expectedTimestamp);
+      expect(taskData.deadlineWithTime).toBe(new Date(2020, 5, 15, 14, 30).getTime());
+      expect(taskData.deadlineRemindAt).toBeUndefined();
     });
 
     it('should pass the trimmed note text as notes when a note is entered', async () => {
@@ -1616,6 +1854,16 @@ describe('AddTaskBarComponent', () => {
   describe('document click handling', () => {
     beforeEach(() => {
       fixture.detectChanges();
+    });
+
+    it('keeps the draft open when clicking the image preview overlay', () => {
+      const overlay = document.createElement('div');
+      overlay.className = 'enlarged-image-wrapper';
+      const image = document.createElement('img');
+      overlay.appendChild(image);
+      const done = spyOn(component.done, 'emit');
+      component.onDocumentClick({ target: image } as unknown as MouseEvent);
+      expect(done).not.toHaveBeenCalled();
     });
 
     it('should emit done when clicking outside and no dialog is open', () => {

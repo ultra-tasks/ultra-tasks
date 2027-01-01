@@ -41,6 +41,7 @@ export class SectionService {
     contextId: string,
     contextType: WorkContextType,
     beforeSectionId?: string,
+    initial: Partial<Pick<Section, 'isExpanded' | 'taskIds'>> = {},
   ): string | null {
     if (!isValidSectionContext(contextId, contextType)) return null;
     const id = nanoid();
@@ -54,6 +55,7 @@ export class SectionService {
           title: sanitizeSectionTitle(title),
           isExpanded: true,
           taskIds: [],
+          ...initial,
         },
       }),
     );

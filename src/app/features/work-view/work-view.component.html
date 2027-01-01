@@ -85,9 +85,7 @@
                   matTooltipPosition="above"
                 >
                   <strong class="time-val">{{
-                    (takeABreakService.timeWorkingWithoutABreak$
-                      | async
-                      | msToString: false : true) || '0m'
+                    (timeWorkingWithoutABreak() | msToString: false : true) || '0m'
                   }}</strong
                   ><mat-icon>timer</mat-icon>
                 </span>
@@ -119,36 +117,51 @@
       } @else {
         <div class="task-list-wrapper">
           @if (!(workContextService.isHasTasksToWorkOn$ | async)) {
-            <div
-              @expandFade
-              class="add-more-or-finish"
-            >
-              <p class="empty-state">
-                @if (hasDoneTasks() || (workContextService.doneTodayArchived$ | async)) {
-                  {{ T.WW.NO_PLANNED_TASK_ALL_DONE | translate }}
-                } @else if (isProjectContext()) {
-                  <!-- "Planned" is day-planning wording; a project just has none. -->
-                  {{ T.WW.NO_TASKS_IN_PROJECT | translate }}
-                } @else {
-                  {{ T.WW.NO_PLANNED_TASKS | translate }}
+            <!-- The archived count loads asynchronously (null until then). Wait
+                 for it, so the text renders once in its final form instead of
+                 flashing the "nothing planned" variant first. -->
+            @let doneTodayArchived = workContextService.doneTodayArchived$ | async;
+            @if (hasDoneTasks() || doneTodayArchived !== null) {
+              <div
+                @expandFade
+                class="add-more-or-finish"
+              >
+                <!-- "No tasks planned" would contradict the tasks listed below it. -->
+                @if (hasDoneTasks() || doneTodayArchived || !isTodayContinuedBelow()) {
+                  <p class="empty-state">
+                    @if (hasDoneTasks() || doneTodayArchived) {
+                      {{ T.WW.NO_PLANNED_TASK_ALL_DONE | translate }}
+                    } @else if (isProjectContext()) {
+                      <!-- "Planned" is day-planning wording; a project just has none. -->
+                      {{ T.WW.NO_TASKS_IN_PROJECT | translate }}
+                    } @else {
+                      {{ T.WW.NO_PLANNED_TASKS | translate }}
+                    }
+                  </p>
                 }
-              </p>
 
-              <!-- Only where the list below has no inline "Add task" row, so the
+                <!-- Only where the list below has no inline "Add task" row, so the
                    empty state offers one way to add. -->
-              @if (!overdueTasks().length && customizedUndoneTasks()?.groups) {
-                <div class="btn-wrapper">
-                  <button
-                    (click)="layoutService.showAddTaskBar()"
-                    color=""
-                    mat-stroked-button
-                  >
-                    <mat-icon>add_task</mat-icon>
-                    {{ T.WW.ADD_MORE | translate }}
-                  </button>
-                </div>
-              }
-            </div>
+                @if (!overdueTasks().length && customizedUndoneTasks()?.groups) {
+                  <div class="btn-wrapper">
+                    <button
+                      (click)="layoutService.showAddTaskBar()"
+                      color=""
+                      mat-stroked-button
+                    >
+                      <mat-icon>add_task</mat-icon>
+                      <!-- "more" only reads right next to finished tasks. -->
+                      {{
+                        (isAllDone
+                          ? T.WW.ADD_MORE
+                          : T.F.TASK.ADD_TASK_BAR.TOOLTIP_ADD_TASK
+                        ) | translate
+                      }}
+                    </button>
+                  </div>
+                }
+              </div>
+            }
           }
           <!-- Keep this @if chain and the panels below in lockstep with
                _expandCollapsedContainerFor(): the search reveal has to open
@@ -157,15 +170,18 @@
           @if (customizedUndoneTasks(); as customized) {
             @if (customized.groups) {
               @for (group of customized.groups; track group.key) {
+                @let isCollapsed =
+                  customizerService.collapsedGroupIds().includes(group.key);
                 <collapsible
                   #groupPanel
                   class="task-section"
-                  [title]="group.key | scheduledDateGroup: todayStr()"
-                  [isIconBefore]="true"
-                  [isExpanded]="
-                    !customizerService.collapsedGroupIds().includes(group.key)
+                  [title]="
+                    (group.title | scheduledDateGroup: todayStr()) +
+                    (isCollapsed ? ' (' + group.tasks.length + ')' : '')
                   "
-                  (isExpandedChange)="customizerService.toggleGroupExpansion(group.key)"
+                  [isIconBefore]="true"
+                  [isExpanded]="!isCollapsed"
+                  (isExpandedChange)="onGroupExpandedChange(group.key, $event)"
                   [isGroup]="true"
                 >
                   @if (groupPanel.wasExpanded()) {
@@ -237,6 +253,18 @@
                       "
                       [isTitleDragHandle]="true"
                     >
+                      @if (!section.isExpanded) {
+                        <!-- No rows: the anchor is the section's last task, so the drop appends. -->
+                        <task-list
+                          class="collapsed-section-drop-target"
+                          header-drop-target
+                          [tasks]="[]"
+                          [listId]="'PARENT'"
+                          [listModelId]="section.id"
+                          [appendAfterTaskId]="bySection.dict[section.id]?.at(-1)?.id"
+                        ></task-list>
+                      }
+
                       <ng-container actions>
                         <button
                           mat-icon-button
@@ -353,12 +381,37 @@
 
                 <div>
                   @if (overduePanel.wasExpanded()) {
-                    <task-list
-                      [tasks]="overdueTasks()"
-                      [isSortingDisabled]="true"
-                      listId="PARENT"
-                      listModelId="OVERDUE"
-                    ></task-list>
+                    @if (overdueGroups(); as groups) {
+                      @for (group of groups; track group.key) {
+                        @let isCollapsed =
+                          customizerService.collapsedGroupIds().includes(group.key);
+                        <collapsible
+                          class="task-section"
+                          [title]="
+                            (group.title | scheduledDateGroup: todayStr()) +
+                            (isCollapsed ? ' (' + group.tasks.length + ')' : '')
+                          "
+                          [isIconBefore]="true"
+                          [isExpanded]="!isCollapsed"
+                          (isExpandedChange)="onGroupExpandedChange(group.key, $event)"
+                          [isGroup]="true"
+                        >
+                          <task-list
+                            [tasks]="group.tasks"
+                            [isSortingDisabled]="true"
+                            listId="PARENT"
+                            listModelId="OVERDUE"
+                          ></task-list>
+                        </collapsible>
+                      }
+                    } @else {
+                      <task-list
+                        [tasks]="overdueTasks()"
+                        [isSortingDisabled]="true"
+                        listId="PARENT"
+                        listModelId="OVERDUE"
+                      ></task-list>
+                    }
                   }
                 </div>
               </collapsible>
@@ -388,12 +441,37 @@
                 [isGroup]="true"
               >
                 @if (laterTodayPanel.wasExpanded()) {
-                  <task-list
-                    [tasks]="laterTodayTasks()"
-                    [isSortingDisabled]="true"
-                    listId="PARENT"
-                    listModelId="LATER_TODAY"
-                  ></task-list>
+                  @if (laterTodayGroups(); as groups) {
+                    @for (group of groups; track group.key) {
+                      @let isCollapsed =
+                        customizerService.collapsedGroupIds().includes(group.key);
+                      <collapsible
+                        class="task-section"
+                        [title]="
+                          (group.title | scheduledDateGroup: todayStr()) +
+                          (isCollapsed ? ' (' + group.tasks.length + ')' : '')
+                        "
+                        [isIconBefore]="true"
+                        [isExpanded]="!isCollapsed"
+                        (isExpandedChange)="onGroupExpandedChange(group.key, $event)"
+                        [isGroup]="true"
+                      >
+                        <task-list
+                          [tasks]="group.tasks"
+                          [isSortingDisabled]="true"
+                          listId="PARENT"
+                          listModelId="LATER_TODAY"
+                        ></task-list>
+                      </collapsible>
+                    }
+                  } @else {
+                    <task-list
+                      [tasks]="laterTodayTasks()"
+                      [isSortingDisabled]="true"
+                      listId="PARENT"
+                      listModelId="LATER_TODAY"
+                    ></task-list>
+                  }
                 }
                 @if (laterTodayPanel.wasExpanded() && laterTodayCalendarEvents().length) {
                   <div class="later-today-cal-events">

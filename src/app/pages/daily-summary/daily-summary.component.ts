@@ -69,6 +69,7 @@ import { MsToClockStringPipe } from '../../ui/duration/ms-to-clock-string.pipe';
 import { InlineInputComponent } from '../../ui/inline-input/inline-input.component';
 import { InlineMarkdownComponent } from '../../ui/inline-markdown/inline-markdown.component';
 import { MomentFormatPipe } from '../../ui/pipes/moment-format.pipe';
+import { ShortTimePipe } from '../../ui/pipes/short-time.pipe';
 import { getPluralKey } from '../../util/get-plural-key';
 import { shareReplayUntil } from '../../util/share-replay-until';
 import { unToggleCheckboxesInMarkdownTxt } from '../../util/untoggle-checkboxes-in-markdown-txt';
@@ -100,6 +101,7 @@ export const FINISH_DAY_FINAL_SYNC_TIMEOUT_MS = SYNC_WAIT_TIMEOUT_MS;
     MatTooltip,
     AsyncPipe,
     MomentFormatPipe,
+    ShortTimePipe,
     MsToClockStringPipe,
     TranslatePipe,
     TaskSummaryTablesComponent,
@@ -166,13 +168,16 @@ export class DailySummaryComponent implements OnInit, OnDestroy, AfterViewInit {
   simpleCounterSummaryItems: Signal<SimpleCounterSummaryItem[]> = computed(() => {
     return this._enabledSimpleCounters().map((sc) => ({
       ...sc,
-      streakDuration: getSimpleCounterStreakDuration(sc),
+      streakDuration: getSimpleCounterStreakDuration(
+        sc,
+        this._dateService.getStartOfNextDayDiffMs(),
+      ),
     }));
   });
 
   tasksWorkedOnOrDoneOrRepeatableFlat$: Observable<Task[]> = this.dayStr$.pipe(
     switchMap((dayStr) => this._getDailySummaryTasksFlat$(dayStr)),
-    shareReplay(1),
+    shareReplay({ bufferSize: 1, refCount: true }),
   );
 
   isArchiveLoaded = signal(false);
@@ -494,6 +499,9 @@ export class DailySummaryComponent implements OnInit, OnDestroy, AfterViewInit {
       translateParams: { count: parentTaskCount },
       type: 'SUCCESS',
       ico: 'archive',
+      // archived tasks leave every list; History is where they can be viewed and restored
+      actionStr: T.MH.HISTORY,
+      actionFn: () => this._router.navigate(['/active/history']),
     });
   }
 
@@ -546,7 +554,7 @@ export class DailySummaryComponent implements OnInit, OnDestroy, AfterViewInit {
     this.isArchiveLoaded.set(false);
     const _isWorkedOnDoneOrDueToday = (() => {
       if (this.isIncludeYesterday) {
-        const yesterday = new Date();
+        const yesterday = this._dateService.getLogicalTodayDate();
         yesterday.setDate(yesterday.getDate() - 1);
         const yesterdayStr = this._dateService.todayStr(yesterday);
 

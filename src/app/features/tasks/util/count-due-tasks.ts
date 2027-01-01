@@ -1,6 +1,6 @@
 import { Task } from '../task.model';
-import { getDbDateStr } from '../../../util/get-db-date-str';
 import { getLogicalTodayStartMs, isTaskDeadlineMissedUnplanned } from './is-task-overdue';
+import { getDbDateStrWithOffset } from '../../../util/get-db-date-str';
 
 type DueTask = Pick<Task, 'id' | 'isDone' | 'dueDay' | 'dueWithTime'> &
   Partial<Pick<Task, 'deadlineDay' | 'deadlineWithTime'>> & {
@@ -31,7 +31,7 @@ export const getDueTaskCounts = (
 
   for (const task of tasks) {
     const dueDay = task.dueWithTime
-      ? getDbDateStr(new Date(task.dueWithTime - startOfNextDayDiffMs))
+      ? getDbDateStrWithOffset(task.dueWithTime, startOfNextDayDiffMs)
       : task.dueDay;
     if (!dueDay) {
       if (task.isDone || !isTaskDeadlineMissedUnplanned(task, today, todayStartMs))

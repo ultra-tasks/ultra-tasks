@@ -1,5 +1,4 @@
 import { Task, TaskCopy, TaskPriority } from './task.model';
-import { getDbDateStr } from '../../util/get-db-date-str';
 import { stringToMs } from '../../ui/duration/string-to-ms.pipe';
 import { Tag } from '../tag/tag.model';
 import { Project } from '../project/project.model';
@@ -37,6 +36,7 @@ const removeToken = (tracked: TrackedTitle, start: number, end: number): void =>
   }
 };
 
+import { calcTotalTimeSpent } from './util/calc-total-time-spent';
 type ProjectChanges = {
   title?: string;
   projectId?: string;
@@ -97,7 +97,7 @@ const ALL_SPECIAL = `(\\${CH_PRO}|\\${CH_TAG}|\\${CH_DUE}|\\${CH_DEADLINE})`;
 // previous version by not immediately terminating upon encountering a short
 // syntax delimiting character and looks ahead to consider usage context
 const SHORT_SYNTAX_PROJECT_REG_EX = new RegExp(
-  `\\${CH_PRO}(?!\\s)((?:(?!\\s+(?:\\${CH_TAG}|\\${CH_DUE}|t?\\d+[mh]\\b)).)+)`,
+  `(?<!\\S)\\${CH_PRO}(?!\\s)((?:(?!\\s+(?:\\${CH_TAG}|\\${CH_DUE}|t?\\d+[mh]\\b)).)+)`,
 );
 const SHORT_SYNTAX_TAGS_REG_EX = new RegExp(`\\${CH_TAG}[^${ALL_SPECIAL}|\\s]+`, 'gi');
 
@@ -105,6 +105,9 @@ const SHORT_SYNTAX_TAGS_REG_EX = new RegExp(`\\${CH_TAG}[^${ALL_SPECIAL}|\\s]+`,
 // Match string starting with the literal @ and followed by 1 or more of the characters
 // not in the ALL_SPECIAL
 const SHORT_SYNTAX_DUE_REG_EX = new RegExp(`\\${CH_DUE}[^${ALL_SPECIAL}]+`, 'gi');
+// The domain after an email's at-sign ("@example.com" in "max@example.com")
+const EMAIL_DOMAIN_START_REG_EX =
+  /^@[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)*\.\p{L}{2,}(?![\p{L}\p{N}-])/u;
 
 // Weekday unit → Date.getDay() index; covers abbreviations and singular form
 // (plural "fridays" is normalized by stripping the trailing "s" before lookup)
@@ -364,6 +367,24 @@ const isTimeOnlyChronoMatch = (result: ParsedResult): boolean =>
     result.start.isCertain(component),
   );
 
+// French-style clock time right after the trigger: "@09h", "@14h30". Only this
+// position: a spaced "@demain 18h" stays a time estimate (see the docs).
+// Trailing punctuation ends it too ("@9h, then"), but "@1h30m" does not.
+const SHORT_SYNTAX_H_TIME_REG_EX = /^(\d{1,2})h(\d{2})?(?=[\s,.;:!?)]|$)/i;
+
+// The next occurrence of a wall-clock time from `now`, or null when it is no
+// clock time ("25h")
+const getNextClockTime = (now: Date, hours: number, minutes: number): number | null => {
+  if (hours > 23 || minutes > 59) {
+    return null;
+  }
+  const due = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hours, minutes);
+  if (due.getTime() <= now.getTime()) {
+    due.setDate(due.getDate() + 1);
+  }
+  return due.getTime();
+};
+
 const parseNthWeekdaySyntax = (
   dueMatchContent: string,
 ): NthWeekdaySyntaxResult | null => {
@@ -393,7 +414,7 @@ const parseNthWeekdaySyntax = (
 // title ("Fix P1 incident") than typed as syntax. "p4" is deliberately not a
 // token: in Todoist it means "no priority", which is what a new task already
 // has, and on a title edit it would silently clear a priority the user set.
-const SHORT_SYNTAX_PRIORITY_REG_EX = /(?:^|\s)p([1-3])(?=\s|$)/;
+export const SHORT_SYNTAX_PRIORITY_REG_EX = /(?:^|\s)p([1-3])(?=\s|$)/;
 /* eslint-disable @typescript-eslint/naming-convention */
 const PRIORITY_FOR_TOKEN_NR: Record<string, TaskPriority> = { 1: 3, 2: 2, 3: 1 };
 /* eslint-enable @typescript-eslint/naming-convention */
@@ -429,13 +450,19 @@ interface ShortSyntaxMarkers {
    * would inherit the shift for every later occurrence, where the time exists.
    */
   dueTimeStr?: string;
+  /**
+   * The due syntax was a clock time with no day of its own ("@3pm", "@15",
+   * "@18h"), so dueWithTime holds the next occurrence from now. A caller that
+   * already has a day (the planner's add bar) can put the time on that day.
+   */
+  isDueTimeOnly?: boolean;
 }
 
 export const shortSyntax = async (
   task: Task | Partial<Task>,
   config: ShortSyntaxConfig,
-  allTags?: Tag[],
-  allProjects?: Project[],
+  allTags: Tag[] | undefined,
+  allProjects: Project[] | undefined,
   now = new Date(),
   mode: 'combine' | 'replace' = 'combine',
   // Recurrence syntax ("@every friday") is only meaningful where a repeat cfg
@@ -446,6 +473,9 @@ export const shortSyntax = async (
   // (DateTimeFormatService.dateInputLocale). English-only, month-first when
   // left out.
   dateLocale: DateInputLocale = DEFAULT_DATE_INPUT_LOCALE,
+  // The day typed time spent ("30m/1h") is booked on: DateService.todayStr(), as
+  // for tracked time. Required, so that no caller falls back to the calendar day.
+  todayStr: string,
 ): Promise<
   | {
       taskChanges: Partial<Task> & ShortSyntaxMarkers;
@@ -495,7 +525,7 @@ export const shortSyntax = async (
   }
 
   if (config.isEnableDue) {
-    const timeResult = parseTimeSpentTracked(task, tracked);
+    const timeResult = parseTimeSpentTracked(task, tracked, todayStr);
     if (timeResult) {
       taskChanges = { ...taskChanges, ...timeResult.changes };
       pushRanges('estimate', timeResult.ranges);
@@ -525,7 +555,8 @@ export const shortSyntax = async (
     const projectResult = parseProjectTracked(
       task,
       tracked,
-      allProjects?.filter((p) => !p.isArchived && !p.isHiddenFromMenu),
+      // isHiddenFromMenu only hides from the sidebar; +project still assigns it (#11190)
+      allProjects?.filter((p) => !p.isArchived),
     );
     if (projectResult) {
       projectId = projectResult.projectId;
@@ -645,25 +676,13 @@ const parseProjectTracked = (
     return null;
   }
 
-  const rr = tracked.text.match(SHORT_SYNTAX_PROJECT_REG_EX);
+  const projectMatch = SHORT_SYNTAX_PROJECT_REG_EX.exec(tracked.text);
 
-  if (rr && rr[0]) {
-    const projectTitle: string = rr[0].trim().replace(CH_PRO, '');
-    const projectTitleToMatch = projectTitle.replaceAll(' ', '').toLowerCase();
-    const indexBeforePlus =
-      tracked.text.toLowerCase().lastIndexOf(CH_PRO + projectTitleToMatch) - 1;
-    const charBeforePlus = tracked.text.charAt(indexBeforePlus);
-
-    // don't parse Fun title+blu as project
-    if (charBeforePlus && charBeforePlus !== ' ') {
-      return null;
-    }
+  if (projectMatch) {
+    const projectTitle = projectMatch[1].trimEnd();
 
     const consume = (matchedText: string): TextRange[] => {
-      const start = tracked.text.indexOf(matchedText);
-      if (start === -1) {
-        return [];
-      }
+      const start = projectMatch.index;
       const ranges = tracked.rawRanges(start, start + matchedText.length);
       tracked.remove(start, start + matchedText.length);
       tracked.trim();
@@ -728,6 +747,54 @@ const parseProjectTracked = (
   return null;
 };
 
+const isTokenBoundary = (ch: string): boolean => ch === '' || /\s/.test(ch);
+
+// The tag regex stops at whitespace, but the autocomplete inserts full titles
+// ("#Deep Work"). So existing tags with whitespace in their title are matched
+// literally first, longest title first ("Deep Work" beats "Deep"); only exact
+// titles of existing tags count, so "#work meeting notes" stays a single tag.
+// Matches are removed from `tracked`; everything else is left to the regex.
+const consumeMultiWordTags = (
+  tracked: TrackedTitle,
+  allTags: Tag[],
+  ranges: TextRange[],
+): string[] => {
+  const tagIds: string[] = [];
+  const multiWordTags = allTags
+    .map((tag) => ({ id: tag.id, title: tag.title.trim() }))
+    .filter((tag) => /\s/.test(tag.title))
+    .sort((a, b) => b.title.length - a.title.length);
+  if (!multiWordTags.length) {
+    return tagIds;
+  }
+
+  let start = tracked.text.indexOf(CH_TAG);
+  while (start !== -1) {
+    const text = tracked.text;
+    const titleStart = start + CH_TAG.length;
+    const tag = isTokenBoundary(text.charAt(start - 1))
+      ? multiWordTags.find(
+          (t) =>
+            text.slice(titleStart, titleStart + t.title.length).toLowerCase() ===
+              t.title.toLowerCase() &&
+            isTokenBoundary(text.charAt(titleStart + t.title.length)),
+        )
+      : undefined;
+    if (tag) {
+      const end = titleStart + tag.title.length;
+      ranges.push(...tracked.rawRanges(start, end));
+      tracked.remove(start, end);
+      if (!tagIds.includes(tag.id)) {
+        tagIds.push(tag.id);
+      }
+      start = tracked.text.indexOf(CH_TAG, start);
+    } else {
+      start = text.indexOf(CH_TAG, start + 1);
+    }
+  }
+  return tagIds;
+};
+
 const parseTagChanges = (
   task: Partial<TaskCopy>,
   tracked: TrackedTitle,
@@ -741,47 +808,39 @@ const parseTagChanges = (
   let isTitleChanged = false;
   // only exec if previous ones are also passed
   if (Array.isArray(task.tagIds) && Array.isArray(allTags)) {
+    const multiWordTagIds = consumeMultiWordTags(tracked, allTags, ranges);
     const initialTitle = tracked.text;
-    const regexTagTitles = initialTitle.match(SHORT_SYNTAX_TAGS_REG_EX);
+    const titleStart = initialTitle.search(/\S/);
+    const tagMatches = [...initialTitle.matchAll(SHORT_SYNTAX_TAGS_REG_EX)].filter(
+      (match) =>
+        isTokenBoundary(initialTitle.charAt(match.index - 1)) &&
+        // A leading issue number or a number on an issue task stays in the title.
+        (!/^#\d+$/.test(match[0]) || (match.index > titleStart && !task.issueId)),
+    );
 
-    if (regexTagTitles && regexTagTitles.length) {
-      const regexTagTitlesTrimmedAndFiltered: string[] = regexTagTitles
-        .map((title) => title.trim().replace(CH_TAG, ''))
-        .filter((newTagTitle) => {
-          const charBeforeTag = initialTitle.charAt(
-            initialTitle.lastIndexOf(CH_TAG + newTagTitle) - 1,
-          );
-          // don't parse Fun title#blu as tag
-          if (charBeforeTag && charBeforeTag !== ' ') {
-            return false;
-          }
-
-          const trimmedTitle = initialTitle.trim();
-          const tagStartIndex = trimmedTitle.lastIndexOf(`${CH_TAG}${newTagTitle}`);
-          const isNumericOnly = /^[0-9]+$/.test(newTagTitle);
-
-          return (
-            newTagTitle.length >= 1 &&
-            tagStartIndex !== -1 &&
-            // NOTE: block numeric tags at the start, and any numeric tag on issue tasks
-            (!isNumericOnly || (tagStartIndex > 0 && !task.issueId))
-          );
-        });
-
-      const matchingTagIds: string[] = [];
-      regexTagTitlesTrimmedAndFiltered.forEach((newTagTitle) => {
+    if (tagMatches.length || multiWordTagIds.length) {
+      const matchingTagIds: string[] = [...multiWordTagIds];
+      tagMatches.forEach((match) => {
+        const newTagTitle = match[0].slice(1);
         const existingTag = allTags.find(
           (tag) => newTagTitle.toLowerCase() === tag.title.toLowerCase(),
         );
         if (existingTag) {
-          matchingTagIds.push(existingTag.id);
-        } else {
+          if (!matchingTagIds.includes(existingTag.id)) {
+            matchingTagIds.push(existingTag.id);
+          }
+        } else if (
+          !newTagTitlesToCreate.some(
+            (title) => title.toLowerCase() === newTagTitle.toLowerCase(),
+          )
+        ) {
           newTagTitlesToCreate.push(newTagTitle);
         }
       });
 
       if (mode === 'replace') {
-        // Check if arrays arent the same
+        // Only #words parsed as tags replace the tags: a title whose #words are
+        // all skipped (e.g. a leading "#5401") keeps them (#12126)
         if (
           !(
             task.tagIds.length === matchingTagIds.length &&
@@ -802,18 +861,15 @@ const parseTagChanges = (
         }
       }
 
-      if (regexTagTitlesTrimmedAndFiltered.length) {
-        regexTagTitlesTrimmedAndFiltered.forEach((tagTitle) => {
-          const matchedText = `${CH_TAG}${tagTitle}`;
-          const start = tracked.text.indexOf(matchedText);
-          if (start !== -1) {
-            ranges.push(...tracked.rawRanges(start, start + matchedText.length));
-            removeToken(tracked, start, start + matchedText.length);
-          }
-        });
-        tracked.trim();
-        isTitleChanged = true;
+      // Remove from the end so each match still points to its original occurrence.
+      for (const match of tagMatches.reverse()) {
+        const start = match.index;
+        const end = start + match[0].length;
+        ranges.push(...tracked.rawRanges(start, end));
+        removeToken(tracked, start, end);
       }
+      tracked.trim();
+      isTitleChanged = true;
     }
   }
 
@@ -848,12 +904,42 @@ const parseShortSyntaxDate = async (
   // A deadline trigger only counts at the start of the title or after a space
   // (so "Done!" is not a deadline). Skip a match that fails this check rather
   // than giving up, so "wow! !tomorrow" still finds "!tomorrow" (#10217).
-  const rr =
-    [...text.matchAll(regEx)].find((m) => {
-      const index = m.index ?? 0;
-      const charBeforeTrigger = index > 0 ? text.charAt(index - 1) : '';
-      return !isDeadline || !charBeforeTrigger || charBeforeTrigger === ' ';
-    }) ?? null;
+  // Skip an email's at-sign the same way: a date word or digits in its domain
+  // or the prose after it must not erase the address, and an "@date" after it
+  // still counts. Attached syntax such as "lunch@12" stays a trigger.
+  let rr: RegExpMatchArray | null = null;
+  for (const m of text.matchAll(regEx)) {
+    const index = m.index ?? 0;
+    const charBeforeTrigger = index > 0 ? text.charAt(index - 1) : '';
+    if (charBeforeTrigger && charBeforeTrigger !== ' ') {
+      if (isDeadline) {
+        continue;
+      }
+      if (EMAIL_DOMAIN_START_REG_EX.test(m[0])) {
+        // Prefer established day-dot-month syntax ("Termin@3.okt.") only when
+        // chrono recognizes the entire token, never a fragment of "3.okt.de"
+        // or an arbitrary numeric domain such as "3.com". Prose punctuation
+        // ends the token; chrono can leave it outside the consumed date.
+        const token = m[0].match(/^@\d{1,2}\.[^\s,;:?]+/)?.[0];
+        if (!token) {
+          continue;
+        }
+        const dateParser = await loadShortSyntaxDateParser(dateLocale);
+        const [date] = dateParser.parse(token, now, { forwardDate: true });
+        if (
+          !date ||
+          date.index !== 1 ||
+          date.text.length !== token.length - 1 ||
+          !date.start.isCertain('day') ||
+          !date.start.isCertain('month')
+        ) {
+          continue;
+        }
+      }
+    }
+    rr = m;
+    break;
+  }
 
   if (rr && rr[0]) {
     const triggerIndex = rr.index ?? 0;
@@ -880,11 +966,6 @@ const parseShortSyntaxDate = async (
       );
     }
 
-    const dateParser = await loadShortSyntaxDateParser(dateLocale);
-    const parsedDateArr = dateParser.parse(rr[0], now, {
-      forwardDate: true,
-    });
-
     // Strip out the short syntax for scheduled date and given date
     const consume = (textToReplace: string): TextRange[] => {
       const removeStart = tracked.text.indexOf(textToReplace, triggerIndex);
@@ -896,6 +977,43 @@ const parseShortSyntaxDate = async (
       tracked.trim();
       return ranges;
     };
+
+    const dateParser = await loadShortSyntaxDateParser(dateLocale);
+
+    // Before chrono, which reads "@09h" as "in 9 hours" (#11180)
+    const hourMatch = rr[0].substring(1).match(SHORT_SYNTAX_H_TIME_REG_EX);
+    if (hourMatch) {
+      const hours = +hourMatch[1];
+      const minutes = +(hourMatch[2] ?? 0);
+      let due = getNextClockTime(now, hours, minutes);
+      if (due === null) {
+        // "@25h" is no clock time: keep it in the title rather than guess
+        return null;
+      }
+      let consumedLength = 1 + hourMatch[0].length;
+      let isTimeOnly = true;
+      // A day right after the time sets the day: "@18h demain"
+      const rest = rr[0].substring(consumedLength);
+      const day = dateParser.parse(rest, now, { forwardDate: true })[0];
+      if (day && /^\s*$/.test(rest.slice(0, day.index)) && !day.start.isCertain('hour')) {
+        const date = day.start.date();
+        date.setHours(hours, minutes, 0, 0);
+        due = date.getTime();
+        consumedLength += day.index + day.text.length;
+        isTimeOnly = false;
+      }
+      const ranges = consume(rr[0].substring(0, consumedLength));
+      return {
+        changes: isDeadline
+          ? { deadlineWithTime: due, deadlineDay: null, hasDeadlineTime: true }
+          : { dueWithTime: due, dueDay: null, isDueTimeOnly: isTimeOnly },
+        ranges,
+      };
+    }
+
+    const parsedDateArr = dateParser.parse(rr[0], now, {
+      forwardDate: true,
+    });
 
     if (parsedDateArr.length) {
       const parsedDateResult = parsedDateArr[0];
@@ -929,15 +1047,20 @@ const parseShortSyntaxDate = async (
             dueWithTime: due,
             dueDay: null,
             ...(hasPlannedTime ? {} : { hasPlannedTime: false }),
+            isDueTimeOnly: isTimeOnlyChronoMatch(parsedDateResult),
           },
           ranges,
         };
       }
     }
 
-    const simpleMatch = rr[0].match(/\d+/);
-    if (simpleMatch && simpleMatch[0] && typeof +simpleMatch[0] === 'number') {
-      const nr = +simpleMatch[0];
+    // Only a bare hour right after the trigger ("@12", "@ 4", "lunch@12"). A
+    // number further into the match belongs to the title ("Ping @anna re
+    // issue 7" must not become "Ping" at 07:00), and digits glued to letters
+    // are no hour ("@15th" must not become 15:00 with "th" left behind).
+    const simpleMatch = rr[0].match(/^.\s*(\d+)(?![\p{L}\p{N}])/u);
+    if (simpleMatch) {
+      const nr = +simpleMatch[1];
       if (nr <= 24) {
         const due = new Date(
           now.getFullYear(),
@@ -954,10 +1077,7 @@ const parseShortSyntaxDate = async (
           due.setDate(due.getDate() + 1);
         }
 
-        const matchIndex = simpleMatch.index as number;
-        const matchText = simpleMatch[0];
-        const textToReplace = rr[0].substring(0, matchIndex + matchText.length);
-        const ranges = consume(textToReplace);
+        const ranges = consume(simpleMatch[0]);
 
         if (isDeadline) {
           return {
@@ -966,7 +1086,7 @@ const parseShortSyntaxDate = async (
           };
         } else {
           return {
-            changes: { dueWithTime: due.getTime(), dueDay: null },
+            changes: { dueWithTime: due.getTime(), dueDay: null, isDueTimeOnly: true },
             ranges,
           };
         }
@@ -1374,6 +1494,7 @@ const parsePriorityTracked = (
 const parseTimeSpentTracked = (
   task: Partial<TaskCopy>,
   tracked: TrackedTitle,
+  todayStr: string,
 ): { changes: Partial<Task>; ranges: TextRange[] } | null => {
   if (!tracked.text) {
     return null;
@@ -1397,9 +1518,7 @@ const parseTimeSpentTracked = (
       ...(typeof timeSpent === 'string' && {
         timeSpentOnDay: {
           ...task.timeSpentOnDay,
-          [getDbDateStr()]: timeSpent
-            .split(/\s+/g)
-            .reduce((ms, s) => ms + stringToMs(s), 0),
+          [todayStr]: timeSpent.split(/\s+/g).reduce((ms, s) => ms + stringToMs(s), 0),
         },
       }),
       ...(typeof timeEstimate === 'string' && {
@@ -1410,13 +1529,28 @@ const parseTimeSpentTracked = (
   };
 };
 
-export const parseTimeSpentChanges = (task: Partial<TaskCopy>): Partial<Task> => {
+export const parseTimeSpentChanges = (
+  task: Partial<TaskCopy>,
+  todayStr: string,
+): Partial<Task> => {
   if (!task.title) {
     return {};
   }
   const tracked = new TrackedTitle(task.title);
-  const result = parseTimeSpentTracked(task, tracked);
-  return result ? { ...result.changes, title: tracked.text } : {};
+  const result = parseTimeSpentTracked(task, tracked, todayStr);
+  if (!result) {
+    return {};
+  }
+  const { changes } = result;
+  // Callers create new tasks from this output; without a matching total the
+  // task keeps timeSpent 0 while its day map has time (#12206).
+  return {
+    ...changes,
+    ...(changes.timeSpentOnDay && {
+      timeSpent: calcTotalTimeSpent(changes.timeSpentOnDay),
+    }),
+    title: tracked.text,
+  };
 };
 
 /**

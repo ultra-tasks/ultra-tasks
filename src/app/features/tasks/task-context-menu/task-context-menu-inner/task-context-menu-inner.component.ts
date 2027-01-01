@@ -101,6 +101,7 @@ import { selectTodayTaskIds } from '../../../work-context/store/work-context.sel
 import { DateService } from '../../../../core/date/date.service';
 import { MenuTouchFixDirective } from '../menu-touch-fix.directive';
 import { TaskLog } from '../../../../core/log';
+import { toFixedPosition } from '../../../../util/to-fixed-position';
 import { isTouchEventInstance } from '../../../../util/is-touch-event.util';
 import { TaskFocusService } from '../../task-focus.service';
 import { DEFAULT_GLOBAL_CONFIG } from 'src/app/features/config/default-global-config.const';
@@ -119,6 +120,8 @@ import { getWontDoChanges } from '../../util/is-wont-do-task';
 import { IssueSyncStateService } from '../../../issue/two-way-sync/issue-sync-state.service';
 import { PlainspaceHandoffService } from '../../../issue/providers/plainspace/plainspace-handoff.service';
 import { PlainspaceMember } from '../../../issue/providers/plainspace/plainspace-api.service';
+import { DIALOG_AUTO_FOCUS_TYPING } from '../../../../util/dialog-auto-focus';
+import { ProjectTitlePipe } from '../../../../ui/pipes/project-title.pipe';
 
 /** One project in the move menu, with the sections the task can be put in. */
 export interface MoveTarget {
@@ -134,6 +137,7 @@ export interface MoveTarget {
   selector: 'task-context-menu-inner',
   imports: [
     TagIconPipe,
+    ProjectTitlePipe,
     AsyncPipe,
     MatIcon,
     MatMenu,
@@ -213,6 +217,11 @@ export class TaskContextMenuInnerComponent implements AfterViewInit, OnDestroy {
   readonly contextMenuTrigger = viewChild('contextMenuTriggerEl', {
     read: MatMenuTrigger,
   });
+
+  private readonly _contextMenuTriggerElRef = viewChild.required<
+    unknown,
+    ElementRef<HTMLElement>
+  >('contextMenuTriggerEl', { read: ElementRef });
 
   readonly contextMenu = viewChild('contextMenu', { read: MatMenu });
 
@@ -362,7 +371,6 @@ export class TaskContextMenuInnerComponent implements AfterViewInit, OnDestroy {
       if (!isTouchActive() && (ev instanceof MouseEvent || isTouchEventInstance(ev))) {
         const clientX = 'touches' in ev ? ev.touches[0].clientX : ev.clientX;
         const clientY = 'touches' in ev ? ev.touches[0].clientY : ev.clientY;
-        this.contextMenuPosition.x = clientX + 10 + 'px';
         const rawY = clientY - 48;
         const safeAreaTop =
           parseInt(
@@ -371,7 +379,12 @@ export class TaskContextMenuInnerComponent implements AfterViewInit, OnDestroy {
             ),
             10,
           ) || 0;
-        this.contextMenuPosition.y = Math.max(rawY, safeAreaTop) + 'px';
+        const { x, y } = toFixedPosition(this._contextMenuTriggerElRef().nativeElement, {
+          x: clientX + 10,
+          y: Math.max(rawY, safeAreaTop),
+        });
+        this.contextMenuPosition.x = x + 'px';
+        this.contextMenuPosition.y = y + 'px';
       } else if (ev instanceof KeyboardEvent) {
         // Q / ContextMenu key / Shift+F10 have no pointer to open at: anchor
         // below the task the shortcut was pressed on, like the bulk menu,
@@ -857,6 +870,7 @@ export class TaskContextMenuInnerComponent implements AfterViewInit, OnDestroy {
   openAddNewTag(): void {
     this._matDialog
       .open(DialogPromptComponent, {
+        autoFocus: DIALOG_AUTO_FOCUS_TYPING,
         data: {
           placeholder: T.F.TAG.TTL.ADD_NEW_TAG,
         },
@@ -964,7 +978,8 @@ export class TaskContextMenuInnerComponent implements AfterViewInit, OnDestroy {
   }
 
   quickAccessBtnClick(item: number): void {
-    const tDate = new Date();
+    // logical today, as _schedule combines times on a logical day (#12012)
+    const tDate = this._dateService.getLogicalTodayDate();
     tDate.setMinutes(0, 0, 0);
     switch (item) {
       case 1:
@@ -1020,7 +1035,11 @@ export class TaskContextMenuInnerComponent implements AfterViewInit, OnDestroy {
       return;
     } else if (this.task.dueWithTime) {
       const task = this.task;
-      const newDate = combineDateAndTime(newDayDate, new Date(this.task.dueWithTime));
+      const newDate = combineDateAndTime(
+        newDayDate,
+        new Date(this.task.dueWithTime),
+        this._dateService.getStartOfNextDayDiffMs(),
+      );
       this._taskService.scheduleTask(
         task,
         newDate.getTime(),

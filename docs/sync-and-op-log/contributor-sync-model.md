@@ -256,6 +256,7 @@ added (measured 2026-09 in
    fix (#10264). The `max-lines` cap on
    `conflict-resolution.service.ts` in `eslint.config.js` only goes down, but
    its `*.util.ts` helpers are uncapped.
+
 2. **Don't add denormalized lists or undeclared cross-entity writes.** Store
    the fact on the child (`task.dueDay`, `task.parentId`, `note.projectId`) and
    derive the list, as `TODAY_TAG` does

@@ -4,8 +4,7 @@ import { localDateStrAt } from '../../util/local-date-str.test-helper';
 describe('ArchiveService timezone test', () => {
   describe('todayStr calculation', () => {
     it('should handle current date correctly across timezones', () => {
-      // This test demonstrates the usage in archive.service.ts line 89:
-      // todayStr: getWorklogStr(now),
+      // Without a later start of the next day, the archive's day is the local date.
 
       const now = Date.now();
       const todayStr = getDbDateStr(now);

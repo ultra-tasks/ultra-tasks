@@ -5,6 +5,7 @@ import {
   inject,
   input,
 } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { MatIconButton } from '@angular/material/button';
 import { MatDivider } from '@angular/material/divider';
 import { MatIcon } from '@angular/material/icon';
@@ -58,6 +59,7 @@ import { BuiltInPluginLauncherService } from '../../../plugins/built-in-plugin-l
     MatMenuItem,
     MatMenuTrigger,
     MatTooltip,
+    NgTemplateOutlet,
     SelectOptionRowComponent,
     TranslatePipe,
     WorkContextMenuComponent,
@@ -157,7 +159,7 @@ import { BuiltInPluginLauncherService } from '../../../plugins/built-in-plugin-l
 
     <mat-menu
       #menu="matMenu"
-      class="mat-menu-under-header"
+      class="mat-menu-under-header work-context-menu-panel"
     >
       <ng-template matMenuContent>
         @if (isProjectLayoutPage() || isTodayLayoutPage()) {
@@ -243,12 +245,14 @@ import { BuiltInPluginLauncherService } from '../../../plugins/built-in-plugin-l
           </button>
           <mat-divider></mat-divider>
         }
-        <work-context-menu
-          [contextId]="contextId()"
-          [contextType]="contextType()"
-        ></work-context-menu>
+        <ng-container *ngTemplateOutlet="workContextMenu.items()"></ng-container>
       </ng-template>
     </mat-menu>
+    <work-context-menu
+      #workContextMenu
+      [contextId]="contextId()"
+      [contextType]="contextType()"
+    ></work-context-menu>
   `,
 })
 export class PageOptionsMenuComponent {

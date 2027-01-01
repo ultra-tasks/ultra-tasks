@@ -1,5 +1,6 @@
+import { provideTranslateService, TranslateModule } from '@ngx-translate/core';
 import { TestBed } from '@angular/core/testing';
-import { BehaviorSubject, firstValueFrom, of } from 'rxjs';
+import { BehaviorSubject, firstValueFrom, of, Subject } from 'rxjs';
 import { resolveContextTheme, WorkContextService } from './work-context.service';
 import { SYSTEM_ENTITY_THEMES } from './work-context-default-theme.util';
 import {
@@ -13,8 +14,7 @@ import { TASK_FEATURE_NAME } from '../tasks/store/task.reducer';
 import { selectAllTasksWithSubTasks } from '../tasks/store/task.selectors';
 import { MockStore, provideMockStore } from '@ngrx/store/testing';
 import { provideMockActions } from '@ngrx/effects/testing';
-import { Router } from '@angular/router';
-import { TranslateModule } from '@ngx-translate/core';
+import { NavigationEnd, Router } from '@angular/router';
 import { TagService } from '../tag/tag.service';
 import { GlobalTrackingIntervalService } from '../../core/global-tracking-interval/global-tracking-interval.service';
 import { DateService } from '../../core/date/date.service';
@@ -26,6 +26,8 @@ import {
   selectActiveContextId,
   selectActiveWorkContext,
 } from './store/work-context.selectors';
+import { setActiveWorkContext } from './store/work-context.actions';
+import { updateWorkContextData } from '../time-tracking/store/time-tracking.actions';
 import { allDataWasLoaded } from '../../root-store/meta/all-data-was-loaded.actions';
 
 describe('WorkContextService - undoneTasks$ filtering', () => {
@@ -89,6 +91,7 @@ describe('WorkContextService - undoneTasks$ filtering', () => {
     ]);
     timeTrackingServiceMock = jasmine.createSpyObj('TimeTrackingService', [
       'getWorkStartEndForWorkContext$',
+      'getWorkStartEndForWorkContext',
     ]);
     taskArchiveServiceMock = jasmine.createSpyObj('TaskArchiveService', ['loadYoung']);
 
@@ -225,6 +228,34 @@ describe('WorkContextService - undoneTasks$ filtering', () => {
       sub.unsubscribe();
     });
 
+    it('re-emits only when a done task changes, not on a tick of an undone one', () => {
+      const store = TestBed.inject(MockStore);
+      const emitted: string[][] = [];
+      const sub = service.doneTasks$.subscribe((tasks) =>
+        emitted.push(tasks.map((t) => t.title)),
+      );
+      const doneTasks = [DONE_EARLIER, DUE_TODAY, DONE_TODAY, DUE_TIME_TODAY];
+
+      store.overrideSelector(selectAllTasksWithSubTasks, [
+        ...doneTasks,
+        { ...UNDONE, timeSpent: 1000 },
+      ]);
+      store.refreshState();
+      expect(emitted.length).toBe(1);
+
+      store.overrideSelector(selectAllTasksWithSubTasks, [
+        DONE_EARLIER,
+        { ...DUE_TODAY, title: 'renamed' },
+        DONE_TODAY,
+        DUE_TIME_TODAY,
+        UNDONE,
+      ]);
+      store.refreshState();
+      expect(emitted.length).toBe(2);
+      expect(emitted[1]).toContain('renamed');
+      sub.unsubscribe();
+    });
+
     it('archives every unarchived done task, including earlier ones', async () => {
       const toArchive = await firstValueFrom(service.doneTasksToArchive$);
       expect(toArchive.map((t) => t.id)).toEqual([
@@ -272,6 +303,32 @@ describe('WorkContextService - undoneTasks$ filtering', () => {
         expect(breakTime).toBe(0);
         done();
       });
+    });
+  });
+
+  describe('addToBreakTimeForActiveContext', () => {
+    it('adds to the current totals of the context it was called for', async () => {
+      const day = '2023-06-13';
+      const dispatch = spyOn(TestBed.inject(MockStore), 'dispatch');
+      timeTrackingServiceMock.getWorkStartEndForWorkContext.and.resolveTo({
+        [day]: { b: 2, bt: 500 },
+      });
+      // what the display stream still shows while the archive is read again
+      service.activeWorkContextTTData$ = of({ [day]: { b: 1, bt: 100 } });
+      service.activeWorkContextId = 'P1';
+      service.activeWorkContextType = WorkContextType.PROJECT;
+
+      const added = service.addToBreakTimeForActiveContext(day, 50);
+      service.activeWorkContextId = 'P2';
+      await added;
+
+      expect(dispatch).toHaveBeenCalledOnceWith(
+        updateWorkContextData({
+          ctx: { id: 'P1', type: WorkContextType.PROJECT },
+          date: day,
+          updates: { b: 3, bt: 550 },
+        }),
+      );
     });
   });
 
@@ -405,26 +462,6 @@ describe('WorkContextService - undoneTasks$ filtering', () => {
       const filteredTasks = filterTasks(mockTasks);
 
       expect(filteredTasks.length).toBe(1);
-    });
-
-    it('should not filter out future tasks when active context is not Today', () => {
-      service.activeWorkContextId = 'not-today';
-      service.activeWorkContextType = WorkContextType.TAG;
-
-      const futureDateStr = '2023-06-15';
-
-      const mockTasks: TaskWithSubTasks[] = [
-        createMockTask({
-          id: 'FUTURE_TASK',
-          title: 'Future task',
-          dueDay: futureDateStr,
-        }),
-      ];
-
-      const filteredTasks = filterTasks(mockTasks);
-
-      expect(filteredTasks.length).toBe(1);
-      expect(filteredTasks[0].id).toBe('FUTURE_TASK');
     });
 
     it('should handle edge case of task scheduled exactly at current time', () => {
@@ -655,6 +692,14 @@ describe('WorkContextService - getDoneTodayInArchive', () => {
     jasmine.clock().uninstall();
   });
 
+  it('doneTodayArchived$ falls back to 0 when the archive read fails', async () => {
+    taskArchiveServiceMock.loadYoung.and.returnValue(Promise.reject(new Error('idb')));
+
+    const result = await firstValueFrom(service.doneTodayArchived$);
+
+    expect(result).toBe(0);
+  });
+
   it('does not count a task done yesterday (different logical day)', async () => {
     dateServiceMock.isToday.and.returnValue(false);
     taskArchiveServiceMock.loadYoung.and.returnValue(
@@ -732,11 +777,15 @@ describe('WorkContextService - activeWorkContext$ distinctUntilChanged', () => {
     const globalTrackingIntervalServiceMock = jasmine.createSpyObj(
       'GlobalTrackingIntervalService',
       [],
-      { todayDateStr$: of('2026-04-06') },
+      { todayDateStr$: of('2026-04-06'), minuteTick$: of(0) },
     );
 
-    const dateServiceMock = jasmine.createSpyObj('DateService', ['todayStr']);
+    const dateServiceMock = jasmine.createSpyObj('DateService', [
+      'todayStr',
+      'getStartOfNextDayDiffMs',
+    ]);
     dateServiceMock.todayStr.and.returnValue('2026-04-06');
+    dateServiceMock.getStartOfNextDayDiffMs.and.returnValue(0);
 
     timeTrackingServiceMock = jasmine.createSpyObj('TimeTrackingService', [
       'getWorkStartEndForWorkContext$',
@@ -853,6 +902,68 @@ describe('WorkContextService - activeWorkContext$ distinctUntilChanged', () => {
     expect(moved[1]).toBe(a);
     expect(moved[2]).toBe(b);
   });
+
+  describe('an appointment at 3 PM', () => {
+    const TASKS: Task[] = [
+      { ...DEFAULT_TASK, id: 'A', projectId: 'P', title: 'A', dueDay: '2026-04-06' },
+      {
+        ...DEFAULT_TASK,
+        id: 'AT_3PM',
+        projectId: 'P',
+        title: 'AT_3PM',
+        dueWithTime: new Date(2026, 3, 6, 15).getTime(),
+      },
+      { ...DEFAULT_TASK, id: 'B', projectId: 'P', title: 'B', dueDay: '2026-04-06' },
+    ];
+    // Both lists hold the same tasks in the same order.
+    const openList = (id: string, type: WorkContextType): void => {
+      store.overrideSelector(selectActiveWorkContext, {
+        ...CTX1,
+        id,
+        type,
+        taskIds: ['A', 'AT_3PM', 'B'],
+      } as WorkContext);
+      store.setState({
+        workContext: { activeId: id, activeType: type },
+        tag: { entities: {}, ids: [] },
+        project: { entities: {}, ids: [] },
+        [TASK_FEATURE_NAME]: {
+          ids: TASKS.map((t) => t.id),
+          entities: Object.fromEntries(TASKS.map((t) => [t.id, t])),
+        },
+      });
+    };
+
+    beforeEach(() => {
+      jasmine.clock().install();
+      jasmine.clock().mockDate(new Date(2026, 3, 6, 12));
+      openList('P', WorkContextType.PROJECT);
+    });
+
+    afterEach(() => jasmine.clock().uninstall());
+
+    it('leaves the main list as soon as Today is opened', () => {
+      let ids: string[] = [];
+      const sub = service.undoneTasks$.subscribe(
+        (tasks) => (ids = tasks.map((t) => t.id)),
+      );
+      expect(ids).toEqual(['A', 'AT_3PM', 'B']);
+
+      openList(TODAY_TAG.id, WorkContextType.TAG);
+      expect(ids).toEqual(['A', 'B']);
+
+      openList('P', WorkContextType.PROJECT);
+      expect(ids).toEqual(['A', 'AT_3PM', 'B']);
+      sub.unsubscribe();
+    });
+
+    it('is no row that a keyboard move on Today has to pass', async () => {
+      expect(await firstValueFrom(service.undoneTaskIds$)).toEqual(['A', 'AT_3PM', 'B']);
+
+      openList(TODAY_TAG.id, WorkContextType.TAG);
+      expect(await firstValueFrom(service.undoneTaskIds$)).toEqual(['A', 'B']);
+    });
+  });
 });
 
 // #8843: `task.component.ts` read `workContextService.isTodayList` (a plain
@@ -928,6 +1039,75 @@ describe('WorkContextService - isTodayListSignal reactivity', () => {
     store.refreshState();
 
     expect(service.isTodayListSignal()).toBe(false);
+  });
+});
+
+describe('WorkContextService - active context from the URL', () => {
+  let store: MockStore;
+  let routerEvents$: Subject<NavigationEnd>;
+
+  beforeEach(() => {
+    const tagServiceMock = jasmine.createSpyObj('TagService', ['getTagById$']);
+    tagServiceMock.getTagById$.and.returnValue(of(TODAY_TAG));
+    routerEvents$ = new Subject<NavigationEnd>();
+
+    TestBed.configureTestingModule({
+      providers: [
+        provideTranslateService(),
+        provideMockStore({
+          initialState: {
+            workContext: { activeId: TODAY_TAG.id, activeType: 'TAG' },
+            tag: { entities: {}, ids: [] },
+            project: { entities: {}, ids: [] },
+            task: { entities: {}, ids: [] },
+          },
+        }),
+        provideMockActions(() => of(allDataWasLoaded())),
+        { provide: Router, useValue: { events: routerEvents$, url: '/' } },
+        { provide: TagService, useValue: tagServiceMock },
+        {
+          provide: GlobalTrackingIntervalService,
+          useValue: { todayDateStr$: of('2026-04-06') },
+        },
+        { provide: DateService, useValue: { todayStr: () => '2026-04-06' } },
+        { provide: TimeTrackingService, useValue: {} },
+        { provide: TaskArchiveService, useValue: {} },
+        WorkContextService,
+      ],
+    });
+
+    store = TestBed.inject(MockStore);
+    TestBed.inject(WorkContextService);
+    spyOn(store, 'dispatch');
+  });
+
+  // Ids are random, so either word can end an id (#12670).
+  const CASES: [string, string, WorkContextType][] = [
+    ['/tag/abc/tasks', 'abc', WorkContextType.TAG],
+    ['/tag/my-project/tasks', 'my-project', WorkContextType.TAG],
+    ['/project/abc/tasks', 'abc', WorkContextType.PROJECT],
+    [
+      '/project/707Mcb2SsjQvsWXE3vtag/tasks',
+      '707Mcb2SsjQvsWXE3vtag',
+      WorkContextType.PROJECT,
+    ],
+  ];
+  for (const [url, activeId, activeType] of CASES) {
+    it(`sets a ${activeType} context for ${url}`, () => {
+      routerEvents$.next(new NavigationEnd(1, url, url));
+
+      expect(store.dispatch).toHaveBeenCalledOnceWith(
+        setActiveWorkContext({ activeId, activeType }),
+      );
+    });
+  }
+
+  it('keeps the context on other pages whose id ends in "tag" or "project"', () => {
+    for (const url of ['/plugins/my-tag/index', '/plugins/my-project/index']) {
+      routerEvents$.next(new NavigationEnd(1, url, url));
+    }
+
+    expect(store.dispatch).not.toHaveBeenCalled();
   });
 });
 

@@ -12,9 +12,11 @@ import { TimeTrackingState } from '../time-tracking/time-tracking.model';
 import { WorkContextService } from '../work-context/work-context.service';
 import { TODAY_TAG } from '../tag/tag.const';
 
-@Injectable({
-  providedIn: 'root',
-})
+/**
+ * Provided by MetricComponent: its subscription, and the archive reads it
+ * starts on context switches, end when the page closes.
+ */
+@Injectable()
 export class AllTasksMetricsService {
   private _taskService = inject(TaskService);
   private _worklogService = inject(WorklogService);

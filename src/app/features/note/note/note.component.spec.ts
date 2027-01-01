@@ -1,12 +1,12 @@
+import { provideTranslateService } from '@ngx-translate/core';
 import { TestBed } from '@angular/core/testing';
 import { EnvironmentInjector, runInInjectionContext } from '@angular/core';
 import { Location } from '@angular/common';
 import { MatDialog } from '@angular/material/dialog';
 import { EMPTY, Observable, of, Subject } from 'rxjs';
 import { NoteComponent } from './note.component';
-import { Note } from '../note.model';
+import { Note, NoteState } from '../note.model';
 import { NoteService } from '../note.service';
-import { NoteState } from '../note.model';
 import { ProjectService } from '../../project/project.service';
 import { WorkContextService } from '../../work-context/work-context.service';
 import { ClipboardImageService } from '../../../core/clipboard-image/clipboard-image.service';
@@ -75,6 +75,7 @@ describe('NoteComponent draft lifecycle', () => {
 
     TestBed.configureTestingModule({
       providers: [
+        provideTranslateService(),
         { provide: MatDialog, useValue: matDialog },
         { provide: Location, useValue: { subscribe: () => ({ unsubscribe: () => {} }) } },
         { provide: NoteService, useValue: noteService },

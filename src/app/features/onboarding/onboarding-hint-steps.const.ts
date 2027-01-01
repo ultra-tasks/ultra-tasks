@@ -64,6 +64,8 @@ export interface HintStepConfig {
    * reminder and task snacks.
    */
   isEndedWhenMissing?: boolean;
+  /** Quiet "or import from another app" link below the message */
+  isImportOffered?: boolean;
   /** Footer buttons: the tour offer, or the tour's Next */
   actions?: 'offer' | 'next';
 }
@@ -76,6 +78,7 @@ export const HINT_ICON_PARAMS: Record<string, string> = {
   todayIcon: icon('today'),
   inboxIcon: icon('inbox'),
   playIcon: icon('play_arrow'),
+  pauseIcon: icon('pause'),
   subtaskIcon: icon('playlist_add'),
   plannerIcon: icon(NAV_SECTION_ICON.PLANNER),
   expandIcon: icon('chevron_right'),
@@ -117,6 +120,7 @@ export const HINT_STEP_CONFIGS = new Map<HintStep, HintStepConfig>([
       shortcut: 'addNewTask',
       isPulse: true,
       isWorkViewOnly: true,
+      isImportOffered: true,
     },
   ],
   // Phones only. Anchored to the task row; task.component itself is untouched.

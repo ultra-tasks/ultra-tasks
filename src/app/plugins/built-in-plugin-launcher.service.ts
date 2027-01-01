@@ -1,6 +1,7 @@
 import { computed, inject, Injectable } from '@angular/core';
 import { BuiltInPluginService } from './built-in-plugin.service';
 import { PluginBridgeService } from './plugin-bridge.service';
+import { PluginBridgeContextService } from './plugin-bridge-context.service';
 
 const DOC_MODE = 'doc-mode';
 
@@ -8,6 +9,7 @@ const DOC_MODE = 'doc-mode';
 export class BuiltInPluginLauncherService {
   private readonly _features = inject(BuiltInPluginService);
   private readonly _bridge = inject(PluginBridgeService);
+  private readonly _contextBridge = inject(PluginBridgeContextService);
 
   readonly isDocMode = computed(
     () => this._bridge.workContextEmbedPluginId() === DOC_MODE,
@@ -28,11 +30,11 @@ export class BuiltInPluginLauncherService {
   async setDocMode(show: boolean): Promise<boolean> {
     if (show === this.isDocMode()) return true;
 
-    const initiatedIn = await this._bridge.getActiveWorkContext();
+    const initiatedIn = await this._contextBridge.getActiveWorkContext();
     if (!initiatedIn || (show && !(await this._features.enable(DOC_MODE, true)))) {
       return false;
     }
-    const currentContext = await this._bridge.getActiveWorkContext();
+    const currentContext = await this._contextBridge.getActiveWorkContext();
     if (
       !currentContext ||
       currentContext.id !== initiatedIn.id ||

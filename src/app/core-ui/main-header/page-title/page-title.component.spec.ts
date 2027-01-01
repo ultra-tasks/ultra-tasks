@@ -3,7 +3,9 @@ import {
   NO_ERRORS_SCHEMA,
   Provider,
   WritableSignal,
+  input,
   signal,
+  viewChild,
 } from '@angular/core';
 import { MatIconButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
@@ -44,6 +46,22 @@ import { PluginState } from '../../../plugins/plugin-state.model';
 })
 class TitleHostComponent {}
 
+// The title bar's ⋮ menu is a component that owns its `mat-menu`; this stands
+// in for it without its services.
+@Component({
+  selector: 'work-context-menu',
+  standalone: true,
+  imports: [MatMenu],
+  template: `<mat-menu></mat-menu>`,
+  // As the real one: no box, so no flex gap in the measured row.
+  styles: [':host { display: contents; }'],
+})
+class WorkContextMenuStubComponent {
+  readonly contextId = input<string>();
+  readonly contextType = input<WorkContextType>();
+  readonly menu = viewChild.required(MatMenu);
+}
+
 describe('PageTitleComponent', () => {
   let routerEvents$: Subject<NavigationEnd>;
   let routerStub: { events: Subject<NavigationEnd>; url: string };
@@ -54,6 +72,8 @@ describe('PageTitleComponent', () => {
   let openSpy: jasmine.Spy;
   let pluginMenuEntries: WritableSignal<PluginMenuEntryCfg[]>;
   let pluginStates: Map<string, PluginState>;
+  let langChange$: Subject<unknown>;
+  let translateInstant: (key: string) => string;
 
   // `color` is a Tag-only field not surfaced on WorkContext's type.
   const wc = (o: Partial<WorkContext> & { color?: string | null }): WorkContext =>
@@ -105,13 +125,18 @@ describe('PageTitleComponent', () => {
       : [
           {
             provide: TranslateService,
-            useValue: { instant: (key: string) => key },
+            useValue: {
+              instant: (key: string) => translateInstant(key),
+              onLangChange: langChange$,
+            },
           },
         ]),
   ];
 
   beforeEach(async () => {
     routerEvents$ = new Subject<NavigationEnd>();
+    langChange$ = new Subject<unknown>();
+    translateInstant = (key) => key;
     routerStub = { events: routerEvents$, url: '/' };
     typeAndId$ = new BehaviorSubject<{ activeId: string; activeType: WorkContextType }>({
       activeId: 'TODAY',
@@ -214,6 +239,15 @@ describe('PageTitleComponent', () => {
 
       routerEvents$.next(new NavigationEnd(2, '/config', '/config#plugins'));
       expect(c.displayTitle()).toBe(T.PS.GLOBAL_SETTINGS);
+    });
+
+    it('re-translates the section title when the language changes', () => {
+      const c = setupComponent('/config');
+      expect(c.displayTitle()).toBe(T.PS.GLOBAL_SETTINGS);
+
+      translateInstant = (key) => `de:${key}`;
+      langChange$.next({ lang: 'de' });
+      expect(c.displayTitle()).toBe(`de:${T.PS.GLOBAL_SETTINGS}`);
     });
   });
 
@@ -467,11 +501,9 @@ describe('PageTitleComponent', () => {
   });
 
   // Keeps the real template — that is the whole point — but drops the
-  // directives that only decorate it. Three have to stay: `MatMenu`, because
-  // the template resolves `#activeWorkContextMenu="matMenu"` and an
-  // unresolvable `exportAs` is a compile error NO_ERRORS_SCHEMA does not cover,
-  // and `MatIconButton`/`MatIcon`, because the specs below measure the boxes
-  // they draw. `RouterLink` stays out, so no `ActivatedRoute` is needed.
+  // directives that only decorate it. Three have to stay: the ⋮ menu stub,
+  // because its trigger reads `menu()`, and `MatIconButton`/`MatIcon`, because
+  // the specs below measure the boxes they draw. `RouterLink` stays out, so no `ActivatedRoute` is needed.
   const configureRender = async (): Promise<void> => {
     TestBed.resetTestingModule();
     await TestBed.configureTestingModule({
@@ -480,7 +512,13 @@ describe('PageTitleComponent', () => {
     })
       .overrideComponent(PageTitleComponent, {
         set: {
-          imports: [TranslatePipe, MatMenu, MatIconButton, MatIcon, NgTemplateOutlet],
+          imports: [
+            TranslatePipe,
+            WorkContextMenuStubComponent,
+            MatIconButton,
+            MatIcon,
+            NgTemplateOutlet,
+          ],
           schemas: [NO_ERRORS_SCHEMA],
         },
       })

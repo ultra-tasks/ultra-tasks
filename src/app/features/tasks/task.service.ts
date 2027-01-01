@@ -1,14 +1,14 @@
 import {
   integrationForTask,
   matchesIntegration,
-  canDeleteIntegrationTimeBlock,
+  allowsIntegrationWrites,
 } from '../integrations/integration.model';
 import { nanoid } from 'nanoid';
 import typia from 'typia';
 import { distinctUntilChanged, first, map, take, withLatestFrom } from 'rxjs/operators';
 import { computed, effect, inject, Injectable, untracked } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { merge, Observable } from 'rxjs';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { firstValueFrom, merge, Observable } from 'rxjs';
 import { pageHidden$ } from '../../util/page-hidden';
 import {
   ArchiveTask,
@@ -23,9 +23,9 @@ import {
   TaskState,
   TaskWithSubTasks,
 } from './task.model';
+import { PendingDoneTasks } from './util/pending-done-tasks';
 import { select, Store } from '@ngrx/store';
 import {
-  addSubTask,
   moveSubTask,
   moveSubTaskDown,
   moveSubTaskToBottom,
@@ -39,6 +39,8 @@ import {
   unsetCurrentTask,
   updateTaskUi,
 } from './store/task.actions';
+import { getIdsShownWithRow } from './util/get-ids-shown-with-row';
+import { createAddSubTaskAction } from './util/create-add-sub-task-action';
 import { withStoredSubTasks } from './util/with-stored-sub-tasks';
 import { getNextHideSubTasksMode } from './util/get-next-hide-sub-tasks-mode';
 import { IssueProviderKey } from '../issue/issue.model';
@@ -79,7 +81,7 @@ import { getAnchorFromDragDrop } from '../work-context/store/work-context-meta.h
 import { Router } from '@angular/router';
 import { unique } from '../../util/unique';
 import { ImexViewService } from '../../imex/imex-meta/imex-view.service';
-import { remindOptionToMilliseconds } from './util/remind-option-to-milliseconds';
+import { getRemindAtForPickedTime } from './util/remind-option-to-milliseconds';
 import {
   moveProjectTaskDownInBacklogList,
   moveProjectTaskInBacklogList,
@@ -102,7 +104,7 @@ import { ArchiveService } from '../archive/archive.service';
 import { TaskArchiveService } from '../archive/task-archive.service';
 import { TODAY_TAG } from '../tag/tag.const';
 import { TaskSharedActions } from '../../root-store/meta/task-shared.actions';
-import { getDbDateStr, isDBDateStr } from '../../util/get-db-date-str';
+import { isDBDateStr } from '../../util/get-db-date-str';
 import { INBOX_PROJECT } from '../project/project.const';
 import { GlobalConfigService } from '../config/global-config.service';
 import { TaskLog } from '../../core/log';
@@ -175,10 +177,6 @@ export class TaskService {
     // NOTE: we can't use share here, as we need the last emitted value
   );
 
-  firstStartableTask = computed(
-    () => this._workContextService.startableTasksForActiveContext()[0],
-  );
-
   taskDetailPanelTargetPanel$: Observable<TaskDetailTargetPanel | null | undefined> =
     this._store.pipe(select(selectTaskDetailTargetPanel), distinctUntilChanged());
 
@@ -209,6 +207,7 @@ export class TaskService {
   private _lastFocusedTaskEl: WeakRef<HTMLElement> | null = null;
   private _allTasks$: Observable<Task[]> = this._store.pipe(select(selectAllTasks));
   private _taskEntities = this._store.selectSignal(selectTaskEntities);
+  private _pendingDone = new PendingDoneTasks();
 
   private _unsyncedContexts: Map<
     string,
@@ -253,10 +252,10 @@ export class TaskService {
         }
       });
 
-    // Flush when the task stops or changes, and when the page is hidden (tab/app switch)
-    merge(this.currentTaskId$, pageHidden$()).subscribe(() => {
-      this._flushAccumulatedTimeSpent();
-    });
+    // Flush after the task stops or changes (with its cause) and when the page is hidden
+    merge(this._taskTimeSync.taskChange$, pageHidden$())
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => this._flushAccumulatedTimeSpent());
 
     effect(() => {
       if (!this.isTimeTrackingEnabled() && untracked(this.currentTaskId) != null) {
@@ -512,9 +511,7 @@ export class TaskService {
           issueProviderId: t.issueProviderId!,
         })),
     );
-    this._timeBlockDeleteSidecar.set(
-      tasks.filter(canDeleteIntegrationTimeBlock).map((t) => t.id),
-    );
+    this._timeBlockDeleteSidecar.set(tasks.filter(allowsIntegrationWrites));
     this._store.dispatch(TaskSharedActions.deleteTasks({ taskIds, tasks }));
   }
 
@@ -639,6 +636,7 @@ export class TaskService {
     id: string,
     parentId: string | null = null,
     isBacklog: boolean,
+    row?: HTMLElement | null,
   ): Promise<void> {
     if (!parentId && !isBacklog && this._doneOrder.moveRelative(id, 'up')) return;
     const allMainTaskIds = [
@@ -657,33 +655,22 @@ export class TaskService {
       const workContextId = this._workContextService.activeWorkContextId as string;
       const workContextType = this._workContextService
         .activeWorkContextType as WorkContextType;
-      if (isBacklog) {
-        const undoneBacklogTaskIds = await this._workContextService.undoneBacklogTaskIds$
-          .pipe(take(1))
-          .toPromise();
-        if (!undoneBacklogTaskIds) {
-          throw new Error('No undoneBacklogTaskIds found');
-        }
-        this._store.dispatch(
-          moveProjectTaskUpInBacklogList({
-            taskId: id,
-            workContextId,
-            doneBacklogTaskIds: undoneBacklogTaskIds,
-          }),
-        );
-      } else {
-        const undoneTaskIds = await this._workContextService.undoneTaskIds$
-          .pipe(take(1))
-          .toPromise();
-        this._store.dispatch(
-          moveTaskUpInTodayList({
-            taskId: id,
-            workContextType,
-            workContextId,
-            doneTaskIds: undoneTaskIds,
-          }),
-        );
-      }
+
+      const undoneIds = await this._getPassableIds(isBacklog, row);
+      this._store.dispatch(
+        isBacklog
+          ? moveProjectTaskUpInBacklogList({
+              taskId: id,
+              workContextId,
+              doneBacklogTaskIds: undoneIds,
+            })
+          : moveTaskUpInTodayList({
+              taskId: id,
+              workContextType,
+              workContextId,
+              doneTaskIds: undoneIds,
+            }),
+      );
     }
   }
 
@@ -691,6 +678,7 @@ export class TaskService {
     id: string,
     parentId: string | null = null,
     isBacklog: boolean,
+    row?: HTMLElement | null,
   ): Promise<void> {
     if (!parentId && !isBacklog && this._doneOrder.moveRelative(id, 'down')) return;
     const allMainTaskIds = [
@@ -709,34 +697,38 @@ export class TaskService {
       const workContextId = this._workContextService.activeWorkContextId as string;
       const workContextType = this._workContextService
         .activeWorkContextType as WorkContextType;
-      if (isBacklog) {
-        const undoneBacklogTaskIds = await this._workContextService.undoneBacklogTaskIds$
-          .pipe(take(1))
-          .toPromise();
-        if (!undoneBacklogTaskIds) {
-          throw new Error('No undoneBacklogTaskIds found');
-        }
-        this._store.dispatch(
-          moveProjectTaskDownInBacklogList({
-            taskId: id,
-            workContextId,
-            doneBacklogTaskIds: undoneBacklogTaskIds,
-          }),
-        );
-      } else {
-        const undoneTaskIds = await this._workContextService.undoneTaskIds$
-          .pipe(take(1))
-          .toPromise();
-        this._store.dispatch(
-          moveTaskDownInTodayList({
-            taskId: id,
-            workContextType,
-            workContextId,
-            doneTaskIds: undoneTaskIds,
-          }),
-        );
-      }
+
+      const undoneIds = await this._getPassableIds(isBacklog, row);
+      this._store.dispatch(
+        isBacklog
+          ? moveProjectTaskDownInBacklogList({
+              taskId: id,
+              workContextId,
+              doneBacklogTaskIds: undoneIds,
+            })
+          : moveTaskDownInTodayList({
+              taskId: id,
+              workContextType,
+              workContextId,
+              doneTaskIds: undoneIds,
+            }),
+      );
     }
+  }
+
+  /** What a move by one row can pass: the open tasks shown in the same list. */
+  private async _getPassableIds(
+    isBacklog: boolean,
+    row?: HTMLElement | null,
+  ): Promise<string[]> {
+    const { undoneBacklogTaskIds$, undoneTaskIds$ } = this._workContextService;
+    const ids = await firstValueFrom<string[] | undefined>(
+      isBacklog ? undoneBacklogTaskIds$ : undoneTaskIds$,
+    );
+    if (!ids) {
+      throw new Error('No undone task ids found');
+    }
+    return row ? getIdsShownWithRow(ids, row) : ids;
   }
 
   moveToTop(id: string, parentId: string | null = null, isBacklog: boolean): void {
@@ -826,12 +818,7 @@ export class TaskService {
     });
     TaskLog.log('addSubTaskTo', { taskId: task.id, parentId });
 
-    this._store.dispatch(
-      addSubTask({
-        task,
-        parentId,
-      }),
-    );
+    this._store.dispatch(createAddSubTaskAction(this._store, { task, parentId }));
 
     if (!task.title?.trim().length) {
       this.focusTaskById(task.id, true);
@@ -1153,7 +1140,7 @@ export class TaskService {
       TaskSharedActions.scheduleTaskWithTime({
         task,
         dueWithTime: due,
-        remindAt: remindOptionToMilliseconds(due, remindCfg),
+        remindAt: getRemindAtForPickedTime(due, remindCfg),
         isMoveToBacklog,
       }),
     );
@@ -1174,7 +1161,7 @@ export class TaskService {
       TaskSharedActions.reScheduleTaskWithTime({
         task,
         dueWithTime: due,
-        remindAt: remindOptionToMilliseconds(due, remindCfg),
+        remindAt: getRemindAtForPickedTime(due, remindCfg),
         isMoveToBacklog,
       }),
     );
@@ -1235,23 +1222,31 @@ export class TaskService {
   }
 
   /**
-   * Toggle done state with checkmark animation. `record` lets a user gesture enter
-   * a history; when it declines (returns false) the ordinary update runs.
-   * Returns the timeout handle so callers can clear it on destroy.
+   * Toggle done state, skipping the checkmark animation when animations are off.
+   * `record` lets a user gesture enter a history; when it declines (returns false)
+   * the ordinary update runs.
    */
   toggleDoneWithAnimation(
     taskId: string,
     isDone: boolean,
     setAnimation: (animate: boolean) => void,
     record?: (expected: boolean, value: boolean) => boolean,
-  ): number | undefined {
-    if (isDone) {
-      setAnimation(false);
-      if (!record?.(true, false)) this.setUnDone(taskId);
-      return undefined;
+  ): void {
+    // A second toggle while the checkmark still animates unticks the task.
+    if (this._pendingDone.cancel(taskId) && !isDone) return setAnimation(false);
+    if (
+      isDone ||
+      this._globalConfigService.misc()?.isDisableAnimations ||
+      globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches
+    ) {
+      if (!record?.(isDone, !isDone)) this.update(taskId, { isDone: !isDone });
+      return setAnimation(false);
     }
     setAnimation(true);
-    return window.setTimeout(() => record?.(false, true) || this.setDone(taskId), 200);
+    this._pendingDone.add(taskId, () => {
+      const isOpen = this._taskEntities()[taskId]?.isDone === false;
+      if (isOpen && !record?.(false, true)) this.setDone(taskId);
+    });
   }
 
   showSubTasks(id: string): void {
@@ -1311,12 +1306,8 @@ export class TaskService {
   // BEWARE: does only work for task model updates, but not for related models
   async updateEverywhere(id: string, changedFields: Partial<Task>): Promise<void> {
     const state = await this.taskFeatureState$.pipe(first()).toPromise();
-    const { entities } = state;
-    if (entities[id]) {
-      this.update(id, changedFields);
-    } else {
-      await this.updateArchiveTask(id, changedFields);
-    }
+    if (state.entities[id]) this.update(id, changedFields);
+    else await this.updateArchiveTask(id, changedFields);
   }
 
   // TODO remove in favor of calling this directly
@@ -1489,7 +1480,7 @@ export class TaskService {
       !additional.parentId &&
       !additional.dueWithTime &&
       !('dueDay' in additional)
-        ? { dueDay: getDbDateStr() }
+        ? { dueDay: this._dateService.todayStr() }
         : {}),
 
       ...additional,

@@ -975,7 +975,7 @@ describe('NativeSyncComponent', () => {
       expect(el('[role="status"].copy-status')!.textContent!.trim()).toBe('');
       copy.click();
       await settle();
-      expect(share.copyToClipboard).toHaveBeenCalledOnceWith(ACCOUNT_ID, 'Account ID');
+      expect(share.copyToClipboard).toHaveBeenCalledOnceWith(ACCOUNT_ID);
       expect(el('[role="status"].copy-status')!.textContent).toContain('Copied');
     });
 

@@ -64,11 +64,7 @@ test.describe('@webdav Moving two devices to a new sync folder (#12862)', () => 
 
       // The second one moves and keeps its own data.
       await syncSecond.setupWebdavSync(newConfig, { isReconfigure: true });
-      expect(
-        await waitForSyncComplete(second.page, syncSecond, 30000, {
-          expectConflict: true,
-        }),
-      ).toBe('conflict');
+      expect(await waitForSyncComplete(second.page, syncSecond, 30000)).toBe('conflict');
       const conflictDialog = second.page.locator('dialog-sync-conflict');
       syncSecond.prepareForNextSyncCycle('write');
       await conflictDialog.locator('button', { hasText: /Keep local/i }).click();

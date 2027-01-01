@@ -8,7 +8,6 @@ import {
 import { Store } from '@ngrx/store';
 import { DateService } from '../../core/date/date.service';
 import { PlannerActions } from './store/planner.actions';
-import { selectTaskFeatureState } from '../tasks/store/task.selectors';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { switchMap } from 'rxjs/operators';
 import {
@@ -25,6 +24,7 @@ import { LayoutService } from '../../core-ui/layout/layout.service';
 import { selectPlannerDayMap } from './store/planner.selectors';
 import { PlannerUnscheduledPanelComponent } from './planner-unscheduled-panel/planner-unscheduled-panel.component';
 import { PlannerUnscheduledPanelService } from './planner-unscheduled-panel/planner-unscheduled-panel.service';
+import { GlobalTrackingIntervalService } from '../../core/global-tracking-interval/global-tracking-interval.service';
 
 @Component({
   selector: 'planner',
@@ -43,6 +43,7 @@ export class PlannerComponent {
   private _store = inject(Store);
   private _dateService = inject(DateService);
   private _plannerService = inject(PlannerService);
+  private _globalTrackingIntervalService = inject(GlobalTrackingIntervalService);
   layoutService = inject(LayoutService);
 
   readonly T = T;
@@ -92,16 +93,12 @@ export class PlannerComponent {
   });
 
   constructor() {
-    this._store
-      .select(selectTaskFeatureState)
+    this._globalTrackingIntervalService.todayDateStr$
       .pipe(takeUntilDestroyed())
-      .subscribe((taskState) => {
+      .subscribe(() =>
         this._store.dispatch(
-          PlannerActions.cleanupOldAndUndefinedPlannerTasks({
-            today: this._dateService.todayStr(),
-            allTaskIds: taskState.ids as string[],
-          }),
-        );
-      });
+          PlannerActions.cleanupOldPlannerDays({ today: this._dateService.todayStr() }),
+        ),
+      );
   }
 }

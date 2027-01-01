@@ -99,6 +99,8 @@ export class ExampleTasksService {
             ...TASK_CONTEXT,
           });
           this.createdExampleTaskIds.update((ids) => [...ids, task.id]);
+          // Before the dispatch, so whoever sees the task can tell it is not the user's.
+          localStorage.setItem(LS.EXAMPLE_TASKS_CREATED, task.id);
           this._store.dispatch(
             TaskSharedActions.addTask({
               task,
@@ -107,7 +109,6 @@ export class ExampleTasksService {
             }),
           );
         }
-        localStorage.setItem(LS.EXAMPLE_TASKS_CREATED, 'true');
       });
   }
 }

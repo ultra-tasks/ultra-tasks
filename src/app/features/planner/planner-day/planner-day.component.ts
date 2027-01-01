@@ -9,15 +9,20 @@ import {
 import { T } from '../../../t.const';
 import { TaskMultiSelectService } from '../../tasks/task-multi-select.service';
 import { PlannerDay, ScheduleItem, ScheduleItemType } from '../planner.model';
-import { CdkDrag, CdkDragDrop, CdkDropList } from '@angular/cdk/drag-drop';
+import { CdkDrag, CdkDragDrop, CdkDragStart, CdkDropList } from '@angular/cdk/drag-drop';
 import { TaskCopy } from '../../tasks/task.model';
 import { PlannerActions } from '../store/planner.actions';
+import { selectPlannerState } from '../store/planner.selectors';
+import { getPlannerDayIndex } from '../util/get-planner-day-index';
+import { TODAY_TAG } from '../../tag/tag.const';
+import { moveTaskInTodayList } from '../../work-context/store/work-context-meta.actions';
+import { WorkContextType } from '../../work-context/work-context.model';
 import { millisecondsDiffToRemindOption } from '../../tasks/util/remind-option-to-milliseconds';
 import { Store } from '@ngrx/store';
 import { MatDialog } from '@angular/material/dialog';
 import { TaskService } from '../../tasks/task.service';
-import { TaskSharedActions } from '../../../root-store/meta/task-shared.actions';
 import { DateService } from '../../../core/date/date.service';
+import { combineDateAndTime } from '../../../util/combine-date-and-time';
 import { DialogScheduleTaskComponent } from '../dialog-schedule-task/dialog-schedule-task.component';
 import { dateStrToUtcDate } from '../../../util/date-str-to-utc-date';
 import { MatTooltip } from '@angular/material/tooltip';
@@ -26,7 +31,7 @@ import { PlannerTaskComponent } from '../planner-task/planner-task.component';
 import { PlannerRepeatProjectionComponent } from '../planner-repeat-projection/planner-repeat-projection.component';
 import { PlannerDeadlineTaskComponent } from '../planner-deadline-task/planner-deadline-task.component';
 import { AddTaskInlineComponent } from '../add-task-inline/add-task-inline.component';
-import { NgClass } from '@angular/common';
+import { NgClass, NgTemplateOutlet } from '@angular/common';
 import { PlannerCalendarEventComponent } from '../planner-calendar-event/planner-calendar-event.component';
 import { MsToStringPipe } from '../../../ui/duration/ms-to-string.pipe';
 import { RoundDurationPipe } from '../../../ui/pipes/round-duration.pipe';
@@ -38,6 +43,7 @@ import { DRAG_DELAY_FOR_TOUCH } from '../../../app.constants';
 import { LayoutService } from '../../../core-ui/layout/layout.service';
 import { DateTimeFormatService } from '../../../core/date-time-format/date-time-format.service';
 import { parseDbDateStr } from '../../../util/parse-db-date-str';
+import { TaskExternalDragService } from '../../tasks/task-external-drag.service';
 import { safeFormatDate } from '../../../util/safe-format-date';
 
 @Component({
@@ -54,6 +60,7 @@ import { safeFormatDate } from '../../../util/safe-format-date';
     PlannerDeadlineTaskComponent,
     AddTaskInlineComponent,
     NgClass,
+    NgTemplateOutlet,
     PlannerCalendarEventComponent,
     MsToStringPipe,
     RoundDurationPipe,
@@ -72,6 +79,8 @@ export class PlannerDayComponent {
   private _dateService = inject(DateService);
   private _layoutService = inject(LayoutService);
   private _dateTimeFormatService = inject(DateTimeFormatService);
+  private _externalDragService = inject(TaskExternalDragService);
+  private readonly _plannerState = this._store.selectSignal(selectPlannerState);
 
   // TODO: Skipped for migration because:
   //  This input is used in a control flow expression (e.g. `@if` or `*ngIf`)
@@ -152,12 +161,40 @@ export class PlannerDayComponent {
     }
   }
 
+  // Register the drag so the side nav (projects, tags) and the schedule panel
+  // can handle drops on them (#11210)
+  onDragStarted(task: TaskCopy, ev: CdkDragStart): void {
+    this._taskService
+      .getByIdWithSubTaskData$(task.id)
+      .subscribe((taskWithSubTasks) =>
+        this._externalDragService.setActiveTask(
+          taskWithSubTasks ?? null,
+          ev.source._dragRef,
+        ),
+      );
+  }
+
+  onDragEnded(): void {
+    this._externalDragService.setActiveTask(null);
+  }
+
   // TODO correct type
   drop(
     targetList: 'TODO' | 'SCHEDULED',
     allItems: TaskCopy[] | ScheduleItem[],
     ev: CdkDragDrop<string, string, TaskCopy>,
   ): void {
+    // the side nav or schedule panel already handled the drop; skip the reorder
+    if (this._externalDragService.isCancelNextDrop()) {
+      this._externalDragService.setCancelNextDrop(false);
+      return;
+    }
+
+    // the system took the touch over, which is no release
+    if (ev.event?.type === 'touchcancel') {
+      return;
+    }
+
     const newDay = ev.container.data;
     const task = ev.item.data;
 
@@ -167,36 +204,67 @@ export class PlannerDayComponent {
       }
       return;
     } else if (targetList === 'TODO') {
-      if (ev.previousContainer === ev.container) {
-        if (this.day.isToday) {
-          this._store.dispatch(
-            TaskSharedActions.moveTaskInTodayTagList({
-              toTaskId: allItems[ev.currentIndex].id,
-              fromTaskId: task.id,
-            }),
-          );
-        } else {
-          this._store.dispatch(
-            PlannerActions.moveInList({
-              targetDay: ev.container.data,
-              fromIndex: ev.previousIndex,
-              toIndex: ev.currentIndex,
-            }),
-          );
-        }
-      } else {
+      const isSameList = ev.previousContainer === ev.container;
+      if (isSameList && ev.previousIndex === ev.currentIndex) {
+        return;
+      }
+      if (!isSameList && task.dueWithTime && this._isReleasedBelowTasks(ev)) {
+        this._rescheduleTask(task, dateStrToUtcDate(newDay));
+        return;
+      }
+
+      const cardsAbove = (allItems as TaskCopy[])
+        .filter(({ id }) => id !== task.id)
+        .slice(0, ev.currentIndex);
+      const afterTaskId = cardsAbove.at(-1)?.id ?? null;
+      const isToday = this.day.isToday;
+      const dayIds = this._plannerState().days[newDay] ?? [];
+      const targetIndex = isToday ? 0 : getPlannerDayIndex(dayIds, task.id, afterTaskId);
+
+      if (!isSameList) {
         this._store.dispatch(
           PlannerActions.transferTask({
             task: task,
             prevDay: ev.previousContainer.data,
             newDay: newDay,
-            targetIndex: ev.currentIndex,
+            targetIndex,
             today: this._dateService.todayStr(),
-            targetTaskId: allItems[ev.currentIndex]?.id,
+          }),
+        );
+      } else if (!isToday) {
+        this._store.dispatch(
+          PlannerActions.moveInList({
+            targetDay: newDay,
+            fromIndex: dayIds.indexOf(task.id),
+            toIndex: targetIndex,
+          }),
+        );
+      }
+      // Today's cards are in the order of the TODAY tag, as in the group drop.
+      if (isToday) {
+        this._store.dispatch(
+          moveTaskInTodayList({
+            taskId: task.id,
+            afterTaskId,
+            src: 'UNDONE',
+            target: 'UNDONE',
+            workContextId: TODAY_TAG.id,
+            workContextType: WorkContextType.TAG,
           }),
         );
       }
     }
+  }
+
+  // Only a drop among the untimed tasks takes a card's time away. A day without a
+  // timed list has free space below them instead, where the card keeps its time.
+  private _isReleasedBelowTasks(ev: CdkDragDrop<string, string, TaskCopy>): boolean {
+    const addBtn = ev.container.element.nativeElement.querySelector('add-task-inline');
+    return (
+      !this.day.scheduledIItems.length &&
+      !!addBtn &&
+      ev.dropPoint.y > addBtn.getBoundingClientRect().top
+    );
   }
 
   editTaskReminderOrReScheduleIfPossible(task: TaskCopy, newDay?: string): void {
@@ -217,12 +285,15 @@ export class PlannerDayComponent {
   }
 
   private _rescheduleTask(task: TaskCopy, newDate: Date): void {
-    const taskPlannedAtDate = new Date(task.dueWithTime as number);
-    newDate.setHours(taskPlannedAtDate.getHours(), taskPlannedAtDate.getMinutes(), 0, 0);
+    const dueWithTime = combineDateAndTime(
+      newDate,
+      new Date(task.dueWithTime as number),
+      this._dateService.getStartOfNextDayDiffMs(),
+    ).getTime();
     const selectedReminderCfgId = millisecondsDiffToRemindOption(
       task.dueWithTime as number,
       task.remindAt,
     );
-    this._taskService.scheduleTask(task, newDate.getTime(), selectedReminderCfgId, false);
+    this._taskService.scheduleTask(task, dueWithTime, selectedReminderCfgId, false);
   }
 }

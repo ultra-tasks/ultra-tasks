@@ -3,7 +3,7 @@ import { SearchDialogService } from '../../pages/search-page/search-dialog/searc
 import { OverlayContainer } from '@angular/cdk/overlay';
 import { IS_ELECTRON } from '../../app.constants';
 import { checkKeyCombo, checkStandardKeyCombo } from '../../util/check-key-combo';
-import { isInputElement } from '../../util/dom-element';
+import { isEventFromInputElement } from '../../util/dom-element';
 import { GlobalConfigService } from '../../features/config/global-config.service';
 import { ActivatedRoute, Router } from '@angular/router';
 import { LayoutService } from '../layout/layout.service';
@@ -25,9 +25,11 @@ import { PluginBridgeService } from '../../plugins/plugin-bridge.service';
 import { TaskShortcutService } from '../../features/tasks/task-shortcut.service';
 import { TaskUndoService } from '../../features/tasks/task-undo.service';
 import { TaskClipboardService } from '../../features/tasks/task-clipboard.service';
+import { isImeKeyEvent } from '../../util/is-ime-key-event';
 import { IS_MAC } from '../../util/is-mac';
 import { TODAY_TAG } from '../../features/tag/tag.const';
 import { DialogConfirmComponent } from '../../ui/dialog-confirm/dialog-confirm.component';
+import { DIALOG_AUTO_FOCUS_TYPING } from '../../util/dialog-auto-focus';
 
 // NOTE: Relying on Angular CDK overlay CSS class names keeps shortcut suppression simple.
 // If CDK changes these class names we only need to adjust the helpers below.
@@ -203,21 +205,26 @@ export class ShortcutService {
   }
 
   async handleKeyDown(ev: KeyboardEvent): Promise<void> {
+    // Material handles Escape on the body, even while focus is still on the task
+    // row. Let that keypress close the menu without also clearing the selection.
+    if (ev.key === 'Escape' && ev.defaultPrevented) {
+      return;
+    }
+
     const cfg = this._configService.cfg();
     if (!cfg) {
       throw new Error();
     }
 
     const keys = cfg.keyboard;
-    const el = ev.target as HTMLElement;
     const hasBlockingOverlay =
       this._matDialog.openDialogs.length > 0 || this._hasOpenCdkOverlay();
 
     // Text editing, IME composition and overlays own their keyboard events.
     // Overlay detection intentionally keys off CDK CSS class names for now (see constants above).
     if (
-      ev.isComposing ||
-      isInputElement(el) ||
+      isImeKeyEvent(ev) ||
+      isEventFromInputElement(ev) ||
       hasBlockingOverlay ||
       this._isEventFromOverlay(ev)
     ) {
@@ -328,7 +335,10 @@ export class ShortcutService {
           await import('../../features/project/dialogs/create-project/dialog-create-project.component');
         if (this._matDialog.openDialogs.length === 0) {
           this._matDialog
-            .open(DialogCreateProjectComponent, { restoreFocus: true })
+            .open(DialogCreateProjectComponent, {
+              restoreFocus: true,
+              autoFocus: DIALOG_AUTO_FOCUS_TYPING,
+            })
             .afterClosed()
             .subscribe((newProjectId: string | undefined) => {
               if (newProjectId) {

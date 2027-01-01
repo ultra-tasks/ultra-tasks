@@ -5,6 +5,10 @@
   @if (!isForDayMode()) {
     <mat-icon>schedule</mat-icon>
     <span [innerHTML]="due() | shortTimeHtml"></span>
+    @if (dueEnd()) {
+      <span>&nbsp;–&nbsp;</span>
+      <span [innerHTML]="dueEnd() | shortTimeHtml"></span>
+    }
   } @else {
     <mat-icon>calendar_month</mat-icon>
     <span>{{ date() | localeDate: 'shortDate' : undefined : locale() }} </span>
@@ -12,13 +16,16 @@
 </div>
 
 @if (!isEditMode()) {
-  <div class="msg">
-    <mat-icon>add</mat-icon>
-    {{
-      (isTouch() ? T.F.SCHEDULE.TAP_TO_CREATE_TASK : T.F.SCHEDULE.CLICK_TO_CREATE_TASK)
-        | translate
-    }}
-  </div>
+  <!-- While a block is being dragged out, its time range says enough. -->
+  @if (!durationMs()) {
+    <div class="msg">
+      <mat-icon>add</mat-icon>
+      {{
+        (isTouch() ? T.F.SCHEDULE.TAP_TO_CREATE_TASK : T.F.SCHEDULE.CLICK_TO_CREATE_TASK)
+          | translate
+      }}
+    </div>
+  }
 } @else {
   <div class="task-input-container">
     <!-- Select task minimal component -->

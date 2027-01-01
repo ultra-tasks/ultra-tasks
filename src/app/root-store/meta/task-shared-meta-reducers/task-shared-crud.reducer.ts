@@ -38,15 +38,18 @@ import { IN_PROGRESS_TAG, TODAY_TAG } from '../../../features/tag/tag.const';
 import { unique } from '../../../util/unique';
 import { appStateFeatureKey } from '../../app-state/app-state.reducer';
 import { getDbDateStr } from '../../../util/get-db-date-str';
+import { isTodayWithOffset } from '../../../util/is-today.util';
 import { moveItemAfterAnchor } from '../../../features/work-context/store/work-context-meta.helper';
 import { canApplyConvertToSubTask } from '../../../features/tasks/util/can-convert-task-to-sub-task';
 import {
   ActionHandlerMap,
-  addTaskToList,
+  addTaskToListAtAnchor,
   addTaskToPlannerDay,
   collectTaskAndSubTaskIds,
+  getPreviousRepeatInstanceId,
   getProject,
   getTag,
+  handleTagUpdates,
   hasInvalidTodayTag,
   isValidTaskProjectIdUpdate,
   ProjectTaskList,
@@ -65,6 +68,18 @@ import { plannerFeatureKey } from '../../../features/planner/store/planner.reduc
 // ACTION HANDLERS
 // =============================================================================
 
+/**
+ * dueWithTime wins over dueDay (ARCHITECTURE-DECISIONS.md Decision #1).
+ * REST / plugins can still send both; clearing here keeps planner.days and
+ * Today membership consistent so the same task is not placed twice (#11263).
+ */
+const withExclusiveDueFields = <T extends Partial<Task>>(fields: T): T => {
+  if (typeof fields.dueWithTime !== 'number') {
+    return fields;
+  }
+  return { ...fields, dueDay: undefined };
+};
+
 const handleAddTask = (
   state: RootState,
   task: TaskWithTags,
@@ -76,22 +91,32 @@ const handleAddTask = (
   if (state[TASK_FEATURE_NAME].entities[task.id]) return state;
   let updatedState = state;
 
+  // dueWithTime takes priority; drop a conflicting dueDay before Today /
+  // planner placement so a dual-field create cannot land in both buckets.
+  const exclusiveTask = withExclusiveDueFields(task);
+
   // Determine if task should be added to Today tag
   const todayStr = state[appStateFeatureKey]?.todayStr ?? getDbDateStr();
-  const shouldAddToToday = task.dueDay === todayStr;
+  const startOfNextDayDiffMs = state[appStateFeatureKey]?.startOfNextDayDiffMs ?? 0;
+  const shouldAddToToday =
+    typeof exclusiveTask.dueWithTime === 'number'
+      ? isTodayWithOffset(exclusiveTask.dueWithTime, todayStr, startOfNextDayDiffMs)
+      : exclusiveTask.dueDay === todayStr;
 
   // Add task to task state
   // IMPORTANT: TODAY_TAG should NEVER be in task.tagIds (virtual tag pattern)
-  // Membership is determined by task.dueDay, TODAY_TAG.taskIds only stores ordering
+  // Membership is determined by dueDay/dueWithTime, TODAY_TAG.taskIds only stores ordering
   // See: ARCHITECTURE-DECISIONS.md Decision #2
-  const taskTagIds = task.tagIds.filter((id) => id !== TODAY_TAG.id);
+  const taskTagIds = exclusiveTask.tagIds.filter((id) => id !== TODAY_TAG.id);
+  // A repeat instance takes the place of the previous one (#10812)
+  const anchorId = getPreviousRepeatInstanceId(state, exclusiveTask);
 
   const newTask: Task = {
     ...DEFAULT_TASK,
-    ...task,
+    ...exclusiveTask,
     tagIds: taskTagIds,
-    timeSpent: calcTotalTimeSpent(task.timeSpentOnDay || {}),
-    projectId: task.projectId || '',
+    timeSpent: calcTotalTimeSpent(exclusiveTask.timeSpentOnDay || {}),
+    projectId: exclusiveTask.projectId || '',
   };
   updatedState = {
     ...updatedState,
@@ -109,7 +134,12 @@ const handleAddTask = (
       isAddToBacklog && project.isEnableBacklog ? 'backlogTaskIds' : 'taskIds';
 
     updatedState = updateProject(updatedState, task.projectId, {
-      [targetList]: addTaskToList(project[targetList], task.id, isAddToBottom),
+      [targetList]: addTaskToListAtAnchor(
+        project[targetList],
+        task.id,
+        anchorId,
+        isAddToBottom,
+      ),
     });
   }
 
@@ -125,9 +155,10 @@ const handleAddTask = (
     (tagId): Update<Tag> => ({
       id: tagId,
       changes: {
-        taskIds: addTaskToList(
+        taskIds: addTaskToListAtAnchor(
           getTag(updatedState, tagId).taskIds,
           task.id,
+          anchorId,
           isAddToBottom,
         ),
       },
@@ -136,13 +167,14 @@ const handleAddTask = (
 
   updatedState = updateTags(updatedState, tagUpdates);
 
-  // Update planner days if task has a future dueDay
-  if (task.dueDay && task.dueDay !== todayStr) {
+  // Untimed future dueDay only — a timed task belongs in its dueWithTime slot
+  // (#11263); exclusiveTask.dueDay is already cleared when dueWithTime is set.
+  if (exclusiveTask.dueDay && exclusiveTask.dueDay !== todayStr) {
     const plannerState = updatedState[plannerFeatureKey as keyof RootState] as any;
     const daysCopy = { ...plannerState.days };
-    const existingTaskIds = daysCopy[task.dueDay] || [];
+    const existingTaskIds = daysCopy[exclusiveTask.dueDay] || [];
 
-    daysCopy[task.dueDay] = unique(
+    daysCopy[exclusiveTask.dueDay] = unique(
       isAddToBottom ? [...existingTaskIds, task.id] : [task.id, ...existingTaskIds],
     );
 
@@ -225,6 +257,11 @@ const handleConvertToMainTask = (
         ...(isPlanForToday && !task.dueWithTime
           ? {
               dueDay: todayStr,
+              // A remote day-only promotion can replay over an appointment.
+              // Leave untimed reminders and the separate DONE rule alone.
+              ...(storedTask?.dueWithTime && !isDone
+                ? { dueWithTime: undefined, remindAt: undefined }
+                : {}),
             }
           : {}),
         // Dragging a subtask onto the work-view DONE list converts it to a
@@ -826,6 +863,15 @@ const handleUpdateTask = (
     currentTask,
   );
 
+  // Mutual exclusivity: setting dueWithTime clears dueDay so planner.days and
+  // the timed slot cannot both claim the same task (#11263 / Decision #1).
+  if (typeof cleanedTaskUpdate.changes.dueWithTime === 'number') {
+    cleanedTaskUpdate = {
+      ...cleanedTaskUpdate,
+      changes: withExclusiveDueFields(cleanedTaskUpdate.changes),
+    };
+  }
+
   // Subtasks inherit their project from the parent, and only an existing
   // project (or '' for no project) is a usable destination for a top-level
   // task. Archived projects remain valid during replay because their archive
@@ -1018,50 +1064,16 @@ const handleUpdateTask = (
         ]);
       }
     }
+  } else if (hasDueDayChange && newDueDay === undefined && currentTask.dueDay) {
+    // An explicit `dueDay: undefined` (withExclusiveDueFields above, when
+    // dueWithTime is set via the REST API or a plugin) must still leave the old
+    // planner day: selectAllTasksDueToday reads planner.days without checking
+    // dueWithTime (#11522). TODAY_TAG.taskIds only orders, and the task may
+    // still be timed for today, so it stays.
+    updatedState = removeTaskFromPlannerDays(updatedState, taskId);
   }
 
   return updatedState;
-};
-
-const handleTagUpdates = (
-  state: RootState,
-  taskId: string,
-  oldTagIds: string[],
-  newTagIds: string[],
-): RootState => {
-  // PERF: Use Sets for O(1) lookups instead of O(n) Array.includes()
-  const oldTagIdSet = new Set(oldTagIds);
-  const newTagIdSet = new Set(newTagIds);
-  // Filter TODAY_TAG from both sides - it's a virtual tag where membership is
-  // determined by task.dueDay, not by being in tagIds
-  const tagsToRemoveFrom = oldTagIds
-    .filter((oldId) => !newTagIdSet.has(oldId))
-    .filter((oldId) => oldId !== TODAY_TAG.id)
-    .filter((tagId) => state[TAG_FEATURE_NAME].entities[tagId]); // Only existing tags
-  const tagsToAddTo = newTagIds
-    .filter((newId) => !oldTagIdSet.has(newId))
-    .filter((newId) => newId !== TODAY_TAG.id)
-    .filter((tagId) => state[TAG_FEATURE_NAME].entities[tagId]); // Only existing tags
-
-  const removeUpdates = tagsToRemoveFrom.map(
-    (tagId): Update<Tag> => ({
-      id: tagId,
-      changes: {
-        taskIds: getTag(state, tagId).taskIds.filter((id) => id !== taskId),
-      },
-    }),
-  );
-
-  const addUpdates = tagsToAddTo.map(
-    (tagId): Update<Tag> => ({
-      id: tagId,
-      changes: {
-        taskIds: unique([taskId, ...getTag(state, tagId).taskIds]),
-      },
-    }),
-  );
-
-  return updateTags(state, [...removeUpdates, ...addUpdates]);
 };
 
 // =============================================================================

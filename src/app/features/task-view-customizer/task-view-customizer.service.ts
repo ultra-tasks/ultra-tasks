@@ -1,4 +1,8 @@
-import { getTaskPriority } from '../tasks/task-priority.const';
+import {
+  getTaskPriority,
+  TASK_PRIORITY_LABEL_KEY,
+  TASK_PRIORITY_LEVELS,
+} from '../tasks/task-priority.const';
 import { computed, effect, Injectable, inject, signal } from '@angular/core';
 import { Observable, animationFrameScheduler, combineLatest, of } from 'rxjs';
 import { map, observeOn, switchMap, take } from 'rxjs/operators';
@@ -15,6 +19,7 @@ import { WorkContextService } from '../work-context/work-context.service';
 import { WorkContextType } from '../work-context/work-context.model';
 import { ProjectService } from '../project/project.service';
 import { TagService } from '../tag/tag.service';
+import { MenuTreeKind, MenuTreeTreeNode } from '../menu-tree/store/menu-tree.model';
 import { MenuTreeService } from '../menu-tree/menu-tree.service';
 import {
   SortOption,
@@ -38,6 +43,7 @@ import { LanguageService } from 'src/app/core/language/language.service';
 import { TranslateService } from '@ngx-translate/core';
 import { T } from '../../t.const';
 import { parseDbDateStr } from '../../util/parse-db-date-str';
+import { getProjectDisplayTitle } from '../../util/get-project-display-title.util';
 
 const GROUP_OPTIONS_NO_PROJECT = OPTIONS.group.list.filter(
   (opt) => opt.type !== GROUP_OPTION_TYPE.project,
@@ -47,10 +53,14 @@ const GROUP_OPTIONS_NO_PROJECT = OPTIONS.group.list.filter(
 // grouping and the drag-to-retag id-map agree on the exact strings).
 const NO_TAG_GROUP_KEY = 'No tag';
 const UNKNOWN_TAG_GROUP_KEY = 'Unknown tag';
+const NO_PROJECT_GROUP_KEY = 'No project';
+const NO_DATE_GROUP_KEY = 'No date';
 
 /** One group header of a grouped work view, in display order. */
 export interface CustomizedTaskGroup {
   key: string;
+  /** What the header shows: `key`, translated where the app and not the user named it. */
+  title: string;
   tasks: TaskWithSubTasks[];
   /**
    * Drag-to-retag target for tag groups, see `groupTagIdByKey`. `null` for every
@@ -76,6 +86,12 @@ export interface CustomizedUndoneTasks {
    * tag group reassigns its tags). Absent for non-tag groupings.
    */
   groupTagIdByKey?: Record<string, string | null>;
+}
+
+export interface ProjectFolderFilter {
+  id: string;
+  path: string;
+  projectIds: string[];
 }
 
 @Injectable({ providedIn: 'root' })
@@ -117,6 +133,32 @@ export class TaskViewCustomizerService {
   availableGroupOptions = computed(() =>
     this._isInProject() ? GROUP_OPTIONS_NO_PROJECT : OPTIONS.group.list,
   );
+
+  readonly projectFolders = computed(() => {
+    const folders: ProjectFolderFilter[] = [];
+    const walk = (nodes: MenuTreeTreeNode[], parent?: ProjectFolderFilter): void => {
+      for (const node of nodes) {
+        if (node.k === MenuTreeKind.FOLDER) {
+          const folder: ProjectFolderFilter = {
+            id: node.id,
+            path: parent ? `${parent.path} › ${node.name}` : node.name,
+            projectIds: [],
+          };
+          folders.push(folder);
+          walk(node.children, folder);
+          parent?.projectIds.push(...folder.projectIds);
+        } else if (node.k === MenuTreeKind.PROJECT) {
+          parent?.projectIds.push(node.id);
+        }
+      }
+    };
+    walk(this._menuTreeService.projectTree());
+    return folders;
+  });
+
+  private _foldersFor(filter: FilterOption): ProjectFolderFilter[] | undefined {
+    return filter.type === FILTER_OPTION_TYPE.folder ? this.projectFolders() : undefined;
+  }
 
   private _stateByContext: Record<string, CustomizerContextState> = lsGetJSON<
     Record<string, CustomizerContextState>
@@ -228,7 +270,33 @@ export class TaskViewCustomizerService {
     ) {
       preset = String(getTaskPriority(preset));
     }
-    return currentFilter ? { ...currentFilter, preset } : DEFAULT_OPTIONS.filter;
+    if (!currentFilter) return DEFAULT_OPTIONS.filter;
+
+    const sanitized: FilterOption = {
+      ...currentFilter,
+      preset,
+    };
+    if (stored.type === FILTER_OPTION_TYPE.tag) {
+      if (stored.tagIds) sanitized.tagIds = stored.tagIds;
+      if (stored.tagFilterMode) sanitized.tagFilterMode = stored.tagFilterMode;
+    }
+    return sanitized;
+  }
+
+  /** Groups tasks by the selected grouping only (no filter/sort); null if ungrouped. */
+  groupTasksBySelectedGroup(tasks: TaskWithSubTasks[]): CustomizedTaskGroup[] | null {
+    const group = this.selectedGroup();
+    if (!group.type || !tasks.length) {
+      return null;
+    }
+    const grouped = this.applyGrouping(tasks, group.type);
+    return this._orderGroupKeys(grouped, group.type).map((key) => ({
+      key,
+      title: this._getGroupTitle(group.type, key),
+      tasks: grouped[key],
+      tagId: null,
+      newTaskPrefill: null,
+    }));
   }
 
   customizeUndoneTasks(
@@ -242,12 +310,20 @@ export class TaskViewCustomizerService {
       // Tag filtering, tag grouping and group order all read the tags; re-run
       // when their sidebar order or titles change, not only when tasks do.
       toObservable(this._tagOrderKey),
+      toObservable(computed(() => this._foldersFor(this.selectedFilter()))),
     ]).pipe(
       map(([tasks, sort, group, filter]) => {
         const normalizedFilterVal = filter.preset?.trim();
         const filterValueToUse = normalizedFilterVal ?? '';
+        // A deleted tag stays in stored tagIds, but the chip list hides it.
+        // Keep only ids that still exist so the list matches the chips.
+        const tagIds =
+          filter.type === FILTER_OPTION_TYPE.tag
+            ? this._existingTagIds(filter.tagIds ?? [])
+            : [];
+        const hasTagIds = tagIds.length > 0;
 
-        const isDefaultFilter = !filter.type || !filterValueToUse;
+        const isDefaultFilter = !filter.type || (!filterValueToUse && !hasTagIds);
         const isDefaultSort = !sort.type;
         const isDefaultGroup = !group.type;
 
@@ -257,7 +333,9 @@ export class TaskViewCustomizerService {
 
         const filtered = isDefaultFilter
           ? tasks
-          : this.applyFilter(tasks, filter.type, filterValueToUse);
+          : filter.type === FILTER_OPTION_TYPE.tag && hasTagIds
+            ? this._filterByTagIds(tasks, tagIds, filter.tagFilterMode)
+            : this.applyFilter(tasks, filter.type, filterValueToUse);
         const sorted = isDefaultSort
           ? filtered
           : this.applySort(filtered, sort.type, sort.order);
@@ -271,6 +349,7 @@ export class TaskViewCustomizerService {
         const groups = grouped
           ? this._orderGroupKeys(grouped, group.type).map((key) => ({
               key,
+              title: this._getGroupTitle(group.type, key),
               tasks: grouped[key],
               tagId: groupTagIdByKey?.[key] ?? null,
             }))
@@ -290,8 +369,15 @@ export class TaskViewCustomizerService {
       // default branch is store-driven only — emitting it on the same tick drops
       // the extra frame between a drag-drop dispatch and the list re-render that
       // otherwise surfaces as a snap-back flicker on drop.
-      switchMap(({ result, isDefault }) =>
-        isDefault ? of(result) : of(result).pipe(observeOn(animationFrameScheduler)),
+      //
+      // The first emission is never deferred: the list would otherwise render
+      // empty first and then animate every row in, and a search reveal that
+      // measures mid-animation scrolls to where the row was while the rows
+      // above it were still collapsed, leaving it focused off-screen. (#11482)
+      switchMap(({ result, isDefault }, index) =>
+        isDefault || index === 0
+          ? of(result)
+          : of(result).pipe(observeOn(animationFrameScheduler)),
       ),
     );
   }
@@ -309,17 +395,26 @@ export class TaskViewCustomizerService {
           return tasks.filter((t) => !t.tagIds.length);
         }
 
-        const tag = this._allTags().find((t) =>
-          t.title.toLowerCase().includes(value.toLowerCase().trim()),
+        return tasks.filter((task) =>
+          task.tagIds?.some((id) =>
+            this._allTags().some(
+              (tag) =>
+                tag.id === id && tag.title.toLowerCase().includes(value.toLowerCase()),
+            ),
+          ),
         );
-        if (!tag) return [];
-        return tasks.filter((task) => task.tagIds?.includes(tag.id));
+      case FILTER_OPTION_TYPE.folder: {
+        // A folder deleted in the meantime no longer filters.
+        const folder = this.projectFolders().find(({ id }) => id === value);
+        return folder
+          ? tasks.filter((task) => folder.projectIds.includes(task.projectId))
+          : tasks;
+      }
       case FILTER_OPTION_TYPE.project:
-        const project = this._allProjects.find((p) =>
-          p.title.toLowerCase().includes(value.toLowerCase().trim()),
-        );
-        if (!project) return [];
-        return tasks.filter((task) => task.projectId === project.id);
+        const projectIds = this._allProjects
+          .filter((p) => p.title.toLowerCase().includes(value.toLowerCase().trim()))
+          .map((p) => p.id);
+        return tasks.filter((task) => projectIds.includes(task.projectId));
       case FILTER_OPTION_TYPE.scheduledDate:
         return this._filterByDateFields(tasks, value, (t) => [t.dueDay, t.dueWithTime]);
       case FILTER_OPTION_TYPE.deadline:
@@ -471,13 +566,13 @@ export class TaskViewCustomizerService {
       (acc, task) => {
         if (groupType === GROUP_OPTION_TYPE.project) {
           const project = this._allProjects.find((p) => p.id === task.projectId);
-          const key = project ? project.title : 'No project';
+          const key = project ? project.title : NO_PROJECT_GROUP_KEY;
           acc[key] = acc[key] || [];
           acc[key].push(task);
         } else if (groupType === GROUP_OPTION_TYPE.scheduledDate) {
           const key =
             task.dueDay ||
-            (task.dueWithTime ? getDbDateStr(task.dueWithTime) : 'No date');
+            (task.dueWithTime ? getDbDateStr(task.dueWithTime) : NO_DATE_GROUP_KEY);
           acc[key] = acc[key] || [];
           acc[key].push(task);
         } else if (groupType === GROUP_OPTION_TYPE.deadline) {
@@ -490,11 +585,40 @@ export class TaskViewCustomizerService {
                 ));
           acc[key] = acc[key] || [];
           acc[key].push(task);
+        } else if (groupType === GROUP_OPTION_TYPE.priority) {
+          const priority = getTaskPriority(task.priority);
+          const key = priority
+            ? this._translateService.instant(TASK_PRIORITY_LABEL_KEY[priority])
+            : this._translateService.instant(
+                T.F.TASK_VIEW.CUSTOMIZER.GROUP_PRIORITY_NONE,
+              );
+          acc[key] = acc[key] || [];
+          acc[key].push(task);
         }
         return acc;
       },
       {} as Record<string, TaskWithSubTasks[]>,
     );
+  }
+
+  private _getGroupTitle(groupType: GroupOption['type'], key: string): string {
+    const translate = (translationKey: string): string =>
+      this._translateService.instant(translationKey);
+    if (groupType === GROUP_OPTION_TYPE.tag && !this._tagMetaByTitle().has(key)) {
+      if (key === NO_TAG_GROUP_KEY)
+        return translate(T.F.TASK_VIEW.CUSTOMIZER.GROUP_TAG_NONE);
+      if (key === UNKNOWN_TAG_GROUP_KEY)
+        return translate(T.F.TASK_VIEW.CUSTOMIZER.GROUP_TAG_UNKNOWN);
+    }
+    if (groupType === GROUP_OPTION_TYPE.scheduledDate && key === NO_DATE_GROUP_KEY) {
+      return translate(T.F.BOARDS.EDITOR.PLANNED_NO_DATE);
+    }
+    if (groupType === GROUP_OPTION_TYPE.project) {
+      const project = this._allProjects.find((p) => p.title === key);
+      if (project) return getProjectDisplayTitle(project, this._translateService);
+      if (key === NO_PROJECT_GROUP_KEY) return translate(T.G.WITHOUT_PROJECT);
+    }
+    return key;
   }
 
   /**
@@ -509,6 +633,19 @@ export class TaskViewCustomizerService {
   ): string[] {
     const keys = Object.keys(grouped);
     const ascending = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+
+    if (groupType === GROUP_OPTION_TYPE.priority) {
+      // Match priority sorting: high first, tasks without a priority last.
+      const order = [...TASK_PRIORITY_LEVELS]
+        .reverse()
+        .map((priority) =>
+          this._translateService.instant(TASK_PRIORITY_LABEL_KEY[priority]),
+        );
+      order.push(
+        this._translateService.instant(T.F.TASK_VIEW.CUSTOMIZER.GROUP_PRIORITY_NONE),
+      );
+      return keys.sort((a, b) => order.indexOf(a) - order.indexOf(b));
+    }
 
     if (groupType !== GROUP_OPTION_TYPE.tag) {
       return keys.sort(ascending);
@@ -600,14 +737,22 @@ export class TaskViewCustomizerService {
     const groupedByTagId = new Map<string, TaskWithSubTasks[]>();
     const unknownTagTasks: TaskWithSubTasks[] = [];
     const noTagTasks: TaskWithSubTasks[] = [];
+    // Inside a tag's own view every task carries that tag, so its group would
+    // just repeat the whole list (#9630). TODAY is virtual and never in tagIds,
+    // so this is a no-op there.
+    const contextTagId =
+      this._workContextService.activeWorkContextType === WorkContextType.TAG
+        ? this._workContextService.activeWorkContextId
+        : undefined;
 
     tasks.forEach((task) => {
-      if (!task.tagIds?.length) {
+      const tagIds = (task.tagIds ?? []).filter((tagId) => tagId !== contextTagId);
+      if (!tagIds.length) {
         noTagTasks.push(task);
         return;
       }
 
-      task.tagIds.forEach((tagId) => {
+      tagIds.forEach((tagId) => {
         if (tagById.has(tagId)) {
           const tagTasks = groupedByTagId.get(tagId) ?? [];
           tagTasks.push(task);
@@ -695,6 +840,29 @@ export class TaskViewCustomizerService {
         default:
           return true;
       }
+    });
+  }
+
+  /** Ids the chip list can still show: real tags, not Today and not deleted ones. */
+  private _existingTagIds(tagIds: string[]): string[] {
+    const known = new Set(
+      this._allTags()
+        .filter((tag) => tag.id !== TODAY_TAG.id)
+        .map((tag) => tag.id),
+    );
+    return tagIds.filter((id) => known.has(id));
+  }
+
+  private _filterByTagIds(
+    tasks: TaskWithSubTasks[],
+    tagIds: string[],
+    mode: 'OR' | 'AND' = 'OR',
+  ): TaskWithSubTasks[] {
+    return tasks.filter((task) => {
+      const taskTagIds = task.tagIds ?? [];
+      return mode === 'AND'
+        ? tagIds.every((tagId) => taskTagIds.includes(tagId))
+        : tagIds.some((tagId) => taskTagIds.includes(tagId));
     });
   }
 

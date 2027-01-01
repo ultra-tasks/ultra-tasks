@@ -1,7 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 import { select, Store } from '@ngrx/store';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { combineLatest, interval, Observable, of, timer } from 'rxjs';
+import { combineLatest, from, interval, Observable, of, timer } from 'rxjs';
 import {
   WorkContext,
   WorkContextAdvancedCfg,
@@ -17,6 +17,7 @@ import {
   delayWhen,
   distinctUntilChanged,
   filter,
+  catchError,
   first,
   map,
   mapTo,
@@ -367,9 +368,6 @@ export class WorkContextService {
     }),
   );
 
-  undoneTaskIds$: Observable<string[]> = this._store$.select(
-    selectUndoneTaskIdsForActiveContext,
-  );
   undoneBacklogTaskIds$: Observable<string[] | undefined> = this._store$.select(
     selectUndoneBacklogTaskIdsForActiveContext,
   );
@@ -386,13 +384,12 @@ export class WorkContextService {
     this.backlogTasks$,
   ]).pipe(map(([today, backlog]) => [...today, ...backlog]));
 
+  // Subscribed on demand only (task pickers, start-first shortcut): the selector
+  // recomputes on every time tracking tick, so it must not stay hot app-wide.
   startableTasksForActiveContext$: Observable<Task[]> = this._store$.pipe(
     select(selectStartableTasksForActiveContext),
-    shareReplay(1),
+    shareReplay({ bufferSize: 1, refCount: true }),
   );
-  startableTasksForActiveContext = toSignal(this.startableTasksForActiveContext$, {
-    initialValue: [],
-  });
 
   trackableTasksForActiveContext$: Observable<Task[]> = this._store$.pipe(
     select(selectTrackableTasksForActiveContext),
@@ -418,7 +415,16 @@ export class WorkContextService {
 
   doneTodayArchived$: Observable<number> =
     this._globalTrackingIntervalService.todayDateStr$.pipe(
-      switchMap(() => this.getDoneTodayInArchive()),
+      switchMap(() =>
+        from(this.getDoneTodayInArchive()).pipe(
+          // The work view waits for this count before rendering its empty
+          // state, so a failed archive read must not leave it pending forever.
+          catchError((err) => {
+            Log.err('[WorkContext] Failed to count archived tasks done today', err);
+            return of(0);
+          }),
+        ),
+      ),
     );
 
   isTodayList: boolean = false;
@@ -500,6 +506,18 @@ export class WorkContextService {
     distinctUntilChanged(fastArrayCompare),
   );
 
+  // What a keyboard move can pass. An appointment in the "Later Today" panel has
+  // no row in the main list, so passing it would look like nothing happened.
+  undoneTaskIds$: Observable<string[]> = combineLatest([
+    this._store$.select(selectUndoneTaskIdsForActiveContext),
+    this.undoneTasks$,
+  ]).pipe(
+    map(([ids, shownTasks]) => {
+      const shownIds = new Set(shownTasks.map((task) => task.id));
+      return ids.filter((id) => shownIds.has(id));
+    }),
+  );
+
   isHasTasksToWorkOn$: Observable<boolean> = this.undoneTasks$.pipe(
     map(hasTasksToWorkOn),
     distinctUntilChanged(),
@@ -512,9 +530,13 @@ export class WorkContextService {
     switchMap((isToday) =>
       isToday ? this._store$.select(selectAllTasksWithSubTasks) : this.mainListTasks$,
     ),
+    map((tasks) => tasks.filter((task) => task && task.isDone)),
+    // A time tracking tick re-emits the source with only the tracked (undone)
+    // task changed; skip the sort and Today filter when no done task changed.
+    distinctUntilChanged(fastArrayCompare),
     // Show completed tasks newest-first (by completion time) so the task you
     // just finished is at the top of the Done list.
-    map((tasks) => sortDoneTasksByDoneDate(tasks.filter((task) => task && task.isDone))),
+    map(sortDoneTasksByDoneDate),
   );
 
   // On Today only done tasks due or completed today are listed: rendering every
@@ -586,9 +608,9 @@ export class WorkContextService {
           return;
         }
 
-        if (urlAfterRedirects.match(/tag\/.+/)) {
+        if (urlAfterRedirects.match(/^\/tag\/.+/)) {
           this._setActiveContext(id, WorkContextType.TAG);
-        } else if (urlAfterRedirects.match(/project\/.+/)) {
+        } else if (urlAfterRedirects.match(/^\/project\/.+/)) {
           this._setActiveContext(id, WorkContextType.PROJECT);
         } else if (urlAfterRedirects.match(/timeline/)) {
           this._setActiveContext(TODAY_TAG.id, WorkContextType.TAG);
@@ -760,14 +782,17 @@ export class WorkContextService {
     if (!this.activeWorkContextId || !this.activeWorkContextType) {
       throw new Error('Invalid active work context');
     }
-    const currentBreakTime = (await this.getBreakTime$().pipe(first()).toPromise()) || 0;
-    const currentBreakNr = (await this.getBreakNr$().pipe(first()).toPromise()) || 0;
+    const ctx = { id: this.activeWorkContextId, type: this.activeWorkContextType };
+    // Not from activeWorkContextTTData$: it repeats old totals while an archive is
+    // read again, and these totals are saved and synced.
+    const { b = 0, bt = 0 } =
+      (await this._timeTrackingService.getWorkStartEndForWorkContext(ctx))[date] ?? {};
 
     this._store$.dispatch(
       updateWorkContextData({
-        ctx: { id: this.activeWorkContextId, type: this.activeWorkContextType },
+        ctx,
         date,
-        updates: { b: currentBreakNr + 1, bt: currentBreakTime + valToAdd },
+        updates: { b: b + 1, bt: bt + valToAdd },
       }),
     );
   }
@@ -856,9 +881,6 @@ export class WorkContextService {
   ): TaskWithSubTasks[] {
     if (!tasks) {
       return [];
-    }
-    if (this.activeWorkContextId !== TODAY_TAG.id) {
-      return tasks;
     }
 
     const now = Date.now();

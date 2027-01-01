@@ -44,6 +44,7 @@ export const sameLinkedPluginSource = (
 })
 export class PluginCacheService {
   private readonly _databases = new Map<string, Promise<IDBDatabase>>();
+  private readonly _openConnections = new Map<string, IDBDatabase>();
 
   private _getDB(name: string): Promise<IDBDatabase> {
     const existing = this._databases.get(name);
@@ -51,7 +52,16 @@ export class PluginCacheService {
 
     const opening = new Promise<IDBDatabase>((resolve, reject) => {
       const request = indexedDB.open(name, 1);
-      request.onsuccess = () => resolve(request.result);
+      request.onsuccess = () => {
+        const db = request.result;
+        db.addEventListener('close', () => this._forgetConnection(name, db));
+        db.addEventListener('versionchange', () => {
+          db.close();
+          this._forgetConnection(name, db);
+        });
+        this._openConnections.set(name, db);
+        resolve(db);
+      };
       request.onerror = () => reject(new Error('Failed to open IndexedDB'));
       request.onupgradeneeded = () => {
         request.result.createObjectStore(PLUGIN_STORE, { keyPath: 'id' });
@@ -69,13 +79,37 @@ export class PluginCacheService {
     mode: IDBTransactionMode,
     run: (store: IDBObjectStore) => IDBRequest<T>,
   ): Promise<T> {
-    const db = await this._getDB(database);
+    const transaction = await this._createTransaction(database, mode);
     return new Promise((resolve, reject) => {
-      const transaction = db.transaction(PLUGIN_STORE, mode);
       const request = run(transaction.objectStore(PLUGIN_STORE));
       transaction.oncomplete = () => resolve(request.result);
       transaction.onabort = () => reject(transaction.error);
     });
+  }
+
+  private async _createTransaction(
+    database: string,
+    mode: IDBTransactionMode,
+  ): Promise<IDBTransaction> {
+    const db = await this._getDB(database);
+    try {
+      return db.transaction(PLUGIN_STORE, mode);
+    } catch (error) {
+      if (!(error instanceof DOMException) || error.name !== 'InvalidStateError') {
+        throw error;
+      }
+      // A forced close can reject transactions before its close event arrives.
+      this._forgetConnection(database, db);
+      const reopened = await this._getDB(database);
+      return reopened.transaction(PLUGIN_STORE, mode);
+    }
+  }
+
+  private _forgetConnection(database: string, db: IDBDatabase): void {
+    if (this._openConnections.get(database) === db) {
+      this._openConnections.delete(database);
+      this._databases.delete(database);
+    }
   }
 
   /**
@@ -187,9 +221,8 @@ export class PluginCacheService {
     id: string,
     update: (current: CachedPlugin | undefined) => CachedPlugin,
   ): Promise<void> {
-    const db = await this._getDB(LINKED_CACHE_DB);
+    const transaction = await this._createTransaction(LINKED_CACHE_DB, 'readwrite');
     return new Promise((resolve, reject) => {
-      const transaction = db.transaction(PLUGIN_STORE, 'readwrite');
       const store = transaction.objectStore(PLUGIN_STORE);
       const get = store.get(id);
       let error: unknown;

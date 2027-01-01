@@ -1,5 +1,5 @@
 import { Router } from '@angular/router';
-import { fakeAsync, TestBed, tick } from '@angular/core/testing';
+import { fakeAsync, flushMicrotasks, TestBed, tick } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { Store } from '@ngrx/store';
 import { NEVER, Observable, of, ReplaySubject, Subject } from 'rxjs';
@@ -25,6 +25,8 @@ import { DialogViewTaskRemindersComponent } from '../tasks/dialog-view-task-remi
 import { DateService } from '../../core/date/date.service';
 import { IS_ELECTRON_TOKEN } from '../../app.constants';
 import { getRepeatableTaskId } from '../task-repeat-cfg/get-repeatable-task-id.util';
+import { closeAudioContext } from '../../util/audio-context';
+import { startLoopingAlarm, stopLoopingAlarm } from '../../util/looping-alarm';
 import { TaskRepeatCfgService } from '../task-repeat-cfg/task-repeat-cfg.service';
 import {
   DEFAULT_TASK_REPEAT_CFG,
@@ -37,6 +39,7 @@ describe('ReminderModule dialog opening', () => {
   let remindersActive$: Subject<TaskWithReminderData[]>;
   let syncDone$: Subject<void>;
   let isFocusWindow: boolean;
+  let useAlarmStyleReminders: boolean;
 
   const reminder = {
     id: 'task-1',
@@ -53,6 +56,7 @@ describe('ReminderModule dialog opening', () => {
       'focusAppAfterNotification',
     ]);
     isFocusWindow = false;
+    useAlarmStyleReminders = false;
 
     const taskServiceSpy = jasmine.createSpyObj('TaskService', ['currentTaskId']);
     taskServiceSpy.currentTaskId.and.returnValue(null);
@@ -97,7 +101,12 @@ describe('ReminderModule dialog opening', () => {
         },
         {
           provide: SyncTriggerService,
-          useValue: { afterInitialSyncDoneAndDataLoadedInitially$: syncDone$ },
+          useValue: {
+            // SuperSync opens the lenient gate right after load; the dialog must
+            // wait for the strict one so it doesn't show reminders done elsewhere
+            afterInitialSyncDoneAndDataLoadedInitially$: of(true),
+            afterInitialSyncDoneStrict$: syncDone$,
+          },
         },
         {
           provide: SyncWrapperService,
@@ -106,7 +115,9 @@ describe('ReminderModule dialog opening', () => {
         { provide: Store, useValue: jasmine.createSpyObj('Store', ['dispatch']) },
         {
           provide: GlobalConfigService,
-          useValue: { cfg: () => ({ reminder: { isFocusWindow } }) },
+          useValue: {
+            cfg: () => ({ reminder: { isFocusWindow, useAlarmStyleReminders } }),
+          },
         },
         {
           provide: CapacitorReminderService,
@@ -123,6 +134,38 @@ describe('ReminderModule dialog opening', () => {
     syncDone$.next();
     tick(1000);
     remindersActive$.next([reminder]);
+  };
+
+  const mockAudioSources = (): jasmine.SpyObj<AudioBufferSourceNode>[] => {
+    const sources: jasmine.SpyObj<AudioBufferSourceNode>[] = [];
+    closeAudioContext();
+    spyOn(window as any, 'AudioContext').and.returnValue({
+      state: 'running',
+      destination: {},
+      close: jasmine.createSpy('close'),
+      suspend: jasmine.createSpy('suspend').and.resolveTo(undefined),
+      createBufferSource: () => {
+        const source = jasmine.createSpyObj<AudioBufferSourceNode>('source', [
+          'connect',
+          'disconnect',
+          'start',
+          'stop',
+        ]);
+        sources.push(source);
+        return source;
+      },
+      createGain: () => ({
+        gain: {},
+        connect: () => undefined,
+        disconnect: () => undefined,
+      }),
+      decodeAudioData: () => Promise.resolve({}),
+    });
+    spyOn(window, 'fetch').and.resolveTo({
+      ok: true,
+      arrayBuffer: () => Promise.resolve(new ArrayBuffer(8)),
+    } as Response);
+    return sources;
   };
 
   it('focuses the app via the delayed notification path when the setting is on (#10410)', fakeAsync(() => {
@@ -142,6 +185,20 @@ describe('ReminderModule dialog opening', () => {
     expect(uiHelperSpy.focusApp).not.toHaveBeenCalled();
   }));
 
+  it('waits for the strict initial sync before opening the dialog', fakeAsync(() => {
+    TestBed.inject(ReminderModule);
+    tick(5000);
+    remindersActive$.next([reminder]);
+
+    expect(matDialogSpy.open).not.toHaveBeenCalled();
+
+    syncDone$.next();
+    tick(1000);
+    remindersActive$.next([reminder]);
+
+    expect(matDialogSpy.open).toHaveBeenCalledTimes(1);
+  }));
+
   it('opens task reminder dialog as dismissable (no disableClose)', fakeAsync(() => {
     TestBed.inject(ReminderModule);
 
@@ -155,6 +212,49 @@ describe('ReminderModule dialog opening', () => {
         reminders: [reminder],
       },
     });
+  }));
+
+  it('loops the alarm and focuses the app until the dialog closes when alarm-style is on', fakeAsync(() => {
+    useAlarmStyleReminders = true;
+    const afterClosed$ = new Subject<void>();
+    matDialogSpy.open.and.returnValue({ afterClosed: () => afterClosed$ } as never);
+    const sources = mockAudioSources();
+
+    triggerReminder();
+    flushMicrotasks();
+
+    expect(uiHelperSpy.focusAppAfterNotification).toHaveBeenCalledOnceWith({
+      isReminder: true,
+    });
+    expect(sources[0].loop).toBe(true);
+    expect(sources[0].start).toHaveBeenCalled();
+
+    afterClosed$.next();
+    flushMicrotasks();
+
+    expect(sources[0].stop).toHaveBeenCalled();
+    closeAudioContext();
+  }));
+
+  it('keeps a newer alarm loop running when the dialog closes', fakeAsync(() => {
+    useAlarmStyleReminders = true;
+    const afterClosed$ = new Subject<void>();
+    matDialogSpy.open.and.returnValue({ afterClosed: () => afterClosed$ } as never);
+    const sources = mockAudioSources();
+
+    triggerReminder();
+    flushMicrotasks();
+    // e.g. the focus-mode break-end alarm replaces the bell
+    startLoopingAlarm('positive.mp3', 50);
+    flushMicrotasks();
+
+    afterClosed$.next();
+    flushMicrotasks();
+
+    expect(sources.length).toBe(2);
+    expect(sources[1].stop).not.toHaveBeenCalled();
+    stopLoopingAlarm();
+    closeAudioContext();
   }));
 });
 
@@ -291,7 +391,10 @@ describe('ReminderModule iOS notification actions', () => {
         { provide: TaskRepeatCfgService, useValue: taskRepeatCfgServiceSpy },
         {
           provide: SyncTriggerService,
-          useValue: { afterInitialSyncDoneAndDataLoadedInitially$: NEVER },
+          useValue: {
+            afterInitialSyncDoneAndDataLoadedInitially$: NEVER,
+            afterInitialSyncDoneStrict$: NEVER,
+          },
         },
         { provide: SyncWrapperService, useValue: syncWrapperSpy },
         { provide: Store, useValue: storeSpy },
@@ -769,7 +872,10 @@ describe('ReminderModule _handleAfterDataLoaded gate (#8551)', () => {
         },
         {
           provide: SyncTriggerService,
-          useValue: { afterInitialSyncDoneAndDataLoadedInitially$: gate$ },
+          useValue: {
+            afterInitialSyncDoneAndDataLoadedInitially$: gate$,
+            afterInitialSyncDoneStrict$: NEVER,
+          },
         },
         {
           provide: SyncWrapperService,

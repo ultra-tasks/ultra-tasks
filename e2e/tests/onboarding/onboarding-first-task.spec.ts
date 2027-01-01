@@ -94,8 +94,7 @@ const addTaskViaComposer = async (page: Page, title: string): Promise<void> => {
   const input = composer.locator('.main-input');
   await input.fill(title);
   await input.press('Enter');
-  await expect(composer).toBeVisible();
-  await input.press('Escape');
+  // The first task closes the composer after a pause, so the task and its tip show.
   await expect(composer).toBeHidden();
 };
 
@@ -141,6 +140,61 @@ test.describe('First-run onboarding', () => {
       page.locator('task').filter({ hasText: 'Optional: getting started tips' }),
     ).toBeVisible();
     assertNoRuntimeBrowserErrors(runtimeErrors, 'onboarding inbox');
+    await page.close();
+  });
+
+  // Typing on after the first Enter used to land on the new task's row, where
+  // each letter is a shortcut: "Do laundry" marked the first task done.
+  test('keeps the composer open for someone who types the next task right away', async ({
+    isolatedContext,
+  }) => {
+    const page = await isolatedContext.newPage();
+    const runtimeErrors = attachPageErrorCollector(page, 'onboarding rapid add');
+    installDevErrorDialogHandler(page, 'onboarding rapid add');
+    await openFreshApp(page, { withExamples: false });
+    await expect(page.locator(ADD_TASK_ROW).first()).toBeVisible();
+    await openGlobalAddTaskBar(page);
+    const composer = page.locator('add-task-bar.global');
+    await composer.locator('.main-input').fill('Buy milk');
+    await page.keyboard.press('Enter');
+    await expect(page.locator('task')).toHaveCount(1);
+    await page.keyboard.type('Do laundry');
+    await page.keyboard.press('Enter');
+
+    await expect(page.locator('task task-title')).toHaveText(['Do laundry', 'Buy milk']);
+    await expect(page.locator('task.isDone')).toHaveCount(0);
+    await expect(page.locator('mat-dialog-container')).toHaveCount(0);
+    await expect(composer).toBeVisible();
+
+    // The tip waits until the user closes the composer.
+    await page.keyboard.press('Escape');
+    await expect(composer).toBeHidden();
+    await expect(page.locator('onboarding-hint')).toContainText(MODEL_TIP);
+    assertNoRuntimeBrowserErrors(runtimeErrors, 'onboarding rapid add');
+    await page.close();
+  });
+
+  // Nothing on Today shows a task planned for another day, so say it was saved.
+  test('confirms a first task that is planned for tomorrow', async ({
+    isolatedContext,
+  }) => {
+    const page = await isolatedContext.newPage();
+    const runtimeErrors = attachPageErrorCollector(page, 'onboarding tomorrow');
+    installDevErrorDialogHandler(page, 'onboarding tomorrow');
+    await openFreshApp(page, { withExamples: true });
+    await expect(page.locator('onboarding-hint')).toContainText(CREATE_TASK_HINT);
+    // Seeding the example task is not worth a message.
+    await expect(page.locator(INBOX_NAV_ITEM)).toHaveClass(/has-tasks/);
+    await expect(page.locator('snack-custom')).toHaveCount(0);
+
+    await openGlobalAddTaskBar(page);
+    const input = page.locator('add-task-bar.global .main-input');
+    await input.fill('Call dentist @tomorrow ');
+    await input.press('Enter');
+
+    await expect(page.locator('snack-custom')).toContainText('Call dentist');
+    await expect(page.locator('task')).toHaveCount(0);
+    assertNoRuntimeBrowserErrors(runtimeErrors, 'onboarding tomorrow');
     await page.close();
   });
 
@@ -398,8 +452,13 @@ test.describe('First-run onboarding', () => {
       // The drawer no longer lists Inbox (the bar has it), so it is the drawer itself.
       await expect(page.locator('.nav-sidenav.mobile')).toBeVisible();
       await expect(hint).toHaveCount(0);
+      // Taps are ignored while the drawer slides in (#10820); wait it out.
+      await expect(page.locator('.nav-sidenav.mobile')).not.toHaveCSS(
+        'pointer-events',
+        'none',
+      );
       await page.locator('.mobile-menu-close').tap();
-      await expect(page.locator('.nav-sidenav.mobile')).toBeHidden();
+      await expect(page.locator('.nav-sidenav.mobile')).not.toBeInViewport();
       await expect(hint).toContainText(INBOX_TIP);
       await hint.getByRole('button', { name: 'Close tip' }).tap();
       await expect(hint).toHaveCount(0);

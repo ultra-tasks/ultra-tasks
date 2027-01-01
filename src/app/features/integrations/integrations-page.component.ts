@@ -31,6 +31,7 @@ import { selectProjectFeatureState } from '../project/store/project.selectors';
 import { DialogEditIssueProviderComponent } from '../issue/dialog-edit-issue-provider/dialog-edit-issue-provider.component';
 import { DialogConfirmComponent } from '../../ui/dialog-confirm/dialog-confirm.component';
 import { getIssueProviderTooltip } from '../issue/mapping-helper/get-issue-provider-tooltip';
+import { isImeKeyEvent } from '../../util/is-ime-key-event';
 import { T } from '../../t.const';
 import { PlainspaceReconnectNoticeComponent } from '../plainspace/reconnect-notice/plainspace-reconnect-notice.component';
 import { PluginService } from '../../plugins/plugin.service';
@@ -380,6 +381,12 @@ export class IntegrationsPageComponent {
     this.data.setPinnedSearch(provider.id, pinnedSearch);
     this.browseProvider.set({ ...provider, pinnedSearch });
   }
+  onSourceSearchKeydown(ev: KeyboardEvent): void {
+    if (ev.key === 'Enter' && !isImeKeyEvent(ev)) {
+      void this.searchSource();
+    }
+  }
+
   async searchSource(): Promise<void> {
     const provider = this.browseProvider();
     if (!provider) return;

@@ -1,4 +1,4 @@
-import { createEntityAdapter, EntityAdapter } from '@ngrx/entity';
+import { createEntityAdapter, EntityAdapter, Update } from '@ngrx/entity';
 import {
   Action,
   createFeatureSelector,
@@ -15,7 +15,6 @@ import { DEFAULT_SIMPLE_COUNTERS } from '../simple-counter.const';
 import { arrayToDictionary } from '../../../util/array-to-dictionary';
 import { loadAllData } from '../../../root-store/meta/load-all-data.action';
 import { updateAllInDictionary } from '../../../util/update-all-in-dictionary';
-import { Update } from '@ngrx/entity';
 import {
   addSimpleCounter,
   decreaseSimpleCounterCounterToday,
@@ -33,9 +32,9 @@ import {
   updateAllSimpleCounters,
   updateSimpleCounter,
   updateSimpleCounterOrder,
-  upsertSimpleCounter,
 } from './simple-counter.actions';
 import { PersistentActionMeta } from '../../../op-log/core/persistent-action.interface';
+import { applyClearedFields } from '../../../util/cleared-update-fields';
 
 export const SIMPLE_COUNTER_FEATURE_NAME = 'simpleCounter';
 
@@ -49,6 +48,10 @@ export const { selectIds, selectEntities, selectAll, selectTotal } =
 export const selectAllSimpleCounters = createSelector(
   selectSimpleCounterFeatureState,
   selectAll,
+);
+export const selectSimpleCounterEntities = createSelector(
+  selectSimpleCounterFeatureState,
+  selectEntities,
 );
 export const selectSimpleCounterById = createSelector(
   selectSimpleCounterFeatureState,
@@ -320,12 +323,16 @@ const _reducer = createReducer<SimpleCounterState>(
     adapter.addOne(simpleCounter, state),
   ),
 
-  on(updateSimpleCounter, (state, { simpleCounter }) =>
-    adapter.updateOne(simpleCounter, state),
-  ),
-
-  on(upsertSimpleCounter, (state, { simpleCounter }) =>
-    adapter.upsertOne(simpleCounter, state),
+  on(updateSimpleCounter, (state, { simpleCounter, clearedFields }) =>
+    // Restore keys that JSON serialization dropped from a replayed op's
+    // changes (`{ someField: undefined }`) — see issue #9776 / #12445.
+    adapter.updateOne(
+      {
+        ...simpleCounter,
+        changes: applyClearedFields(simpleCounter.changes, clearedFields),
+      },
+      state,
+    ),
   ),
 
   on(deleteSimpleCounter, (state, { id }) => adapter.removeOne(id, state)),

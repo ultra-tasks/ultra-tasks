@@ -292,6 +292,19 @@ describe('LocalRestApiTaskRepeatCfgRoutesService', () => {
       expect(createdCfg().startDate).toBe('2026-10-10');
     });
 
+    it("keeps the task's due→deadline gap, like the repeat dialog (#10983)", async () => {
+      tasks['due'] = { ...tasks['due'], deadlineDay: '2026-10-13' };
+      await handle(request('POST', '/task-repeat-cfgs', { taskId: 'due' }));
+
+      expect(createdCfg().deadlineOffsetDays).toBe(3);
+    });
+
+    it('sets no deadline offset for a task without deadline', async () => {
+      await handle(request('POST', '/task-repeat-cfgs', { taskId: 'due' }));
+
+      expect(createdCfg().deadlineOffsetDays).toBeUndefined();
+    });
+
     it("takes over the task's time with the default reminder", async () => {
       await handle(request('POST', '/task-repeat-cfgs', { taskId: 'timed' }));
 
@@ -377,6 +390,73 @@ describe('LocalRestApiTaskRepeatCfgRoutesService', () => {
           skipOverdue: false,
         }),
       );
+    });
+
+    it('treats a partial custom weekly weekday list as the complete selection', async () => {
+      const response = await handle(
+        request('POST', '/task-repeat-cfgs', {
+          taskId: 't1',
+          quickSetting: 'CUSTOM',
+          repeatCycle: 'WEEKLY',
+          wednesday: true,
+        }),
+      );
+
+      expect(response.status).toBe(201);
+      expect(createdCfg()).toEqual(
+        jasmine.objectContaining({
+          monday: false,
+          tuesday: false,
+          wednesday: true,
+          thursday: false,
+          friday: false,
+          saturday: false,
+          sunday: false,
+        }),
+      );
+    });
+
+    it('preserves default weekdays when a custom weekly create omits weekdays', async () => {
+      for (const schedule of [{ repeatCycle: 'WEEKLY' }, {}] as const) {
+        const response = await handle(
+          request('POST', '/task-repeat-cfgs', {
+            taskId: 't1',
+            quickSetting: 'CUSTOM',
+            repeatEvery: 2,
+            ...schedule,
+          }),
+        );
+
+        expect(response.status).toBe(201);
+        expect(createdCfg()).toEqual(
+          jasmine.objectContaining({
+            repeatCycle: 'WEEKLY',
+            repeatEvery: 2,
+            monday: true,
+            tuesday: true,
+            wednesday: true,
+            thursday: true,
+            friday: true,
+            saturday: false,
+            sunday: false,
+          }),
+        );
+      }
+    });
+
+    it('rejects an explicitly empty custom weekly weekday selection', async () => {
+      const response = await handle(
+        request('POST', '/task-repeat-cfgs', {
+          taskId: 't1',
+          quickSetting: 'CUSTOM',
+          repeatCycle: 'WEEKLY',
+          wednesday: false,
+        }),
+      );
+
+      expect(response.status).toBe(400);
+      expect(errorCode(response)).toBe('INVALID_INPUT');
+      expectNoDispatch();
     });
 
     it('honours explicit isPaused and skipOverdue', async () => {
@@ -603,6 +683,56 @@ describe('LocalRestApiTaskRepeatCfgRoutesService', () => {
         'weekly',
         { startDate: '2099-03-12', wednesday: false, thursday: true },
         false,
+      );
+    });
+
+    it('replaces the whole custom weekday selection when a day is provided', async () => {
+      const response = await handle(
+        request('PATCH', '/task-repeat-cfgs/weekly', {
+          quickSetting: 'CUSTOM',
+          friday: true,
+        }),
+      );
+
+      expect(response.status).toBe(200);
+      expect(data<TaskRepeatCfg>(response)).toEqual(
+        jasmine.objectContaining({
+          quickSetting: 'CUSTOM',
+          monday: false,
+          tuesday: false,
+          wednesday: false,
+          thursday: false,
+          friday: true,
+          saturday: false,
+          sunday: false,
+        }),
+      );
+      expect(repeatCfgServiceMock.updateTaskRepeatCfg).toHaveBeenCalledOnceWith(
+        'weekly',
+        jasmine.objectContaining({
+          quickSetting: 'CUSTOM',
+          wednesday: false,
+          friday: true,
+        }),
+        false,
+      );
+    });
+
+    it('preserves custom weekdays when PATCH changes only the interval', async () => {
+      const response = await handle(
+        request('PATCH', '/task-repeat-cfgs/weekly', {
+          quickSetting: 'CUSTOM',
+          repeatEvery: 3,
+        }),
+      );
+
+      expect(response.status).toBe(200);
+      expect(data<TaskRepeatCfg>(response)).toEqual(
+        jasmine.objectContaining({
+          repeatEvery: 3,
+          wednesday: true,
+          friday: false,
+        }),
       );
     });
 

@@ -3,8 +3,10 @@ import { Store } from '@ngrx/store';
 import { OperationLogHydratorService } from './operation-log-hydrator.service';
 import { OperationLogStoreService } from './operation-log-store.service';
 import { OperationLogMigrationService } from './operation-log-migration.service';
-import { SchemaMigrationService } from './schema-migration.service';
-import { CURRENT_SCHEMA_VERSION } from './schema-migration.service';
+import {
+  SchemaMigrationService,
+  CURRENT_SCHEMA_VERSION,
+} from './schema-migration.service';
 import { OperationLogSnapshotService } from './operation-log-snapshot.service';
 import { OperationLogRecoveryService } from './operation-log-recovery.service';
 import { SyncHydrationService } from './sync-hydration.service';
@@ -124,6 +126,7 @@ describe('OperationLogHydratorService retryFailedRemoteOps (integration, real st
           provide: ValidateStateService,
           useValue: {
             validateState: () => Promise.resolve({ isValid: true, typiaErrors: [] }),
+            validateStateWhenIdle: () => undefined,
           },
         },
         {

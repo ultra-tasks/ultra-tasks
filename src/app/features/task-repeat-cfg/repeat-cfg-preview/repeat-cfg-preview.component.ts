@@ -16,8 +16,9 @@ import { MatIcon } from '@angular/material/icon';
 import { MatTooltip } from '@angular/material/tooltip';
 import { TagListComponent } from '../../tag/tag-list/tag-list.component';
 import { DateTimeFormatService } from '../../../core/date-time-format/date-time-format.service';
-import { formatMonthDay } from '../../../util/format-month-day.util';
+import { formatMonthDayWithYearIfNeeded } from '../../../util/format-month-day.util';
 import { dateStrToUtcDate } from '../../../util/date-str-to-utc-date';
+import { GlobalTrackingIntervalService } from '../../../core/global-tracking-interval/global-tracking-interval.service';
 import { LocalDateStrPipe } from '../../../ui/pipes/local-date-str.pipe';
 
 @Component({
@@ -31,9 +32,11 @@ export class RepeatCfgPreviewComponent {
   private _matDialog = inject(MatDialog);
   private _translateService = inject(TranslateService);
   private _dateTimeFormatService = inject(DateTimeFormatService);
+  private _globalTrackingIntervalService = inject(GlobalTrackingIntervalService);
 
   repeatCfg = input.required<TaskRepeatCfg>();
   nextDay = input<string | null>(null);
+  todayDateStr = this._globalTrackingIntervalService.todayDateStr;
 
   @HostBinding('class.isPaused') get isPaused(): boolean {
     return this.repeatCfg().isPaused;
@@ -67,9 +70,10 @@ export class RepeatCfgPreviewComponent {
   }
 
   private _monthDay(day: string): string {
-    return formatMonthDay(
+    return formatMonthDayWithYearIfNeeded(
       dateStrToUtcDate(day),
       this._dateTimeFormatService.currentLocale(),
+      dateStrToUtcDate(this.todayDateStr()),
     );
   }
 }

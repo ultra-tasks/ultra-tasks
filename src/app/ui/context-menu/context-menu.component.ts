@@ -1,32 +1,28 @@
 import {
-  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
   inject,
-  Injector,
   input,
   OnInit,
-  TemplateRef,
   viewChild,
 } from '@angular/core';
-import { InputModalityDetector } from '@angular/cdk/a11y';
-import {
-  MatMenu,
-  MatMenuContent,
-  MatMenuItem,
-  MatMenuTrigger,
-} from '@angular/material/menu';
+import { FocusMonitor, InputModalityDetector } from '@angular/cdk/a11y';
+import { MatMenu, MatMenuItem, MatMenuTrigger } from '@angular/material/menu';
 import { MatIconButton } from '@angular/material/button';
-import { NgTemplateOutlet } from '@angular/common';
-import { take } from 'rxjs/operators';
 import { isTouchActive } from '../../util/input-intent';
 import { UI_LONG_PRESS_DURATION, UI_LONG_PRESS_MOVE_TOLERANCE_PX } from '../ui.const';
+import { toFixedPosition } from '../../util/to-fixed-position';
 import { performHapticFeedback } from '../../util/haptic-feedback';
 
+/**
+ * Opens `menu` at the pointer on right-click or long-press, and on a click of
+ * `leftClickTriggerEl`.
+ */
 @Component({
   selector: 'context-menu',
-  imports: [MatMenu, MatMenuTrigger, MatMenuContent, NgTemplateOutlet],
+  imports: [MatMenuTrigger],
   templateUrl: './context-menu.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
@@ -34,7 +30,9 @@ import { performHapticFeedback } from '../../util/haptic-feedback';
 export class ContextMenuComponent implements OnInit {
   leftClickTriggerEl = input<HTMLElement | MatMenuItem | MatIconButton | undefined>();
   rightClickTriggerEl = input.required<HTMLElement | MatMenuItem | MatIconButton>();
-  contextMenu = input.required<TemplateRef<any>>();
+  // A menu, not a template of items: MatMenu's arrow keys only reach items
+  // written in the template that holds its <mat-menu> (#11403).
+  menu = input.required<MatMenu>();
   allowedSelectors = input<string>('');
   isEnabled = input<boolean>(true);
   // Opens the menu on a stationary touch long-press of the right-click trigger.
@@ -45,13 +43,18 @@ export class ContextMenuComponent implements OnInit {
   readonly contextMenuTriggerEl = viewChild.required('contextMenuTriggerEl', {
     read: MatMenuTrigger,
   });
-  private readonly _menu = viewChild.required(MatMenu);
-  private readonly _injector = inject(Injector);
-  private readonly _inputModality = inject(InputModalityDetector);
+  private readonly _triggerElRef = viewChild.required<unknown, ElementRef<HTMLElement>>(
+    'contextMenuTriggerEl',
+    { read: ElementRef },
+  );
   contextMenuPosition: { x: string; y: string } = { x: '0px', y: '0px' };
   private _longPressTimeout: number | undefined;
   private _isDestroyed = false;
   private _leftClickEl: HTMLElement | null = null;
+  private _returnFocusEl: HTMLElement | undefined;
+  private _rightClickEl: HTMLElement | undefined;
+  private readonly _focusMonitor = inject(FocusMonitor);
+  private readonly _inputModality = inject(InputModalityDetector);
 
   constructor() {
     inject(DestroyRef).onDestroy(() => {
@@ -63,6 +66,7 @@ export class ContextMenuComponent implements OnInit {
   ngOnInit(): void {
     const tEl = this.rightClickTriggerEl();
     const el = tEl instanceof HTMLElement ? tEl : (tEl as any)._elementRef.nativeElement;
+    this._rightClickEl = el;
 
     // On touch devices, skip contextmenu/longpress to avoid conflicting
     // with cdkDragStartDelay. The context menu is still accessible via the
@@ -70,7 +74,7 @@ export class ContextMenuComponent implements OnInit {
     // isTouchLongPress, which tells a long-press from a drag by movement.
     el.addEventListener('contextmenu', (ev) => {
       if (!isTouchActive()) {
-        this.openContextMenu(ev);
+        this.openContextMenu(ev, el);
       } else if (this.isTouchLongPress()) {
         // The long-press handler below opens it; keep the browser's own
         // long-press menu or text selection out of the way.
@@ -79,7 +83,7 @@ export class ContextMenuComponent implements OnInit {
     });
     el.addEventListener('longPressIOS', (ev) => {
       if (!isTouchActive()) {
-        this.openContextMenu(ev);
+        this.openContextMenu(ev, el);
       }
     });
 
@@ -99,7 +103,7 @@ export class ContextMenuComponent implements OnInit {
       htmlLeftClickEl.setAttribute('aria-expanded', 'false');
       this._leftClickEl = htmlLeftClickEl;
       htmlLeftClickEl.addEventListener('click', (ev) => {
-        this.openContextMenu(ev);
+        this.openContextMenu(ev, htmlLeftClickEl);
       });
     }
   }
@@ -121,7 +125,7 @@ export class ContextMenuComponent implements OnInit {
         }
         start = { x: ev.touches[0].clientX, y: ev.touches[0].clientY };
         this._longPressTimeout = window.setTimeout(() => {
-          isOpenedByPress = this.openContextMenu(ev);
+          isOpenedByPress = this.openContextMenu(ev, el);
           if (isOpenedByPress) {
             performHapticFeedback('longPress');
           }
@@ -170,7 +174,57 @@ export class ContextMenuComponent implements OnInit {
     );
   }
 
-  private openContextMenu(event: TouchEvent | MouseEvent): boolean {
+  /** Bound to the hidden trigger's `menuClosed`. */
+  onMenuClosed(): void {
+    // Material returns focus to its trigger, which here is a hidden div that
+    // cannot take it, so focus fell to <body>. Give it back to the element
+    // that opened the menu instead.
+    const openerEl = this._returnFocusEl;
+    this._returnFocusEl = undefined;
+    if (openerEl) {
+      this._returnFocus(openerEl);
+    }
+    // Only now: a hover-revealed button may hide once it is no longer expanded.
+    this._leftClickEl?.setAttribute('aria-expanded', 'false');
+  }
+
+  private _returnFocus(openerEl: HTMLElement): void {
+    this._focusWithModality(openerEl);
+    // A side-menu row's ⋮ shows only while the row is hovered (desktop), so it
+    // may be gone by now: the row is the next best place.
+    if (document.activeElement !== openerEl && this._rightClickEl) {
+      this._focusWithModality(this._rightClickEl);
+    }
+  }
+
+  // As Material's own restore: a plain focus() counts as 'program' focus,
+  // which menu items and icon buttons highlight, so a menu closed by mouse
+  // left its row grey. Tell the focus monitor how the menu was closed.
+  private _focusWithModality(el: HTMLElement): void {
+    const origin = this._inputModality.mostRecentModality ?? 'program';
+    this._focusMonitor.focusVia(el, origin, { preventScroll: true });
+  }
+
+  private _getMenuPoint(
+    event: TouchEvent | MouseEvent,
+    openerEl: HTMLElement,
+  ): { x: number; y: number } {
+    if ('touches' in event) {
+      return { x: event.touches[0].clientX, y: event.touches[0].clientY };
+    }
+    // A click from Enter or Space has no pointer (detail 0, at 0,0), which put
+    // the menu in the window's corner: open it below its button instead.
+    if (event.type === 'click' && event.detail === 0) {
+      const rect = openerEl.getBoundingClientRect();
+      return { x: rect.left, y: rect.bottom };
+    }
+    return { x: event.clientX, y: event.clientY };
+  }
+
+  private openContextMenu(
+    event: TouchEvent | MouseEvent,
+    openerEl: HTMLElement,
+  ): boolean {
     // When disabled the menu must stay inert (e.g. the background menu is only
     // valid on the work-view, not on unrelated pages like Habits). See #7734.
     if (!this.isEnabled()) {
@@ -200,9 +254,7 @@ export class ContextMenuComponent implements OnInit {
 
     event.preventDefault();
     event.stopPropagation();
-    this.contextMenuPosition.x =
-      ('touches' in event ? event.touches[0].clientX : event.clientX) + 'px';
-    const rawY = 'touches' in event ? event.touches[0].clientY : event.clientY;
+    const { x, y: rawY } = this._getMenuPoint(event, openerEl);
     const safeAreaTop =
       parseInt(
         getComputedStyle(document.documentElement).getPropertyValue(
@@ -210,102 +262,22 @@ export class ContextMenuComponent implements OnInit {
         ),
         10,
       ) || 0;
-    this.contextMenuPosition.y = Math.max(rawY, safeAreaTop) + 'px';
+    const y = Math.max(rawY, safeAreaTop);
+    const fixedPos = toFixedPosition(this._triggerElRef().nativeElement, { x, y });
+    this.contextMenuPosition.x = fixedPos.x + 'px';
+    this.contextMenuPosition.y = fixedPos.y + 'px';
     const contextMenuTriggerEl = this.contextMenuTriggerEl();
     contextMenuTriggerEl.menuData = {
       x: this.contextMenuPosition.x,
       y: this.contextMenuPosition.y,
     };
     if (!contextMenuTriggerEl.menuOpen) {
-      const focusOrigin = this._getFocusOrigin(event);
-      const isFromLeftClickEl =
-        !!this._leftClickEl && event.currentTarget === this._leftClickEl;
+      this._returnFocusEl = openerEl;
+      if (openerEl === this._leftClickEl) {
+        openerEl.setAttribute('aria-expanded', 'true');
+      }
       contextMenuTriggerEl.openMenu();
-      this._initMenuKeyboard(focusOrigin, isFromLeftClickEl);
     }
     return true;
-  }
-
-  /**
-   * The menu's items live in another component's template (the one passed as
-   * `contextMenu`), which MatMenu's own item query cannot see. So it neither
-   * moves focus into the panel nor handles the arrow keys, and closing it
-   * returns focus to the hidden trigger div, i.e. to <body>. Do those here.
-   */
-  private _initMenuKeyboard(
-    focusOrigin: HTMLElement | null,
-    isFromLeftClickEl: boolean,
-  ): void {
-    const isOpenedByKeyboard = this._inputModality.mostRecentModality === 'keyboard';
-    const menu = this._menu();
-    if (isFromLeftClickEl) {
-      this._leftClickEl?.setAttribute('aria-expanded', 'true');
-    }
-    menu.closed.pipe(take(1)).subscribe((reason) => {
-      const active = document.activeElement;
-      const panel = document.getElementById(menu.panelId);
-      const isFocusInMenuOrLost =
-        !active || active === document.body || !!panel?.contains(active);
-      // Before aria-expanded drops: that may hide a hover-revealed button.
-      if (
-        focusOrigin?.isConnected &&
-        isFocusInMenuOrLost &&
-        (isOpenedByKeyboard || reason === 'keydown' || reason === 'tab')
-      ) {
-        focusOrigin.focus();
-      }
-      this._leftClickEl?.setAttribute('aria-expanded', 'false');
-    });
-    afterNextRender(
-      () => {
-        const panel = document.getElementById(menu.panelId);
-        if (!panel) {
-          return;
-        }
-        panel.addEventListener('keydown', (ev) => this._onPanelKeydown(ev, panel));
-        if (!panel.contains(document.activeElement)) {
-          (this._getMenuItems(panel)[0] ?? panel).focus();
-        }
-      },
-      { injector: this._injector },
-    );
-  }
-
-  private _onPanelKeydown(ev: KeyboardEvent, panel: HTMLElement): void {
-    const items = this._getMenuItems(panel);
-    if (!items.length) {
-      return;
-    }
-    const index = items.indexOf(document.activeElement as HTMLElement);
-    let next: number | null = null;
-    if (ev.key === 'ArrowDown') {
-      next = (index + 1) % items.length;
-    } else if (ev.key === 'ArrowUp') {
-      next = index <= 0 ? items.length - 1 : index - 1;
-    } else if (ev.key === 'Home') {
-      next = 0;
-    } else if (ev.key === 'End') {
-      next = items.length - 1;
-    }
-    if (next !== null) {
-      ev.preventDefault();
-      items[next].focus();
-    }
-  }
-
-  private _getMenuItems(panel: HTMLElement): HTMLElement[] {
-    return Array.from(
-      panel.querySelectorAll<HTMLElement>('.mat-mdc-menu-item:not([disabled])'),
-    ).filter((item) => item.closest('.mat-mdc-menu-panel') === panel);
-  }
-
-  /** The control the menu was opened from, to return focus to on close. */
-  private _getFocusOrigin(event: TouchEvent | MouseEvent): HTMLElement | null {
-    const target = event.currentTarget;
-    if (target instanceof HTMLElement && target.tabIndex >= 0) {
-      return target;
-    }
-    const active = document.activeElement;
-    return active instanceof HTMLElement && active !== document.body ? active : null;
   }
 }

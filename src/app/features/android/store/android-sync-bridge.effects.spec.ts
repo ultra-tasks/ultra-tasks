@@ -1,3 +1,6 @@
+import { TestBed } from '@angular/core/testing';
+import { SyncProviderManager } from '../../../op-log/sync-providers/provider-manager.service';
+import { GlobalConfigService } from '../../config/global-config.service';
 import { BehaviorSubject } from 'rxjs';
 import { distinctUntilChanged, filter, map } from 'rxjs/operators';
 import { SyncProviderId } from '../../../op-log/sync-providers/provider.const';
@@ -6,7 +9,9 @@ import type { SuperSyncPrivateCfg } from '@sp/sync-providers/super-sync';
 import type { DropboxPrivateCfg } from '@sp/sync-providers/dropbox';
 import type { WebdavPrivateCfg } from '@sp/sync-providers/webdav';
 import { ReminderConfig } from '../../config/global-config.model';
+import { DataInitStateService } from '../../../core/data-init/data-init-state.service';
 import {
+  AndroidSyncBridgeEffects,
   bridgeCommandEqual,
   getBackgroundReminderSettings,
   getCapturePublicKeyForNative,
@@ -172,6 +177,81 @@ describe('AndroidSyncBridgeEffects - credential mirroring logic', () => {
         type: 'clear',
         reason: 'not-supersync',
       });
+    });
+  });
+
+  describe('command stream (sync on/off)', () => {
+    const setup = (): {
+      cfg$: BehaviorSubject<CurrentProviderPrivateCfg | null>;
+      sync$: BehaviorSubject<{ isEnabled: boolean }>;
+      emissions: (SuperSyncCredentialBridgeCommand | null)[];
+      markDataLoaded: () => void;
+    } => {
+      const cfg$ = new BehaviorSubject<CurrentProviderPrivateCfg | null>(null);
+      const sync$ = new BehaviorSubject({ isEnabled: false });
+      TestBed.configureTestingModule({
+        providers: [
+          AndroidSyncBridgeEffects,
+          {
+            provide: SyncProviderManager,
+            useValue: {
+              currentProviderPrivateCfg$: cfg$,
+              getProviderById: () => Promise.resolve(undefined),
+            },
+          },
+          { provide: GlobalConfigService, useValue: { sync$ } },
+        ],
+      });
+      const effects = TestBed.inject(AndroidSyncBridgeEffects);
+      const emissions: (SuperSyncCredentialBridgeCommand | null)[] = [];
+      effects['_bridgeCommand$'].subscribe((c) => emissions.push(c));
+      const dataInit = TestBed.inject(DataInitStateService);
+      return {
+        cfg$,
+        sync$,
+        emissions,
+        markDataLoaded: () => dataInit._neverUpdateOutsideDataInitService$.next(true),
+      };
+    };
+    const flush = (): Promise<void> => new Promise((r) => setTimeout(r));
+
+    it('clears the stored credentials when sync is turned off', async () => {
+      const { cfg$, sync$, emissions, markDataLoaded } = setup();
+      sync$.next({ isEnabled: true });
+      markDataLoaded();
+      cfg$.next(superSyncCfg('tok'));
+      await flush();
+      expect(emissions.at(-1)?.type).toBe('set');
+
+      // disabling sync: the provider manager only emits a null cfg
+      sync$.next({ isEnabled: false });
+      cfg$.next(null);
+      await flush();
+      expect(emissions.at(-1)).toEqual({ type: 'clear', reason: 'sync-disabled' });
+    });
+
+    it('clears leftover credentials on startup with sync off', async () => {
+      const { emissions, markDataLoaded } = setup();
+      markDataLoaded();
+      await flush();
+      expect(emissions).toEqual([{ type: 'clear', reason: 'sync-disabled' }]);
+    });
+
+    it('does not clear from the pre-hydration default config', async () => {
+      const { emissions } = setup();
+      await flush();
+      expect(emissions).toEqual([]);
+    });
+
+    it('does not clear for the transient null while switching providers', async () => {
+      const { cfg$, sync$, emissions, markDataLoaded } = setup();
+      sync$.next({ isEnabled: true });
+      markDataLoaded();
+      cfg$.next(superSyncCfg('tok'));
+      await flush();
+      cfg$.next(null);
+      await flush();
+      expect(emissions.filter((c) => c?.type === 'clear')).toEqual([]);
     });
   });
 

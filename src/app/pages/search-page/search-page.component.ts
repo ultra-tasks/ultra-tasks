@@ -21,6 +21,7 @@ import {
   distinctUntilChanged,
   filter,
   map,
+  shareReplay,
   startWith,
   switchMap,
   take,
@@ -45,6 +46,7 @@ import { getRepeatCfgRows } from '../../features/task-repeat-cfg/get-repeat-cfg-
 import { DialogEditTaskRepeatCfgComponent } from '../../features/task-repeat-cfg/dialog-edit-task-repeat-cfg/dialog-edit-task-repeat-cfg.component';
 import { getTaskRepeatInfoText } from '../../features/tasks/task-detail-panel/get-task-repeat-info-text.util';
 import { DateTimeFormatService } from '../../core/date-time-format/date-time-format.service';
+import { isImeKeyEvent } from '../../util/is-ime-key-event';
 import { dateStrToUtcDate } from '../../util/date-str-to-utc-date';
 import { fastArrayCompare } from '../../util/fast-array-compare';
 import { resolveDisplayTagIds } from '../../features/tasks/util/resolve-display-tag-ids.util';
@@ -175,6 +177,14 @@ export class SearchPageComponent implements OnInit {
   // The (trimmed) term the results on screen were computed for. They trail what is
   // typed by the debounce, so Enter must not open a row that belongs to an older term.
   private _resultsTerm = '';
+
+  /**
+   * Whether done or archived tasks match the term but are left out by the
+   * default search. Turns "nothing found" into a pointer to the include
+   * option, so a search for a finished task is not a dead end (2026-11 user
+   * survey).
+   */
+  hasHiddenCompleted$: Observable<boolean> = new Observable();
 
   private _reloadDeleted$ = new BehaviorSubject<void>(undefined);
 
@@ -419,12 +429,16 @@ export class SearchPageComponent implements OnInit {
       const parent = task.parentId ? taskMap.get(task.parentId) : undefined;
       const tagId = resolveDisplayTagIds(task, parent)[0];
       const taskNotes = task.notes || '';
+      const attachmentUrls = (task.attachments || [])
+        .filter((attachment) => attachment.type === 'LINK')
+        .map((attachment) => attachment.path || '')
+        .join('\0');
 
       return {
         id: task.id,
         title: task.title,
         taskNotes,
-        searchText: `${task.title}\0${taskNotes}`.toLowerCase(),
+        searchText: `${task.title}\0${taskNotes}\0${attachmentUrls}`.toLowerCase(),
         projectId: task.projectId || null,
         parentId: task.parentId || null,
         parentTitle: parent?.title ?? null,
@@ -584,17 +598,26 @@ export class SearchPageComponent implements OnInit {
       this._commands$,
     ]).pipe(map(([term]) => this._groupedCommands(typeof term === 'string' ? term : '')));
 
-    this.filteredResults$ = combineLatest([
+    const searchInput$ = combineLatest([
       this._searchableItems$,
       this.searchForm.valueChanges.pipe(startWith('')),
       this.includeCompletedForm.valueChanges.pipe(startWith(false)),
     ]).pipe(
       debounceTime(150),
       filter(([, searchTerm]) => typeof searchTerm === 'string'),
+      shareReplay({ bufferSize: 1, refCount: true }),
+    );
+    this.filteredResults$ = searchInput$.pipe(
       map(([searchableItems, searchTerm, includeCompleted]) => {
         this._resultsTerm = searchTerm.trim();
         return this._filter(searchableItems, searchTerm, !!includeCompleted);
       }),
+    );
+    this.hasHiddenCompleted$ = searchInput$.pipe(
+      map(
+        ([searchableItems, searchTerm, includeCompleted]) =>
+          !includeCompleted && this._hasHiddenCompleted(searchableItems, searchTerm),
+      ),
     );
 
     // Focus the input after view init. Not on touch: the keyboard would open at
@@ -638,6 +661,21 @@ export class SearchPageComponent implements OnInit {
     return this.isPopup()
       ? { isFromSearch: true, isForceRouteChange: true }
       : { isFromSearch: true };
+  }
+
+  // No count on purpose: the result cap can show fewer than actually match.
+  private _hasHiddenCompleted(
+    searchableItems: SearchItem[],
+    searchTerm: string,
+  ): boolean {
+    if (!searchTerm.trim()) {
+      return false;
+    }
+    const lowerSearchTerm = searchTerm.toLowerCase();
+    return searchableItems.some(
+      (item) =>
+        (item.isDone || item.isArchiveTask) && item.searchText.includes(lowerSearchTerm),
+    );
   }
 
   navigateToItem(item: SearchItem): void {
@@ -695,7 +733,7 @@ export class SearchPageComponent implements OnInit {
   /** ArrowDown/ArrowUp move between the search field and the results. */
   onKeydown(ev: KeyboardEvent): void {
     const searchInput = this.inputEl().nativeElement as HTMLElement;
-    if (ev.key === 'Enter' && !ev.isComposing) {
+    if (ev.key === 'Enter' && !isImeKeyEvent(ev)) {
       const target = ev.target as HTMLElement;
       const isField = target === searchInput;
       // From the field these act on the first match for what is typed *now*:

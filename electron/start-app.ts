@@ -18,6 +18,7 @@ import { IPC } from './shared-with-frontend/ipc-events.const';
 import { initBackupAdapter } from './backup';
 import { initLocalFileSyncAdapter } from './local-file-sync';
 import { initFullScreenBlocker } from './full-screen-blocker';
+import { initLauncherShortcuts } from './launcher-shortcuts';
 import { CONFIG } from './CONFIG';
 import { lazySetInterval } from './shared-with-frontend/lazy-set-interval';
 import { initIndicator } from './indicator';
@@ -34,6 +35,7 @@ import { initPowerMonitorHandlers } from './power-monitor-handlers';
 import { evaluateGpuStartupGuard } from './gpu-startup-guard';
 import { initAccountSessionStore } from './account-session-store';
 import { initLifecycleDiagnostics } from './lifecycle-diagnostics';
+import { START_MINIMIZED_ARG } from './start-minimized';
 import * as fs from 'fs';
 
 const ICONS_FOLDER = __dirname + '/assets/icons/';
@@ -54,6 +56,7 @@ let isShowDevTools: boolean = IS_DEV;
 let customUrl: string;
 let isDisableTray = false;
 let forceDarkTray = false;
+let isStartMinimized = false;
 
 if (IS_DEV) {
   log('Starting in DEV Mode!!!');
@@ -81,43 +84,6 @@ export const startApp = (): void => {
   // https://github.com/electron/electron/issues/46538#issuecomment-2808806722
   app.commandLine.appendSwitch('gtk-version', '3');
 
-  // Force X11 in Snap on Wayland sessions or when the gnome-42-2204 runtime
-  // is missing. Chromium's Wayland EGL/GBM init can fail against the Mesa
-  // shipped by gnome-42-2204 when the snap runtime's Mesa version drifts
-  // out of sync with what Electron's Chromium expects, producing
-  // "Failed to get system egl display" / "MESA-LOADER failed to open
-  // dri_gbm.so" and a failed GPU process. The X11 ozone backend avoids the
-  // failing Wayland EGL init path while keeping hardware acceleration — at
-  // the cost of Wayland-native features (fractional scaling, per-monitor
-  // HiDPI, native IME, client-side decorations). Override with
-  // `--ozone-platform=wayland`.
-  // IMPORTANT: must run before app.whenReady() — ozone platform is read
-  // during Chromium init and cannot be changed after ready fires.
-  const hasOzoneOverride = process.argv.some(
-    (arg) => arg === '--ozone-platform' || arg.startsWith('--ozone-platform='),
-  );
-  if (process.platform === 'linux' && process.env.SNAP && !hasOzoneOverride) {
-    const isWaylandSession =
-      process.env.XDG_SESSION_TYPE === 'wayland' || !!process.env.WAYLAND_DISPLAY;
-
-    let isGnomePlatformMissing = false;
-    try {
-      const gnomePlatformPath = join(process.env.SNAP || '', 'gnome-platform');
-      isGnomePlatformMissing =
-        !fs.existsSync(gnomePlatformPath) ||
-        fs.readdirSync(gnomePlatformPath).length === 0;
-    } catch {
-      isGnomePlatformMissing = true;
-    }
-
-    if (isWaylandSession || isGnomePlatformMissing) {
-      app.commandLine.appendSwitch('ozone-platform', 'x11');
-      log(
-        `Snap: forcing X11 (wayland=${isWaylandSession}, gnomePlatformMissing=${isGnomePlatformMissing}, XDG_SESSION_TYPE=${process.env.XDG_SESSION_TYPE ?? 'unset'}, WAYLAND_DISPLAY=${process.env.WAYLAND_DISPLAY ? 'set' : 'unset'})`,
-      );
-    }
-  }
-
   // NOTE: needs to be executed before everything else
   process.argv.forEach((val) => {
     if (val && val.includes('--disable-tray')) {
@@ -128,6 +94,11 @@ export const startApp = (): void => {
     if (val && val.includes('--force-dark-tray')) {
       forceDarkTray = true;
       log('Force dark mode for tray icon');
+    }
+
+    if (val && val.includes(START_MINIMIZED_ARG)) {
+      isStartMinimized = true;
+      log('Start minimized');
     }
 
     if (val && val.includes('--user-data-dir=')) {
@@ -187,12 +158,11 @@ export const startApp = (): void => {
   // `app.disableHardwareAcceleration()` only disables compositor accel
   // and leaves the failing GPU-process-init path active.
   //
-  // `--ozone-platform=x11` is also stacked: on Chromium 140+/Electron 38+
-  // the Wayland auto-detection can dlopen libgbm in browser-side init
-  // before the GPU-process gate, so the flag pair alone is a false
-  // negative on Flatpak+Wayland hosts. On Snap this is redundant with
-  // the X11 widening block above, but appending twice is harmless (last
-  // value wins in Chromium argv parsing).
+  // Never append `ozone-platform` here or elsewhere in the app. Electron has
+  // picked the platform before this code runs, so the switch only reaches the
+  // child processes: on Wayland the window stays there while its content is
+  // drawn on X11, and it never appears (#4791). It has to be on the command
+  // line, see build/linux/snap-wrapper.sh.
   //
   // IMPORTANT: must stay after every `app.setPath('userData', ...)` call
   // above — the marker lives in userData.
@@ -200,7 +170,6 @@ export const startApp = (): void => {
   if (gpuDecision.disableGpu) {
     app.commandLine.appendSwitch('disable-gpu');
     app.commandLine.appendSwitch('disable-software-rasterizer');
-    app.commandLine.appendSwitch('ozone-platform', 'x11');
     log(
       `Disabling GPU acceleration (reason: ${gpuDecision.reason}). ` +
         `Set SP_ENABLE_GPU=1 to force-enable on the next launch` +
@@ -315,6 +284,7 @@ export const startApp = (): void => {
   appIN.on('ready', () => initBackupAdapter());
   appIN.on('ready', () => initLocalFileSyncAdapter());
   appIN.on('ready', () => initFullScreenBlocker(IS_DEV));
+  appIN.on('ready', () => initLauncherShortcuts(appIN, () => mainWin));
 
   if (!isDisableTray) {
     appIN.on('ready', createIndicator);
@@ -500,6 +470,7 @@ export const startApp = (): void => {
       ICONS_FOLDER,
       quitApp,
       customUrl,
+      isStartMinimized,
     });
 
     initPluginOAuth(mainWin);

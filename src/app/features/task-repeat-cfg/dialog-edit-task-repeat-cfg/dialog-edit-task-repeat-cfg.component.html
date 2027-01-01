@@ -127,6 +127,31 @@
           ></formly-form>
 
           <!-- What new copies get -->
+          @if (isEdit() && projects().length) {
+            <mat-form-field class="project-field">
+              <mat-label>{{ T.F.TASK.ADDITIONAL_INFO.PROJECT | translate }}</mat-label>
+              <mat-select
+                [value]="repeatCfg().projectId"
+                (selectionChange)="onProjectChange($event.value)"
+              >
+                @if (selectedProject(); as project) {
+                  <mat-select-trigger>{{ project.title }}</mat-select-trigger>
+                }
+                @for (project of projects(); track project.id) {
+                  <mat-option [value]="project.id">
+                    <select-option-row
+                      [title]="project.title"
+                      [icon]="project.icon"
+                      [defaultIcon]="DEFAULT_PROJECT_ICON"
+                      [color]="project.theme?.primary"
+                      [folderPath]="projectFolderMap().get(project.id)"
+                    ></select-option-row>
+                  </mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+          }
+
           <chip-list-input
             (addItem)="addTag($event)"
             (addNewItem)="addNewTag($event)"
@@ -168,6 +193,13 @@
         </collapsible>
       }
     </div>
+    <a
+      mat-button
+      routerLink="/scheduled-list"
+      (click)="closeForRecurringOverview($event)"
+    >
+      {{ T.WW.SHOW_ALL_RECURRING_TASKS | translate }}
+    </a>
   </mat-dialog-content>
 
   <mat-dialog-actions align="end">
@@ -212,6 +244,21 @@
           <span class="hide-on-small">{{ skipInstanceButtonText() }}</span>
         </button>
       }
+      @if (canDetachInstance()) {
+        <button
+          (click)="detachInstance()"
+          [attr.aria-label]="detachInstanceButtonText()"
+          [matTooltip]="T.F.TASK_REPEAT.F.DETACH_FOR_DATE_TOOLTIP | translate"
+          class="icon-on-small"
+          color="primary"
+          mat-stroked-button
+          type="button"
+        >
+          <mat-icon>call_split</mat-icon>
+          <span class="hide-on-small">{{ detachInstanceButtonText() }}</span>
+        </button>
+      }
+      <span class="spacer"></span>
     }
     <button
       (click)="close()"

@@ -36,6 +36,7 @@ describe('playDoneSound', () => {
       state: 'running',
       resume: jasmine.createSpy('resume').and.resolveTo(undefined),
       close: jasmine.createSpy('close'),
+      suspend: jasmine.createSpy('suspend').and.resolveTo(undefined),
       decodeAudioData: jasmine
         .createSpy('decodeAudioData')
         .and.resolveTo({} as AudioBuffer),

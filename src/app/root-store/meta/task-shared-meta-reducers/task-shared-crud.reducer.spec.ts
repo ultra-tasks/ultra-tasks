@@ -12,6 +12,8 @@ import { WorkContextType } from '../../../features/work-context/work-context.mod
 import { Action, ActionReducer } from '@ngrx/store';
 import { getDbDateStr } from '../../../util/get-db-date-str';
 import { IN_PROGRESS_TAG } from '../../../features/tag/tag.const';
+import { ActionType, Operation, OpType } from '../../../op-log/core/operation.types';
+import { promotionWrites } from '../../../op-log/sync/conflict-disjoint-merge.util';
 import { appStateFeatureKey } from '../../app-state/app-state.reducer';
 import {
   createBaseState,
@@ -42,6 +44,130 @@ describe('taskSharedCrudMetaReducer', () => {
     mockReducer = jasmine.createSpy('reducer').and.callFake((state, action) => state);
     metaReducer = taskSharedCrudMetaReducer(mockReducer);
     baseState = createBaseState();
+  });
+
+  describe('addTask action for a repeat instance (#10812)', () => {
+    const DAY_MS = 24 * 60 * 60 * 1000;
+    const todayStr = getDbDateStr();
+    const yesterday = new Date(Date.now() - DAY_MS);
+    const yesterdayStr = getDbDateStr(yesterday);
+
+    const createAddInstanceAction = (taskOverrides: Partial<Task> = {}) =>
+      TaskSharedActions.addTask({
+        task: createMockTask({
+          id: 'rpt_today',
+          repeatCfgId: 'cfg1',
+          dueDay: todayStr,
+          created: Date.now(),
+          ...taskOverrides,
+        }),
+        workContextId: 'project1',
+        workContextType: WorkContextType.PROJECT,
+        isAddToBottom: false,
+        isAddToBacklog: false,
+      });
+
+    it('takes the place of the previous instance in the project and tag lists', () => {
+      const state = createStateWithExistingTasks(
+        ['a', 'rpt_yesterday', 'b'],
+        [],
+        ['c', 'rpt_yesterday'],
+      );
+      state[TASK_FEATURE_NAME].entities.rpt_yesterday = {
+        ...(state[TASK_FEATURE_NAME].entities.rpt_yesterday as Task),
+        repeatCfgId: 'cfg1',
+        dueDay: yesterdayStr,
+        created: yesterday.getTime(),
+        isDone: true,
+      };
+      const action = createAddInstanceAction();
+
+      metaReducer(state, action);
+
+      expectStateUpdate(
+        {
+          ...expectProjectUpdate('project1', {
+            taskIds: ['a', 'rpt_today', 'rpt_yesterday', 'b'],
+          }),
+          ...expectTagUpdate('tag1', { taskIds: ['c', 'rpt_today', 'rpt_yesterday'] }),
+        },
+        action,
+        mockReducer,
+        state,
+      );
+    });
+
+    it('follows the most recently created instance when several are left', () => {
+      const state = createStateWithExistingTasks(['rpt_old', 'a', 'rpt_yesterday', 'b']);
+      for (const [id, created] of [
+        ['rpt_old', yesterday.getTime() - DAY_MS],
+        ['rpt_yesterday', yesterday.getTime()],
+      ] as const) {
+        state[TASK_FEATURE_NAME].entities[id] = {
+          ...(state[TASK_FEATURE_NAME].entities[id] as Task),
+          repeatCfgId: 'cfg1',
+          created,
+        };
+      }
+      const action = createAddInstanceAction();
+
+      metaReducer(state, action);
+
+      expectStateUpdate(
+        expectProjectUpdate('project1', {
+          taskIds: ['rpt_old', 'a', 'rpt_today', 'rpt_yesterday', 'b'],
+        }),
+        action,
+        mockReducer,
+        state,
+      );
+    });
+
+    it('goes to the top as before when the previous instance is already archived', () => {
+      // The archived instance is no longer in task state or any list
+      const state = createStateWithExistingTasks(['a', 'b'], [], ['c'], ['d', 'e']);
+      const action = createAddInstanceAction();
+
+      metaReducer(state, action);
+
+      expectStateUpdate(
+        {
+          ...expectProjectUpdate('project1', { taskIds: ['rpt_today', 'a', 'b'] }),
+          ...expectTagUpdates({
+            tag1: { taskIds: ['rpt_today', 'c'] },
+            TODAY: { taskIds: ['rpt_today', 'd', 'e'] },
+          }),
+        },
+        action,
+        mockReducer,
+        state,
+      );
+    });
+
+    it('goes to the top when the previous instance sits in the backlog, not the task list', () => {
+      const state = createStateWithExistingTasks(['a', 'rpt_yesterday'], ['b']);
+      state[TASK_FEATURE_NAME].entities.b = {
+        ...(state[TASK_FEATURE_NAME].entities.b as Task),
+        repeatCfgId: 'cfg1',
+        created: yesterday.getTime(),
+      };
+      state[TASK_FEATURE_NAME].entities.rpt_yesterday = {
+        ...(state[TASK_FEATURE_NAME].entities.rpt_yesterday as Task),
+        repeatCfgId: 'cfg1',
+        created: yesterday.getTime() - DAY_MS,
+      };
+      const action = createAddInstanceAction();
+
+      metaReducer(state, action);
+
+      // anchor 'b' is only in backlogTaskIds, so the main list falls back to the top
+      expectStateUpdate(
+        expectProjectUpdate('project1', { taskIds: ['rpt_today', 'a', 'rpt_yesterday'] }),
+        action,
+        mockReducer,
+        state,
+      );
+    });
   });
 
   describe('addTask action', () => {
@@ -170,6 +296,70 @@ describe('taskSharedCrudMetaReducer', () => {
         mockReducer,
         baseState,
       );
+    });
+
+    // #11263: REST clients often POST both dueDay and dueWithTime. dueWithTime
+    // wins; the task must not also land in planner.days (that caused a second,
+    // untimed block packed into free space next to the timed one).
+    it('should not add a timed task to planner days when dueDay is also set (#11263)', () => {
+      const tomorrow = new Date();
+      tomorrow.setDate(tomorrow.getDate() + 1);
+      const tomorrowStr = getDbDateStr(tomorrow);
+      const dueWithTime = new Date(tomorrow).setHours(16, 0, 0, 0);
+
+      const action = createAddTaskAction({
+        dueDay: tomorrowStr,
+        dueWithTime: dueWithTime,
+      });
+
+      const result = metaReducer(baseState, action);
+      const stored = result[TASK_FEATURE_NAME].entities['task1'] as Task;
+      expect(stored.dueWithTime).toBe(dueWithTime);
+      expect(stored.dueDay).toBeUndefined();
+      expect(result.planner.days[tomorrowStr] ?? []).not.toContain('task1');
+    });
+
+    it('should honour startOfNextDayDiffMs for a timed task after midnight (#11263)', () => {
+      const stateWithOffset = {
+        ...baseState,
+        [appStateFeatureKey]: {
+          ...baseState[appStateFeatureKey],
+          todayStr: '2024-06-15',
+          startOfNextDayDiffMs: 4 * 60 * 60 * 1000,
+        },
+      };
+      // 02:00 on the next calendar day still belongs to the logical day 2024-06-15
+      const dueWithTime = new Date(2024, 5, 16, 2, 0, 0, 0).getTime();
+
+      const result = metaReducer(
+        stateWithOffset,
+        createAddTaskAction({ dueWithTime, dueDay: undefined }),
+      );
+
+      expect(result[TAG_FEATURE_NAME].entities['TODAY']!.taskIds).toContain('task1');
+    });
+
+    it('should not add to Today or planner days when dueDay is today but dueWithTime is tomorrow (#11263)', () => {
+      const stateToday = {
+        ...baseState,
+        [appStateFeatureKey]: {
+          ...baseState[appStateFeatureKey],
+          todayStr: '2024-06-15',
+          startOfNextDayDiffMs: 0,
+        },
+      };
+      const dueWithTime = new Date(2024, 5, 16, 16, 0, 0, 0).getTime();
+
+      const result = metaReducer(
+        stateToday,
+        createAddTaskAction({ dueDay: '2024-06-15', dueWithTime }),
+      );
+
+      expect(result[TAG_FEATURE_NAME].entities['TODAY']!.taskIds).not.toContain('task1');
+      expect(result.planner.days['2024-06-15'] ?? []).not.toContain('task1');
+      expect(
+        (result[TASK_FEATURE_NAME].entities['task1'] as Task).dueDay,
+      ).toBeUndefined();
     });
 
     it('should not add task to planner days when due today (should go to TODAY tag instead)', () => {
@@ -428,6 +618,76 @@ describe('taskSharedCrudMetaReducer', () => {
         mockReducer,
         testState,
       );
+    });
+
+    it('clears an older appointment when replaying an untimed promotion to Today', () => {
+      const { action, testState } = createConvertAction(
+        {},
+        { isPlanForToday: true, today: '2026-12-23' },
+      );
+      const stored = { ...action.task, dueWithTime: 5, remindAt: 4 };
+      const tasks = testState[TASK_FEATURE_NAME];
+      const state = {
+        ...testState,
+        [TASK_FEATURE_NAME]: {
+          ...tasks,
+          entities: { ...tasks.entities, [stored.id]: stored },
+        },
+      };
+      metaReducer(state, action);
+      expectStateUpdate(
+        expectTaskUpdate(stored.id, {
+          dueDay: '2026-12-23',
+          dueWithTime: undefined,
+          remindAt: undefined,
+        }),
+        action,
+        mockReducer,
+        state,
+      );
+    });
+
+    it('writes exactly the fields conflict resolution reads from the op', () => {
+      const cases: [Partial<Task>, Record<string, unknown>][] = [
+        [{}, {}],
+        [{ tagIds: ['tag2'] }, {}],
+        [{}, { isPlanForToday: true }],
+        [{ dueWithTime: 5 }, { isPlanForToday: true }],
+        [{ dueWithTime: 5 }, { isDone: true, doneOn: 1500 }],
+        [{ isDone: true, doneOn: 5 }, { isDone: false }],
+      ];
+      for (const [taskOverrides, actionOverrides] of cases) {
+        const { action, testState } = createConvertAction(taskOverrides, {
+          today: '2026-12-23',
+          modified: 1000,
+          ...actionOverrides,
+        });
+        const before = action.task;
+        const tasks = testState[TASK_FEATURE_NAME];
+        metaReducer(
+          {
+            ...testState,
+            [TASK_FEATURE_NAME]: {
+              ...tasks,
+              entities: { ...tasks.entities, [before.id]: before },
+            },
+          } as RootState,
+          action,
+        );
+        const after = mockReducer.calls.mostRecent().args[0][TASK_FEATURE_NAME].entities[
+          before.id
+        ] as Task;
+        const op = {
+          actionType: ActionType.TASK_SHARED_CONVERT_TO_MAIN,
+          opType: OpType.Update,
+          entityType: 'TASK',
+          entityId: before.id,
+          payload: { actionPayload: { ...action }, entityChanges: [] },
+        } as unknown as Operation;
+        const writes = promotionWrites(op, before.id);
+        expect(writes).toBeDefined();
+        expect(after).toEqual({ ...before, ...writes, modified: 1000 } as Task);
+      }
     });
 
     it('should keep own tags instead of inheriting the parent tags (#9651)', () => {
@@ -1791,6 +2051,26 @@ describe('taskSharedCrudMetaReducer', () => {
       );
     });
 
+    it('should clear dueDay when dueWithTime is set (#11263)', () => {
+      const tomorrow = new Date();
+      tomorrow.setDate(tomorrow.getDate() + 1);
+      const testState = createStateWithExistingTasks(['task1'], [], []);
+      testState[TASK_FEATURE_NAME].entities.task1 = createMockTask({
+        id: 'task1',
+        dueDay: getDbDateStr(tomorrow),
+      });
+      const dueWithTime = new Date(tomorrow).setHours(16, 0, 0, 0);
+
+      const result = metaReducer(
+        testState,
+        createUpdateTaskAction('task1', { dueWithTime }),
+      );
+
+      const stored = result[TASK_FEATURE_NAME].entities['task1'] as Task;
+      expect(stored.dueWithTime).toBe(dueWithTime);
+      expect(stored.dueDay).toBeUndefined();
+    });
+
     it('should atomically move a task and its subtasks to another project', () => {
       const testState = createStateWithExistingTasks(['task1'], ['subtask1']);
       testState[TASK_FEATURE_NAME].entities.task1 = createMockTask({
@@ -2720,6 +3000,38 @@ describe('taskSharedCrudMetaReducer', () => {
       const todayTag = resultState[TAG_FEATURE_NAME].entities['TODAY'] as Tag;
       expect(todayTag.taskIds).not.toContain('task1');
       expect(resultState.planner.days[newDay]).toContain('task1');
+    });
+
+    it('should remove task from its old planner day when dueWithTime is set (#11522)', () => {
+      const oldDay = '2099-12-20';
+      const testState = createStateWithExistingTasks(['task1'], [], ['task1']);
+      (testState[TASK_FEATURE_NAME].entities['task1'] as any).dueDay = oldDay;
+      (testState as any).planner = {
+        days: { [oldDay]: ['task1', 'other-task'] },
+        addPlannedTasksDialogLastShown: undefined,
+      };
+      const dueWithTime = new Date(2099, 11, 25, 16, 0, 0, 0).getTime();
+
+      metaReducer(testState, createUpdateTaskAction('task1', { dueWithTime }));
+      const resultState = mockReducer.calls.mostRecent().args[0] as any;
+      expect(resultState.planner.days[oldDay]).toEqual(['other-task']);
+    });
+
+    it('should keep the Today order when a task due today gets a time today', () => {
+      const todayStr = getDbDateStr();
+      const testState = createStateWithExistingTasks(
+        ['task1', 'task2'],
+        [],
+        ['task1', 'task2'],
+        ['task1', 'task2'],
+      );
+      (testState[TASK_FEATURE_NAME].entities['task1'] as any).dueDay = todayStr;
+      const dueWithTime = new Date().setHours(23, 0, 0, 0);
+
+      metaReducer(testState, createUpdateTaskAction('task1', { dueWithTime }));
+      const resultState = mockReducer.calls.mostRecent().args[0] as any;
+      const todayTag = resultState[TAG_FEATURE_NAME].entities['TODAY'] as Tag;
+      expect(todayTag.taskIds).toEqual(['task1', 'task2']);
     });
 
     it('should not update planner when dueDay does not change', () => {

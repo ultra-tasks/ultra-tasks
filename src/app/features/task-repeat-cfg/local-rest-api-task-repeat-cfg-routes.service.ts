@@ -29,6 +29,10 @@ import { getDefaultSkipOverdue } from './dialog-edit-task-repeat-cfg/get-default
 import { getQuickSettingUpdates } from './dialog-edit-task-repeat-cfg/get-quick-setting-updates';
 import { getResumeCursorChanges } from './dialog-edit-task-repeat-cfg/get-resume-cursor-changes';
 import { getTaskRepeatCfgChanges } from './dialog-edit-task-repeat-cfg/get-task-repeat-cfg-changes';
+import {
+  getDeadlineOffsetDays,
+  getTaskDeadlineDay,
+} from './store/get-repeat-deadline-day.util';
 import { TaskRepeatCfgService } from './task-repeat-cfg.service';
 import {
   DEFAULT_TASK_REPEAT_CFG,
@@ -91,6 +95,15 @@ const WEEKDAYS = [
   'saturday',
   'sunday',
 ] as const;
+const EMPTY_WEEKDAYS = {
+  monday: false,
+  tuesday: false,
+  wednesday: false,
+  thursday: false,
+  friday: false,
+  saturday: false,
+  sunday: false,
+} as const;
 const UPDATE_KEYS: ReadonlySet<string> = new Set([
   'quickSetting',
   'startDate',
@@ -273,14 +286,16 @@ export class LocalRestApiTaskRepeatCfgRoutesService implements LocalRestApiFeatu
     const startTime = task.dueWithTime
       ? clockStringFromDate(task.dueWithTime)
       : undefined;
+    const startOfNextDayDiffMs = this._dateService.getStartOfNextDayDiffMs();
+    const startDate =
+      task.dueDay ??
+      (task.dueWithTime
+        ? // the logical day, so a late-night time keeps its night (#3378)
+          getDbDateStr(task.dueWithTime - startOfNextDayDiffMs)
+        : this._dateService.todayStr());
     const initial: Omit<TaskRepeatCfgCopy, 'id'> = {
       ...DEFAULT_TASK_REPEAT_CFG,
-      startDate:
-        task.dueDay ??
-        (task.dueWithTime
-          ? // the logical day, so a late-night time keeps its night (#3378)
-            getDbDateStr(task.dueWithTime - this._dateService.getStartOfNextDayDiffMs())
-          : this._dateService.todayStr()),
+      startDate,
       startTime,
       remindAt: startTime
         ? (this._globalConfigService.cfg()?.reminder.defaultTaskRemindOption ??
@@ -292,6 +307,10 @@ export class LocalRestApiTaskRepeatCfgRoutesService implements LocalRestApiFeatu
       tagIds: unique(task.tagIds),
       defaultEstimate: task.timeEstimate,
       priority: getTaskPriority(task.priority),
+      deadlineOffsetDays: getDeadlineOffsetDays(
+        startDate,
+        getTaskDeadlineDay(task, startOfNextDayDiffMs),
+      ),
     };
 
     const built = this._applySchedule(requestId, initial, {
@@ -555,8 +574,13 @@ export class LocalRestApiTaskRepeatCfgRoutesService implements LocalRestApiFeatu
       };
     }
 
+    // Supplied custom weekdays replace the selection; omitting all weekday
+    // fields preserves the existing selection or the defaults on creation.
+    const replaceWeekdays =
+      quickSetting === 'CUSTOM' && WEEKDAYS.some((day) => custom[day] !== undefined);
     let result: Omit<TaskRepeatCfgCopy, 'id'> = {
       ...base,
+      ...(replaceWeekdays ? EMPTY_WEEKDAYS : {}),
       ...custom,
       quickSetting,
       ...(startDate !== undefined ? { startDate } : {}),

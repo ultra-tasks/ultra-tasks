@@ -1,7 +1,9 @@
+import { getDbDateStr } from '../../util/get-db-date-str';
 import {
-  getRepeatInstanceDay,
   getRepeatableSubTaskId,
   getRepeatableTaskId,
+  getRepeatableTaskIdDay,
+  getRepeatInstanceDay,
   isRepeatableTaskId,
 } from './get-repeatable-task-id.util';
 
@@ -99,20 +101,31 @@ describe('getRepeatableTaskId', () => {
   });
 });
 
-describe('getRepeatInstanceDay', () => {
-  it('uses the stable deterministic date instead of a rewritten created timestamp', () => {
-    expect(
-      getRepeatInstanceDay(
-        { id: 'rpt_cfg_2026-06-18', created: new Date(2026, 5, 15, 12).getTime() },
-        'cfg',
-      ),
-    ).toBe('2026-06-18');
+describe('getRepeatableTaskIdDay', () => {
+  it('reads the day from a deterministic id', () => {
+    expect(getRepeatableTaskIdDay('rpt_cfg-1_2026-06-16', 'cfg-1')).toBe('2026-06-16');
   });
-  it('uses the immutable creation date for legacy or other-series IDs', () => {
-    const created = new Date(2026, 5, 15, 12).getTime();
-    for (const id of ['old-task', 'rpt_other_2026-06-18', 'rpt_cfg_2026-06-18_sub_0']) {
-      expect(getRepeatInstanceDay({ id, created }, 'cfg')).toBe('2026-06-15');
-    }
+
+  it('returns undefined for a legacy id, another config or a subtask', () => {
+    expect(getRepeatableTaskIdDay('legacy-id', 'cfg-1')).toBeUndefined();
+    expect(getRepeatableTaskIdDay('rpt_cfg-2_2026-06-16', 'cfg-1')).toBeUndefined();
+    expect(getRepeatableTaskIdDay('rpt_cfg-1_2026-06-16_sub_0', 'cfg-1')).toBeUndefined();
+  });
+});
+
+describe('getRepeatInstanceDay', () => {
+  const created = new Date(2026, 5, 17, 4, 0).getTime();
+
+  it('reads the day from a deterministic id, not from the creation time', () => {
+    expect(getRepeatInstanceDay({ id: 'rpt_cfg-1_2026-06-16', created }, 'cfg-1')).toBe(
+      '2026-06-16',
+    );
+  });
+
+  it('falls back to the local creation day for a legacy id', () => {
+    expect(getRepeatInstanceDay({ id: 'legacy-id', created }, 'cfg-1')).toBe(
+      getDbDateStr(created),
+    );
   });
 });
 

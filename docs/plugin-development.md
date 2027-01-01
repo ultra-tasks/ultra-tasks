@@ -331,15 +331,18 @@ Iframe plugins automatically receive:
 - `getSelectedTask()` - Get the task selected in the task detail panel, or `null`
 - `getFocusedTask()` - Get the currently focused task row, or `null`. Task-row focus is cleared when focus moves elsewhere, including into iframe side panels; use `getSelectedTask()` for persistent side-panel task context.
 - `addTask(task)` - Create a new task. A fixed `id` lets multiple devices create the same task (e.g. on a timer) without duplicates. Use 1–200 letters, digits, hyphens or underscores; reserved object names are invalid.
-- `updateTask(taskId, updates)` - Update existing task
+- `updateTask(taskId, updates)` - Update existing task. Setting `dueDay` adds the task to the end of that day. A scheduled time (`dueWithTime`) takes precedence, so pass `dueWithTime: null` with `dueDay` to plan a timed task for a whole day. A reminder moves with `dueWithTime` and is removed with it, unless you set `remindAt` yourself.
 - `deleteTask(taskId)` - Delete a task
 - `batchUpdateForProject(request)` - Batch create/update/delete/reorder tasks of one project
 - `reorderTasks(taskIds, contextId, contextType)` - Reorder tasks in a project or tag
+- `addTaskRepeatCfg(taskId, schedule?)` / `updateTaskRepeatCfg(repeatCfgId, updates)` - Make an existing top-level task repeat, or change its schedule. Without a schedule it repeats daily. Resolves with the repeat config id.
+- `startTracking(taskId)` / `stopTracking()` - Start or stop time tracking. Rejects for an unknown or done task, and for a parent whose subtasks are all done.
 - `selectTask(taskId)` - Select a task or subtask and open its detail panel, from any view
 
 #### Application State
 
 - `getAppState()` - Get the current application state (read-only; returns `PluginAppState`). An overview of the data returned is the JSON file exported via `Settings > Sync & Backup > Import/Export > Export data`. Example: `const state = await PluginAPI.getAppState();`
+- `getDayContext()` - `{ todayStr, startOfNextDayDiffMs }`. `todayStr` is the user's logical day (YYYY-MM-DD): before the configured start of the next day it is still the previous calendar day. Re-read it on `DAY_CHANGE`.
 - `reInitData()` - Reload the app's data from storage
 - `getActiveWorkContext()` - The active project or tag (Today has the id `TODAY`), or `null` before the initial data load
 
@@ -349,6 +352,9 @@ Iframe plugins automatically receive:
 - `addProject(project)` - Create new project
 - `updateProject(projectId, updates)` - Update project
 - `deleteProject(projectId)` - Delete a project **and the tasks it contains** (backlog and subtasks included), the same cascade the UI's "Delete project" applies. Deleting the Inbox is rejected, and if the deleted project is the active one the app falls back to the Today context.
+- `openProject(projectId)` - Navigate to a project's task list. Rejects for an unknown project.
+
+Feature-detect `getDayContext`, `startTracking`, `stopTracking`, `addTaskRepeatCfg` and `openProject` on older hosts.
 
 #### Tags
 
@@ -585,9 +591,16 @@ const hooks = {
   FINISH_DAY: 'finishDay',
   LANGUAGE_CHANGE: 'languageChange',
   PERSISTED_DATA_CHANGED: 'persistedDataChanged',
+  DATA_CHANGED: 'dataChanged',
+  DAY_CHANGE: 'dayChange',
   ACTION: 'action',
 };
 ```
+
+`DATA_CHANGED` fires after tasks, projects or tags change from any source,
+including remote sync. Use it to refresh views only: it fires on every device,
+so writing in response repeats the write on each. `DAY_CHANGE` fires with
+`{ todayStr }` when the user's logical day changes.
 
 `PERSISTED_DATA_CHANGED` fires whenever this plugin's persisted data
 changes — local writes, remote sync deliveries, and bulk imports —
@@ -831,10 +844,12 @@ cold-boot bridge pings are only performed for host-side plugin code.
 
 **Clean up with `plugin.onUnload()`:**
 
-Code-based plugins (`plugin.js`) run directly in the app's renderer, so timers and
-listeners they create are **not** cleaned up automatically when the plugin is disabled,
-reloaded, or uninstalled — a `setInterval` started by your plugin keeps firing until the
-app is fully reloaded. Register a teardown callback to clear them yourself:
+Code-based plugins (`plugin.js`) run directly in the app's renderer. When the plugin is
+disabled, reloaded, or uninstalled, the host stops timers created with the plain
+`setTimeout`/`setInterval` names and turns further Plugin API calls into no-ops (they
+return a promise that never settles). Anything else — `window.setInterval`, event
+listeners, `speechSynthesis`, open connections — keeps running until the app is fully
+reloaded. Register a teardown callback to clear it yourself:
 
 ```javascript
 const intervalId = setInterval(doWork, 60000);
@@ -845,13 +860,13 @@ plugin.onUnload(() => {
 });
 ```
 
-The host invokes the callback at the start of plugin teardown, while the Plugin API is
-still usable for calls like persisting data — but don't register new hooks or listeners
-from inside it (the plugin is going away; re-registering `onUnload` there is ignored).
-The returned promise is **not awaited** — do synchronous cleanup (`clearInterval` etc.)
-before any `await`, since teardown continues immediately. Registering again replaces the
-previous callback, so register once and do all cleanup there. Errors thrown by the
-callback are logged and do not block teardown.
+The host invokes the callback at the start of plugin teardown. Its synchronous part can
+still call the Plugin API (e.g. to persist data) — but don't register new hooks or
+listeners from inside it (the plugin is going away; re-registering `onUnload` there is
+ignored). The returned promise is **not awaited** — do cleanup and API calls before any
+`await`, since teardown continues immediately and API calls made after it are
+ignored. Registering again replaces the previous callback, so register once and do all
+cleanup there. Errors thrown by the callback are logged and do not block teardown.
 
 Plugins distributed independently of the app should feature-detect it
 (`if (plugin.onUnload) { ... }`) — hosts predating the hook don't provide it.
