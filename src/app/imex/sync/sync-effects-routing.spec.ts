@@ -12,11 +12,10 @@ import { SimpleCounterService } from '../../features/simple-counter/simple-count
 import { ExecBeforeCloseService } from '../../core/electron/exec-before-close.service';
 import { InitialPwaUpdateCheckService } from '../../core/initial-pwa-update-check.service';
 import { SyncProviderId } from '../../op-log/sync-providers/provider.const';
-import { SYNC_INITIAL_SYNC_TRIGGER } from './sync.const';
+import { SYNC_INITIAL_SYNC_TRIGGER, SYNC_BEFORE_CLOSE_ID } from './sync.const';
 import { OperationLogDownloadService } from '../../op-log/sync/operation-log-download.service';
 import { UiHelperService } from '../../features/ui-helper/ui-helper.service';
 import { OperationWriteFlushService } from '../../op-log/sync/operation-write-flush.service';
-import { SYNC_BEFORE_CLOSE_ID } from './sync.const';
 
 /**
  * Task 3 routing. The split is the whole behaviour change: background triggers
@@ -236,6 +235,34 @@ describe('SyncEffects routing (Task 3)', () => {
       await flush();
 
       expect(trigger.setInitialSyncDone).toHaveBeenCalledWith(true);
+    });
+  });
+
+  describe('manual sync only', () => {
+    // Cold start: readiness goes false -> true after subscribing, which fires
+    // the after-enable trigger as well as the initial one.
+    const coldStart = async (): Promise<void> => {
+      isEnabledAndReady$.next(false);
+      subs.push(effects.triggerSync$.subscribe());
+      isEnabledAndReady$.next(true);
+      initialUpdateCheck$.next();
+      await flush();
+    };
+
+    it('skips both startup triggers but still opens the initial gate', async () => {
+      syncCfg$.next({ isManualSyncOnly: true });
+      const trigger = TestBed.inject(SyncTriggerService);
+
+      await coldStart();
+
+      expect(sync).not.toHaveBeenCalled();
+      expect(trigger.setInitialSyncDone).toHaveBeenCalledWith(true);
+    });
+
+    it('still syncs on a cold start when manual sync only is off', async () => {
+      await coldStart();
+
+      expect(sync).toHaveBeenCalled();
     });
   });
 

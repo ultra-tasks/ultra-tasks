@@ -1146,7 +1146,7 @@ export class DialogEditTaskRepeatCfgComponent {
       .afterClosed()
       .subscribe((isConfirm: boolean) => {
         if (isConfirm) {
-          this._taskRepeatCfgService.deleteTaskRepeatCfgInstance(
+          void this._taskRepeatCfgService.deleteTaskRepeatCfgInstance(
             exists(currentRepeatCfg.id),
             targetDate,
           );

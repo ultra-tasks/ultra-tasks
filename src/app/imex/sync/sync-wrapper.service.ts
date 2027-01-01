@@ -1466,10 +1466,15 @@ export class SyncWrapperService {
             ...existingConfig,
             ...r,
           });
-          // NOTE: exec sync afterward; promise not awaited
-          setTimeout(() => {
-            this.sync();
-          }, 1000);
+          // Only a forced re-auth needs its own sync. Otherwise the settings dialog
+          // syncs after saving; syncing earlier would run without a saved provider
+          // while the user is still answering the encryption question.
+          if (force) {
+            // NOTE: exec sync afterward; promise not awaited
+            setTimeout(() => {
+              this.sync();
+            }, 1000);
+          }
           return { wasConfigured: true };
         } else {
           return { wasConfigured: false };
