@@ -10,7 +10,6 @@ import {
   deleteTaskRepeatCfgs,
   updateTaskRepeatCfg,
   updateTaskRepeatCfgs,
-  upsertTaskRepeatCfg,
 } from './store/task-repeat-cfg.actions';
 import { DEFAULT_TASK_REPEAT_CFG, TaskRepeatCfg } from './task-repeat-cfg.model';
 import { of } from 'rxjs';
@@ -408,19 +407,6 @@ describe('TaskRepeatCfgService', () => {
           type: updateTaskRepeatCfgs.type,
           ids,
           changes,
-        }),
-      );
-    });
-  });
-
-  describe('upsertTaskRepeatCfg', () => {
-    it('should dispatch upsertTaskRepeatCfg action', () => {
-      service.upsertTaskRepeatCfg(mockTaskRepeatCfg);
-
-      expect(dispatchSpy).toHaveBeenCalledWith(
-        jasmine.objectContaining({
-          type: upsertTaskRepeatCfg.type,
-          taskRepeatCfg: mockTaskRepeatCfg,
         }),
       );
     });

@@ -25,6 +25,7 @@ import { PluginBridgeService } from '../../plugins/plugin-bridge.service';
 import { TaskShortcutService } from '../../features/tasks/task-shortcut.service';
 import { TaskUndoService } from '../../features/tasks/task-undo.service';
 import { TaskClipboardService } from '../../features/tasks/task-clipboard.service';
+import { isImeKeyEvent } from '../../util/is-ime-key-event';
 import { IS_MAC } from '../../util/is-mac';
 import { TODAY_TAG } from '../../features/tag/tag.const';
 import { DialogConfirmComponent } from '../../ui/dialog-confirm/dialog-confirm.component';
@@ -222,7 +223,7 @@ export class ShortcutService {
     // Text editing, IME composition and overlays own their keyboard events.
     // Overlay detection intentionally keys off CDK CSS class names for now (see constants above).
     if (
-      ev.isComposing ||
+      isImeKeyEvent(ev) ||
       isInputElement(el) ||
       hasBlockingOverlay ||
       this._isEventFromOverlay(ev)

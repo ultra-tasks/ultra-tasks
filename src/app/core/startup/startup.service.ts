@@ -46,8 +46,6 @@ import { TrackingReminderService } from '../../features/tracking-reminder/tracki
 import { CapacitorPlatformService } from '../platform/capacitor-platform.service';
 import { tauriDesktop } from '../platform/tauri-desktop';
 import { DataInitStateService } from '../data-init/data-init-state.service';
-// eslint-disable-next-line @typescript-eslint/no-restricted-imports -- grandfathered layer-boundary debt
-import { OnboardingHintService } from '../../features/onboarding/onboarding-hint.service';
 import { LocalRestApiRouterService } from '../electron/local-rest-api-router.service';
 import { PaletteThemeService } from '../theme/palette-theme.service';
 import { UpdateCheckService } from '../update-check/update-check.service';
@@ -57,6 +55,7 @@ import {
   DialogConfirmComponent,
   DialogConfirmData,
 } from '../../ui/dialog-confirm/dialog-confirm.component';
+import { StoragePersistenceService } from '../../imex/storage-persistence/storage-persistence.service';
 
 const w = window as Window & { productivityTips?: string[][]; randomIndex?: number };
 
@@ -99,7 +98,7 @@ export class StartupService {
   private _paletteThemeService = inject(PaletteThemeService);
   private _jiraElectronBridge = inject(JiraElectronBridgeService);
   private _tauriClosePrompt?: TauriClosePrompt;
-  private _matDialog = inject(MatDialog);
+  private _storagePersistenceService = inject(StoragePersistenceService);
 
   constructor() {
     // Claim the privileged Jira IPC capability here, in trusted startup code,
@@ -183,7 +182,7 @@ export class StartupService {
     }
 
     this._initBackups();
-    this._requestPersistence();
+    this._storagePersistenceService.init();
 
     // Apply device-local colors synchronously before dismissing the splash.
     const mode = localStorage.getItem(LS.DARK_MODE);
@@ -563,64 +562,6 @@ export class StartupService {
         this._bannerService.dismissAll(BannerId.Offline);
       }
     });
-  }
-
-  private _requestPersistence(): void {
-    // A1 (#7925): always log the outcome so a #7892-style report carries the
-    // durability state of the WebView store. Snack gating below is unchanged.
-    const isNative = this._platformService.isNative;
-    if (
-      typeof navigator.storage?.persisted !== 'function' ||
-      typeof navigator.storage.persist !== 'function'
-    ) {
-      Log.log('Persistence: navigator.storage unavailable', { isNative, IS_ELECTRON });
-      return;
-    }
-    navigator.storage
-      .persisted()
-      .then((persisted) => {
-        if (persisted) {
-          Log.log('Persistence: already granted', { isNative, IS_ELECTRON });
-          return;
-        }
-        return navigator.storage.persist().then((granted) => {
-          Log.log('Persistence: persist() resolved', {
-            // eslint-disable-next-line local-rules/no-user-content-in-logs -- grandfathered log baseline (2026-09), not yet triaged
-            granted,
-            isNative,
-            IS_ELECTRON,
-          });
-          // Installed shells manage their own app data storage.
-          if (
-            !granted &&
-            !isNative &&
-            !IS_DESKTOP &&
-            !OnboardingHintService.isOnboardingInProgress()
-          ) {
-            Log.warn('Persistence not allowed');
-            // WARNING keeps it up long enough to read and reach the action.
-            this._snackService.open({
-              type: 'WARNING',
-              msg: T.GLOBAL_SNACK.PERSISTENCE_DISALLOWED,
-              actionStr: T.GLOBAL_SNACK.PERSISTENCE_DISALLOWED_SET_UP_SYNC,
-              actionFn: async () => {
-                const { DialogSyncCfgComponent } =
-                  await import('../../imex/sync/dialog-sync-cfg/dialog-sync-cfg.component');
-                this._matDialog.open(DialogSyncCfgComponent);
-              },
-            });
-          }
-        });
-      })
-      .catch((e) => {
-        Log.log('Persistence: error', { isNative, IS_ELECTRON, error: e });
-        const err = e && e.toString ? e.toString() : 'UNKNOWN';
-        this._snackService.open({
-          type: 'ERROR',
-          msg: T.GLOBAL_SNACK.PERSISTENCE_ERROR,
-          translateParams: { err },
-        });
-      });
   }
 
   private _checkAvailableStorage(): void {

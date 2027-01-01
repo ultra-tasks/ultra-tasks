@@ -32,6 +32,7 @@ import {
   PlainspaceAuthFailure,
 } from '../plainspace-auth-api.service';
 import { useDialogSize } from '../../../ui/dialog-size.util';
+import { isImeKeyEvent } from '../../../util/is-ime-key-event';
 
 export interface PlainspaceConnectDialogData {
   host?: string | null;
@@ -299,6 +300,11 @@ export class PlainspaceConnectDialogComponent {
     this.isBusy.set(true);
     this.error.set(null);
     await this._finish(key.token, key.oldTokens, key.createdSpaceId);
+  }
+
+  onNameKeydown(ev: KeyboardEvent): void {
+    if (ev.key !== 'Enter' || isImeKeyEvent(ev)) return;
+    void this.createAccount();
   }
 
   /** A new account: create its first Space, then mint its key. */

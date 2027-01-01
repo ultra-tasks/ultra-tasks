@@ -1,4 +1,4 @@
-import { createEntityAdapter, EntityAdapter } from '@ngrx/entity';
+import { createEntityAdapter, EntityAdapter, Update } from '@ngrx/entity';
 import {
   Action,
   createFeatureSelector,
@@ -15,7 +15,6 @@ import { DEFAULT_SIMPLE_COUNTERS } from '../simple-counter.const';
 import { arrayToDictionary } from '../../../util/array-to-dictionary';
 import { loadAllData } from '../../../root-store/meta/load-all-data.action';
 import { updateAllInDictionary } from '../../../util/update-all-in-dictionary';
-import { Update } from '@ngrx/entity';
 import {
   addSimpleCounter,
   decreaseSimpleCounterCounterToday,
@@ -33,7 +32,6 @@ import {
   updateAllSimpleCounters,
   updateSimpleCounter,
   updateSimpleCounterOrder,
-  upsertSimpleCounter,
 } from './simple-counter.actions';
 import { PersistentActionMeta } from '../../../op-log/core/persistent-action.interface';
 
@@ -322,10 +320,6 @@ const _reducer = createReducer<SimpleCounterState>(
 
   on(updateSimpleCounter, (state, { simpleCounter }) =>
     adapter.updateOne(simpleCounter, state),
-  ),
-
-  on(upsertSimpleCounter, (state, { simpleCounter }) =>
-    adapter.upsertOne(simpleCounter, state),
   ),
 
   on(deleteSimpleCounter, (state, { id }) => adapter.removeOne(id, state)),

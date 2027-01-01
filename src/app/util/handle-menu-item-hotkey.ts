@@ -1,5 +1,6 @@
 import { checkKeyCombo } from './check-key-combo';
 import { isInputElement } from './dom-element';
+import { isImeKeyEvent } from './is-ime-key-event';
 
 // Keys the menu itself uses to move and choose; a shortcut overrides them only
 // with Ctrl, Alt or Meta held.
@@ -30,7 +31,7 @@ export const handleMenuItemHotkey = (ev: KeyboardEvent): boolean => {
   if (
     !(target instanceof HTMLElement) ||
     isInputElement(target) ||
-    ev.isComposing ||
+    isImeKeyEvent(ev) ||
     (MENU_NAVIGATION_KEYS.has(ev.key) && !ev.ctrlKey && !ev.altKey && !ev.metaKey)
   ) {
     return false;

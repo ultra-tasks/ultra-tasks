@@ -21,10 +21,9 @@ import {
   MatDialogRef,
   MatDialogTitle,
 } from '@angular/material/dialog';
-import { MatButton } from '@angular/material/button';
+import { MatButton, MatIconButton } from '@angular/material/button';
 import { MatButtonToggle, MatButtonToggleGroup } from '@angular/material/button-toggle';
 import { MatIcon } from '@angular/material/icon';
-import { MatIconButton } from '@angular/material/button';
 import { MatTooltip } from '@angular/material/tooltip';
 import { MarkdownComponent } from 'ngx-markdown';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -73,6 +72,7 @@ import {
   shortcutLabels,
   ShortcutNames,
 } from './markdown-shortcuts.const';
+import { isImeKeyEvent } from '../../util/is-ime-key-event';
 
 type ViewMode = 'SPLIT' | 'PARSED' | 'TEXT_ONLY';
 const ALL_VIEW_MODES: ['SPLIT', 'PARSED', 'TEXT_ONLY'] = ['SPLIT', 'PARSED', 'TEXT_ONLY'];
@@ -308,7 +308,7 @@ export class DialogFullscreenMarkdownComponent implements OnInit, AfterViewInit 
 
   keydownHandler(ev: KeyboardEvent): void {
     // Leave a key that confirms or cancels an IME candidate to the IME.
-    if (ev.isComposing || ev.keyCode === 229) return;
+    if (isImeKeyEvent(ev)) return;
     if (ev.key === 'Enter' && ev.ctrlKey) {
       this.close();
       return;

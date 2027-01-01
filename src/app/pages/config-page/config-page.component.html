@@ -319,6 +319,9 @@
                   [provider]="syncStatus()"
                   (setupRequested)="openSyncCfgDialog()"
                 />
+                @if (isBrowserStorageAtRisk() && !syncStatus()?.providerId) {
+                  <p>{{ T.GLOBAL_SNACK.PERSISTENCE_DISALLOWED | translate }}</p>
+                }
               </section>
             </div>
           }

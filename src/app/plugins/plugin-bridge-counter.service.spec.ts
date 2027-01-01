@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { Store } from '@ngrx/store';
-import { of } from 'rxjs';
+import { BehaviorSubject, of } from 'rxjs';
 import { PluginBridgeService } from './plugin-bridge.service';
 import {
   SimpleCounter,
@@ -21,7 +21,7 @@ import { PluginConfigService } from './plugin-config.service';
 import { TaskArchiveService } from '../features/archive/task-archive.service';
 import { TranslateService } from '@ngx-translate/core';
 import { SyncWrapperService } from '../imex/sync/sync-wrapper.service';
-import { Injector } from '@angular/core';
+import { Injector, signal } from '@angular/core';
 import { GlobalThemeService } from '../core/theme/global-theme.service';
 import { PluginIssueProviderRegistryService } from './issue-provider/plugin-issue-provider-registry.service';
 import { IssueSyncAdapterRegistryService } from '../features/issue/two-way-sync/issue-sync-adapter-registry.service';
@@ -30,7 +30,6 @@ import { getDbDateStr } from '../util/get-db-date-str';
 import { DateService } from '../core/date/date.service';
 import { DataInitService } from '../core/data-init/data-init.service';
 import { GlobalConfigService } from '../features/config/global-config.service';
-import { signal } from '@angular/core';
 import { DEFAULT_GLOBAL_CONFIG } from '../features/config/default-global-config.const';
 
 /* eslint-disable @typescript-eslint/naming-convention */
@@ -163,7 +162,7 @@ describe('PluginBridgeService.setCounter()', () => {
   });
 
   describe('creating new counter', () => {
-    it('should dispatch upsertSimpleCounter for new counter', async () => {
+    it('should create a new counter with an action that is saved', async () => {
       const today = getToday();
 
       await service.setCounter('new-counter', 42);
@@ -172,12 +171,32 @@ describe('PluginBridgeService.setCounter()', () => {
       const call = store.dispatch.calls.mostRecent();
 
       const action = call.args[0] as any;
-      expect(action.type).toBe('[SimpleCounter] Upsert SimpleCounter');
+      expect(action.type).toBe('[SimpleCounter] Add SimpleCounter');
+      expect(action.meta.isPersistent).toBe(true);
       expect(action.simpleCounter.id).toBe('new-counter');
       expect(action.simpleCounter.title).toBe('new-counter');
       expect(action.simpleCounter.isEnabled).toBe(true);
       expect(action.simpleCounter.type).toBe(SimpleCounterType.ClickCounter);
       expect(action.simpleCounter.countOnDay[today]).toBe(42);
+    });
+
+    it('should create only once when a plugin sets it twice without waiting', async () => {
+      const counters$ = new BehaviorSubject<SimpleCounter[]>([]);
+      store.select.and.returnValue(counters$);
+      (store.dispatch as jasmine.Spy).and.callFake((action: any) => {
+        if (action.type === '[SimpleCounter] Add SimpleCounter') {
+          counters$.next([action.simpleCounter]);
+        }
+      });
+
+      await Promise.all([service.setCounter('new', 5), service.setCounter('new', 7)]);
+
+      const actions = store.dispatch.calls.allArgs().map(([action]) => action as any);
+      expect(actions.map((a) => a.type)).toEqual([
+        '[SimpleCounter] Add SimpleCounter',
+        '[SimpleCounter] Update SimpleCounter',
+      ]);
+      expect(actions[1].simpleCounter.changes.countOnDay[getToday()]).toBe(7);
     });
 
     it('should set counter value to 0 for new counter', async () => {
@@ -189,7 +208,7 @@ describe('PluginBridgeService.setCounter()', () => {
       const call = store.dispatch.calls.mostRecent();
 
       const action = call.args[0] as any;
-      expect(action.type).toBe('[SimpleCounter] Upsert SimpleCounter');
+      expect(action.type).toBe('[SimpleCounter] Add SimpleCounter');
       expect(action.simpleCounter.id).toBe('zero-counter');
       expect(action.simpleCounter.countOnDay[today]).toBe(0);
     });
@@ -267,7 +286,7 @@ describe('PluginBridgeService.setCounter()', () => {
       expect(action.simpleCounter.changes.countOnDay[today]).toBe(100);
     });
 
-    it('should use updateSimpleCounter action not upsertSimpleCounter for existing', async () => {
+    it('should use updateSimpleCounter action not addSimpleCounter for existing', async () => {
       const existingCounter = createMockCounter('check-action', {});
       store.select.and.returnValue(of([existingCounter]));
 

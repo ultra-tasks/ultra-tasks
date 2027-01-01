@@ -170,6 +170,7 @@ export class TaskShortcutService {
     // "edit title" handler below. A user-bound `togglePlay` is checked
     // earlier (line ~74), so remapping `togglePlay` to Mod+Enter takes
     // precedence over this hardcoded combo.
+    // eslint-disable-next-line local-rules/require-ime-check -- skipped in inputs
     if (ev.ctrlKey !== ev.metaKey && !ev.altKey && !ev.shiftKey && ev.key === 'Enter') {
       this._handleTaskShortcut(focusedTaskId, 'addSubTask');
       ev.preventDefault();
@@ -179,6 +180,7 @@ export class TaskShortcutService {
     // Basic task actions that work through component delegation
     if (
       !isContextMenuOpen &&
+      // eslint-disable-next-line local-rules/require-ime-check -- skipped in inputs
       (checkKeyCombo(ev, keys.taskEditTitle) || (isUnmodified && ev.key === 'Enter'))
     ) {
       this._handleTaskShortcut(focusedTaskId, 'focusTitleForEdit');

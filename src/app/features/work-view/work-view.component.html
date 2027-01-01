@@ -126,16 +126,19 @@
                 @expandFade
                 class="add-more-or-finish"
               >
-                <p class="empty-state">
-                  @if (hasDoneTasks() || doneTodayArchived) {
-                    {{ T.WW.NO_PLANNED_TASK_ALL_DONE | translate }}
-                  } @else if (isProjectContext()) {
-                    <!-- "Planned" is day-planning wording; a project just has none. -->
-                    {{ T.WW.NO_TASKS_IN_PROJECT | translate }}
-                  } @else {
-                    {{ T.WW.NO_PLANNED_TASKS | translate }}
-                  }
-                </p>
+                <!-- "No tasks planned" would contradict the tasks listed below it. -->
+                @if (hasDoneTasks() || doneTodayArchived || !isTodayContinuedBelow()) {
+                  <p class="empty-state">
+                    @if (hasDoneTasks() || doneTodayArchived) {
+                      {{ T.WW.NO_PLANNED_TASK_ALL_DONE | translate }}
+                    } @else if (isProjectContext()) {
+                      <!-- "Planned" is day-planning wording; a project just has none. -->
+                      {{ T.WW.NO_TASKS_IN_PROJECT | translate }}
+                    } @else {
+                      {{ T.WW.NO_PLANNED_TASKS | translate }}
+                    }
+                  </p>
+                }
 
                 <!-- Only where the list below has no inline "Add task" row, so the
                    empty state offers one way to add. -->

@@ -34,7 +34,7 @@ import { JiraElectronBridgeService } from '../../features/issue/providers/jira/j
 import { OperationWriteFlushService } from '../../op-log/sync/operation-write-flush.service';
 import { tauriDesktop } from '../platform/tauri-desktop';
 import { DialogConfirmComponent } from '../../ui/dialog-confirm/dialog-confirm.component';
-import { OnboardingHintService } from '../../features/onboarding/onboarding-hint.service';
+import { StoragePersistenceService } from '../../imex/storage-persistence/storage-persistence.service';
 
 describe('StartupService', () => {
   let service: StartupService;
@@ -151,7 +151,10 @@ describe('StartupService', () => {
         { provide: LocalBackupService, useValue: localBackupServiceSpy },
         { provide: GlobalConfigService, useValue: globalConfigServiceSpy },
         { provide: SnackService, useValue: snackServiceSpy },
-        { provide: MatDialog, useValue: jasmine.createSpyObj('MatDialog', ['open']) },
+        {
+          provide: StoragePersistenceService,
+          useValue: jasmine.createSpyObj('StoragePersistenceService', ['init']),
+        },
         { provide: RatePromptService, useValue: ratePromptServiceSpy },
         { provide: PluginService, useValue: pluginServiceSpy },
         {
@@ -812,69 +815,6 @@ describe('StartupService', () => {
 
       // Should not throw
       await expectAsync((service as any)._initPlugins()).toBeResolved();
-    });
-  });
-
-  describe('_requestPersistence (private)', () => {
-    // Same reason as the user-agent stub above: defining `storage` on
-    // `navigator` itself leaks the mock into every later spec in the run.
-    const stubStorage = (storage: unknown): void => {
-      spyOnProperty(Navigator.prototype, 'storage', 'get').and.returnValue(
-        storage as StorageManager,
-      );
-    };
-
-    it('should request persistent storage', fakeAsync(() => {
-      const mockStorage = {
-        persisted: jasmine.createSpy().and.returnValue(Promise.resolve(false)),
-        persist: jasmine.createSpy().and.returnValue(Promise.resolve(true)),
-        estimate: jasmine.createSpy(),
-      };
-      stubStorage(mockStorage);
-
-      (service as any)._requestPersistence();
-      tick();
-
-      expect(mockStorage.persisted).toHaveBeenCalled();
-      expect(mockStorage.persist).toHaveBeenCalled();
-
-      flush();
-    }));
-
-    it('should not request persistence if already persisted', fakeAsync(() => {
-      const mockStorage = {
-        persisted: jasmine.createSpy().and.returnValue(Promise.resolve(true)),
-        persist: jasmine.createSpy(),
-        estimate: jasmine.createSpy(),
-      };
-      stubStorage(mockStorage);
-
-      (service as any)._requestPersistence();
-      tick();
-
-      expect(mockStorage.persisted).toHaveBeenCalled();
-      expect(mockStorage.persist).not.toHaveBeenCalled();
-
-      flush();
-    }));
-
-    it('should offer to open the sync settings when persistence is denied', async () => {
-      spyOn(OnboardingHintService, 'isOnboardingInProgress').and.returnValue(false);
-      stubStorage({
-        persisted: () => Promise.resolve(false),
-        persist: () => Promise.resolve(false),
-      });
-      const snackService = TestBed.inject(SnackService) as jasmine.SpyObj<SnackService>;
-      const matDialog = TestBed.inject(MatDialog) as jasmine.SpyObj<MatDialog>;
-
-      (service as any)._requestPersistence();
-      await new Promise((resolve) => setTimeout(resolve));
-
-      const params = snackService.open.calls.mostRecent().args[0] as SnackParams;
-      expect(params.msg).toBe(T.GLOBAL_SNACK.PERSISTENCE_DISALLOWED);
-      expect(params.actionStr).toBe(T.GLOBAL_SNACK.PERSISTENCE_DISALLOWED_SET_UP_SYNC);
-      await params.actionFn!();
-      expect(matDialog.open).toHaveBeenCalled();
     });
   });
 

@@ -13,4 +13,5 @@ module.exports = {
   'require-frontier-report-on-ops-append': require('./rules/require-frontier-report-on-ops-append'),
   'require-text-locale': require('./rules/require-text-locale'),
   'no-user-content-in-logs': require('./rules/no-user-content-in-logs'),
+  'require-ime-check': require('./rules/require-ime-check'),
 };

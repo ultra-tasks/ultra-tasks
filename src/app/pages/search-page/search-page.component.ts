@@ -46,6 +46,7 @@ import { getRepeatCfgRows } from '../../features/task-repeat-cfg/get-repeat-cfg-
 import { DialogEditTaskRepeatCfgComponent } from '../../features/task-repeat-cfg/dialog-edit-task-repeat-cfg/dialog-edit-task-repeat-cfg.component';
 import { getTaskRepeatInfoText } from '../../features/tasks/task-detail-panel/get-task-repeat-info-text.util';
 import { DateTimeFormatService } from '../../core/date-time-format/date-time-format.service';
+import { isImeKeyEvent } from '../../util/is-ime-key-event';
 import { dateStrToUtcDate } from '../../util/date-str-to-utc-date';
 import { fastArrayCompare } from '../../util/fast-array-compare';
 import { resolveDisplayTagIds } from '../../features/tasks/util/resolve-display-tag-ids.util';
@@ -732,7 +733,7 @@ export class SearchPageComponent implements OnInit {
   /** ArrowDown/ArrowUp move between the search field and the results. */
   onKeydown(ev: KeyboardEvent): void {
     const searchInput = this.inputEl().nativeElement as HTMLElement;
-    if (ev.key === 'Enter' && !ev.isComposing) {
+    if (ev.key === 'Enter' && !isImeKeyEvent(ev)) {
       const target = ev.target as HTMLElement;
       const isField = target === searchInput;
       // From the field these act on the first match for what is typed *now*:

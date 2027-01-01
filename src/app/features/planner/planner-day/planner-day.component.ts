@@ -27,7 +27,7 @@ import { PlannerTaskComponent } from '../planner-task/planner-task.component';
 import { PlannerRepeatProjectionComponent } from '../planner-repeat-projection/planner-repeat-projection.component';
 import { PlannerDeadlineTaskComponent } from '../planner-deadline-task/planner-deadline-task.component';
 import { AddTaskInlineComponent } from '../add-task-inline/add-task-inline.component';
-import { NgClass } from '@angular/common';
+import { NgClass, NgTemplateOutlet } from '@angular/common';
 import { PlannerCalendarEventComponent } from '../planner-calendar-event/planner-calendar-event.component';
 import { MsToStringPipe } from '../../../ui/duration/ms-to-string.pipe';
 import { RoundDurationPipe } from '../../../ui/pipes/round-duration.pipe';
@@ -56,6 +56,7 @@ import { safeFormatDate } from '../../../util/safe-format-date';
     PlannerDeadlineTaskComponent,
     AddTaskInlineComponent,
     NgClass,
+    NgTemplateOutlet,
     PlannerCalendarEventComponent,
     MsToStringPipe,
     RoundDurationPipe,
@@ -210,6 +211,8 @@ export class PlannerDayComponent {
             }),
           );
         }
+      } else if (task.dueWithTime && this._isReleasedBelowTasks(ev)) {
+        this._rescheduleTask(task, dateStrToUtcDate(newDay));
       } else {
         this._store.dispatch(
           PlannerActions.transferTask({
@@ -223,6 +226,17 @@ export class PlannerDayComponent {
         );
       }
     }
+  }
+
+  // Only a drop among the untimed tasks takes a card's time away. A day without a
+  // timed list has free space below them instead, where the card keeps its time.
+  private _isReleasedBelowTasks(ev: CdkDragDrop<string, string, TaskCopy>): boolean {
+    const addBtn = ev.container.element.nativeElement.querySelector('add-task-inline');
+    return (
+      !this.day.scheduledIItems.length &&
+      !!addBtn &&
+      ev.dropPoint.y > addBtn.getBoundingClientRect().top
+    );
   }
 
   editTaskReminderOrReScheduleIfPossible(task: TaskCopy, newDay?: string): void {

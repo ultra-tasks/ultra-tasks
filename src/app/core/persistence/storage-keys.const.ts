@@ -42,6 +42,10 @@ export enum LS {
   // safe" startup banner, so the nudge is shown at most once ever.
   SYNC_SAFETY_NUDGE_DISMISSED = 'SUP_SYNC_SAFETY_NUDGE_DISMISSED',
 
+  // Set once the "your browser may clear this app's data" warning was shown, so
+  // each browser shows it once. Settings › Sync & Backup keeps saying it.
+  STORAGE_WARNING_SHOWN = 'SUP_STORAGE_WARNING_SHOWN',
+
   // Release tag the user already acted on in the desktop "update available"
   // banner, so each new version is announced at most once. Device-local on
   // purpose: other devices run other builds.
@@ -69,6 +73,7 @@ export enum LS {
   SUPER_SYNC_ENCRYPTION_MIGRATION_SNOOZE_UNTIL = 'SUP_SUPER_SYNC_ENCRYPTION_MIGRATION_SNOOZE_UNTIL',
 
   SELECTED_TIME_VIEW = 'SELECTED_TIME_VIEW',
+  SCHEDULE_IS_CALENDAR_WEEK = 'SUP_SCHEDULE_IS_CALENDAR_WEEK',
   SCHEDULE_WEEK_ROW_HEIGHT = 'SUP_SCHEDULE_WEEK_ROW_HEIGHT',
 
   CAL_EVENTS_CACHE = 'SUP_CAL_EVENTS_CACHE',
@@ -120,6 +125,8 @@ export enum LS {
   // preference, never synced; the project id is appended: `${LS.PROJECT_LAYOUT}:${id}`.
   PROJECT_LAYOUT = 'SUP_PROJECT_LAYOUT',
   DONE_TASKS_HIDDEN = 'DONE_TASKS_HIDDEN',
+  // Id of the seeded example task, or 'true' (older installs, or tasks
+  // that already existed). Device-local.
   EXAMPLE_TASKS_CREATED = 'SUP_EXAMPLE_TASKS_CREATED',
   LATER_TODAY_TASKS_HIDDEN = 'LATER_TODAY_TASKS_HIDDEN',
   OVERDUE_TASKS_HIDDEN = 'OVERDUE_TASKS_HIDDEN',

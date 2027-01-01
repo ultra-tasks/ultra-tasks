@@ -317,6 +317,15 @@ export class WorkViewComponent implements OnInit, OnDestroy {
 
   hasDoneTasks = computed(() => this.doneTasks().length > 0);
 
+  /** An empty Today can still list tasks from previous days or for later today below. */
+  isTodayContinuedBelow = computed(
+    () =>
+      this.isShowOverduePanel() ||
+      (this.isOnTodayList() &&
+        (this.laterTodayTasks().length > 0 ||
+          this.laterTodayCalendarEvents().length > 0)),
+  );
+
   todayRemainingInProject = toSignal(this.workContextService.todayRemainingInProject$, {
     initialValue: 0,
   });

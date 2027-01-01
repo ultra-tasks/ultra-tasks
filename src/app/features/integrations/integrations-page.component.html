@@ -313,7 +313,7 @@
             }}<input
               [ngModel]="sourceSearch()"
               (ngModelChange)="sourceSearch.set($event)"
-              (keyup.enter)="searchSource()" /></label
+              (keydown)="onSourceSearchKeydown($event)" /></label
           ><button
             mat-flat-button
             [disabled]="busy()"

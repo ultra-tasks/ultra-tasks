@@ -23,6 +23,7 @@ import { ShareService } from '../../core/share/share.service';
 import { MatDialog, MatDialogRef, MatDialogState } from '@angular/material/dialog';
 import { TranslateService } from '@ngx-translate/core';
 import { LocalBackupService } from '../../imex/local-backup/local-backup.service';
+import { StoragePersistenceService } from '../../imex/storage-persistence/storage-persistence.service';
 import { IS_ANDROID_WEB_VIEW_TOKEN } from '../../util/is-android-web-view';
 import { T } from '../../t.const';
 import { By } from '@angular/platform-browser';
@@ -125,6 +126,10 @@ describe('ConfigPageComponent', () => {
         { provide: ShareService, useValue: {} },
         { provide: MatDialog, useValue: mockMatDialog },
         { provide: LocalBackupService, useValue: mockLocalBackupService },
+        {
+          provide: StoragePersistenceService,
+          useValue: { isBrowserStorageAtRisk: () => Promise.resolve(false) },
+        },
         {
           provide: TranslateService,
           useValue: mockTranslateService,

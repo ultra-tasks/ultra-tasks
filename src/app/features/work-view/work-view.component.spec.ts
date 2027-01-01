@@ -121,6 +121,7 @@ const configureWorkViewTestBed = (
     doneTasksToArchive?: TaskWithSubTasks[];
     /** Renders the real template with a stub task-list; other children are skipped. */
     isTemplateRendered?: boolean;
+    hasTasksToWorkOn?: boolean;
   } = {},
 ): void => {
   const workContextService = {
@@ -140,7 +141,7 @@ const configureWorkViewTestBed = (
     isActiveWorkContextProject$: of(true),
     isContextChanging$: of(false),
     isContextChangingWithDelay$: of(false),
-    isHasTasksToWorkOn$: of(true),
+    isHasTasksToWorkOn$: of(overrides.hasTasksToWorkOn ?? true),
     doneTodayArchived$: of(0),
     workingTodayArchived$: of(0),
   };
@@ -1473,6 +1474,53 @@ describe('WorkViewComponent', () => {
           selectedFilter: signal({ type: 'tag' }),
         }),
       ).toBeFalse();
+    });
+  });
+
+  describe('Today with tasks further down', () => {
+    const renderToday = async (
+      tasks: { overdue?: TaskWithSubTasks[]; laterToday?: TaskWithSubTasks[] },
+      doneTasks: TaskWithSubTasks[] = [],
+    ): Promise<HTMLElement> => {
+      configureWorkViewTestBed({
+        isTodayList: true,
+        hasTasksToWorkOn: false,
+        isTemplateRendered: true,
+        customizerService: { groupTasksBySelectedGroup: () => null },
+      });
+      store = TestBed.inject(MockStore);
+      overrideDefaultSelectors(store);
+      store.overrideSelector(selectOverdueTasksWithSubTasks, tasks.overdue ?? []);
+      store.overrideSelector(
+        selectLaterTodayTasksWithSubTasks,
+        (tasks.laterToday ?? []).map((task) => ({
+          ...task,
+          dueWithTime: getEndOfTodayTime(getDbDateStr(), 0),
+        })),
+      );
+      await TestBed.compileComponents();
+      const fixture = TestBed.createComponent(WorkViewComponent);
+      fixture.componentRef.setInput('undoneTasks', []);
+      fixture.componentRef.setInput('doneTasks', doneTasks);
+      fixture.componentRef.setInput('backlogTasks', []);
+      fixture.detectChanges();
+      return fixture.nativeElement as HTMLElement;
+    };
+
+    it('does not say "No tasks planned" above tasks from previous days', async () => {
+      const view = await renderToday({ overdue: [buildTask('o1')] });
+      expect(view.querySelector('.overdue-tasks')).not.toBeNull();
+      expect(view.textContent).not.toContain(T.WW.NO_PLANNED_TASKS);
+    });
+
+    it('does not say "No tasks planned" above tasks for later today', async () => {
+      const view = await renderToday({ laterToday: [buildTask('l1')] });
+      expect(view.textContent).not.toContain(T.WW.NO_PLANNED_TASKS);
+    });
+
+    it('still praises a finished list', async () => {
+      const view = await renderToday({ overdue: [buildTask('o1')] }, [buildTask('d1')]);
+      expect(view.textContent).toContain(T.WW.NO_PLANNED_TASK_ALL_DONE);
     });
   });
 });
