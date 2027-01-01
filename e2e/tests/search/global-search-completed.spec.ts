@@ -93,10 +93,11 @@ test.describe('Global Search: completed and archived tasks', () => {
 
     await doneTask.hover();
     await doneTask.locator('done-toggle').click();
-    // the reopen animation briefly renders the old and the new row
+    // The reopen animation renders the old and the new row together for a moment, and
+    // can start after a row count is read. Wait for each state on its own.
     const rows = page.locator('task').filter({ hasText: taskName });
+    await expect(rows.and(page.locator('.isDone'))).toHaveCount(0);
     await expect(rows).toHaveCount(1);
-    await expect(rows).not.toHaveClass(/isDone/);
   });
 
   test('finds an archived task and shows its notes', async ({

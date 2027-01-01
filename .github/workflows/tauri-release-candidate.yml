@@ -4,6 +4,16 @@ on:
   push:
     branches: [codex/tauri-v2]
   workflow_dispatch:
+    inputs:
+      sign_macos:
+        description: Sign the macOS packages with the Developer ID certificate and notarize them. Needed for public downloads.
+        type: boolean
+        default: false
+      mac_arm64_runner:
+        description: Machine for the Apple silicon build. The Intel one cross-builds it without starting it; use it only when GitHub has no Apple silicon machine free.
+        type: choice
+        options: [macos-15, macos-15-intel]
+        default: macos-15
 
 permissions:
   contents: read
@@ -26,7 +36,7 @@ jobs:
             target: aarch64-pc-windows-msvc
             bundles: nsis
           - platform: macos-arm64
-            runner: macos-15
+            runner: ${{ inputs.mac_arm64_runner || 'macos-15' }}
             target: aarch64-apple-darwin
             bundles: dmg
           - platform: macos-x64
@@ -41,6 +51,8 @@ jobs:
       HUSKY: '0'
       RUSTUP_TOOLCHAIN: stable
       TAURI_TARGET: ${{ matrix.target }}
+      # An Intel Mac can build the Apple silicon app but not run it.
+      CAN_RUN: ${{ !(matrix.platform == 'macos-arm64' && inputs.mac_arm64_runner == 'macos-15-intel') }}
       TAURI_RELEASE_DIR: src-tauri/.target/${{ matrix.target }}/release
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v6
@@ -72,9 +84,47 @@ jobs:
         env:
           TAURI_BUNDLES: ${{ matrix.bundles }}
           APPIMAGE_EXTRACT_AND_RUN: '1'
-          APPLE_SIGNING_IDENTITY: ${{ runner.os == 'macOS' && '-' || '' }}
-        run: npm run tauri:build -- --ci --target "$TAURI_TARGET" --bundles "$TAURI_BUNDLES" -- --locked
+          SIGN_MACOS: ${{ runner.os == 'macOS' && inputs.sign_macos }}
+          MAC_CERTS: ${{ inputs.sign_macos && secrets.MAC_CERTS || '' }}
+          MAC_CERTS_PASSWORD: ${{ inputs.sign_macos && secrets.MAC_CERTS_PASSWORD || '' }}
+          NOTARY_APPLE_ID: ${{ inputs.sign_macos && secrets.APPLE_ID || '' }}
+          NOTARY_PASSWORD: ${{ inputs.sign_macos && secrets.APPLE_APP_SPECIFIC_PASSWORD || '' }}
+          NOTARY_TEAM_ID: ${{ inputs.sign_macos && secrets.APPLE_TEAM_ID || '' }}
+        run: |
+          set -euo pipefail
+          if [ "$SIGN_MACOS" = true ]; then
+            for name in MAC_CERTS MAC_CERTS_PASSWORD NOTARY_APPLE_ID NOTARY_PASSWORD NOTARY_TEAM_ID; do
+              [ -n "${!name}" ] || { echo "::error::Missing signing secret for $name"; exit 1; }
+            done
+            # Tauri imports the certificate, then signs, notarizes and staples the app.
+            export APPLE_CERTIFICATE="$MAC_CERTS" APPLE_CERTIFICATE_PASSWORD="$MAC_CERTS_PASSWORD"
+            export APPLE_ID="$NOTARY_APPLE_ID" APPLE_PASSWORD="$NOTARY_PASSWORD" APPLE_TEAM_ID="$NOTARY_TEAM_ID"
+          elif [ "$RUNNER_OS" = macOS ]; then
+            export APPLE_SIGNING_IDENTITY=-
+          fi
+          unset MAC_CERTS MAC_CERTS_PASSWORD NOTARY_APPLE_ID NOTARY_PASSWORD NOTARY_TEAM_ID
+          npm run tauri:build -- --ci --target "$TAURI_TARGET" --bundles "$TAURI_BUNDLES" -- --locked
+      - name: Notarize and staple the macOS disk image
+        if: runner.os == 'macOS' && inputs.sign_macos
+        shell: bash
+        env:
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          images=("$TAURI_RELEASE_DIR"/bundle/dmg/*.dmg)
+          test "${#images[@]}" -eq 1
+          result=$(xcrun notarytool submit "${images[0]}" --apple-id "$APPLE_ID" --password "$APPLE_APP_SPECIFIC_PASSWORD" --team-id "$APPLE_TEAM_ID" --wait --timeout 30m --output-format json)
+          id=$(jq -r .id <<<"$result")
+          if [ "$(jq -r .status <<<"$result")" != Accepted ]; then
+            xcrun notarytool log "$id" --apple-id "$APPLE_ID" --password "$APPLE_APP_SPECIFIC_PASSWORD" --team-id "$APPLE_TEAM_ID" || true
+            echo "::error::Apple did not accept the disk image"
+            exit 1
+          fi
+          xcrun stapler staple "${images[0]}"
       - name: Run native unit tests
+        if: env.CAN_RUN == 'true'
         shell: bash
         run: npm run quiet -- tauri:test --release --target "$TAURI_TARGET"
       - name: Install and smoke-test the packaged Windows app
@@ -120,6 +170,8 @@ jobs:
       - name: Verify the macOS disk image and app bundle
         if: runner.os == 'macOS'
         shell: bash
+        env:
+          SIGN_MACOS: ${{ inputs.sign_macos }}
         run: |
           images=("$TAURI_RELEASE_DIR"/bundle/dmg/*.dmg)
           test "${#images[@]}" -eq 1
@@ -134,9 +186,15 @@ jobs:
           case "$TAURI_TARGET" in aarch64-*) arch=arm64 ;; *) arch=x86_64 ;; esac
           test "$(lipo -archs "$app/Contents/MacOS/$executable")" = "$arch"
           codesign --verify --deep --strict --verbose=2 "$app"
+          if [ "$SIGN_MACOS" = true ]; then
+            codesign -dv --verbose=4 "$app" 2>&1 | grep 'Authority=Developer ID Application'
+            spctl --assess --verbose=4 --type exec "$app" 2>&1 | grep 'source=Notarized Developer ID'
+            xcrun stapler validate "$app"
+            xcrun stapler validate "${images[0]}"
+          fi
           ditto "$app" "$RUNNER_TEMP/Ultra Tasks Tauri.app"
       - name: Open the packaged macOS app in account mode
-        if: runner.os == 'macOS'
+        if: runner.os == 'macOS' && env.CAN_RUN == 'true'
         shell: bash
         run: |
           app="$RUNNER_TEMP/Ultra Tasks Tauri.app"
@@ -152,7 +210,7 @@ jobs:
           wait "$pid" || true
           npm run quiet -- tauri:smoke:assistant-access "$app/Contents/MacOS/$executable"
       - name: Reopen the macOS account profile from a plain launch
-        if: runner.os == 'macOS'
+        if: runner.os == 'macOS' && env.CAN_RUN == 'true'
         shell: bash
         run: |
           app="$RUNNER_TEMP/Ultra Tasks Tauri.app"
