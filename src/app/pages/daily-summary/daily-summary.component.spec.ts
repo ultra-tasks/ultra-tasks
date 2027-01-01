@@ -185,7 +185,12 @@ describe('DailySummaryComponent', () => {
           },
           {
             provide: DateService,
-            useValue: { todayStr: () => '2026-01-15', getStartOfNextDayDiffMs: () => 0 },
+            useValue: {
+              todayStr: () => '2026-01-15',
+              getStartOfNextDayDiffMs: () => 0,
+              // Read only in the first hours of a day, when yesterday is included.
+              getLogicalTodayDate: () => new Date(2026, 0, 15),
+            },
           },
           { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({})) } },
           { provide: SimpleCounterService, useValue: { enabledSimpleCounters$: of([]) } },
