@@ -49,6 +49,7 @@
     "tauri:frontend:build": "npm run prebuild && ng build --configuration productionWeb,tauri",
     "tauri:test": "cd src-tauri && cargo test --locked",
     "tauri:smoke:windows": "node e2e/tauri/windows-smoke.cjs",
+    "tauri:smoke:assistant-access": "node e2e/tauri/assistant-access-smoke.cjs",
     "tauri:smoke:migration": "node e2e/tauri/profile-migration-smoke.cjs",
     "tauri:smoke:account-cutover": "node e2e/tauri/account-cutover-smoke.cjs",
     "dist": "npm run buildAllElectron:prod && electron-builder",

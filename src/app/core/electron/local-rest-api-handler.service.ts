@@ -425,25 +425,25 @@ export class LocalRestApiHandlerService {
     this._isInitialized = true;
 
     window.ea.onLocalRestApiRequest((payload) => {
-      void this._handleRequest(payload);
+      void this.handleRequest(payload).then((response) =>
+        window.ea.sendLocalRestApiResponse(response),
+      );
     });
   }
 
-  private async _handleRequest(payload: LocalRestApiRequestPayload): Promise<void> {
-    let response: LocalRestApiResponsePayload;
-
+  async handleRequest(
+    payload: LocalRestApiRequestPayload,
+  ): Promise<LocalRestApiResponsePayload> {
     try {
-      response = await this._routeRequest(payload);
+      return await this._routeRequest(payload);
     } catch (error) {
-      response = createErrorResponse(
+      return createErrorResponse(
         payload.requestId,
         500,
         'INTERNAL_ERROR',
         error instanceof Error ? error.message : 'Unknown internal error',
       );
     }
-
-    window.ea.sendLocalRestApiResponse(response);
   }
 
   private async _routeRequest(

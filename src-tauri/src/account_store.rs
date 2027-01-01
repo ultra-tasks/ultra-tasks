@@ -21,6 +21,7 @@ pub(crate) struct AccountLaunch {
 }
 
 pub(crate) struct AccountWindow {
+    pub(crate) assistant_settings: PathBuf,
     #[cfg(windows)]
     pub(crate) data_dir: PathBuf,
     #[cfg(target_os = "macos")]
@@ -83,6 +84,8 @@ impl AccountLaunch {
             let script = vault.initialization_script();
             app.manage(vault);
             Ok(AccountWindow {
+                // The default root also holds the offline profile's settings.
+                assistant_settings: root.join("account-assistant-access.json"),
                 #[cfg(windows)]
                 data_dir,
                 #[cfg(target_os = "macos")]

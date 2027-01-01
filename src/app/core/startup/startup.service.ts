@@ -236,6 +236,7 @@ export class StartupService {
       this._uiHelperService.initElectron();
     } else if (IS_TAURI) {
       await this._initTauriDesktop(onTauriAddTask);
+      await this._initTauriAssistantBridge();
     } else {
       // WEB VERSION
       window.addEventListener('beforeunload', (e) => {
@@ -286,6 +287,17 @@ export class StartupService {
       await tauriDesktop.ready();
     } catch {
       Log.err('Tauri: Could not initialize desktop lifecycle events');
+    }
+  }
+
+  private async _initTauriAssistantBridge(): Promise<void> {
+    try {
+      // Loaded on demand: no other platform runs the assistant tools in the renderer.
+      const { TauriAssistantBridgeService } =
+        await import('../electron/tauri-assistant-bridge.service');
+      await this._injector.get(TauriAssistantBridgeService).init();
+    } catch {
+      Log.err('Tauri: Could not start assistant access');
     }
   }
 
