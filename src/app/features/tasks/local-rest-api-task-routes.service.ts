@@ -1,29 +1,26 @@
 import { Injectable, inject } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
 import { Store } from '@ngrx/store';
 import { firstValueFrom } from 'rxjs';
 import typia from 'typia';
-// eslint-disable-next-line @typescript-eslint/no-restricted-imports -- grandfathered layer-boundary debt
-import { TaskService } from '../../features/tasks/task.service';
-// eslint-disable-next-line @typescript-eslint/no-restricted-imports -- grandfathered layer-boundary debt
-import { Task, TaskWithSubTasks } from '../../features/tasks/task.model';
-// eslint-disable-next-line @typescript-eslint/no-restricted-imports -- grandfathered layer-boundary debt
-import { TaskArchiveService } from '../../features/archive/task-archive.service';
+import { TaskService } from './task.service';
+import { Task, TaskWithSubTasks } from './task.model';
+import { TaskArchiveService } from '../archive/task-archive.service';
 import { ArchiveOperationHandler } from '../../op-log/apply/archive-operation-handler.service';
-// eslint-disable-next-line @typescript-eslint/no-restricted-imports -- grandfathered layer-boundary debt
-import { ProjectService } from '../../features/project/project.service';
-// eslint-disable-next-line @typescript-eslint/no-restricted-imports -- grandfathered layer-boundary debt
-import { TagService } from '../../features/tag/tag.service';
-// eslint-disable-next-line @typescript-eslint/no-restricted-imports -- grandfathered layer-boundary debt
-import { TODAY_TAG } from '../../features/tag/tag.const';
-import { DateService } from '../date/date.service';
-import { DataInitStateService } from '../data-init/data-init-state.service';
+import { ProjectService } from '../project/project.service';
+import { Project } from '../project/project.model';
+import { TODAY_TAG } from '../tag/tag.const';
+import { DateService } from '../../core/date/date.service';
 import { isTodayWithOffset } from '../../util/is-today.util';
 import { isValidDBDateStr } from '../../util/get-db-date-str';
-import { IssueLog } from '../log';
-import { LOCAL_REST_API_FEATURE_BRIDGE } from './local-rest-api-feature-bridge';
-import { LOCAL_REST_API_FEATURE_ROUTES } from './local-rest-api-feature-routes';
-import { createErrorResponse, createSuccessResponse } from './local-rest-api-response';
+import { IssueLog } from '../../core/log';
+import { LocalRestApiFeatureBridgeService } from './local-rest-api-feature-bridge.service';
+import { TrackingPresenceService } from '../tracking-presence/tracking-presence.service';
+import { getTrackingOnOtherDevice } from '../tracking-presence/get-tracking-on-other-device.util';
+import { LocalRestApiFeatureRoutes } from '../../core/electron/local-rest-api-feature-routes';
+import {
+  createErrorResponse,
+  createSuccessResponse,
+} from '../../core/electron/local-rest-api-response';
 import {
   MAX_TIME_SPENT_PER_DAY_MS,
   parseTimeSpentBody,
@@ -31,20 +28,8 @@ import {
 import { mapLegacyPlannedAt } from './local-rest-api-legacy-fields';
 
 import { TaskSharedActions } from '../../root-store/meta/task-shared.actions';
-// eslint-disable-next-line @typescript-eslint/no-restricted-imports -- grandfathered layer-boundary debt
-import { getDeadlineAutoPlanFields } from '../../features/tasks/util/get-deadline-auto-plan-fields';
-// eslint-disable-next-line @typescript-eslint/no-restricted-imports -- grandfathered layer-boundary debt
-import {
-  selectCurrentCycle,
-  selectIsBreakTimeUp,
-  selectIsInOvertime,
-  selectIsLongBreak,
-  selectIsRunning,
-  selectIsSessionCompleted,
-  selectMode,
-  selectTimeRemaining,
-  selectTimer,
-} from '../../features/focus-mode/store/focus-mode.selectors';
+import { getDeadlineAutoPlanFields } from './util/get-deadline-auto-plan-fields';
+import { getTaskPriority } from './task-priority.const';
 import {
   LocalRestApiRequestPayload,
   LocalRestApiResponsePayload,
@@ -68,6 +53,7 @@ const ALLOWED_TASK_FIELDS = new Set<string>([
   'deadlineDay',
   'deadlineWithTime',
   'deadlineRemindAt',
+  'priority',
 ]);
 
 /**
@@ -95,6 +81,11 @@ const pickAllowedFields = (
       result[key] = body[key];
     }
   }
+  // An empty dueDay is no date, so it removes the planned day like null
+  // instead of being stored.
+  if (result.dueDay === '') {
+    result.dueDay = null;
+  }
   return result as Partial<WritableTaskFields>;
 };
 
@@ -120,6 +111,11 @@ interface WritableTaskFields {
   deadlineDay?: string | null;
   deadlineWithTime?: number | null;
   deadlineRemindAt?: number | null;
+  /**
+   * Accepts both encodings a GET can return (1/2/3 and 'low'/'medium'/'high'),
+   * so GET→PATCH round trips keep working; `normalizePriority` stores numbers.
+   */
+  priority?: Task['priority'];
 }
 
 type FieldTypeError = { path: string; expected: string };
@@ -160,9 +156,22 @@ type DeadlineChange =
 const hasOwn = (value: object, key: string): boolean =>
   Object.prototype.hasOwnProperty.call(value, key);
 
-const validateDeadlineFields = (
-  fields: Partial<WritableTaskFields>,
-): string | undefined => {
+/**
+ * Writes an explicit priority change as a number, the encoding the app's own
+ * priority menu writes. `null` clears the priority.
+ */
+const normalizePriority = (fields: Partial<WritableTaskFields>): void => {
+  if (hasOwn(fields, 'priority')) {
+    fields.priority = getTaskPriority(fields.priority);
+  }
+};
+
+const validateDateFields = (fields: Partial<WritableTaskFields>): string | undefined => {
+  // A stored dueDay that is no date shows as "planned for -/-" (#6908) and
+  // data repair has to clear it.
+  if (typeof fields.dueDay === 'string' && !isValidDBDateStr(fields.dueDay)) {
+    return 'dueDay must be a valid YYYY-MM-DD date';
+  }
   if (fields.deadlineDay != null && fields.deadlineWithTime != null) {
     return 'deadlineDay and deadlineWithTime cannot both be set';
   }
@@ -371,28 +380,17 @@ const isTaskInToday = (
   return task.dueDay === todayStr;
 };
 
-@Injectable({
-  providedIn: 'root',
-})
-export class LocalRestApiHandlerService {
+/** Local REST API routes under `/status`, `/task-control` and `/tasks`. */
+@Injectable()
+export class LocalRestApiTaskRoutesService implements LocalRestApiFeatureRoutes {
   private readonly _taskService = inject(TaskService);
   private readonly _taskArchiveService = inject(TaskArchiveService);
   private readonly _archiveOperationHandler = inject(ArchiveOperationHandler);
   private readonly _projectService = inject(ProjectService);
-  private readonly _tagService = inject(TagService);
   private readonly _dateService = inject(DateService);
-  private readonly _featureBridge = inject(LOCAL_REST_API_FEATURE_BRIDGE);
-  private readonly _featureRoutes =
-    inject(LOCAL_REST_API_FEATURE_ROUTES, { optional: true }) ?? [];
+  private readonly _featureBridge = inject(LocalRestApiFeatureBridgeService);
   private readonly _store = inject(Store);
-  // The main process only knows the renderer has booted, which happens before
-  // the data is loaded — answering then would serve an empty task list as if it
-  // were the user's data, and let a write land on top of half-hydrated state.
-  private readonly _isDataLoaded = toSignal(
-    inject(DataInitStateService).isAllDataLoadedInitially$,
-    { initialValue: false },
-  );
-  private _isInitialized = false;
+  private readonly _trackingPresence = inject(TrackingPresenceService);
 
   private _dispatchDeadlineChange(taskId: string, change: DeadlineChange): void {
     if (change.type === 'clearReminder') {
@@ -421,55 +419,14 @@ export class LocalRestApiHandlerService {
     );
   }
 
-  init(): void {
-    if (this._isInitialized || !window.ea?.onLocalRestApiRequest) {
-      return;
-    }
-    this._isInitialized = true;
-
-    window.ea.onLocalRestApiRequest((payload) => {
-      void this._handleRequest(payload);
-    });
-  }
-
-  private async _handleRequest(payload: LocalRestApiRequestPayload): Promise<void> {
-    let response: LocalRestApiResponsePayload;
-
-    try {
-      response = await this._routeRequest(payload);
-    } catch (error) {
-      response = createErrorResponse(
-        payload.requestId,
-        500,
-        'INTERNAL_ERROR',
-        error instanceof Error ? error.message : 'Unknown internal error',
-      );
-    }
-
-    window.ea.sendLocalRestApiResponse(response);
-  }
-
-  private async _routeRequest(
+  async handle(
     payload: LocalRestApiRequestPayload,
-  ): Promise<LocalRestApiResponsePayload> {
+  ): Promise<LocalRestApiResponsePayload | undefined> {
     const { method, path, requestId, body, query } = payload;
     const segments = path.split('/').filter(Boolean);
 
-    if (this._isDataLoaded() !== true) {
-      return createErrorResponse(
-        requestId,
-        503,
-        'APP_NOT_READY',
-        'App data is still loading',
-      );
-    }
-
     if (method === 'GET' && path === '/status') {
       return this._handleGetStatus(requestId);
-    }
-
-    if (method === 'GET' && path === '/focus') {
-      return this._handleGetFocus(requestId);
     }
 
     if (method === 'GET' && path === '/task-control/current') {
@@ -496,22 +453,7 @@ export class LocalRestApiHandlerService {
       return this._handleTaskRoutes(method, segments, requestId, body, query);
     }
 
-    if (method === 'GET' && path === '/projects') {
-      return this._handleListProjects(requestId, query);
-    }
-
-    if (method === 'GET' && path === '/tags') {
-      return this._handleListTags(requestId, query);
-    }
-
-    for (const routes of this._featureRoutes) {
-      const response = await routes.handle(payload);
-      if (response) {
-        return response;
-      }
-    }
-
-    return createErrorResponse(requestId, 404, 'NOT_FOUND', 'Route not found');
+    return undefined;
   }
 
   private async _handleGetStatus(
@@ -526,37 +468,12 @@ export class LocalRestApiHandlerService {
       currentTask,
       currentTaskId: currentTask?.id ?? null,
       taskCount: allTasks.length,
-    });
-  }
-
-  private async _handleGetFocus(requestId: string): Promise<LocalRestApiResponsePayload> {
-    const state = await firstValueFrom(this._store);
-    const timer = selectTimer(state);
-    const mode = selectMode(state);
-    const cycle = selectCurrentCycle(state);
-    const isRunning = selectIsRunning(state);
-    const isBreakTimeUp = selectIsBreakTimeUp(state);
-    const isLongBreak = selectIsLongBreak(state);
-    const remainingMs = selectTimeRemaining(state);
-    const isSessionDone = selectIsSessionCompleted(state);
-    const isOvertime = selectIsInOvertime(state);
-
-    return createSuccessResponse(requestId, 200, {
-      mode,
-      cycle,
-      isSessionDone,
-      timer:
-        timer.purpose === null
-          ? null
-          : {
-              purpose: timer.purpose,
-              status: isRunning ? 'running' : isBreakTimeUp ? 'done' : 'paused',
-              isOvertime,
-              isLongBreak,
-              elapsedMs: timer.elapsed,
-              remainingMs,
-              durationMs: timer.duration,
-            },
+      // The logical day (start-of-next-day setting), so clients writing
+      // `dueDay` mean the same day as Today.
+      todayStr: this._dateService.todayStr(),
+      trackingOnOtherDevice: getTrackingOnOtherDevice(
+        this._trackingPresence.remoteSessionView(),
+      ),
     });
   }
 
@@ -714,15 +631,11 @@ export class LocalRestApiHandlerService {
         validation.errors,
       );
     }
+    normalizePriority(writableFields);
 
-    const deadlineValidationError = validateDeadlineFields(writableFields);
-    if (deadlineValidationError) {
-      return createErrorResponse(
-        requestId,
-        400,
-        'INVALID_INPUT',
-        deadlineValidationError,
-      );
+    const dateValidationError = validateDateFields(writableFields);
+    if (dateValidationError) {
+      return createErrorResponse(requestId, 400, 'INVALID_INPUT', dateValidationError);
     }
 
     const deadlineFields = Object.fromEntries(
@@ -744,6 +657,9 @@ export class LocalRestApiHandlerService {
       delete writableFields[field];
     }
     const additionalFields = mapLegacyPlannedAt(writableFields);
+
+    const backlog = this._resolveBacklogPlacement(requestId, body);
+    if ('status' in backlog) return backlog;
 
     if ('parentId' in body) {
       if (typeof body.parentId !== 'string' || !body.parentId) {
@@ -800,15 +716,74 @@ export class LocalRestApiHandlerService {
       return createSuccessResponse(requestId, 201, createdSubTask);
     }
 
+    if (
+      backlog.isBacklog &&
+      !hasOwn(additionalFields, 'dueDay') &&
+      !additionalFields.dueWithTime
+    ) {
+      // An explicit unset day keeps TaskService.add from inheriting Today.
+      additionalFields.dueDay = undefined;
+    }
     const taskId = isIgnoreShortSyntax
-      ? this._taskService.add(title, false, additionalFields, false, true)
-      : this._taskService.add(title, false, additionalFields);
+      ? this._taskService.add(title, backlog.isBacklog, additionalFields, false, true)
+      : this._taskService.add(title, backlog.isBacklog, additionalFields);
     if (deadlineResolution.change?.type === 'set') {
       this._dispatchDeadlineChange(taskId, deadlineResolution.change);
     }
     const createdTask = await this._getTaskById(taskId);
 
     return createSuccessResponse(requestId, 201, createdTask);
+  }
+
+  private _resolveBacklogPlacement(
+    requestId: string,
+    body: Record<string, unknown>,
+    task?: Task,
+  ): { isBacklog: boolean; project?: Project } | LocalRestApiResponsePayload {
+    const isBacklog = body['isBacklog'];
+    if (isBacklog === undefined) return { isBacklog: false };
+    const error = (
+      status: number,
+      code: string,
+      message: string,
+    ): LocalRestApiResponsePayload =>
+      createErrorResponse(requestId, status, code, message);
+    if (typeof isBacklog !== 'boolean') {
+      return error(400, 'INVALID_INPUT', 'isBacklog must be a boolean');
+    }
+    if (task?.parentId || 'parentId' in body) {
+      return error(
+        400,
+        'UNSUPPORTED_FIELD',
+        'Only top-level tasks can be placed in a project list',
+      );
+    }
+    if (!task && !isBacklog) return { isBacklog };
+    const projectId = body['projectId'] ?? task?.projectId;
+    if (typeof projectId !== 'string' || !projectId.trim()) {
+      return error(
+        400,
+        'INVALID_INPUT',
+        'Provide a projectId to select a project backlog',
+      );
+    }
+    const project = this._projectService
+      .list()
+      .find((p) => p.id === projectId && !p.isArchived);
+    if (!project) {
+      return error(404, 'PROJECT_NOT_FOUND', 'Destination project not found or archived');
+    }
+    if (isBacklog && !project.isEnableBacklog) {
+      return error(400, 'INVALID_INPUT', 'The project backlog is disabled');
+    }
+    if (isBacklog && task && project.id !== task.projectId) {
+      return error(
+        400,
+        'UNSUPPORTED_FIELD',
+        'Move the task to the destination project before requesting its backlog',
+      );
+    }
+    return { isBacklog, project };
   }
 
   private async _handleTaskRoutes(
@@ -886,14 +861,15 @@ export class LocalRestApiHandlerService {
             validation.errors,
           );
         }
+        normalizePriority(writableFields);
 
-        const deadlineValidationError = validateDeadlineFields(writableFields);
-        if (deadlineValidationError) {
+        const dateValidationError = validateDateFields(writableFields);
+        if (dateValidationError) {
           return createErrorResponse(
             requestId,
             400,
             'INVALID_INPUT',
-            deadlineValidationError,
+            dateValidationError,
           );
         }
 
@@ -906,6 +882,12 @@ export class LocalRestApiHandlerService {
         // into a completed one.
         if (writableFields.isDone === true && task.isDone) {
           delete writableFields.isDone;
+        }
+        if (
+          hasOwn(writableFields, 'priority') &&
+          writableFields.priority === getTaskPriority(task.priority)
+        ) {
+          delete writableFields.priority;
         }
 
         const deadlineFields = Object.fromEntries(
@@ -926,6 +908,9 @@ export class LocalRestApiHandlerService {
           delete writableFields[field];
         }
         const changes = mapLegacyPlannedAt(writableFields);
+
+        const backlog = this._resolveBacklogPlacement(requestId, body, task);
+        if ('status' in backlog) return backlog;
 
         let isMoveOnly = false;
         if (hasOwn(changes, 'projectId')) {
@@ -970,6 +955,15 @@ export class LocalRestApiHandlerService {
             // now unchanged, so its change set and short syntax stay as sent.
             await this._featureBridge.moveTaskToProject(taskId, targetProjectId);
             isMoveOnly = Object.keys(changes).length === 1;
+          }
+        }
+
+        if (backlog.project && backlog.project.id === task.projectId) {
+          const wasInBacklog = backlog.project.backlogTaskIds.includes(taskId);
+          if (backlog.isBacklog && !wasInBacklog) {
+            this._projectService.moveTaskToBacklog(taskId, backlog.project.id);
+          } else if (!backlog.isBacklog && wasInBacklog) {
+            this._projectService.moveTaskToTodayList(taskId, backlog.project.id);
           }
         }
 
@@ -1137,38 +1131,6 @@ export class LocalRestApiHandlerService {
     await this._archiveOperationHandler.whenLocalOperationsSettled();
     const restoredTask = await this._getTaskById(taskId);
     return createSuccessResponse(requestId, 200, restoredTask);
-  }
-
-  private async _handleListProjects(
-    requestId: string,
-    query: Record<string, string | string[]>,
-  ): Promise<LocalRestApiResponsePayload> {
-    const queryText = getQueryParam(query, 'query');
-
-    let projects = await firstValueFrom(this._projectService.list$);
-
-    if (queryText) {
-      const lowerQuery = queryText.toLowerCase();
-      projects = projects.filter((p) => p.title.toLowerCase().includes(lowerQuery));
-    }
-
-    return createSuccessResponse(requestId, 200, projects);
-  }
-
-  private async _handleListTags(
-    requestId: string,
-    query: Record<string, string | string[]>,
-  ): Promise<LocalRestApiResponsePayload> {
-    const queryText = getQueryParam(query, 'query');
-
-    let tags = await firstValueFrom(this._tagService.tags$);
-
-    if (queryText) {
-      const lowerQuery = queryText.toLowerCase();
-      tags = tags.filter((t) => t.title.toLowerCase().includes(lowerQuery));
-    }
-
-    return createSuccessResponse(requestId, 200, tags);
   }
 
   /**

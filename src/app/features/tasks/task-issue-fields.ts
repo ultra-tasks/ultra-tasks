@@ -1,6 +1,7 @@
 import type { IssueFieldsForTask } from './task.model';
 
 export const UNLINKED_ISSUE_FIELDS = {
+  integration: undefined,
   issueId: undefined,
   issueProviderId: undefined,
   issueType: undefined,

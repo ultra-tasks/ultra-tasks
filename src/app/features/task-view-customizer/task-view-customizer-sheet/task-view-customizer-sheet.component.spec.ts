@@ -17,6 +17,7 @@ import {
   SortOption,
 } from '../types';
 import { T } from '../../../t.const';
+import { TagService } from '../../tag/tag.service';
 
 describe('TaskViewCustomizerSheetComponent', () => {
   let fixture: ComponentFixture<TaskViewCustomizerSheetComponent>;
@@ -80,7 +81,18 @@ describe('TaskViewCustomizerSheetComponent', () => {
     };
     await TestBed.configureTestingModule({
       imports: [TaskViewCustomizerSheetComponent, TranslateModule.forRoot()],
-      providers: [{ provide: TaskViewCustomizerService, useValue: service }],
+      providers: [
+        { provide: TaskViewCustomizerService, useValue: service },
+        {
+          provide: TagService,
+          useValue: {
+            tagsNoMyDayAndNoListInTreeOrder: signal([
+              { id: 'home', title: 'home' },
+              { id: 'work', title: 'work' },
+            ]),
+          },
+        },
+      ],
     }).compileComponents();
     fixture = TestBed.createComponent(TaskViewCustomizerSheetComponent);
     host = fixture.nativeElement as HTMLElement;
@@ -249,30 +261,42 @@ describe('TaskViewCustomizerSheetComponent', () => {
       ).toEqual([T.F.TASK.CMP.PRIORITY_MEDIUM]);
     });
 
-    it('puts the text field of a tag filter at the top of its list and applies as you type', () => {
+    it('ticks tags on and off without leaving the list', () => {
+      service.setFilter.and.callFake((f: FilterOption) => selectedFilter.set(f));
       tap(rowByLabel(T.F.TASK_VIEW.CUSTOMIZER.FILTER_TAG));
-
-      const field = host.querySelector<HTMLInputElement>('.sheet-field input')!;
-      expect(field).toBeTruthy();
-      // above the list of values, not under it
-      expect(
-        field.compareDocumentPosition(host.querySelector('.sheet-list')!) &
-          Node.DOCUMENT_POSITION_FOLLOWING,
-      ).toBeTruthy();
-      expect(rowLabels()).toEqual([T.F.TASK_VIEW.CUSTOMIZER.FILTER_NOT_SPECIFIED]);
-
-      field.value = 'home';
-      field.dispatchEvent(new Event('input'));
-      expect(service.setFilterPreset).toHaveBeenCalledWith(
-        FILTER_OPTION_TYPE.tag,
+      expect(rowLabels()).toEqual([
+        T.F.TASK_VIEW.CUSTOMIZER.FILTER_NOT_SPECIFIED,
         'home',
-      );
+        'work',
+      ]);
+
+      tap(rowByLabel('home'));
+      expect(selectedFilter().tagIds).toEqual(['home']);
+      tap(rowByLabel('work'));
+      expect(selectedFilter().tagIds).toEqual(['home', 'work']);
+      expect(rowByLabel('work').getAttribute('aria-checked')).toBe('true');
+
+      tap(rowByLabel('home'));
+      tap(rowByLabel('work'));
+      expect(selectedFilter()).toEqual(DEFAULT_OPTIONS.filter);
 
       tap(rowByLabel(T.F.TASK_VIEW.CUSTOMIZER.FILTER_NOT_SPECIFIED));
       expect(service.setFilterPreset).toHaveBeenCalledWith(
         FILTER_OPTION_TYPE.tag,
         FILTER_COMMON.NOT_SPECIFIED,
       );
+    });
+
+    it('offers any or all once two tags are ticked', () => {
+      service.setFilter.and.callFake((f: FilterOption) => selectedFilter.set(f));
+      tap(rowByLabel(T.F.TASK_VIEW.CUSTOMIZER.FILTER_TAG));
+      tap(rowByLabel('home'));
+      expect(rowLabels()).not.toContain(T.F.TASK_VIEW.CUSTOMIZER.TAG_FILTER_AND);
+      tap(rowByLabel('work'));
+      tap(rowByLabel(T.F.TASK_VIEW.CUSTOMIZER.TAG_FILTER_AND));
+
+      expect(selectedFilter().tagFilterMode).toBe('AND');
+      expect(selectedFilter().tagIds).toEqual(['home', 'work']);
     });
 
     it('has only the text field for a project filter', () => {

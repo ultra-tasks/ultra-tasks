@@ -103,6 +103,7 @@ describe('DialogScheduleTaskComponent — malformed selectedTime', () => {
             isToday: () => false,
             todayStr: () => '2026-05-26',
             getStartOfNextDayDiffMs: () => 0,
+            getLogicalTodayDate: () => new Date(),
           },
         },
         {

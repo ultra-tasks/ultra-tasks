@@ -1,5 +1,5 @@
 import { Action } from '@ngrx/store';
-import { parseTimeSpentBody } from '../../../core/electron/local-rest-api-task-time';
+import { parseTimeSpentBody } from '../local-rest-api-task-time';
 import { TaskSharedActions } from '../../../root-store/meta/task-shared.actions';
 import { Task, TaskPriority } from '../task.model';
 import { getTaskPriority } from '../task-priority.const';

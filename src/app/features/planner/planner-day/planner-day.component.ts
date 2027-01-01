@@ -18,6 +18,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { TaskService } from '../../tasks/task.service';
 import { TaskSharedActions } from '../../../root-store/meta/task-shared.actions';
 import { DateService } from '../../../core/date/date.service';
+import { combineDateAndTime } from '../../../util/combine-date-and-time';
 import { DialogScheduleTaskComponent } from '../dialog-schedule-task/dialog-schedule-task.component';
 import { dateStrToUtcDate } from '../../../util/date-str-to-utc-date';
 import { MatTooltip } from '@angular/material/tooltip';
@@ -217,12 +218,15 @@ export class PlannerDayComponent {
   }
 
   private _rescheduleTask(task: TaskCopy, newDate: Date): void {
-    const taskPlannedAtDate = new Date(task.dueWithTime as number);
-    newDate.setHours(taskPlannedAtDate.getHours(), taskPlannedAtDate.getMinutes(), 0, 0);
+    const dueWithTime = combineDateAndTime(
+      newDate,
+      new Date(task.dueWithTime as number),
+      this._dateService.getStartOfNextDayDiffMs(),
+    ).getTime();
     const selectedReminderCfgId = millisecondsDiffToRemindOption(
       task.dueWithTime as number,
       task.remindAt,
     );
-    this._taskService.scheduleTask(task, newDate.getTime(), selectedReminderCfgId, false);
+    this._taskService.scheduleTask(task, dueWithTime, selectedReminderCfgId, false);
   }
 }
