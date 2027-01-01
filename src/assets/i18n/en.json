@@ -1301,7 +1301,8 @@
       "PEEK_HINT": "Shift+Enter previews a task without leaving this page",
       "PLACEHOLDER": "Search for tasks, notes, projects or tags",
       "RESULTS": "Results",
-      "UNAVAILABLE_CONTEXT": "Unavailable context"
+      "UNAVAILABLE_CONTEXT": "Unavailable context",
+      "NO_RESULTS_COMPLETED_HIDDEN": "Only completed or archived tasks match your search. Tick the option above to include them."
     },
     "SIMPLE_COUNTER": {
       "D_CONFIRM_REMOVE": {
@@ -2065,7 +2066,8 @@
       "D_CONFIRM_DELETE": {
         "MSG": "Are you sure you want to delete the task \"{{title}}\"?",
         "MSG_PLAINSPACE": "Delete the task \"{{title}}\"? It is also deleted in Plainspace for everyone in the Space.",
-        "OK": "Delete"
+        "OK": "Delete",
+        "MSG_REPEAT_INSTANCE": "Delete only this copy of the recurring task \"{{title}}\"? The recurring task itself is kept. To pause or stop it, open the task's schedule and select Repeat."
       },
       "D_CONFIRM_SHORT_SYNTAX_NEW_TAG": {
         "MSG": "Do you want to create the new tag {{tagsTxt}}?",
@@ -2422,7 +2424,7 @@
         "FIRST_OCCURRENCE": "First one on",
         "FRIDAY": "Friday",
         "INHERIT_SUBTASKS": "Inherit subtasks",
-        "INHERIT_SUBTASKS_DESCRIPTION": "When enabled, subtasks from the most recent copy are recreated in each new copy",
+        "INHERIT_SUBTASKS_DESCRIPTION": "Each new copy starts with the subtasks of the most recent copy, all unchecked. Subtasks you add, rename or delete there change the list for future copies, unless auto-updating is disabled below.",
         "IS_PAUSED": "Paused",
         "IS_PAUSED_DESCRIPTION": "No new copies are added while paused, and dates missed while paused are not added when you resume.",
         "MONDAY": "Monday",
@@ -2488,7 +2490,8 @@
       },
       "SNACK_NOTES_THIS_OCCURRENCE": "Only this occurrence’s notes changed",
       "USE_NOTES_FROM_NOW_ON": "Use from now on",
-      "SNACK_REPEAT_DIALOG_FAIL": "Could not open repeat config dialog. You can configure it from the task menu."
+      "SNACK_REPEAT_DIALOG_FAIL": "Could not open the recurring task dialog. To set it up, open the task's schedule and select Repeat.",
+      "PREVIEW_HINT": "Preview of a recurring task: it can't be moved. To move only this day, click it and select \"Separate task\"."
     },
     "TASK_VIEW": {
       "CUSTOMIZER": {
@@ -3464,7 +3467,8 @@
         "ADJUSTED_DARK": "Adjusted so text and controls stay readable. Dark mode keeps dark backgrounds.",
         "ADJUSTED_TO": "Shown as {{color}}"
       },
-      "IS_AUTO_START_ON_SYSTEM_STARTUP": "Start on system startup"
+      "IS_AUTO_START_ON_SYSTEM_STARTUP": "Start on system startup",
+      "IS_HIDE_NAV_TASK_COUNT": "Hide task count badges in the sidebar"
     },
     "POMODORO": {
       "BREAK_DURATION": "Short break duration",
@@ -3772,7 +3776,8 @@
       "TASK_SWIPE_LEFT_TOUCH": "Swipe task left for more actions",
       "TODAY_AND_INBOX": "This task is planned for today, so it shows in {{todayIcon}} <b>Today</b>. Tasks without a project of your own stay in {{inboxIcon}} <b>Inbox</b>.",
       "OR_PRESS": "or press",
-      "SKIP_ARIA": "Close tip"
+      "SKIP_ARIA": "Close tip",
+      "OR_IMPORT": "or import from another app"
     },
     "TOUR": {
       "ADD_SUBTASK": "Break it down: right-click the task and pick {{subtaskIcon}} <b>Add subtask</b>",
@@ -4034,6 +4039,7 @@
     "PLUGIN_INSTALLED": "Plugin \"{{name}}\" installed",
     "PLUGIN_JS_NOT_FOUND": "Plugin JavaScript file (plugin.js) not found in ZIP file",
     "PROJECT_DOES_NOT_EXIST": "Project does not exist",
+    "PROJECT_NAVIGATION_BLOCKED": "Could not open the project right now",
     "PROJECT_NOT_FOUND": "Project \"{{contextId}}\" not found",
     "RECOMMENDATION": "Only install plugins from trusted sources and review their code if possible. Always backup your data before installing new plugins!",
     "REMOVE": "Remove",

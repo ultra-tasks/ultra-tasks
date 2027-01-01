@@ -12,6 +12,7 @@ import {
   inject,
   Injector,
   OnInit,
+  signal,
   viewChild,
 } from '@angular/core';
 import { Location, NgTemplateOutlet } from '@angular/common';
@@ -134,6 +135,9 @@ const PRIVACY_POLICY_URL =
 const FEEDBACK_URL =
   'https://github.com/ac9492/ultra-tasks/issues/new?template=question.yml';
 
+/** Two beats of the 2s `onboarding-pulse`, then it fades. */
+const LINKED_SECTION_HIGHLIGHT_MS = 4000;
+
 @Component({
   selector: 'config-page',
   templateUrl: './config-page.component.html',
@@ -203,6 +207,8 @@ export class ConfigPageComponent implements OnInit {
   expandedField = '';
   colorEditorExpanded = false;
   soundExpanded = false;
+  /** A section opened by link (`?section=`) glows briefly so it is found. */
+  readonly highlightedSection = signal<string | null>(null);
   private _isDefaultSectionCollapsed = false;
 
   searchQuery = '';
@@ -533,6 +539,7 @@ export class ConfigPageComponent implements OnInit {
             this.selectedTabIndex = 2;
           }
           this._cd.detectChanges();
+          this._revealLinkedSection(params['section']);
         }
         this.mobileCategoryVisible =
           params['tab'] !== undefined || params['section'] !== undefined;
@@ -874,6 +881,18 @@ export class ConfigPageComponent implements OnInit {
       },
       { injector: this._injector },
     );
+  }
+
+  private _revealLinkedSection(sectionKey: string): void {
+    // The tab's content renders after this, so look for the section a tick later.
+    setTimeout(() =>
+      this._elRef.nativeElement
+        .querySelector<HTMLElement>(`.section-${sectionKey}`)
+        ?.scrollIntoView({ behavior: 'smooth', block: 'center' }),
+    );
+    this.highlightedSection.set(sectionKey);
+    // shortcut: an untracked timer, harmless after destroy (it only resets a signal)
+    setTimeout(() => this.highlightedSection.set(null), LINKED_SECTION_HIGHLIGHT_MS);
   }
 
   /** Shared `[isExpanded]` check for the `config-section` repeated across every tab. */

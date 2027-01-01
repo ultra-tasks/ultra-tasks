@@ -28,6 +28,8 @@ export type MiscConfig = Readonly<{
   isConfirmBeforeExit: boolean;
   isConfirmBeforeExitWithoutFinishDay: boolean;
   isMinimizeToTray: boolean;
+  /** Optional for compatibility with settings saved before this option existed. */
+  isHideNavTaskCount?: boolean;
   /** Desktop only; absent in older persisted settings, defaults to off. */
   isShowDueTaskBadge?: boolean;
   // Legacy: the local REST API switch is device-local now (Electron main's
@@ -305,6 +307,14 @@ export type ReminderConfig = Readonly<{
   // Android: alarm-style notifications (louder, more intrusive). Desktop: a bell
   // loops while the reminder dialog is open, and the window is focused.
   useAlarmStyleReminders?: boolean;
+  /**
+   * Mobile: one notification per task planned for a day without a time or
+   * reminder. Replaces `notifyOnDueDate`: installs from v17.3–v19.x stored its
+   * old default `true` without anyone choosing it, and a stored value cannot
+   * be told apart from a choice (2026 survey #88).
+   */
+  isNotifyOnPlannedDay?: boolean;
+  /** @deprecated Never read. Kept so stored configs still match the model. */
   notifyOnDueDate?: boolean;
   dueDateNotificationHour?: number;
 }>;

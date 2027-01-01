@@ -15,7 +15,7 @@
     class="nav-link"
     [class.active]="isActiveContext()"
     [attr.aria-current]="isActiveContext() ? 'page' : null"
-    [class.has-tasks]="nrOfOpenTasks() > 0"
+    [class.has-tasks]="nrOfOpenTasks() > 0 && !isHideNavTaskCount()"
     [attr.aria-label]="showLabels() ? null : workContext()!.title"
     [matTooltip]="showLabels() ? '' : workContext()!.title"
     matTooltipPosition="right"
@@ -40,7 +40,7 @@
     </span>
   </button>
 
-  @if (nrOfOpenTasks() > 0) {
+  @if (nrOfOpenTasks() > 0 && !isHideNavTaskCount()) {
     <div
       class="task-count"
       [attr.title]="countTooltip"

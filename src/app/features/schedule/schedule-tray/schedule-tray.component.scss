@@ -29,6 +29,9 @@
 .tray-cell {
   display: flex;
   flex-direction: column;
+  max-height: 30vh;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
   gap: var(--s-quarter);
   min-width: 0;
   box-sizing: border-box;
@@ -37,6 +40,10 @@
 
   &.drag-over {
     background: var(--palette-selected);
+  }
+
+  > * {
+    flex-shrink: 0;
   }
 }
 

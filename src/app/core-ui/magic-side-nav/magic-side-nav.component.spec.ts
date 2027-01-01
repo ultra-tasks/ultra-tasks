@@ -2,7 +2,7 @@ import { TaskMultiDragService } from '../../features/tasks/task-multi-drag.servi
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
-import { NavigationStart, provideRouter, Router } from '@angular/router';
+import { Navigation, NavigationStart, provideRouter, Router } from '@angular/router';
 import { DragDropRegistry } from '@angular/cdk/drag-drop';
 import { CdkTrapFocus } from '@angular/cdk/a11y';
 import { By } from '@angular/platform-browser';
@@ -898,6 +898,39 @@ describe('MagicSideNavComponent', () => {
 
       expect(fixture.componentInstance.showMobileMenuOverlay()).toBe(false);
       expect(window.history.back).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('mobile drawer history entry', () => {
+    let backSpy: jasmine.Spy;
+
+    beforeEach(() => {
+      isXs.set(true);
+      backSpy = window.history.back as jasmine.Spy;
+      backSpy.calls.reset();
+      spyOnProperty(window.history, 'state', 'get').and.returnValue({
+        [HISTORY_STATE.MOBILE_NAVIGATION]: true,
+      });
+    });
+
+    it('pops the drawer entry when the drawer closes without navigating', () => {
+      fixture = TestBed.createComponent(MagicSideNavComponent);
+
+      fixture.componentInstance.syncMobileNavHistory(false);
+
+      expect(backSpy).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps the drawer entry while a nav tap is navigating', () => {
+      // The popstate from back() would cancel the in-flight navigation.
+      spyOn(TestBed.inject(Router), 'currentNavigation').and.returnValue({
+        id: 1,
+      } as Navigation);
+      fixture = TestBed.createComponent(MagicSideNavComponent);
+
+      fixture.componentInstance.syncMobileNavHistory(false);
+
+      expect(backSpy).not.toHaveBeenCalled();
     });
   });
 

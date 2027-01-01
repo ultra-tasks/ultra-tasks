@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { FieldType } from '@ngx-formly/material';
 import { FormlyFieldConfig, FormlyModule } from '@ngx-formly/core';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
@@ -10,7 +10,7 @@ import { GlobalConfigService } from '../global-config.service';
 import { DefaultStartPage } from '../default-start-page.const';
 import { T } from 'src/app/t.const';
 import { SelectOptionRowComponent } from '../../../ui/select-option-row/select-option-row.component';
-import { DEFAULT_PROJECT_ICON } from '../../project/project.const';
+import { DEFAULT_PROJECT_ICON, INBOX_PROJECT } from '../../project/project.const';
 
 @Component({
   selector: 'start-page-select',
@@ -34,9 +34,21 @@ export class StartPageSelectComponent extends FieldType<FormlyFieldConfig> {
   readonly T = T;
   readonly DefaultStartPage = DefaultStartPage;
   readonly DEFAULT_PROJECT_ICON = DEFAULT_PROJECT_ICON;
+  readonly inboxProjectId = INBOX_PROJECT.id;
 
-  // Signal-based (CLAUDE.md prefers signals over observables).
-  // listInTreeOrderForUI filters archived + hidden-from-menu projects.
-  readonly projects = this._projectService.listInTreeOrderForUI;
+  readonly inboxProject = computed(() =>
+    this._projectService
+      .listInTreeOrderForUI()
+      .find((project) => project.id === this.inboxProjectId),
+  );
+  readonly inboxCustomTitle = computed(() => {
+    const title = this.inboxProject()?.title;
+    return title === INBOX_PROJECT.title ? undefined : title;
+  });
+  readonly projects = computed(() =>
+    this._projectService
+      .listInTreeOrderForUI()
+      .filter((project) => project.id !== this.inboxProjectId),
+  );
   readonly appFeatures = this._globalConfigService.appFeatures;
 }

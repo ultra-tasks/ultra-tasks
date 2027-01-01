@@ -15,7 +15,15 @@ import { T } from '../../t.const';
 import { isTouchActive } from '../../util/input-intent';
 import { ReactiveFormsModule, UntypedFormControl } from '@angular/forms';
 import { BehaviorSubject, combineLatest, from, Observable } from 'rxjs';
-import { debounceTime, filter, map, startWith, switchMap, take } from 'rxjs/operators';
+import {
+  debounceTime,
+  filter,
+  map,
+  shareReplay,
+  startWith,
+  switchMap,
+  take,
+} from 'rxjs/operators';
 import { TaskService } from '../../features/tasks/task.service';
 import { DEFAULT_TAG, TODAY_TAG } from '../../features/tag/tag.const';
 import { NoteService } from '../../features/note/note.service';
@@ -153,6 +161,14 @@ export class SearchPageComponent implements OnInit {
   // The (trimmed) term the results on screen were computed for. They trail what is
   // typed by the debounce, so Enter must not open a row that belongs to an older term.
   private _resultsTerm = '';
+
+  /**
+   * Whether done or archived tasks match the term but are left out by the
+   * default search. Turns "nothing found" into a pointer to the include
+   * option, so a search for a finished task is not a dead end (2026-11 user
+   * survey).
+   */
+  hasHiddenCompleted$: Observable<boolean> = new Observable();
 
   private _reloadDeleted$ = new BehaviorSubject<void>(undefined);
 
@@ -483,17 +499,26 @@ export class SearchPageComponent implements OnInit {
       this._commands$,
     ]).pipe(map(([term]) => this._groupedCommands(typeof term === 'string' ? term : '')));
 
-    this.filteredResults$ = combineLatest([
+    const searchInput$ = combineLatest([
       this._searchableItems$,
       this.searchForm.valueChanges.pipe(startWith('')),
       this.includeCompletedForm.valueChanges.pipe(startWith(false)),
     ]).pipe(
       debounceTime(150),
       filter(([, searchTerm]) => typeof searchTerm === 'string'),
+      shareReplay({ bufferSize: 1, refCount: true }),
+    );
+    this.filteredResults$ = searchInput$.pipe(
       map(([searchableItems, searchTerm, includeCompleted]) => {
         this._resultsTerm = searchTerm.trim();
         return this._filter(searchableItems, searchTerm, !!includeCompleted);
       }),
+    );
+    this.hasHiddenCompleted$ = searchInput$.pipe(
+      map(
+        ([searchableItems, searchTerm, includeCompleted]) =>
+          !includeCompleted && this._hasHiddenCompleted(searchableItems, searchTerm),
+      ),
     );
 
     // Focus the input after view init. Not on touch: the keyboard would open at
@@ -537,6 +562,21 @@ export class SearchPageComponent implements OnInit {
     return this.isPopup()
       ? { isFromSearch: true, isForceRouteChange: true }
       : { isFromSearch: true };
+  }
+
+  // No count on purpose: the result cap can show fewer than actually match.
+  private _hasHiddenCompleted(
+    searchableItems: SearchItem[],
+    searchTerm: string,
+  ): boolean {
+    if (!searchTerm.trim()) {
+      return false;
+    }
+    const lowerSearchTerm = searchTerm.toLowerCase();
+    return searchableItems.some(
+      (item) =>
+        (item.isDone || item.isArchiveTask) && item.searchText.includes(lowerSearchTerm),
+    );
   }
 
   navigateToItem(item: SearchItem): void {

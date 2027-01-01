@@ -171,7 +171,7 @@
                   [isExpanded]="
                     !customizerService.collapsedGroupIds().includes(group.key)
                   "
-                  (isExpandedChange)="customizerService.toggleGroupExpansion(group.key)"
+                  (isExpandedChange)="onGroupExpandedChange(group.key, $event)"
                   [isGroup]="true"
                 >
                   @if (groupPanel.wasExpanded()) {
@@ -359,12 +359,34 @@
 
                 <div>
                   @if (overduePanel.wasExpanded()) {
-                    <task-list
-                      [tasks]="overdueTasks()"
-                      [isSortingDisabled]="true"
-                      listId="PARENT"
-                      listModelId="OVERDUE"
-                    ></task-list>
+                    @if (overdueGroups(); as groups) {
+                      @for (group of groups; track group.key) {
+                        <collapsible
+                          class="task-section"
+                          [title]="group.key | scheduledDateGroup: todayStr()"
+                          [isIconBefore]="true"
+                          [isExpanded]="
+                            !customizerService.collapsedGroupIds().includes(group.key)
+                          "
+                          (isExpandedChange)="onGroupExpandedChange(group.key, $event)"
+                          [isGroup]="true"
+                        >
+                          <task-list
+                            [tasks]="group.tasks"
+                            [isSortingDisabled]="true"
+                            listId="PARENT"
+                            listModelId="OVERDUE"
+                          ></task-list>
+                        </collapsible>
+                      }
+                    } @else {
+                      <task-list
+                        [tasks]="overdueTasks()"
+                        [isSortingDisabled]="true"
+                        listId="PARENT"
+                        listModelId="OVERDUE"
+                      ></task-list>
+                    }
                   }
                 </div>
               </collapsible>
@@ -394,12 +416,34 @@
                 [isGroup]="true"
               >
                 @if (laterTodayPanel.wasExpanded()) {
-                  <task-list
-                    [tasks]="laterTodayTasks()"
-                    [isSortingDisabled]="true"
-                    listId="PARENT"
-                    listModelId="LATER_TODAY"
-                  ></task-list>
+                  @if (laterTodayGroups(); as groups) {
+                    @for (group of groups; track group.key) {
+                      <collapsible
+                        class="task-section"
+                        [title]="group.key | scheduledDateGroup: todayStr()"
+                        [isIconBefore]="true"
+                        [isExpanded]="
+                          !customizerService.collapsedGroupIds().includes(group.key)
+                        "
+                        (isExpandedChange)="onGroupExpandedChange(group.key, $event)"
+                        [isGroup]="true"
+                      >
+                        <task-list
+                          [tasks]="group.tasks"
+                          [isSortingDisabled]="true"
+                          listId="PARENT"
+                          listModelId="LATER_TODAY"
+                        ></task-list>
+                      </collapsible>
+                    }
+                  } @else {
+                    <task-list
+                      [tasks]="laterTodayTasks()"
+                      [isSortingDisabled]="true"
+                      listId="PARENT"
+                      listModelId="LATER_TODAY"
+                    ></task-list>
+                  }
                 }
                 @if (laterTodayPanel.wasExpanded() && laterTodayCalendarEvents().length) {
                   <div class="later-today-cal-events">

@@ -687,6 +687,18 @@ describe('AddTaskBarComponent', () => {
     });
   });
 
+  it('adds a tag once when it is both a chip and a #tag in the title', async () => {
+    mockTaskService.add.and.returnValue('task-1');
+    component.stateService.updateTagIds(['need']);
+    component.stateService.updateInputTxt('First task #need');
+    component.stateService.updateCleanText('First task');
+    component.stateService.updateTagIdsFromTxt(['need']);
+    await component.addTask();
+
+    const taskData = mockTaskService.add.calls.mostRecent().args[2] as Partial<TaskCopy>;
+    expect(taskData.tagIds).toEqual(['need']);
+  });
+
   describe('addTask', () => {
     it('should not add a task when the visible input is empty', async () => {
       component.stateService.updateCleanText('Stale task');
