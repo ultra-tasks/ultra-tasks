@@ -58,7 +58,11 @@ const renameOccurrence = async (page: Page, id: string, title: string): Promise<
 };
 
 test.describe('@webdav Concurrent recurring task warning (#11871)', () => {
-  for (const scenario of ['local winner', 'remote winner', 'different title'] as const) {
+  for (const scenario of [
+    'newer copy syncs last',
+    'older copy syncs last',
+    'different title',
+  ] as const) {
     test(scenario, async ({ browser, baseURL, request, webdavServerUp }) => {
       expect(webdavServerUp).toBe(true);
       test.slow();
@@ -98,6 +102,10 @@ test.describe('@webdav Concurrent recurring task warning (#11871)', () => {
         await expect(schedule).toBeHidden();
         await saveRecurDialog(first.page);
         await first.page.keyboard.press('Escape');
+        // Escape closes the task panel; its slide-out animation moves the
+        // header buttons, so a sync click mid-animation can land on the old
+        // position and start no sync. The panel leaves the DOM once it ends.
+        await expect(first.page.locator('.right-panel')).toHaveCount(0);
         await syncClient(first);
 
         const second = await join();
@@ -131,7 +139,7 @@ test.describe('@webdav Concurrent recurring task warning (#11871)', () => {
           await renameOccurrence(second.page, id, RENAMED_TITLE);
         }
         const [uploader, resolver] =
-          scenario === 'remote winner' ? [second, first] : [first, second];
+          scenario === 'older copy syncs last' ? [second, first] : [first, second];
         const scheduled = ({ op }: Awaited<ReturnType<typeof rows>>[number]): boolean =>
           op.d === id && op.a === 'HS';
         await test.step('upload the first occurrence', () => syncClient(uploader));
@@ -139,7 +147,9 @@ test.describe('@webdav Concurrent recurring task warning (#11871)', () => {
         expect(uploaded?.syncedAt).toBeDefined();
         await test.step('resolve concurrent occurrences', () => syncClient(resolver));
         const resolverRows = await rows(resolver.page);
-        if (scenario === 'remote winner') {
+        if (scenario !== 'different title') {
+          // An untouched copy gives way to the other device's, whichever is newer
+          // (repeat-copy-crossing.util.ts).
           expect(
             resolverRows.find((row) => row.source === 'local' && scheduled(row))
               ?.rejectedAt,
