@@ -290,8 +290,9 @@ describe('OperationLogSyncService', () => {
     writeFlushServiceSpy.hasPendingWrites.and.returnValue(false);
     // Mirror the real barrier semantics: flush BEFORE the exclusive section runs.
     writeFlushServiceSpy.flushThenRunExclusive.and.callFake(
-      async <T>(fn: () => Promise<T>) => {
+      async <T>(fn: () => Promise<T>, readBeforeCutoff?: () => Promise<void>) => {
         await writeFlushServiceSpy.flushPendingWrites();
+        if (readBeforeCutoff) await readBeforeCutoff();
         return fn();
       },
     );
@@ -450,8 +451,17 @@ describe('OperationLogSyncService', () => {
       SyncHydrationService,
     ) as jasmine.SpyObj<SyncHydrationService>;
 
-    await service.applyNativeSnapshot(prepare);
+    const readBeforeCutoff = jasmine
+      .createSpy('readBeforeCutoff')
+      .and.callFake(async () => {
+        expect(writeFlushServiceSpy.flushPendingWrites).toHaveBeenCalled();
+        expect(hydrationStateServiceSpy.startApplyingRemoteOps).not.toHaveBeenCalled();
+        expect(prepare).not.toHaveBeenCalled();
+      });
 
+    await service.applyNativeSnapshot(prepare, readBeforeCutoff);
+
+    expect(readBeforeCutoff).toHaveBeenCalledTimes(1);
     expect(prepare).toHaveBeenCalledTimes(1);
     expect(hydration.hydrateFromRemoteSync).toHaveBeenCalledWith(
       snapshotState,
