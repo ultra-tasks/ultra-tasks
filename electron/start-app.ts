@@ -18,6 +18,7 @@ import { IPC } from './shared-with-frontend/ipc-events.const';
 import { initBackupAdapter } from './backup';
 import { initLocalFileSyncAdapter } from './local-file-sync';
 import { initFullScreenBlocker } from './full-screen-blocker';
+import { initLauncherShortcuts } from './launcher-shortcuts';
 import { CONFIG } from './CONFIG';
 import { lazySetInterval } from './shared-with-frontend/lazy-set-interval';
 import { initIndicator } from './indicator';
@@ -34,6 +35,7 @@ import { initPowerMonitorHandlers } from './power-monitor-handlers';
 import { evaluateGpuStartupGuard } from './gpu-startup-guard';
 import { initAccountSessionStore } from './account-session-store';
 import { initLifecycleDiagnostics } from './lifecycle-diagnostics';
+import { START_MINIMIZED_ARG } from './start-minimized';
 import * as fs from 'fs';
 
 const ICONS_FOLDER = __dirname + '/assets/icons/';
@@ -54,6 +56,7 @@ let isShowDevTools: boolean = IS_DEV;
 let customUrl: string;
 let isDisableTray = false;
 let forceDarkTray = false;
+let isStartMinimized = false;
 
 if (IS_DEV) {
   log('Starting in DEV Mode!!!');
@@ -91,6 +94,11 @@ export const startApp = (): void => {
     if (val && val.includes('--force-dark-tray')) {
       forceDarkTray = true;
       log('Force dark mode for tray icon');
+    }
+
+    if (val && val.includes(START_MINIMIZED_ARG)) {
+      isStartMinimized = true;
+      log('Start minimized');
     }
 
     if (val && val.includes('--user-data-dir=')) {
@@ -276,6 +284,7 @@ export const startApp = (): void => {
   appIN.on('ready', () => initBackupAdapter());
   appIN.on('ready', () => initLocalFileSyncAdapter());
   appIN.on('ready', () => initFullScreenBlocker(IS_DEV));
+  appIN.on('ready', () => initLauncherShortcuts(appIN, () => mainWin));
 
   if (!isDisableTray) {
     appIN.on('ready', createIndicator);
@@ -461,6 +470,7 @@ export const startApp = (): void => {
       ICONS_FOLDER,
       quitApp,
       customUrl,
+      isStartMinimized,
     });
 
     initPluginOAuth(mainWin);

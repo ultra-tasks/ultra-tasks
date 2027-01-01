@@ -24,7 +24,7 @@ import { selectLastCurrentTask } from '../../../features/tasks/store/task.select
 import { Store } from '@ngrx/store';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { animationFrameScheduler, Subscription } from 'rxjs';
-import { distinctUntilChanged, map, observeOn } from 'rxjs/operators';
+import { distinctUntilChanged, map, auditTime } from 'rxjs/operators';
 
 @Component({
   selector: 'play-button',
@@ -304,7 +304,9 @@ export class PlayButtonComponent implements OnInit, OnDestroy {
       this.taskService.currentTaskProgress$
         .pipe(
           // Align ring updates with the frame budget and skip duplicate ratios.
-          observeOn(animationFrameScheduler),
+          // auditTime keeps only the latest value per frame: a hidden window
+          // runs no frames, and observeOn would queue one update per tick.
+          auditTime(0, animationFrameScheduler),
           distinctUntilChanged(),
         )
         .subscribe((progressIN) => {

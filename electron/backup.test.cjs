@@ -286,13 +286,24 @@ test('a backup written by BACKUP restores through BACKUP_LOAD_DATA', () => {
   initBackupAdapter();
   const data = { task: { ids: ['t1'], entities: { t1: { id: 't1', title: 'Report' } } } };
 
-  handleHandlers.get('BACKUP')({}, { data });
+  handleHandlers.get('BACKUP')({}, { data: JSON.stringify(data) });
   const newest = handleHandlers.get('BACKUP_IS_AVAILABLE')();
 
   assert.deepEqual(
     JSON.parse(handleHandlers.get('BACKUP_LOAD_DATA')({}, newest.path)),
     data,
   );
+});
+
+test('BACKUP writes the renderer-serialized JSON verbatim', () => {
+  loadBackupModule().initBackupAdapter();
+  // Non-compact on purpose: re-parsing on the main thread would reformat it.
+  const json = '{ "task": { "ids": ["t1"] } }';
+
+  handleHandlers.get('BACKUP')({}, { data: json });
+  const newest = handleHandlers.get('BACKUP_IS_AVAILABLE')();
+
+  assert.equal(handleHandlers.get('BACKUP_LOAD_DATA')({}, newest.path), json);
 });
 
 test('BACKUP rejects with a path-free error when the write fails (#10022)', async () => {
@@ -308,7 +319,7 @@ test('BACKUP rejects with a path-free error when the write fails (#10022)', asyn
   // async wrapper: ipcMain.handle rejects the invoke for a sync throw and an
   // async rejection alike, so the test holds either way.
   await assert.rejects(
-    async () => handleHandlers.get('BACKUP')({}, { data: {}, maxBackupFiles: 3 }),
+    async () => handleHandlers.get('BACKUP')({}, { data: '{}', maxBackupFiles: 3 }),
     (e) => {
       assert.match(e.message, /^BACKUP failed: Error \(code: ENOSPC\)$/);
       assert.equal(e.code, 'ENOSPC');
@@ -325,7 +336,7 @@ test('backups follow a userData path changed after import (#11049)', () => {
   const movedBackupDir = path.join(userDataPath, 'backups');
   initBackupAdapter();
 
-  handleHandlers.get('BACKUP')({}, { data: { a: 1 } });
+  handleHandlers.get('BACKUP')({}, { data: JSON.stringify({ a: 1 }) });
   const newest = handleHandlers.get('BACKUP_IS_AVAILABLE')();
 
   assert.ok(existingPaths.has(movedBackupDir));
@@ -347,8 +358,8 @@ test('unchanged snapshots keep the newest backup without another write', () => {
     return write(...args);
   };
   const data = { task: { ids: ['synthetic'], entities: {} } };
-  backup({}, { data });
-  backup({}, { data });
+  backup({}, { data: JSON.stringify(data) });
+  backup({}, { data: JSON.stringify(data) });
   assert.equal(writes, 1);
 });
 
@@ -365,7 +376,7 @@ test('equal-mtime backups preserve the current snapshot with a one-file limit', 
     storedFiles.set(path.resolve(BACKUP_DIR, name), contents);
   }
 
-  handleHandlers.get('BACKUP')({}, { data, maxBackupFiles: 1 });
+  handleHandlers.get('BACKUP')({}, { data: JSON.stringify(data), maxBackupFiles: 1 });
 
   assert.equal(backupFiles.size, 1);
   assert.deepEqual([...storedFiles.values()], [JSON.stringify(data)]);
@@ -387,12 +398,17 @@ test('unchanged daily backups preserve January state after thirty February chang
 
   for (let now = start; now < february; now += 5 * 60 * 1000) {
     t.mock.timers.setTime(now);
-    backup({}, { data });
+    backup({}, { data: JSON.stringify(data) });
   }
   const januaryWrites = writes;
   for (let change = 0; change < 30; change++) {
     t.mock.timers.setTime(february + change * 5 * 60 * 1000);
-    backup({}, { data: { task: { ids: [`february-${change}`], entities: {} } } });
+    backup(
+      {},
+      {
+        data: JSON.stringify({ task: { ids: [`february-${change}`], entities: {} } }),
+      },
+    );
   }
 
   const january31 = [...backupFiles.keys()].find((name) => name.startsWith('2026-01-31'));
@@ -423,7 +439,7 @@ test('a changed snapshot is written even if an older backup matches it', (t) => 
     writes++;
     return write(...args);
   };
-  handleHandlers.get('BACKUP')({}, { data });
+  handleHandlers.get('BACKUP')({}, { data: JSON.stringify(data) });
   assert.equal(writes, 1);
 });
 
@@ -439,7 +455,7 @@ test('an unreadable newest backup does not suppress a new snapshot', (t) => {
     writes++;
     return write(...args);
   };
-  handleHandlers.get('BACKUP')({}, { data: {} });
+  handleHandlers.get('BACKUP')({}, { data: '{}' });
   assert.equal(writes, 1);
 });
 
@@ -457,7 +473,7 @@ test('unchanged snapshots still apply a smaller retention limit', (t) => {
   }
   let writes = 0;
   writeFileSyncImpl = () => writes++;
-  handleHandlers.get('BACKUP')({}, { data: {}, maxBackupFiles: 1 });
+  handleHandlers.get('BACKUP')({}, { data: '{}', maxBackupFiles: 1 });
   assert.equal(writes, 0);
   assert.deepEqual([...backupFiles.keys()], ['2026-01-31_100000.json']);
 });

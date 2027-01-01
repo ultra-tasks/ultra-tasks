@@ -3080,8 +3080,11 @@
     },
     "FOCUS_MODE_LOCAL": {
       "HELP": "These settings apply only to this device and are not synced.",
+      "L_IS_FOCUS_WINDOW_ON_SESSION_END": "Bring the app window to the front when a focus session or break ends",
       "L_IS_LOOP_BREAK_END_ALARM": "Loop the break-end sound until I dismiss the break (this device only)",
-      "TITLE": "Focus mode (this device)"
+      "TITLE": "Focus mode (this device)",
+      "L_IS_NOTIFY_ON_SESSION_END": "Show a browser notification when a Pomodoro session or break ends",
+      "S_NOTIFICATION_PERMISSION_DENIED": "Notifications are not allowed for this site. Allow them in your browser to use this option."
     },
     "TASK_WIDGET": {
       "TITLE": "Task widget",
@@ -3446,7 +3449,8 @@
         "ADJUSTED_LIGHT": "Adjusted so text and controls stay readable. Light mode keeps light backgrounds.",
         "ADJUSTED_DARK": "Adjusted so text and controls stay readable. Dark mode keeps dark backgrounds.",
         "ADJUSTED_TO": "Shown as {{color}}"
-      }
+      },
+      "IS_AUTO_START_ON_SYSTEM_STARTUP": "Start on system startup"
     },
     "POMODORO": {
       "BREAK_DURATION": "Short break duration",
