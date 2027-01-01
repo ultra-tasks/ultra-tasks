@@ -4,15 +4,20 @@
     class="page-wrapper"
   >
     <div class="total-time">
-      <span
-        >{{ T.F.WORKLOG.CMP.TOTAL_TIME | translate }}
-        <strong>{{ wData.totalTimeSpent | msToString }}</strong></span
-      >
+      @if (hasTrackedTime()) {
+        <span
+          >{{ T.F.WORKLOG.CMP.TOTAL_TIME | translate }}
+          <strong>{{ wData.totalTimeSpent | msToString }}</strong></span
+        >
+      } @else {
+        <span>{{ T.F.WORKLOG.CMP.NO_TIME_RECORDED | translate }}</span>
+      }
       <button
         (click)="exportAllData()"
         [attr.aria-label]="T.F.WORKLOG.CMP.EXPORT_DATA | translate"
-        [disabled]="!wData.totalTimeSpent"
+        [disabled]="!hasTrackedTime()"
         [matTooltip]="T.F.WORKLOG.CMP.EXPORT_DATA | translate"
+        class="export-all"
         mat-icon-button
       >
         <mat-icon>download</mat-icon>
@@ -35,16 +40,18 @@
             [innerHtml]="year.key"
             class="year-title"
           ></h2>
-          <div class="year-time-spent">
-            {{ T.F.WORKLOG.CMP.MONTH_WORKED | translate }}
-            <strong>{{ year.value.monthWorked }}</strong
-            ><br />
-            {{ T.F.WORKLOG.CMP.DAYS_WORKED | translate }}
-            <strong>{{ year.value.daysWorked }}</strong
-            ><br />
-            {{ T.F.WORKLOG.CMP.TOTAL_TIME | translate }}
-            <strong [innerHtml]="year.value.timeSpent | msToString"></strong>
-          </div>
+          @if (hasTrackedTime()) {
+            <div class="year-time-spent">
+              {{ T.F.WORKLOG.CMP.MONTH_WORKED | translate }}
+              <strong>{{ year.value.monthWorked }}</strong
+              ><br />
+              {{ T.F.WORKLOG.CMP.DAYS_WORKED | translate }}
+              <strong>{{ year.value.daysWorked }}</strong
+              ><br />
+              {{ T.F.WORKLOG.CMP.TOTAL_TIME | translate }}
+              <strong [innerHtml]="year.value.timeSpent | msToString"></strong>
+            </div>
+          }
           <div class="months">
             @for (month of year.value.ent | keyvalue: sortWorklogItems; track month.key) {
               <div class="month">
@@ -72,13 +79,15 @@
                     <mat-icon>download</mat-icon>
                   </button>
                 </h3>
-                <div class="month-time-spent">
-                  {{ T.F.WORKLOG.CMP.DAYS_WORKED | translate }}
-                  <strong>{{ month.value.daysWorked }}</strong
-                  ><br />
-                  {{ T.F.WORKLOG.CMP.TOTAL_TIME | translate }}
-                  <strong [innerHtml]="month.value.timeSpent | msToString"></strong>
-                </div>
+                @if (hasTrackedTime()) {
+                  <div class="month-time-spent">
+                    {{ T.F.WORKLOG.CMP.DAYS_WORKED | translate }}
+                    <strong>{{ month.value.daysWorked }}</strong
+                    ><br />
+                    {{ T.F.WORKLOG.CMP.TOTAL_TIME | translate }}
+                    <strong [innerHtml]="month.value.timeSpent | msToString"></strong>
+                  </div>
+                }
                 @if (isMonthExpanded(year.key, month.key)) {
                   <div
                     [id]="'history-month-' + year.key + '-' + month.key"
@@ -94,7 +103,11 @@
                                 T.F.WORKLOG.CMP.WEEK_NR | translate: { nr: week.weekNr }
                               }}
                             </h4>
-                            <div class="week-time">{{ week.timeSpent | msToString }}</div>
+                            @if (hasTrackedTime()) {
+                              <div class="week-time">
+                                {{ week.timeSpent | msToString }}
+                              </div>
+                            }
                           </div>
                           <button
                             (click)="exportWeek(week)"

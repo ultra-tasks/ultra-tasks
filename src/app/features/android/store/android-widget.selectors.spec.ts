@@ -250,6 +250,7 @@ describe('selectAndroidWidgetData', () => {
           deadlineWithTime: null,
           parentId: t.parentId ?? null,
           subTaskIds: t.subTaskIds,
+          tagIds: t.tagIds,
         })),
         DAY,
         0,

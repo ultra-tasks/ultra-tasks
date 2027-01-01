@@ -177,6 +177,11 @@ export class WorkViewComponent implements OnInit, OnDestroy {
 
   taskService = inject(TaskService);
   takeABreakService = inject(TakeABreakService);
+  // A signal, not `| async`: it ticks every second, and markForCheck would
+  // re-render every ancestor up to the app root each time.
+  readonly timeWorkingWithoutABreak = toSignal(
+    this.takeABreakService.timeWorkingWithoutABreak$,
+  );
   layoutService = inject(LayoutService);
   sectionService = inject(SectionService);
   customizerService = inject(TaskViewCustomizerService);

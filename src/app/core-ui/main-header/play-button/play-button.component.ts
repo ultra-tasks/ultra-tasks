@@ -12,6 +12,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { MatMiniFabButton } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
 import { MatIcon } from '@angular/material/icon';
 import { MatMenu, MatMenuItem, MatMenuTrigger } from '@angular/material/menu';
 import { MatTooltip } from '@angular/material/tooltip';
@@ -24,6 +25,7 @@ import { selectLastCurrentTask } from '../../../features/tasks/store/task.select
 import { Store } from '@ngrx/store';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { TrackingPresenceService } from '../../../features/tracking-presence/tracking-presence.service';
+import { DialogRemoteTrackingComponent } from '../../../features/tracking-presence/dialog-remote-tracking/dialog-remote-tracking.component';
 import { animationFrameScheduler, Subscription } from 'rxjs';
 import { distinctUntilChanged, map, auditTime } from 'rxjs/operators';
 
@@ -241,6 +243,7 @@ export class PlayButtonComponent implements OnInit, OnDestroy {
   private _navConfigService = inject(MagicNavConfigService);
   private _translateService = inject(TranslateService);
   private _store = inject(Store);
+  private _matDialog = inject(MatDialog);
   private _isLongPressClick = false;
 
   readonly T = T;
@@ -324,6 +327,12 @@ export class PlayButtonComponent implements OnInit, OnDestroy {
     // The click that ends a long press must not also start or stop tracking.
     if (this._isLongPressClick) {
       this._isLongPressClick = false;
+      return;
+    }
+    // Another device tracks: ask instead of silently starting a different task
+    // here and stopping that device. Shortcuts keep the direct toggle.
+    if (this.remoteDeviceLabel()) {
+      this._matDialog.open(DialogRemoteTrackingComponent);
       return;
     }
     this.taskService.toggleStartTask();

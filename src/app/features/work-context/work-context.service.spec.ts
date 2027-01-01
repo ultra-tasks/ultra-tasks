@@ -1,5 +1,6 @@
+import { provideTranslateService, TranslateModule } from '@ngx-translate/core';
 import { TestBed } from '@angular/core/testing';
-import { BehaviorSubject, firstValueFrom, of } from 'rxjs';
+import { BehaviorSubject, firstValueFrom, of, Subject } from 'rxjs';
 import { resolveContextTheme, WorkContextService } from './work-context.service';
 import { SYSTEM_ENTITY_THEMES } from './work-context-default-theme.util';
 import {
@@ -13,8 +14,7 @@ import { TASK_FEATURE_NAME } from '../tasks/store/task.reducer';
 import { selectAllTasksWithSubTasks } from '../tasks/store/task.selectors';
 import { MockStore, provideMockStore } from '@ngrx/store/testing';
 import { provideMockActions } from '@ngrx/effects/testing';
-import { Router } from '@angular/router';
-import { TranslateModule } from '@ngx-translate/core';
+import { NavigationEnd, Router } from '@angular/router';
 import { TagService } from '../tag/tag.service';
 import { GlobalTrackingIntervalService } from '../../core/global-tracking-interval/global-tracking-interval.service';
 import { DateService } from '../../core/date/date.service';
@@ -26,6 +26,7 @@ import {
   selectActiveContextId,
   selectActiveWorkContext,
 } from './store/work-context.selectors';
+import { setActiveWorkContext } from './store/work-context.actions';
 import { allDataWasLoaded } from '../../root-store/meta/all-data-was-loaded.actions';
 
 describe('WorkContextService - undoneTasks$ filtering', () => {
@@ -222,6 +223,34 @@ describe('WorkContextService - undoneTasks$ filtering', () => {
       day$.next('2023-06-14');
 
       expect(ids).toEqual([]);
+      sub.unsubscribe();
+    });
+
+    it('re-emits only when a done task changes, not on a tick of an undone one', () => {
+      const store = TestBed.inject(MockStore);
+      const emitted: string[][] = [];
+      const sub = service.doneTasks$.subscribe((tasks) =>
+        emitted.push(tasks.map((t) => t.title)),
+      );
+      const doneTasks = [DONE_EARLIER, DUE_TODAY, DONE_TODAY, DUE_TIME_TODAY];
+
+      store.overrideSelector(selectAllTasksWithSubTasks, [
+        ...doneTasks,
+        { ...UNDONE, timeSpent: 1000 },
+      ]);
+      store.refreshState();
+      expect(emitted.length).toBe(1);
+
+      store.overrideSelector(selectAllTasksWithSubTasks, [
+        DONE_EARLIER,
+        { ...DUE_TODAY, title: 'renamed' },
+        DONE_TODAY,
+        DUE_TIME_TODAY,
+        UNDONE,
+      ]);
+      store.refreshState();
+      expect(emitted.length).toBe(2);
+      expect(emitted[1]).toContain('renamed');
       sub.unsubscribe();
     });
 
@@ -936,6 +965,75 @@ describe('WorkContextService - isTodayListSignal reactivity', () => {
     store.refreshState();
 
     expect(service.isTodayListSignal()).toBe(false);
+  });
+});
+
+describe('WorkContextService - active context from the URL', () => {
+  let store: MockStore;
+  let routerEvents$: Subject<NavigationEnd>;
+
+  beforeEach(() => {
+    const tagServiceMock = jasmine.createSpyObj('TagService', ['getTagById$']);
+    tagServiceMock.getTagById$.and.returnValue(of(TODAY_TAG));
+    routerEvents$ = new Subject<NavigationEnd>();
+
+    TestBed.configureTestingModule({
+      providers: [
+        provideTranslateService(),
+        provideMockStore({
+          initialState: {
+            workContext: { activeId: TODAY_TAG.id, activeType: 'TAG' },
+            tag: { entities: {}, ids: [] },
+            project: { entities: {}, ids: [] },
+            task: { entities: {}, ids: [] },
+          },
+        }),
+        provideMockActions(() => of(allDataWasLoaded())),
+        { provide: Router, useValue: { events: routerEvents$, url: '/' } },
+        { provide: TagService, useValue: tagServiceMock },
+        {
+          provide: GlobalTrackingIntervalService,
+          useValue: { todayDateStr$: of('2026-04-06') },
+        },
+        { provide: DateService, useValue: { todayStr: () => '2026-04-06' } },
+        { provide: TimeTrackingService, useValue: {} },
+        { provide: TaskArchiveService, useValue: {} },
+        WorkContextService,
+      ],
+    });
+
+    store = TestBed.inject(MockStore);
+    TestBed.inject(WorkContextService);
+    spyOn(store, 'dispatch');
+  });
+
+  // Ids are random, so either word can end an id (#12670).
+  const CASES: [string, string, WorkContextType][] = [
+    ['/tag/abc/tasks', 'abc', WorkContextType.TAG],
+    ['/tag/my-project/tasks', 'my-project', WorkContextType.TAG],
+    ['/project/abc/tasks', 'abc', WorkContextType.PROJECT],
+    [
+      '/project/707Mcb2SsjQvsWXE3vtag/tasks',
+      '707Mcb2SsjQvsWXE3vtag',
+      WorkContextType.PROJECT,
+    ],
+  ];
+  for (const [url, activeId, activeType] of CASES) {
+    it(`sets a ${activeType} context for ${url}`, () => {
+      routerEvents$.next(new NavigationEnd(1, url, url));
+
+      expect(store.dispatch).toHaveBeenCalledOnceWith(
+        setActiveWorkContext({ activeId, activeType }),
+      );
+    });
+  }
+
+  it('keeps the context on other pages whose id ends in "tag" or "project"', () => {
+    for (const url of ['/plugins/my-tag/index', '/plugins/my-project/index']) {
+      routerEvents$.next(new NavigationEnd(1, url, url));
+    }
+
+    expect(store.dispatch).not.toHaveBeenCalled();
   });
 });
 

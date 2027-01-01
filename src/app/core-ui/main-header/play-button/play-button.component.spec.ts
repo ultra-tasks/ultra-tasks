@@ -3,12 +3,14 @@ import { signal } from '@angular/core';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { BehaviorSubject, of, NEVER, Observable, Subject } from 'rxjs';
 import { Store } from '@ngrx/store';
+import { MatDialog } from '@angular/material/dialog';
 import { Task } from '../../../features/tasks/task.model';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { TaskService } from '../../../features/tasks/task.service';
 import { MagicNavConfigService } from '../../magic-side-nav/magic-nav-config.service';
 import { TrackingPresenceService } from '../../../features/tracking-presence/tracking-presence.service';
 import { RemoteSessionView } from '../../../features/tracking-presence/tracking-presence.model';
+import { DialogRemoteTrackingComponent } from '../../../features/tracking-presence/dialog-remote-tracking/dialog-remote-tracking.component';
 import { PlayButtonComponent } from './play-button.component';
 import { T } from '../../../t.const';
 
@@ -25,6 +27,7 @@ describe('PlayButtonComponent', () => {
   let lastCurrentTask$: BehaviorSubject<Task | null>;
   let fixture: ComponentFixture<PlayButtonComponent>;
   let remoteSessionView: ReturnType<typeof signal<RemoteSessionView | null>>;
+  let matDialog: jasmine.SpyObj<MatDialog>;
 
   const createComponent = (
     currentTask$: Observable<Task | null>,
@@ -41,6 +44,7 @@ describe('PlayButtonComponent', () => {
 
     lastCurrentTask$ = new BehaviorSubject<Task | null>(null);
     remoteSessionView = signal<RemoteSessionView | null>(null);
+    matDialog = jasmine.createSpyObj<MatDialog>('MatDialog', ['open']);
 
     TestBed.configureTestingModule({
       imports: [PlayButtonComponent, TranslateModule.forRoot(), NoopAnimationsModule],
@@ -49,6 +53,7 @@ describe('PlayButtonComponent', () => {
         { provide: TaskService, useValue: taskService },
         { provide: MagicNavConfigService, useValue: navConfigService },
         { provide: TrackingPresenceService, useValue: { remoteSessionView } },
+        { provide: MatDialog, useValue: matDialog },
       ],
     });
     fixture = TestBed.createComponent(PlayButtonComponent);
@@ -228,6 +233,24 @@ describe('PlayButtonComponent', () => {
 
       const btn: HTMLElement = fixture.nativeElement.querySelector('.play-btn');
       expect(btn.getAttribute('aria-label')).toBe('Tracking on Pixel 8');
+    });
+
+    it('opens the remote tracking dialog instead of starting on click', () => {
+      remoteSessionView.set(remoteView(true));
+      component.onPlayPointerDown();
+      component.onPlayClick();
+
+      expect(matDialog.open).toHaveBeenCalledOnceWith(DialogRemoteTrackingComponent);
+      expect(taskService.toggleStartTask).not.toHaveBeenCalled();
+    });
+
+    it('toggles directly when the remote session is stale', () => {
+      remoteSessionView.set(remoteView(false));
+      component.onPlayPointerDown();
+      component.onPlayClick();
+
+      expect(matDialog.open).not.toHaveBeenCalled();
+      expect(taskService.toggleStartTask).toHaveBeenCalledTimes(1);
     });
 
     it('stays plain while the button is disabled, as no takeover is possible', () => {

@@ -387,13 +387,12 @@ export class WorkContextService {
     this.backlogTasks$,
   ]).pipe(map(([today, backlog]) => [...today, ...backlog]));
 
+  // Subscribed on demand only (task pickers, start-first shortcut): the selector
+  // recomputes on every time tracking tick, so it must not stay hot app-wide.
   startableTasksForActiveContext$: Observable<Task[]> = this._store$.pipe(
     select(selectStartableTasksForActiveContext),
-    shareReplay(1),
+    shareReplay({ bufferSize: 1, refCount: true }),
   );
-  startableTasksForActiveContext = toSignal(this.startableTasksForActiveContext$, {
-    initialValue: [],
-  });
 
   trackableTasksForActiveContext$: Observable<Task[]> = this._store$.pipe(
     select(selectTrackableTasksForActiveContext),
@@ -522,9 +521,13 @@ export class WorkContextService {
     switchMap((isToday) =>
       isToday ? this._store$.select(selectAllTasksWithSubTasks) : this.mainListTasks$,
     ),
+    map((tasks) => tasks.filter((task) => task && task.isDone)),
+    // A time tracking tick re-emits the source with only the tracked (undone)
+    // task changed; skip the sort and Today filter when no done task changed.
+    distinctUntilChanged(fastArrayCompare),
     // Show completed tasks newest-first (by completion time) so the task you
     // just finished is at the top of the Done list.
-    map((tasks) => sortDoneTasksByDoneDate(tasks.filter((task) => task && task.isDone))),
+    map(sortDoneTasksByDoneDate),
   );
 
   // On Today only done tasks due or completed today are listed: rendering every
@@ -596,9 +599,9 @@ export class WorkContextService {
           return;
         }
 
-        if (urlAfterRedirects.match(/tag\/.+/)) {
+        if (urlAfterRedirects.match(/^\/tag\/.+/)) {
           this._setActiveContext(id, WorkContextType.TAG);
-        } else if (urlAfterRedirects.match(/project\/.+/)) {
+        } else if (urlAfterRedirects.match(/^\/project\/.+/)) {
           this._setActiveContext(id, WorkContextType.PROJECT);
         } else if (urlAfterRedirects.match(/timeline/)) {
           this._setActiveContext(TODAY_TAG.id, WorkContextType.TAG);

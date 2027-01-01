@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   effect,
   inject,
   Injector,
@@ -92,6 +93,11 @@ export class HistoryComponent {
   readonly textLocale = this._dateTimeFormatService.textLocale;
   readonly worklogData = toSignal(this._worklogService.worklogData$);
   readonly isTodayHistory = this._workContextService.isTodayListSignal;
+
+  // Under a minute the total renders as "-"; untracked done tasks add 1ms placeholders.
+  readonly hasTrackedTime = computed(
+    () => (this.worklogData()?.totalTimeSpent ?? 0) >= 60 * 1000,
+  );
   readonly enabledSimpleCounters = toSignal(
     this._simpleCounterService.enabledSimpleCounters$,
     { initialValue: [] as SimpleCounter[] },

@@ -1962,6 +1962,7 @@
         "TOOLTIP_CLEAR_DATE": "Clear date",
         "TOOLTIP_CLEAR_DEADLINE": "Clear deadline",
         "TOOLTIP_CLEAR_ESTIMATE": "Clear estimate",
+        "TOOLTIP_CLEAR_PRIORITY": "Clear priority",
         "TOOLTIP_CLEAR_REPEAT": "Clear repeat setting",
         "TOOLTIP_CLEAR_TAGS": "Clear tags",
         "TOOLTIP_DISABLE_SEARCH": "Disable issue search (Ctrl+1)",
@@ -2628,7 +2629,10 @@
         "WAS_TRACKING_ON": "Was tracking on {{device}}"
       },
       "PLAY_BTN": {
-        "TOOLTIP": "Tracking on {{device}} – start here to take over"
+        "TOOLTIP": "Tracking on {{device}} – click to continue here or stop it"
+      },
+      "D": {
+        "CONTINUE_HERE": "Continue here"
       },
       "B": {
         "MOVED_TO": "Tracking moved to {{device}} – stopped “{{title}}” here"
@@ -2644,6 +2648,7 @@
         "DAYS_WORKED": "Days worked:",
         "EXPORT_DATA": "Export data",
         "MONTH_WORKED": "Months worked:",
+        "NO_TIME_RECORDED": "No time recorded yet. Start the timer on a task, or add time to a task manually.",
         "REPEATING_TASK": "Recurring task",
         "RESTORE_TASK_FROM_ARCHIVE": "Restore task from archive",
         "TASKS": "Tasks",

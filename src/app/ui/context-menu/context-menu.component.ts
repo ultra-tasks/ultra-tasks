@@ -3,6 +3,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
   inject,
   Injector,
   input,
@@ -22,6 +23,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { take } from 'rxjs/operators';
 import { isTouchActive } from '../../util/input-intent';
 import { UI_LONG_PRESS_DURATION, UI_LONG_PRESS_MOVE_TOLERANCE_PX } from '../ui.const';
+import { toFixedPosition } from '../../util/to-fixed-position';
 import { performHapticFeedback } from '../../util/haptic-feedback';
 
 @Component({
@@ -48,6 +50,11 @@ export class ContextMenuComponent implements OnInit {
   private readonly _menu = viewChild.required(MatMenu);
   private readonly _injector = inject(Injector);
   private readonly _inputModality = inject(InputModalityDetector);
+
+  private readonly _triggerElRef = viewChild.required<unknown, ElementRef<HTMLElement>>(
+    'contextMenuTriggerEl',
+    { read: ElementRef },
+  );
   contextMenuPosition: { x: string; y: string } = { x: '0px', y: '0px' };
   private _longPressTimeout: number | undefined;
   private _isDestroyed = false;
@@ -200,8 +207,7 @@ export class ContextMenuComponent implements OnInit {
 
     event.preventDefault();
     event.stopPropagation();
-    this.contextMenuPosition.x =
-      ('touches' in event ? event.touches[0].clientX : event.clientX) + 'px';
+    const x = 'touches' in event ? event.touches[0].clientX : event.clientX;
     const rawY = 'touches' in event ? event.touches[0].clientY : event.clientY;
     const safeAreaTop =
       parseInt(
@@ -210,7 +216,10 @@ export class ContextMenuComponent implements OnInit {
         ),
         10,
       ) || 0;
-    this.contextMenuPosition.y = Math.max(rawY, safeAreaTop) + 'px';
+    const y = Math.max(rawY, safeAreaTop);
+    const fixedPos = toFixedPosition(this._triggerElRef().nativeElement, { x, y });
+    this.contextMenuPosition.x = fixedPos.x + 'px';
+    this.contextMenuPosition.y = fixedPos.y + 'px';
     const contextMenuTriggerEl = this.contextMenuTriggerEl();
     contextMenuTriggerEl.menuData = {
       x: this.contextMenuPosition.x,

@@ -4,6 +4,7 @@ import { Tag } from '../../tag/tag.model';
 import { AddTaskBarStateService } from './add-task-bar-state.service';
 import { AddTaskBarRepeat } from './add-task-bar.const';
 import {
+  SHORT_SYNTAX_PRIORITY_REG_EX,
   SHORT_SYNTAX_REPEAT_REMOVAL_REG_EX,
   SHORT_SYNTAX_TIME_REG_EX,
   shortSyntax,
@@ -13,7 +14,11 @@ import {
 import { ShortSyntaxConfig } from '../../config/global-config.model';
 import { getDbDateStr } from '../../../util/get-db-date-str';
 import { DateService } from '../../../core/date/date.service';
-import { getLogicalDayForClockTime } from '../../task-repeat-cfg/store/get-repeat-due-with-time.util';
+import {
+  getLogicalDayForClockTime,
+  getLogicalDayOfTimestamp,
+} from '../../task-repeat-cfg/store/get-repeat-due-with-time.util';
+import { formatTimeHHmm } from '../../../util/format-time-hhmm';
 import { TimeSpentOnDay, TaskPriority, TaskReminderOptionId } from '../task.model';
 import { TaskAttachment } from '../task-attachment/task-attachment.model';
 import { millisecondsDiffToRemindOption } from '../util/remind-option-to-milliseconds';
@@ -121,6 +126,10 @@ export class AddTaskBarParserService {
       }
       if (this._previousParseResult?.isRepeatFromSyntax) {
         this._stateService.clearRepeatSetting();
+      }
+      // A recorded priority always came from the text: picks record null
+      if (this._previousParseResult?.priority) {
+        this._stateService.updatePriority(null);
       }
       this._stateService.updateSyntaxHighlight(null);
       this._previousParseResult = null;
@@ -277,17 +286,15 @@ export class AddTaskBarParserService {
         parseResult.taskChanges.deadlineDay !== undefined;
 
       if (parseResult.taskChanges.deadlineWithTime) {
-        const deadlineDateObj = new Date(parseResult.taskChanges.deadlineWithTime);
-        deadlineDate = getDbDateStr(deadlineDateObj);
-
-        if (parseResult.taskChanges.hasDeadlineTime !== false) {
-          const hours = deadlineDateObj.getHours().toString().padStart(2, '0');
-          const minutes = deadlineDateObj.getMinutes().toString().padStart(2, '0');
-          const timeStr = `${hours}:${minutes}`;
-
-          if (timeStr !== '00:00') {
-            deadlineTime = timeStr;
-          }
+        const { deadlineWithTime, hasDeadlineTime } = parseResult.taskChanges;
+        if (hasDeadlineTime === false) {
+          deadlineDate = getDbDateStr(deadlineWithTime);
+        } else {
+          deadlineTime = formatTimeHHmm(deadlineWithTime);
+          deadlineDate = getLogicalDayOfTimestamp(
+            deadlineWithTime,
+            this._dateService.getStartOfNextDayDiffMs(),
+          );
         }
 
         if (parseResult.taskChanges.deadlineRemindAt) {
@@ -453,9 +460,12 @@ export class AddTaskBarParserService {
       }
     }
 
+    // Like the estimate: without a previous parse, only a token in the text may
+    // write, so a priority picked on the empty bar survives the first parse.
     if (
-      !this._previousParseResult ||
-      this._previousParseResult.priority !== currentResult.priority
+      (!this._previousParseResult && currentResult.priority !== null) ||
+      (this._previousParseResult &&
+        this._previousParseResult.priority !== currentResult.priority)
     ) {
       this._stateService.updatePriority(currentResult.priority);
     }
@@ -560,8 +570,17 @@ export class AddTaskBarParserService {
     this._stateService.updateEstimate(estimate, cleanedInput);
   }
 
+  /** Sets (or with `null` clears) the priority, replacing any typed `p1`-`p3`. */
+  applyUserPriorityPick(priority: TaskPriority | null): void {
+    const cleanedInput = this._stripSyntaxForUserPick('priority');
+    // Same as the estimate: record what a parse of the stripped text reports,
+    // so the queued parse does not reset the pick to null.
+    this._recordUserPick({ priority: null });
+    this._stateService.updatePriority(priority, cleanedInput);
+  }
+
   private _stripSyntaxForUserPick(
-    type: 'date' | 'deadline' | 'estimate' | 'repeat',
+    type: 'date' | 'deadline' | 'estimate' | 'repeat' | 'priority',
   ): string {
     const currentInput = this._stateService.inputTxt();
     const cleanedInput = this.removeShortSyntaxFromInput(currentInput, type);
@@ -632,7 +651,7 @@ export class AddTaskBarParserService {
 
   removeShortSyntaxFromInput(
     currentInput: string,
-    type: 'tags' | 'date' | 'estimate' | 'deadline' | 'repeat',
+    type: 'tags' | 'date' | 'estimate' | 'deadline' | 'repeat' | 'priority',
     specificTag?: string,
   ): string {
     if (!currentInput) return currentInput;
@@ -681,6 +700,13 @@ export class AddTaskBarParserService {
         cleanedInput =
           this._removeParsedRanges(cleanedInput, 'estimate') ??
           cleanedInput.replace(new RegExp(SHORT_SYNTAX_TIME_REG_EX.source, 'gi'), ' ');
+        break;
+
+      case 'priority':
+        // Remove priority syntax (e.g., p1, p2, p3)
+        cleanedInput =
+          this._removeParsedRanges(cleanedInput, 'priority') ??
+          cleanedInput.replace(new RegExp(SHORT_SYNTAX_PRIORITY_REG_EX.source, 'g'), ' ');
         break;
     }
 

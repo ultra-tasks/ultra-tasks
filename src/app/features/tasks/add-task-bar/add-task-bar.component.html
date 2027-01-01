@@ -52,6 +52,7 @@
         <textarea
           #inputEl
           class="main-input"
+          autocomplete="on"
           [ngModel]="stateService.inputTxt()"
           (ngModelChange)="onInputModelChange($event)"
           [tabindex]="tabindex()"

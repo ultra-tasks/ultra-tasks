@@ -80,7 +80,6 @@ describe('TaskService', () => {
       undoneTaskIds$: of([]),
       undoneBacklogTaskIds$: of([]),
       startableTasksForActiveContext$: of([]),
-      startableTasksForActiveContext: signal([]),
       activeWorkContext$: of({
         id: 'test-project',
         type: WorkContextType.PROJECT,
