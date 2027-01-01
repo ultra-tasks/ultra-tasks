@@ -8,7 +8,7 @@ import typia from 'typia';
 import { distinctUntilChanged, first, map, take, withLatestFrom } from 'rxjs/operators';
 import { computed, effect, inject, Injectable, untracked } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { merge, Observable } from 'rxjs';
+import { firstValueFrom, merge, Observable } from 'rxjs';
 import { pageHidden$ } from '../../util/page-hidden';
 import {
   ArchiveTask,
@@ -40,6 +40,7 @@ import {
   unsetCurrentTask,
   updateTaskUi,
 } from './store/task.actions';
+import { getIdsShownWithRow } from './util/get-ids-shown-with-row';
 import { withStoredSubTasks } from './util/with-stored-sub-tasks';
 import { getNextHideSubTasksMode } from './util/get-next-hide-sub-tasks-mode';
 import { IssueProviderKey } from '../issue/issue.model';
@@ -635,6 +636,7 @@ export class TaskService {
     id: string,
     parentId: string | null = null,
     isBacklog: boolean,
+    row?: HTMLElement | null,
   ): Promise<void> {
     if (!parentId && !isBacklog && this._doneOrder.moveRelative(id, 'up')) return;
     const allMainTaskIds = [
@@ -653,33 +655,22 @@ export class TaskService {
       const workContextId = this._workContextService.activeWorkContextId as string;
       const workContextType = this._workContextService
         .activeWorkContextType as WorkContextType;
-      if (isBacklog) {
-        const undoneBacklogTaskIds = await this._workContextService.undoneBacklogTaskIds$
-          .pipe(take(1))
-          .toPromise();
-        if (!undoneBacklogTaskIds) {
-          throw new Error('No undoneBacklogTaskIds found');
-        }
-        this._store.dispatch(
-          moveProjectTaskUpInBacklogList({
-            taskId: id,
-            workContextId,
-            doneBacklogTaskIds: undoneBacklogTaskIds,
-          }),
-        );
-      } else {
-        const undoneTaskIds = await this._workContextService.undoneTaskIds$
-          .pipe(take(1))
-          .toPromise();
-        this._store.dispatch(
-          moveTaskUpInTodayList({
-            taskId: id,
-            workContextType,
-            workContextId,
-            doneTaskIds: undoneTaskIds,
-          }),
-        );
-      }
+
+      const undoneIds = await this._getPassableIds(isBacklog, row);
+      this._store.dispatch(
+        isBacklog
+          ? moveProjectTaskUpInBacklogList({
+              taskId: id,
+              workContextId,
+              doneBacklogTaskIds: undoneIds,
+            })
+          : moveTaskUpInTodayList({
+              taskId: id,
+              workContextType,
+              workContextId,
+              doneTaskIds: undoneIds,
+            }),
+      );
     }
   }
 
@@ -687,6 +678,7 @@ export class TaskService {
     id: string,
     parentId: string | null = null,
     isBacklog: boolean,
+    row?: HTMLElement | null,
   ): Promise<void> {
     if (!parentId && !isBacklog && this._doneOrder.moveRelative(id, 'down')) return;
     const allMainTaskIds = [
@@ -705,34 +697,38 @@ export class TaskService {
       const workContextId = this._workContextService.activeWorkContextId as string;
       const workContextType = this._workContextService
         .activeWorkContextType as WorkContextType;
-      if (isBacklog) {
-        const undoneBacklogTaskIds = await this._workContextService.undoneBacklogTaskIds$
-          .pipe(take(1))
-          .toPromise();
-        if (!undoneBacklogTaskIds) {
-          throw new Error('No undoneBacklogTaskIds found');
-        }
-        this._store.dispatch(
-          moveProjectTaskDownInBacklogList({
-            taskId: id,
-            workContextId,
-            doneBacklogTaskIds: undoneBacklogTaskIds,
-          }),
-        );
-      } else {
-        const undoneTaskIds = await this._workContextService.undoneTaskIds$
-          .pipe(take(1))
-          .toPromise();
-        this._store.dispatch(
-          moveTaskDownInTodayList({
-            taskId: id,
-            workContextType,
-            workContextId,
-            doneTaskIds: undoneTaskIds,
-          }),
-        );
-      }
+
+      const undoneIds = await this._getPassableIds(isBacklog, row);
+      this._store.dispatch(
+        isBacklog
+          ? moveProjectTaskDownInBacklogList({
+              taskId: id,
+              workContextId,
+              doneBacklogTaskIds: undoneIds,
+            })
+          : moveTaskDownInTodayList({
+              taskId: id,
+              workContextType,
+              workContextId,
+              doneTaskIds: undoneIds,
+            }),
+      );
     }
+  }
+
+  /** What a move by one row can pass: the open tasks shown in the same list. */
+  private async _getPassableIds(
+    isBacklog: boolean,
+    row?: HTMLElement | null,
+  ): Promise<string[]> {
+    const { undoneBacklogTaskIds$, undoneTaskIds$ } = this._workContextService;
+    const ids = await firstValueFrom<string[] | undefined>(
+      isBacklog ? undoneBacklogTaskIds$ : undoneTaskIds$,
+    );
+    if (!ids) {
+      throw new Error('No undone task ids found');
+    }
+    return row ? getIdsShownWithRow(ids, row) : ids;
   }
 
   moveToTop(id: string, parentId: string | null = null, isBacklog: boolean): void {

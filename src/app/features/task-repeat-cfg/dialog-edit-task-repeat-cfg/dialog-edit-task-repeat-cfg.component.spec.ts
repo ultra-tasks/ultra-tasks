@@ -476,6 +476,44 @@ describe('DialogEditTaskRepeatCfgComponent', () => {
     });
   });
 
+  describe('year in dates outside the current one', () => {
+    // A wall clock in another year than the app's today proves it isn't used.
+    beforeEach(() => {
+      jasmine.clock().install();
+      jasmine.clock().mockDate(new Date(2027, 0, 1, 2, 0));
+    });
+    afterEach(() => jasmine.clock().uninstall());
+
+    // Echoes the date, which the untranslated keys would drop.
+    const spyTranslateDate = (): void => {
+      spyOn(TestBed.inject(TranslateService), 'instant').and.callFake(((
+        key: string,
+        params?: { date?: string; policyStr?: string },
+      ) => `${key} ${params?.date ?? params?.policyStr ?? ''}`.trim()) as never);
+    };
+
+    [
+      { day: '2026-12-31', expected: '12/31' },
+      { day: '2027-01-05', expected: '1/5/27' },
+    ].forEach(({ day, expected }) => {
+      it(`names ${day} as ${expected} on the day buttons`, async () => {
+        const fixture = await setupTestBed({ repeatCfg: mockRepeatCfg, targetDate: day });
+        spyTranslateDate();
+        const component = fixture.componentInstance;
+
+        expect(component.skipInstanceButtonText()).toBe(
+          `${T.F.TASK_REPEAT.F.SKIP_FOR_DATE} ${expected}`,
+        );
+        expect(component.completeInstanceButtonText()).toBe(
+          `${T.F.TASK_REPEAT.F.COMPLETE_EARLY_FOR_DATE} ${expected}`,
+        );
+        expect(component.detachInstanceButtonText()).toBe(
+          `${T.F.TASK_REPEAT.F.DETACH_FOR_DATE} ${expected}`,
+        );
+      });
+    });
+  });
+
   describe('detachInstance (#11694)', () => {
     const FUTURE_DAY = '2026-06-10';
 

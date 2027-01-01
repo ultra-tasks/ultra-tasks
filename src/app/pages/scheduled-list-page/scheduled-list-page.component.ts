@@ -9,6 +9,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { DialogEditTaskRepeatCfgComponent } from '../../features/task-repeat-cfg/dialog-edit-task-repeat-cfg/dialog-edit-task-repeat-cfg.component';
 import { TaskRepeatCfgService } from '../../features/task-repeat-cfg/task-repeat-cfg.service';
 import { DateTimeFormatService } from '../../core/date-time-format/date-time-format.service';
+import { DateService } from '../../core/date/date.service';
 import { TaskTitleComponent } from '../../ui/task-title/task-title.component';
 import { MatRipple } from '@angular/material/core';
 import { MatIcon } from '@angular/material/icon';
@@ -20,6 +21,7 @@ import { getNextCreatedOccurrence } from '../../features/task-repeat-cfg/store/g
 import { getEffectiveLastTaskCreationDay } from '../../features/task-repeat-cfg/store/get-effective-last-task-creation-day.util';
 import { MatTooltip } from '@angular/material/tooltip';
 import { getRepeatCfgTooltipText } from './get-repeat-cfg-tooltip-text.util';
+import { formatMonthDayWithYearIfNeeded } from '../../util/format-month-day.util';
 
 @Component({
   selector: 'scheduled-list-page',
@@ -44,6 +46,7 @@ export class ScheduledListPageComponent {
   private _translateService = inject(TranslateService);
   private _taskRepeatCfgService = inject(TaskRepeatCfgService);
   private _dateTimeFormatService = inject(DateTimeFormatService);
+  private _dateService = inject(DateService);
   T: typeof T = T;
   taskRepeatCfgs$ = this._store.select(selectTaskRepeatCfgsSortedByTitleAndProject);
 
@@ -90,9 +93,17 @@ export class ScheduledListPageComponent {
     return getRepeatCfgTooltipText(
       this.getNextOccurrence(repeatCfg),
       getEffectiveLastTaskCreationDay(repeatCfg),
-      this._dateTimeFormatService.currentLocale(),
+      (date) => this._formatMonthDay(date),
       this._translateService.instant(T.SCHEDULE.NEXT),
       this._translateService.instant(T.SCHEDULE.LAST),
+    );
+  }
+
+  private _formatMonthDay(date: Date): string {
+    return formatMonthDayWithYearIfNeeded(
+      date,
+      this._dateTimeFormatService.currentLocale(),
+      this._dateService.getLogicalTodayDate(),
     );
   }
 }

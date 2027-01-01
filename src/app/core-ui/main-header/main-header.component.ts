@@ -33,7 +33,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { SimpleCounterButtonComponent } from '../../features/simple-counter/simple-counter-button/simple-counter-button.component';
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { LongPressDirective } from '../../ui/longpress/longpress.directive';
-import { isOnline$ } from '../../util/is-online';
+import { IS_ONLINE$ } from '../../util/is-online.token';
 import { DataInitStateService } from '../../core/data-init/data-init-state.service';
 import { SyncStatus } from '../../op-log/sync-exports';
 import { AccountSyncActionsService } from '../../features/native-sync/account-sync-actions.service';
@@ -181,7 +181,7 @@ export class MainHeaderComponent implements OnDestroy {
     this.syncWrapperService.superSyncIsConfirmedInSync$,
     { initialValue: false },
   );
-  isOnline = toSignal(isOnline$);
+  isOnline = toSignal(inject(IS_ONLINE$));
 
   private readonly _accountStatus = inject(AccountSyncStatusService);
   private readonly _accountActions = inject(AccountSyncActionsService);

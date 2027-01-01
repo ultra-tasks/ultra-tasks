@@ -45,7 +45,7 @@ import { unique } from '../../../util/unique';
 import { exists } from '../../../util/exists';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { getDbDateStr, isDBDateStr } from '../../../util/get-db-date-str';
-import { formatMonthDay } from '../../../util/format-month-day.util';
+import { formatMonthDayWithYearIfNeeded } from '../../../util/format-month-day.util';
 import { dateStrToUtcDate } from '../../../util/date-str-to-utc-date';
 import {
   getDeadlineOffsetDays,
@@ -548,12 +548,7 @@ export class DialogEditTaskRepeatCfgComponent {
   completeInstanceButtonText = computed(() => {
     const day = this._data.targetDate;
     return this._translateService.instant(T.F.TASK_REPEAT.F.COMPLETE_EARLY_FOR_DATE, {
-      date: day
-        ? formatMonthDay(
-            dateStrToUtcDate(day),
-            this._dateTimeFormatService.currentLocale(),
-          )
-        : '',
+      date: day ? this._formatMonthDay(day) : '',
     });
   });
   skipInstanceButtonText = computed(() => {
@@ -1195,12 +1190,16 @@ export class DialogEditTaskRepeatCfgComponent {
     return cfg;
   }
 
-  /** Same format as ShortDate2Pipe. */
+  /** Same format as LocalDateStrPipe: the year only outside the current one. */
   private _formatMonthDay(targetDate: string): string {
     const date = isDBDateStr(targetDate)
       ? dateStrToUtcDate(targetDate)
       : new Date(targetDate);
-    return formatMonthDay(date, this._dateTimeFormatService.currentLocale());
+    return formatMonthDayWithYearIfNeeded(
+      date,
+      this._dateTimeFormatService.currentLocale(),
+      this._dateService.getLogicalTodayDate(),
+    );
   }
 
   async completeInstance(): Promise<void> {

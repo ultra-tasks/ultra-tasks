@@ -39,7 +39,7 @@ export const openDocModeSetting = async (page: Page): Promise<Locator> => {
 export const callPluginApi = async (
   page: Page,
   method: string,
-  ...args: (string | number)[]
+  ...args: unknown[]
 ): Promise<unknown> => {
   await page.goto('/#/plugins/api-test-plugin/index');
   const body = page.frameLocator('plugin-index iframe').locator('body');
