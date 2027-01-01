@@ -1676,5 +1676,39 @@
     ],
     "signatures": [],
     "rejections": []
+  },
+  {
+    "class": "whole-entity-lww-drops-fields",
+    "ref": "#10379 (notes stay whole-entity, decision 4); its #11661 stop is fixed (the order is reissued after the whole-note row)",
+    "name": "a note lock is lost to a whole-note row that meets a note order made after it",
+    "steps": [
+      {
+        "d": "B",
+        "a": ["editNote", "n2", "isLock", true]
+      },
+      {
+        "d": "B",
+        "s": 1,
+        "k": "L"
+      },
+      {
+        "d": "C",
+        "a": ["editNote", "n2", "content", "C15"],
+        "r": 1
+      },
+      {
+        "d": "C",
+        "s": 1,
+        "c": 1,
+        "k": "L"
+      },
+      {
+        "d": "B",
+        "a": ["reorderNotes", "P", 2, 7]
+      }
+    ],
+    "primary": "field-reverted:note.isLock",
+    "signatures": ["field-reverted:note.isLock"],
+    "rejections": []
   }
 ]

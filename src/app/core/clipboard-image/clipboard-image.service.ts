@@ -380,11 +380,18 @@ export class ClipboardImageService {
    * Resolves any clipboard image URL to a blob: URL safe for use in Angular [src] bindings.
    * Handles both indexeddb:// (web) and file:/// clipboard-image paths (Electron).
    */
+  isResolvableClipboardImageUrl(url: string): boolean {
+    return (
+      this.isIndexedDbUrl(url) ||
+      (IS_ELECTRON && url.startsWith('file:///') && url.includes('/clipboard-images/'))
+    );
+  }
+
   async resolveClipboardImageUrl(url: string): Promise<string | null> {
     if (this.isIndexedDbUrl(url)) {
       return this.resolveIndexedDbUrl(url);
     }
-    if (IS_ELECTRON && url.startsWith('file:///') && url.includes('/clipboard-images/')) {
+    if (IS_ELECTRON && this.isResolvableClipboardImageUrl(url)) {
       const filename = url.split('/').pop() ?? '';
       const id = filename.replace(/\.[^.]+$/, '');
       if (!id) return null;
@@ -440,7 +447,7 @@ export class ClipboardImageService {
       return null;
     }
 
-    const id = preferredId || this._generateImageId();
+    const id = preferredId || this.generateImageId();
     const mimeType = blob.type || 'image/png';
 
     return IS_ELECTRON
@@ -464,7 +471,8 @@ export class ClipboardImageService {
     return `${INDEXEDDB_PROTOCOL}${id}`;
   }
 
-  private _generateImageId(): string {
+  /** New storage id. */
+  generateImageId(): string {
     const timestamp = Date.now();
     const random = Math.random().toString(36).substring(2, 10);
     return `clip-${timestamp}-${random}`;

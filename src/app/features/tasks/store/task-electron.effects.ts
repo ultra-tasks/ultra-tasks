@@ -8,7 +8,7 @@ import { skipDuringSyncWindow } from '../../../util/skip-during-sync-window.oper
 import { HydrationStateService } from '../../../op-log/apply/hydration-state.service';
 import { SyncTriggerService } from '../../../imex/sync/sync-trigger.service';
 import { setCurrentTask, unsetCurrentTask } from './task.actions';
-import { select, Store } from '@ngrx/store';
+import { createSelector, select, Store } from '@ngrx/store';
 import {
   distinctUntilChanged,
   filter,
@@ -30,15 +30,27 @@ import { GlobalConfigService } from '../../config/global-config.service';
 import {
   selectIsOsProgressBarOwnedBySession,
   selectIsOverlayShown,
+  selectProgress,
+  selectTimer,
 } from '../../focus-mode/store/focus-mode.selectors';
 import { TimeTrackingActions } from '../../time-tracking/store/time-tracking.actions';
 import { FocusModeService } from '../../focus-mode/focus-mode.service';
 import {
+  adjustRemainingTime,
   cancelFocusSession,
+  completeBreak,
   completeFocusSession,
+  endFlowtimeSession,
   hideFocusOverlay,
   pauseFocusSession,
+  restoreFocusSession,
+  selectFocusTask,
+  setFocusModeMode,
+  setFocusSessionDuration,
+  setOvertimeEnabled,
   showFocusOverlay,
+  skipBreak,
+  startBreak,
   startFocusSession,
   tick,
   unPauseFocusSession,
@@ -47,6 +59,43 @@ import { IPC } from '../../../../../electron/shared-with-frontend/ipc-events.con
 import { TaskService } from '../task.service';
 import { TaskSharedActions } from '../../../root-store/meta/task-shared.actions';
 import { LOCAL_ACTIONS } from '../../../util/local-actions.token';
+import { Task } from '../task.model';
+
+const selectTrayFocusTimer = createSelector(
+  selectTimer,
+  selectIsOverlayShown,
+  selectProgress,
+  (timer, isOverlayShown, progress) => {
+    const hasTimer = timer.purpose !== null;
+    const isTimed = hasTimer && timer.duration > 0;
+    return {
+      isShown: isTimed || (hasTimer && isOverlayShown),
+      progress: isTimed ? progress / 100 : undefined,
+      isRunning: timer.isRunning,
+    };
+  },
+);
+
+type TrayTask = Pick<Task, 'id' | 'title' | 'timeEstimate' | 'timeSpent'>;
+
+/** Undone Today tasks in Today's order, as the tray menu receives them. */
+const selectTodayTrayTasks = createSelector(
+  selectTodayTaskIds,
+  selectTaskEntities,
+  (ids, entities): TrayTask[] =>
+    ids
+      .map((id) => entities[id])
+      .filter((t): t is Task => !!t && !t.isDone)
+      .map(({ id, title, timeEstimate, timeSpent }) => ({
+        id,
+        title,
+        timeEstimate,
+        timeSpent,
+      })),
+);
+
+const isSameTrayList = (a: TrayTask[], b: TrayTask[]): boolean =>
+  a.length === b.length && a.every((t, i) => t.id === b[i].id && t.title === b[i].title);
 
 // TODO send message to electron when current task changes here
 
@@ -78,20 +127,22 @@ export class TaskElectronEffects {
         .pipe(
           select(selectCurrentTask),
           withLatestFrom(
-            this._store$.pipe(select(selectIsOverlayShown)),
-            this._focusModeService.currentSessionTime$,
+            this._store$.pipe(select(selectTrayFocusTimer)),
+            this._focusModeService.displayedSessionTime$,
           ),
           // Only take the first value and complete
           take(1),
         )
-        .subscribe(([current, isFocusModeEnabled, currentFocusSessionTime]) => {
+        .subscribe(([current, focusTimer, currentFocusSessionTime]) => {
           window.ea.updateCurrentTask(
             current,
             false, // isPomodoroEnabled - legacy, always false
             0, // currentPomodoroSessionTime - legacy, always 0
-            isFocusModeEnabled,
+            focusTimer.isShown,
             currentFocusSessionTime,
             this._focusModeService.mode(),
+            focusTimer.progress,
+            focusTimer.isRunning,
           );
         });
     });
@@ -104,20 +155,10 @@ export class TaskElectronEffects {
   syncTodayTasksToElectron$ = createEffect(
     () =>
       this._store$.pipe(
-        select(selectTodayTaskIds),
-        withLatestFrom(this._store$.pipe(select(selectTaskEntities))),
-        tap(([todayTaskIds, taskEntities]) => {
-          const tasks = todayTaskIds
-            .map((id) => taskEntities[id])
-            .filter((t) => !!t && !t.isDone)
-            .map((t) => ({
-              id: t!.id,
-              title: t!.title,
-              timeEstimate: t!.timeEstimate,
-              timeSpent: t!.timeSpent,
-            }));
-          window.ea.updateTodayTasks(tasks);
-        }),
+        select(selectTodayTrayTasks),
+        // The tray lists titles only, so time changes need not resend the list.
+        distinctUntilChanged(isSameTrayList),
+        tap((tasks) => window.ea.updateTodayTasks(tasks)),
       ),
     { dispatch: false },
   );
@@ -165,6 +206,16 @@ export class TaskElectronEffects {
           pauseFocusSession,
           unPauseFocusSession,
           completeFocusSession,
+          endFlowtimeSession,
+          selectFocusTask,
+          adjustRemainingTime,
+          setFocusSessionDuration,
+          setFocusModeMode,
+          setOvertimeEnabled,
+          restoreFocusSession,
+          startBreak,
+          skipBreak,
+          completeBreak,
           // Keep tray time in sync during focus-mode breaks and focus sessions
           // without an active task (addTimeSpent is gated on currentTask.id).
           tick,
@@ -176,17 +227,19 @@ export class TaskElectronEffects {
         throttleTime(500, undefined, { leading: true, trailing: true }),
         withLatestFrom(
           this._store$.pipe(select(selectCurrentTask)),
-          this._store$.pipe(select(selectIsOverlayShown)),
-          this._focusModeService.currentSessionTime$.pipe(startWith(0)),
+          this._store$.pipe(select(selectTrayFocusTimer)),
+          this._focusModeService.displayedSessionTime$.pipe(startWith(0)),
         ),
-        tap(([action, current, isFocusModeEnabled, currentFocusSessionTime]) => {
+        tap(([action, current, focusTimer, currentFocusSessionTime]) => {
           window.ea.updateCurrentTask(
             current,
             false, // isPomodoroEnabled - legacy, always false
             0, // currentPomodoroSessionTime - legacy, always 0
-            isFocusModeEnabled,
+            focusTimer.isShown,
             currentFocusSessionTime,
             this._focusModeService.mode(),
+            focusTimer.progress,
+            focusTimer.isRunning,
           );
         }),
       ),
@@ -247,7 +300,9 @@ export class TaskElectronEffects {
         // progress below keeps the bar meaningful there.
         filter(([a, isOwnedByFocusSession]) => !isOwnedByFocusSession),
         tap(([{ task }]) => {
-          const progress = task.timeSpent / task.timeEstimate;
+          // Zero is the model default. Dividing by it is Infinity, which the
+          // progress IPC clamp turns into a full OS bar.
+          const progress = task.timeEstimate > 0 ? task.timeSpent / task.timeEstimate : 0;
           window.ea.setProgressBar({
             progress,
             progressBarMode: 'normal',

@@ -9,11 +9,11 @@ import {
   SVEType,
   T_ID_PREFIX,
 } from '../schedule.const';
-import { remindOptionToMilliseconds } from '../../tasks/util/remind-option-to-milliseconds';
+import { getRemindAtForDroppedTime } from '../../tasks/util/remind-option-to-milliseconds';
 import { TaskCopy, TaskReminderOptionId } from '../../tasks/task.model';
 import { GlobalConfigService } from '../../config/global-config.service';
 import { DEFAULT_GLOBAL_CONFIG } from '../../config/default-global-config.const';
-import { calculateTimeFromYPosition } from '../schedule-utils';
+import { getScheduleGridPosition } from '../schedule-utils';
 import { isTouchActive } from '../../../util/input-intent';
 import type { DragPreviewContext } from './schedule-week-drag.types';
 import {
@@ -26,6 +26,7 @@ import { first } from 'rxjs/operators';
 import { getTimeLeftForTask } from '../../../util/get-time-left-for-task';
 import { CalendarEventActionsService } from '../../calendar-integration/calendar-event-actions.service';
 import { DateService } from '../../../core/date/date.service';
+import { getPointerPosition } from '../../../util/get-pointer-position';
 
 interface PointerPosition {
   x: number;
@@ -93,6 +94,12 @@ export class ScheduleWeekDragService {
   private _lastDropScheduleEvent: HTMLElement | null = null;
   private _lastPointerPosition: PointerPosition | null = null;
   private _lastCalculatedTimestamp: number | null = null;
+  // Rows, not rounded, between the top of a dragged block and the point it was
+  // grabbed at.
+  private _grabOffsetRows: number | null = null;
+  // Top of a dragged grid block when the drag started, until the first move
+  // event tells where the block was grabbed.
+  private _dragStartBlockTop: number | null = null;
   private _shiftInfoTimeoutId: number | undefined;
   // Use accessors instead of direct references to prevent holding stale DOM nodes
   // between Angular re-renders. This ensures we always query the current DOM state.
@@ -130,6 +137,14 @@ export class ScheduleWeekDragService {
     this._lastDropScheduleEvent = null;
     this._lastPointerPosition = null;
     this._lastCalculatedTimestamp = null;
+    const pointer = getPointerPosition(ev.event);
+    this._dragStartBlockTop = ev.source.data.isInTray
+      ? null
+      : ev.source.element.nativeElement.getBoundingClientRect().top;
+    // The CDK starts a drag only once the pointer has moved a few pixels from
+    // where it was pressed. Until the first move event says where that was,
+    // measure from here, which keeps the block on its own rows.
+    this._grabOffsetRows = this._getGrabOffsetRows(pointer?.y);
 
     // Show shift key tooltip on non-touch devices to educate users about the feature,
     // then auto-hide after 3 seconds to avoid cluttering the interface.
@@ -155,6 +170,13 @@ export class ScheduleWeekDragService {
       cloneEl.remove();
       this._dragCloneEl = null;
     }
+
+    // The drag's first move event comes only with the next pointer move. Until
+    // then the hidden block would leave a gap: show its preview right away,
+    // with the grab offset measured above.
+    if (pointer) {
+      this._handlePointerMove(pointer);
+    }
   }
 
   handleDragMoved(ev: CdkDragMove<ScheduleEvent>): void {
@@ -165,10 +187,20 @@ export class ScheduleWeekDragService {
     // Disable pointer events on the dragged element so elementFromPoint
     // can detect what's underneath it, not the drag preview itself.
     ev.source.element.nativeElement.style.pointerEvents = 'none';
-    const pointer: PointerPosition = {
+    if (this._dragStartBlockTop !== null) {
+      // The CDK measures `distance` from where the pointer was pressed.
+      this._grabOffsetRows = this._getGrabOffsetRows(
+        ev.pointerPosition.y - ev.distance.y,
+      );
+      this._dragStartBlockTop = null;
+    }
+    this._handlePointerMove({
       x: ev.pointerPosition.x,
       y: ev.pointerPosition.y,
-    };
+    });
+  }
+
+  private _handlePointerMove(pointer: PointerPosition): void {
     const targetEl = this._updatePointerCaches(pointer);
     if (!targetEl) {
       return;
@@ -231,8 +263,11 @@ export class ScheduleWeekDragService {
     const targetTaskId = scheduleEventTarget
       ? scheduleEventTarget.id.replace(T_ID_PREFIX, '')
       : '';
+    // A timed block has no day to move before it (moveBeforeTask would clear the
+    // dragged task's time and give it no day), so only untimed blocks count.
     const canMoveBefore =
       !!scheduleEventTarget &&
+      isReorderTarget(scheduleEventTarget) &&
       sourceTaskId.length > 0 &&
       targetTaskId.length > 0 &&
       sourceTaskId !== targetTaskId;
@@ -432,6 +467,24 @@ export class ScheduleWeekDragService {
     this._dragCloneEl = null;
     this._dragOverTrayDay.set(null);
     this._isGridCovered = false;
+    this._grabOffsetRows = null;
+    this._dragStartBlockTop = null;
+  }
+
+  /**
+   * How many rows below its top a block on the grid was grabbed, so that point
+   * stays under the pointer and a small drag doesn't make the block jump. Null
+   * for a tray chip, which has no time to keep and is centred on the pointer.
+   */
+  private _getGrabOffsetRows(grabY: number | undefined): number | null {
+    const gridContainer = this._gridContainer();
+    const blockTop = this._dragStartBlockTop;
+    if (blockTop === null || !gridContainer || grabY === undefined) {
+      return null;
+    }
+    const rowHeight = gridContainer.getBoundingClientRect().height / (24 * FH);
+    // Not rounded: the block's top, not the grab point, snaps to a row.
+    return (grabY - blockTop) / rowHeight;
   }
 
   // Prevent treating drag preview elements as valid drop targets,
@@ -541,13 +594,7 @@ export class ScheduleWeekDragService {
     } else {
       this._dragPreviewContext.set(null);
       // Extract task ID from hovered schedule event element
-      const isTaskElement =
-        targetEl.classList.contains(SVEType.Task) ||
-        targetEl.classList.contains(SVEType.SplitTask) ||
-        targetEl.classList.contains(SVEType.SplitTaskPlannedForDay) ||
-        targetEl.classList.contains(SVEType.TaskPlannedForDay);
-
-      if (isTaskElement && targetEl.id.startsWith(T_ID_PREFIX)) {
+      if (isReorderTarget(targetEl) && targetEl.id.startsWith(T_ID_PREFIX)) {
         const taskId = targetEl.id.replace(T_ID_PREFIX, '');
         this._dragOverTaskId.set(taskId);
         this._dragPreviewContext.set({ kind: 'shift-task', taskId });
@@ -562,13 +609,7 @@ export class ScheduleWeekDragService {
     }
     if (prevEl !== targetEl) {
       this._prevDragOverEl = targetEl;
-      if (
-        targetEl.classList.contains(SVEType.Task) ||
-        targetEl.classList.contains(SVEType.SplitTask) ||
-        targetEl.classList.contains(SVEType.SplitTaskPlannedForDay) ||
-        targetEl.classList.contains(SVEType.TaskPlannedForDay) ||
-        targetEl.classList.contains('col')
-      ) {
+      if (isReorderTarget(targetEl) || targetEl.classList.contains('col')) {
         targetEl.classList.add(DRAG_OVER_CLASS);
       }
     }
@@ -595,12 +636,7 @@ export class ScheduleWeekDragService {
 
       // Cache adjusted timestamp for drop operations
       this._lastCalculatedTimestamp = adjustedTimestamp;
-
-      if (adjustedTimestamp) {
-        this._dragPreviewContext.set({ kind: 'time', timestamp: adjustedTimestamp });
-      } else {
-        this._dragPreviewContext.set(null);
-      }
+      this._dragPreviewContext.set({ kind: 'time', timestamp: adjustedTimestamp });
     } else {
       if (this._pluckMovableCalendarEvent(this._currentDragEvent())) {
         this._dragPreviewContext.set(null);
@@ -624,38 +660,39 @@ export class ScheduleWeekDragService {
     );
   }
 
+  private _getDragPosition(
+    targetDay: string,
+    pointerY: number,
+    gridRect: DOMRect,
+  ): { row: number; rowSpan: number; timestamp: number } {
+    const rowSpan = this._calculateRowSpan(this._currentDragEvent());
+    // Keep a block at its grab point and centre other items on the pointer.
+    const offsetRows = this._grabOffsetRows ?? Math.floor(rowSpan / 2);
+    const { row, timestamp } = getScheduleGridPosition(
+      pointerY,
+      gridRect,
+      targetDay,
+      offsetRows,
+    );
+    return { row, rowSpan, timestamp };
+  }
+
   private _createDragPreview(
     targetDay: string,
     pointerY: number,
     gridRect: DOMRect,
-  ): number | null {
-    const relativeY = pointerY - gridRect.top;
-    const totalRows = 24 * FH;
-    const rowHeight = gridRect.height / totalRows;
-    const rowSpan = this._calculateRowSpan(this._currentDragEvent());
-
-    // Center the cursor on the preview by offsetting by half the rowSpan.
-    // This makes the cursor appear more centered on the preview element
-    // rather than at the very top edge.
-    const rowOffset = Math.floor(rowSpan / 2);
-    const row = Math.max(1, Math.round(relativeY / rowHeight) + 1 - rowOffset);
-
+  ): number {
+    const { row, rowSpan, timestamp } = this._getDragPosition(
+      targetDay,
+      pointerY,
+      gridRect,
+    );
     const dayIndex = this._daysToShow().findIndex((day) => day === targetDay);
     const col = dayIndex + 2;
-
-    const gridStyle = [
-      `grid-row: ${row} / span ${rowSpan}`,
-      `grid-column: ${col} / span 1`,
-    ].join('; ');
-
-    this._dragPreviewStyle.set(gridStyle);
-
-    // Calculate the adjusted timestamp based on where the preview's top edge is positioned,
-    // not where the cursor is. This ensures the time badge and drop time match the visual.
-    const offsetRows = row - 1;
-    const offsetY = offsetRows * rowHeight;
-    const adjustedY = gridRect.top + offsetY;
-    return calculateTimeFromYPosition(adjustedY, gridRect, targetDay);
+    this._dragPreviewStyle.set(
+      `grid-row: ${row} / span ${rowSpan}; grid-column: ${col} / span 1`,
+    );
+    return timestamp;
   }
 
   // Calculate preview height based on task duration so users can see
@@ -739,26 +776,10 @@ export class ScheduleWeekDragService {
     dropPoint: PointerPosition,
     targetDay: string,
   ): number | null {
-    const gridContainer = this._gridContainer();
-    if (!gridContainer) {
-      return null;
-    }
-    const gridRect = gridContainer.getBoundingClientRect();
-
-    // Apply the same offset adjustment as in _createDragPreview to ensure
-    // the drop time matches where the preview was visually positioned.
-    const relativeY = dropPoint.y - gridRect.top;
-    const totalRows = 24 * FH;
-    const rowHeight = gridRect.height / totalRows;
-    const rowSpan = this._calculateRowSpan(this._currentDragEvent());
-    const rowOffset = Math.floor(rowSpan / 2);
-    const row = Math.max(1, Math.round(relativeY / rowHeight) + 1 - rowOffset);
-
-    const offsetRows = row - 1;
-    const offsetY = offsetRows * rowHeight;
-    const adjustedY = gridRect.top + offsetY;
-
-    return calculateTimeFromYPosition(adjustedY, gridRect, targetDay);
+    const gridRect = this._gridContainer()?.getBoundingClientRect();
+    return gridRect
+      ? this._getDragPosition(targetDay, dropPoint.y, gridRect).timestamp
+      : null;
   }
 
   private _isOutsideGrid(dropPoint: PointerPosition): boolean {
@@ -777,16 +798,11 @@ export class ScheduleWeekDragService {
 
   private _scheduleTask(task: TaskCopy, scheduleTime: number): void {
     const hasExistingSchedule = !!task?.dueWithTime;
-    const hasReminder = !!(task?.remindAt ?? task?.reminderId);
-    const defaultReminderOption = this._getDefaultReminderOption();
-    // Smart reminder logic: if task is brand new to scheduling, add a reminder based on user's default setting.
-    // If it already has a reminder, update it. Otherwise, leave reminders unchanged.
-    const remindAt =
-      !hasExistingSchedule && !hasReminder
-        ? remindOptionToMilliseconds(scheduleTime, defaultReminderOption)
-        : hasReminder
-          ? scheduleTime
-          : undefined;
+    const remindAt = getRemindAtForDroppedTime(
+      task,
+      scheduleTime,
+      this._getDefaultReminderOption(),
+    );
 
     const payload = {
       task,
@@ -964,6 +980,22 @@ export class ScheduleWeekDragService {
   }
 }
 
+// The schedule events a Shift drop can move a task before: tasks without a time.
+const isReorderTarget = (el: HTMLElement): boolean =>
+  el.classList.contains(SVEType.Task) ||
+  el.classList.contains(SVEType.SplitTask) ||
+  el.classList.contains(SVEType.SplitTaskPlannedForDay) ||
+  el.classList.contains(SVEType.TaskPlannedForDay);
+
+/**
+ * Length of what a drop moves. A calendar event crossing midnight is rendered as
+ * one entry per day, but dropping any part moves the whole event.
+ */
+export const getDraggedEventHours = (event: ScheduleEvent): number =>
+  isScheduleCalendarEvent(event)
+    ? event.data.duration / HOUR_IN_MS
+    : event.timeLeftInHours;
+
 const getDragPreviewHours = (event: ScheduleEvent): number => {
   const data = event.data;
   if (
@@ -979,5 +1011,5 @@ const getDragPreviewHours = (event: ScheduleEvent): number => {
     );
   }
 
-  return event.timeLeftInHours;
+  return getDraggedEventHours(event);
 };

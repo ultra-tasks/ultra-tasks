@@ -2,13 +2,17 @@ import {
   integrationPullChanges,
   sameIntegrationLink,
 } from '../integrations/integration.model';
-import { selectEntities as selectIntegrationProviders } from './store/issue-provider.selectors';
+import {
+  selectEntities as selectIntegrationProviders,
+  selectEnabledIssueProviders,
+} from './store/issue-provider.selectors';
 import { selectTaskEntities } from '../tasks/store/task.selectors';
 import { inject, Injectable, Injector } from '@angular/core';
 import { unique } from '../../util/unique';
 import { generateCalendarTaskId } from '../calendar-integration/generate-calendar-task-id';
 import { generatePlainspaceTaskId } from './providers/plainspace/generate-plainspace-task-id';
 import {
+  AddedIssueTask,
   BuiltInIssueProviderKey,
   IssueData,
   IssueDataReduced,
@@ -67,9 +71,8 @@ import { PendingRemoteIssueDeleteService } from './two-way-sync/pending-remote-i
 import { CalendarIntegrationService } from '../calendar-integration/calendar-integration.service';
 import { getCalendarEventIdCandidates } from '../calendar-integration/get-calendar-event-id-candidates';
 import { Store } from '@ngrx/store';
-import { selectEnabledIssueProviders } from './store/issue-provider.selectors';
 import { getErrorTxt } from '../../util/get-error-text';
-import { getDbDateStr } from '../../util/get-db-date-str';
+import { DateService } from '../../core/date/date.service';
 import { TODAY_TAG } from '../tag/tag.const';
 import typia from 'typia';
 import { GlobalProgressBarService } from '../../core-ui/global-progress-bar/global-progress-bar.service';
@@ -94,11 +97,31 @@ const isIssueAwaitingNextOccurrence = (
   !!(issue as PlainspaceIssue).isRecurring &&
   !(issue as PlainspaceIssue).isDone;
 
+interface AddTaskFromIssueOptions {
+  issueDataReduced: IssueDataReduced;
+  issueProviderId: string;
+  issueProviderKey: IssueProviderKey;
+  additional?: Partial<Task>;
+  isAddToBacklog?: boolean;
+  isForceDefaultProject?: boolean;
+  // Automatic (non-user-initiated) import — a background backlog poll or
+  // calendar auto-import. Such imports fire regardless of what the user is
+  // viewing, so they must not inherit the active context's tag (#8673).
+  isAutoImport?: boolean;
+  /** The caller already fetched the full source item (e.g. to copy its labels). */
+  isSourceDetail?: boolean;
+}
+
 @Injectable({
   providedIn: 'root',
 })
 export class IssueService {
   private readonly _injector = inject(Injector);
+
+  private _pendingIssueImports = new Map<
+    string,
+    { promise: Promise<AddedIssueTask | undefined>; hasForegroundRequest: boolean }
+  >();
   private _taskService = inject(TaskService);
   private _pendingRemoteIssueDelete = inject(PendingRemoteIssueDeleteService);
   private _jiraCommonInterfacesService = inject(JiraCommonInterfacesService);
@@ -119,6 +142,7 @@ export class IssueService {
   private _pluginAdapter = inject(PluginIssueProviderAdapterService);
   private _pluginRegistry = inject(PluginIssueProviderRegistryService);
   private _globalConfigService = inject(GlobalConfigService);
+  private _dateService = inject(DateService);
 
   private readonly _integrationTaskEntities =
     this._store.selectSignal(selectTaskEntities);
@@ -251,8 +275,8 @@ export class IssueService {
     return service.issueLink(issueId, issueProviderId);
   }
 
-  getPollInterval(providerKey: IssueProviderKey): number {
-    return this._getPollInterval(providerKey);
+  getPollInterval(providerKey: IssueProviderKey, provider?: IssueProvider): number {
+    return this._getPollInterval(providerKey, provider);
   }
 
   getMappedAttachments(
@@ -307,9 +331,14 @@ export class IssueService {
         !this._pendingRemoteIssueDelete.has(issueProviderId, String(issue.id)),
     );
 
+    // Compare as strings: task.issueId is stored as a string, but some providers
+    // (OpenProject) return numeric ids, which never matched and were re-imported
+    // on every poll (#11223).
+    const existingIssueIds = new Set<string>(
+      (allExistingIssueIds as (string | number)[]).map(String),
+    );
     const issuesToAdd: IssueDataReduced[] = potentialIssuesToAdd.filter(
-      (issue: IssueDataReduced): boolean =>
-        !(allExistingIssueIds as string[]).includes(issue.id as string),
+      (issue: IssueDataReduced): boolean => !existingIssueIds.has(String(issue.id)),
     );
 
     // Already-imported recurring issues whose task may sit in the archive: those
@@ -317,7 +346,7 @@ export class IssueService {
     // Kept out of `issuesToAdd` so the import snack below still counts imports.
     const reactivationCandidates: IssueDataReduced[] = potentialIssuesToAdd.filter(
       (issue: IssueDataReduced): boolean =>
-        (allExistingIssueIds as string[]).includes(issue.id as string) &&
+        existingIssueIds.has(String(issue.id)) &&
         isIssueAwaitingNextOccurrence(providerKey, issue),
     );
     if (reactivationCandidates.length) {
@@ -494,31 +523,10 @@ export class IssueService {
           this._updateTaskFromPoll(update.task, update.taskChanges);
         }
 
-        if (updates.length === 1) {
-          this._snackService.open({
-            svgIco: this._getProviderIcon(providerKey),
-            msg: T.F.ISSUE.S.ISSUE_UPDATE_SINGLE,
-            translateParams: {
-              issueProviderName: this._getProviderName(providerKey),
-              issueStr: this._translateService.instant(
-                this._getIssueStrings(providerKey).ISSUE_STR,
-              ),
-              issueTitle: updates[0].taskChanges.title || updates[0].task.title,
-            },
-          });
-        } else if (updates.length > 1) {
-          this._snackService.open({
-            svgIco: this._getProviderIcon(providerKey),
-            msg: T.F.ISSUE.S.ISSUE_UPDATE_MULTIPLE,
-            translateParams: {
-              issueProviderName: this._getProviderName(providerKey),
-              issuesStr: this._translateService.instant(
-                this._getIssueStrings(providerKey).ISSUES_STR,
-              ),
-              nr: updates.length,
-            },
-          });
-        }
+        // Automatic polling stays quiet: an informational update snack would
+        // swallow a pending HTTP error in SnackService's trailing debounce or
+        // replace an already displayed error (including another provider's).
+        // Successful updates still reach the tasks and their issue panels.
       }
       if (issueProvider.integrationOwnerId)
         await this._injector
@@ -531,7 +539,45 @@ export class IssueService {
     }
   }
 
-  async addTaskFromIssue({
+  /** Returns the ID of the new task, or undefined if the issue already has a task. */
+  async addTaskFromIssue(options: AddTaskFromIssueOptions): Promise<string | undefined> {
+    const added = await this.addOrReuseTaskFromIssue(options);
+    return added?.isNewTask ? added.taskId : undefined;
+  }
+
+  /** Like `addTaskFromIssue`, but also returns the task the issue already had. */
+  async addOrReuseTaskFromIssue(
+    options: AddTaskFromIssueOptions,
+  ): Promise<AddedIssueTask | undefined> {
+    const { issueDataReduced, issueProviderId } = options;
+    if (!issueDataReduced || !issueDataReduced.id || !issueProviderId) {
+      throw new Error('No issueData');
+    }
+    const key = JSON.stringify([issueProviderId, String(issueDataReduced.id)]);
+    // Archive lookup is async: two clicks can both observe "not imported".
+    const pending = this._pendingIssueImports.get(key);
+    if (pending) {
+      // Let one foreground caller finish its planning/board action when a
+      // background import won. Further clicks must not repeat that completion.
+      if (!options.isAutoImport && !pending.hasForegroundRequest) {
+        pending.hasForegroundRequest = true;
+        return pending.promise;
+      }
+      return undefined;
+    }
+    const promise = this._addTaskFromIssue(options);
+    this._pendingIssueImports.set(key, {
+      promise,
+      hasForegroundRequest: !options.isAutoImport,
+    });
+    try {
+      return await promise;
+    } finally {
+      this._pendingIssueImports.delete(key);
+    }
+  }
+
+  private async _addTaskFromIssue({
     issueDataReduced,
     issueProviderId,
     issueProviderKey,
@@ -540,38 +586,21 @@ export class IssueService {
     isForceDefaultProject = false,
     isAutoImport = false,
     isSourceDetail = false,
-  }: {
-    issueDataReduced: IssueDataReduced;
-    issueProviderId: string;
-    issueProviderKey: IssueProviderKey;
-    additional?: Partial<Task>;
-    isAddToBacklog?: boolean;
-    isForceDefaultProject?: boolean;
-    // Automatic (non-user-initiated) import — a background backlog poll or
-    // calendar auto-import. Such imports fire regardless of what the user is
-    // viewing, so they must not inherit the active context's tag (#8673).
-    isAutoImport?: boolean;
-    /** The caller already fetched the full source item (e.g. to copy its labels). */
-    isSourceDetail?: boolean;
-  }): Promise<string | undefined> {
-    if (!issueDataReduced || !issueDataReduced.id || !issueProviderId) {
-      throw new Error('No issueData');
-    }
-
+  }: AddTaskFromIssueOptions): Promise<AddedIssueTask | undefined> {
     const issueIdCandidates = this._getIssueIdCandidates(
       issueProviderKey,
       issueDataReduced,
     );
 
-    if (
-      await this._checkAndHandleIssueAlreadyAdded(
-        issueProviderKey,
-        issueProviderId,
-        issueDataReduced.id.toString(),
-        { issueIdCandidates },
-      )
-    ) {
-      return undefined;
+    const existingTaskId = await this._checkAndHandleIssueAlreadyAdded(
+      issueProviderKey,
+      issueProviderId,
+      issueDataReduced.id.toString(),
+      issueIdCandidates,
+    );
+    if (existingTaskId === null) return undefined;
+    if (existingTaskId) {
+      return { taskId: existingTaskId, isNewTask: false };
     }
 
     // Search/backlog rows can contain decorated titles and omit writable fields.
@@ -682,7 +711,10 @@ export class IssueService {
       // Default plan for today unless a precise time is provided by provider.
       // Skip when going to backlog — a backlog task that's also "due today"
       // shows up in the Today tab, defeating the point of the backlog.
-      ...(isAddToBacklog ? {} : { dueDay: getDbDateStr() }),
+      // The key is set to undefined, not omitted: with the Today view open,
+      // TaskService.createNewTaskWithDefaults dates every task that lacks the
+      // key, so a background import would land in Today (#12588).
+      dueDay: isAddToBacklog ? undefined : this._dateService.todayStr(),
       ...additionalFromProviderIssueService,
       ...taskDefaults,
       ...additional,
@@ -768,7 +800,7 @@ export class IssueService {
       );
     }
 
-    return taskId;
+    return { taskId, isNewTask: true };
   }
 
   private async _addSubTasks(
@@ -914,24 +946,20 @@ export class IssueService {
     }
   }
 
+  /**
+   * Returns the ID of the task the issue already has, which it restores or moves here,
+   * or null if that task has to be left alone.
+   */
   private async _checkAndHandleIssueAlreadyAdded(
     issueType: IssueProviderKey,
     issueProviderId: string,
     issueId: string,
-    opts?: { issueIdCandidates?: string[] },
-  ): Promise<boolean> {
-    const idsToCheck = Array.from(
-      new Set(
-        opts?.issueIdCandidates && opts.issueIdCandidates.length
-          ? [issueId, ...opts.issueIdCandidates]
-          : [issueId],
-      ),
-    );
-
+    issueIdCandidates: string[] = [],
+  ): Promise<string | null | undefined> {
     let res: Awaited<
       ReturnType<typeof this._taskService.checkForTaskWithIssueEverywhere>
     > | null = null;
-    for (const candidateId of idsToCheck) {
+    for (const candidateId of unique([issueId, ...issueIdCandidates])) {
       res = await this._taskService.checkForTaskWithIssueEverywhere(
         candidateId,
         issueType,
@@ -943,7 +971,7 @@ export class IssueService {
     }
 
     // Snapshot/stopped provenance also reserves the identity; polling must not restore it.
-    if (res?.task.integration) return true;
+    if (res?.task.integration) return null;
     if (res?.isFromArchive) {
       this._taskService.restoreTask(res.task, res.subTasks || []);
       this._snackService.open({
@@ -951,7 +979,7 @@ export class IssueService {
         msg: T.F.TASK.S.FOUND_RESTORE_FROM_ARCHIVE,
         translateParams: { title: res.task.title },
       });
-      return true;
+      return res.task.id;
     } else if (res?.task) {
       if (
         res.task.projectId &&
@@ -977,7 +1005,7 @@ export class IssueService {
               this._navigateToTaskService.navigate(taskId, false);
             },
           });
-          return true;
+          return res.task.id;
         }
         this._projectService.moveTaskToTodayList(res.task.id, res.task.projectId);
         this._snackService.open({
@@ -985,7 +1013,7 @@ export class IssueService {
           msg: T.F.TASK.S.FOUND_MOVE_FROM_BACKLOG,
           translateParams: { title: res.task.title },
         });
-        return true;
+        return res.task.id;
       } else if (issueType === ICAL_TYPE) {
         // For calendar events, don't move to today - just show snackbar with navigation
         const taskId = res.task.id;
@@ -998,14 +1026,14 @@ export class IssueService {
             this._navigateToTaskService.navigate(taskId, false);
           },
         });
-        return true;
+        return res.task.id;
       } else {
         const taskWithTaskSubTasks = await this._taskService
           .getByIdWithSubTaskData$(res.task.id)
           .toPromise();
         // Nothing to move if the task vanished between the lookup and here (#9946).
         if (!taskWithTaskSubTasks) {
-          return false;
+          return undefined;
         }
         this._taskService.moveToCurrentWorkContext(taskWithTaskSubTasks);
         this._snackService.open({
@@ -1019,11 +1047,11 @@ export class IssueService {
               : 'another tag',
           },
         });
-        return true;
+        return res.task.id;
       }
     }
 
-    return false;
+    return undefined;
   }
 
   /**
@@ -1096,11 +1124,14 @@ export class IssueService {
     return ISSUE_STR_MAP[key] ?? DEFAULT_ISSUE_STRS;
   }
 
-  private _getPollInterval(key: IssueProviderKey): number {
+  private _getPollInterval(key: IssueProviderKey, provider?: IssueProvider): number {
     if (this._pluginRegistry.hasProvider(key)) {
       return this._pluginRegistry.getPollIntervalMs(key);
     }
     const service = this.ISSUE_SERVICE_MAP[key];
+    if (provider && service?.getPollIntervalForCfg) {
+      return service.getPollIntervalForCfg(provider as IssueIntegrationCfg);
+    }
     return service?.pollInterval ?? 0;
   }
 

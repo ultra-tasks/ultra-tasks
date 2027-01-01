@@ -23,6 +23,9 @@ import { TaskContextMenuComponent } from '../task-context-menu/task-context-menu
 import { Navigation, provideRouter, Router } from '@angular/router';
 import { HISTORY_STATE } from '../../../app.constants';
 import { TaskFocusService } from '../task-focus.service';
+import { AddSubtaskInputComponent } from '../add-subtask-input/add-subtask-input.component';
+import { GlobalTrackingIntervalService } from '../../../core/global-tracking-interval/global-tracking-interval.service';
+import { getDbDateStr } from '../../../util/get-db-date-str';
 
 const MOCK_TASK: TaskWithSubTasks = {
   ...(DEFAULT_TASK as TaskWithSubTasks),
@@ -41,10 +44,18 @@ describe('TaskDetailPanelComponent', () => {
   let mockTaskService: jasmine.SpyObj<TaskService>;
   let isXs: WritableSignal<boolean>;
   let isCompactShell: WritableSignal<boolean>;
+  let currentNavigation: WritableSignal<Navigation | null>;
+  let todayDateStr: WritableSignal<string>;
+  let clockTimestamp: WritableSignal<number>;
+  let clockMinute: WritableSignal<number>;
 
   beforeEach(async () => {
     isXs = signal(true);
     isCompactShell = signal(true);
+    currentNavigation = signal(null);
+    todayDateStr = signal(getDbDateStr());
+    clockTimestamp = signal(Date.now());
+    clockMinute = signal(Math.floor(Date.now() / 60000));
     mockClipboardImageService = jasmine.createSpyObj('ClipboardImageService', [
       'handlePasteWithProgress',
     ]);
@@ -133,6 +144,15 @@ describe('TaskDetailPanelComponent', () => {
         { provide: DateTimeFormatService, useValue: mockDateTimeFormatService },
         { provide: Store, useValue: mockStore },
         { provide: MentionConfigService, useValue: { mentionConfig$: EMPTY } },
+        { provide: Router, useValue: { currentNavigation } },
+        {
+          provide: GlobalTrackingIntervalService,
+          useValue: jasmine.createSpyObj('GlobalTrackingIntervalService', [], {
+            todayDateStr,
+            clockTimestamp,
+            clockMinute,
+          }),
+        },
       ],
     })
       .overrideComponent(TaskContextMenuComponent, {
@@ -402,6 +422,22 @@ describe('TaskDetailPanelComponent', () => {
     }));
   });
 
+  describe('addAttachment()', () => {
+    // the dialog needs the task id to hint on repeating instances
+    it('opens the attachment dialog with the id of the panel task', () => {
+      const matDialog = TestBed.inject(MatDialog) as jasmine.SpyObj<MatDialog>;
+      matDialog.open.and.returnValue({
+        afterClosed: () => of(undefined),
+      } as ReturnType<MatDialog['open']>);
+
+      component.addAttachment();
+
+      expect(matDialog.open).toHaveBeenCalledOnceWith(jasmine.anything(), {
+        data: { taskId: 'test-task-id' },
+      });
+    });
+  });
+
   // A won't-do task is one whose `wontDoOn` matches its `doneOn`.
   describe('editCompleted()', () => {
     const editCompletedTo = (task: TaskWithSubTasks, doneOn: number): void => {
@@ -428,6 +464,97 @@ describe('TaskDetailPanelComponent', () => {
       expect(mockTaskService.update).toHaveBeenCalledOnceWith(MOCK_TASK.id, {
         doneOn: 9,
       });
+    });
+  });
+
+  // The panel often stays open on a task nobody tracks or edits, so the task
+  // input keeps its reference; clock-derived state must follow the clock. #9393
+  describe('clock-derived state while the panel stays open', () => {
+    const setClock = (d: Date): void => {
+      jasmine.clock().mockDate(d);
+      clockTimestamp.set(d.getTime());
+      clockMinute.set(Math.floor(d.getTime() / 60000));
+      todayDateStr.set(getDbDateStr(d));
+    };
+
+    beforeEach(() => jasmine.clock().install());
+    afterEach(() => jasmine.clock().uninstall());
+
+    it('flips once a timed task passes its due time', () => {
+      const noon = new Date(2026, 4, 5, 12, 0);
+      setClock(noon);
+      componentRef.setInput('task', {
+        ...MOCK_TASK,
+        dueWithTime: new Date(2026, 4, 5, 12, 30).getTime(),
+      });
+      expect(component.isOverdue()).toBe(false);
+
+      setClock(new Date(2026, 4, 5, 12, 31));
+      expect(component.isOverdue()).toBe(true);
+    });
+
+    it('flips when the day rolls past a task due today', () => {
+      setClock(new Date(2026, 4, 5, 23, 50));
+      componentRef.setInput('task', { ...MOCK_TASK, dueDay: '2026-05-05' });
+      expect(component.isOverdue()).toBe(false);
+
+      setClock(new Date(2026, 4, 6, 0, 10));
+      expect(component.isOverdue()).toBe(true);
+    });
+
+    it('does not mark done tasks as overdue', () => {
+      setClock(new Date(2026, 4, 6, 12, 0));
+      componentRef.setInput('task', { ...MOCK_TASK, dueDay: '2026-05-05', isDone: true });
+      expect(component.isOverdue()).toBe(false);
+    });
+
+    it('stops showing "Today" once the day rolls past the due day', () => {
+      setClock(new Date(2026, 4, 5, 23, 50));
+      componentRef.setInput('task', { ...MOCK_TASK, dueDay: '2026-05-05' });
+      expect(component.isPlannedForTodayDay()).toBe(true);
+
+      setClock(new Date(2026, 4, 6, 0, 10));
+      expect(component.isPlannedForTodayDay()).toBe(false);
+    });
+
+    it('starts showing "Today" once the day rolls onto the due day', () => {
+      setClock(new Date(2026, 4, 5, 23, 50));
+      componentRef.setInput('task', { ...MOCK_TASK, dueDay: '2026-05-06' });
+      expect(component.isPlannedForTodayDay()).toBe(false);
+
+      setClock(new Date(2026, 4, 6, 0, 10));
+      expect(component.isPlannedForTodayDay()).toBe(true);
+    });
+
+    it('marks a timed deadline overdue once it passes', () => {
+      setClock(new Date(2026, 4, 5, 12, 0));
+      componentRef.setInput('task', {
+        ...MOCK_TASK,
+        deadlineWithTime: new Date(2026, 4, 5, 12, 30).getTime(),
+      });
+      expect(component.isDeadlineOverdue()).toBe(false);
+
+      setClock(new Date(2026, 4, 5, 12, 31));
+      expect(component.isDeadlineOverdue()).toBe(true);
+    });
+
+    it('marks a day deadline overdue once the day rolls past it', () => {
+      setClock(new Date(2026, 4, 5, 23, 50));
+      componentRef.setInput('task', { ...MOCK_TASK, deadlineDay: '2026-05-05' });
+      expect(component.isDeadlineOverdue()).toBe(false);
+
+      setClock(new Date(2026, 4, 6, 0, 10));
+      expect(component.isDeadlineOverdue()).toBe(true);
+    });
+
+    it('does not mark the deadline of a done task as overdue', () => {
+      setClock(new Date(2026, 4, 6, 12, 0));
+      componentRef.setInput('task', {
+        ...MOCK_TASK,
+        deadlineWithTime: new Date(2026, 4, 5, 12, 30).getTime(),
+        isDone: true,
+      });
+      expect(component.isDeadlineOverdue()).toBe(false);
     });
   });
 
@@ -531,6 +658,23 @@ describe('TaskDetailPanelComponent', () => {
       }
 
       expect(clipped).toEqual([]);
+    });
+  });
+
+  describe('history entry on destroy', () => {
+    // ngOnInit pushed the panel's history entry, so it is the current one here
+    it('pops the panel history entry when the panel just closes', () => {
+      const back = spyOn(window.history, 'back');
+      fixture.destroy();
+      expect(back).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps history alone while a router navigation is in flight', () => {
+      // a popstate here would cancel the navigation that closed the panel
+      const back = spyOn(window.history, 'back');
+      currentNavigation.set({} as Navigation);
+      fixture.destroy();
+      expect(back).not.toHaveBeenCalled();
     });
   });
 });
@@ -758,6 +902,33 @@ describe('TaskDetailPanelComponent stale-focus guard', () => {
     expect(focusItemSpy).toHaveBeenCalled();
     item.remove();
   }));
+
+  describe('onItemKeyPress', () => {
+    let items: { focusEl: jasmine.Spy }[];
+
+    beforeEach(() => {
+      items = [{ focusEl: jasmine.createSpy() }, { focusEl: jasmine.createSpy() }];
+      (component as unknown as { itemEls: () => unknown[] }).itemEls = () => items;
+    });
+
+    it('moves to the next item on ArrowDown', () => {
+      component.onItemKeyPress(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
+
+      expect(component.panelState.selectedItemIndex()).toBe(1);
+      expect(items[1].focusEl).toHaveBeenCalled();
+    });
+
+    // Ctrl+Alt+ArrowDown (move to bottom) on a panel sub-task must keep focus
+    // on the sub-task, or the task shortcut finds no focused task.
+    it('ignores ArrowDown with a modifier key', () => {
+      component.onItemKeyPress(
+        new KeyboardEvent('keydown', { key: 'ArrowDown', ctrlKey: true, altKey: true }),
+      );
+
+      expect(component.panelState.selectedItemIndex()).toBe(0);
+      expect(items[1].focusEl).not.toHaveBeenCalled();
+    });
+  });
 });
 
 // Description requests focus the editor directly; focusing its wrapper afterwards
@@ -955,6 +1126,35 @@ describe('TaskDetailPanelComponent add sub-task', () => {
     expect(component.isAddSubtaskInputVisible()).toBe(true);
     expect(component.isSubTasksExpanded()).toBe(true);
     expect(addSubTaskToSpy).not.toHaveBeenCalled();
+  });
+
+  it('commits an open draft when the "Add subtask" button is clicked again', () => {
+    const draft = jasmine.createSpyObj<AddSubtaskInputComponent>('draft', [
+      'onSubmitClick',
+      'focus',
+    ]);
+    spyOn(component, 'addSubtaskInput').and.returnValue(draft);
+
+    component.onAddSubTaskBtnClick();
+    expect(draft.onSubmitClick).not.toHaveBeenCalled();
+
+    component.onAddSubTaskBtnClick();
+    expect(draft.onSubmitClick).toHaveBeenCalledTimes(1);
+    expect(component.isAddSubtaskInputVisible()).toBe(true);
+  });
+
+  it('leaves an open draft pending when the add-subtask shortcut is used', () => {
+    const draft = jasmine.createSpyObj<AddSubtaskInputComponent>('draft', [
+      'onSubmitClick',
+      'focus',
+    ]);
+    spyOn(component, 'addSubtaskInput').and.returnValue(draft);
+
+    component.addSubTask();
+    component.addSubTask();
+
+    expect(draft.onSubmitClick).not.toHaveBeenCalled();
+    expect(component.isAddSubtaskInputVisible()).toBe(true);
   });
 
   it('creates a sibling directly when adding a subtask from a subtask panel', () => {

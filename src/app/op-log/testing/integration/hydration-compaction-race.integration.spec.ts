@@ -4,8 +4,10 @@ import { OperationLogHydratorService } from '../../persistence/operation-log-hyd
 import { OperationLogStoreService } from '../../persistence/operation-log-store.service';
 import { OperationLogCompactionService } from '../../persistence/operation-log-compaction.service';
 import { OperationLogMigrationService } from '../../persistence/operation-log-migration.service';
-import { SchemaMigrationService } from '../../persistence/schema-migration.service';
-import { CURRENT_SCHEMA_VERSION } from '../../persistence/schema-migration.service';
+import {
+  SchemaMigrationService,
+  CURRENT_SCHEMA_VERSION,
+} from '../../persistence/schema-migration.service';
 import { OperationLogSnapshotService } from '../../persistence/operation-log-snapshot.service';
 import { OperationLogRecoveryService } from '../../persistence/operation-log-recovery.service';
 import { SyncHydrationService } from '../../persistence/sync-hydration.service';
@@ -163,6 +165,7 @@ describe('Hydration-replay vs compaction race (integration, real store, #9084)',
           provide: ValidateStateService,
           useValue: {
             validateState: () => Promise.resolve({ isValid: true, typiaErrors: [] }),
+            validateStateWhenIdle: () => undefined,
           },
         },
       ],

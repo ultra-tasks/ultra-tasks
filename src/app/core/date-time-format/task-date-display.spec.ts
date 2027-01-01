@@ -43,7 +43,7 @@ describe('task date display', () => {
   it('crosses month and year boundaries using calendar days', () => {
     expect(label('2027-01-01', '2026-12-30')).toBe('Friday');
     expect(label('2027-01-06', '2026-12-30')).toBe('Wednesday');
-    expect(label('2027-01-07', '2026-12-30')).toBe('7-Jan');
+    expect(label('2027-01-07', '2026-12-30')).toBe('7-Jan 2027');
   });
   it('handles spring-forward and fall-back calendar windows', () => {
     expect(label('2026-03-11', '2026-03-04')).toBe('Wednesday');

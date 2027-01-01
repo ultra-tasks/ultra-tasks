@@ -24,6 +24,7 @@ import { map } from 'rxjs/operators';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { PREFERS_REDUCED_MOTION } from '../../util/prefers-reduced-motion';
+import { isInputElement } from '../../util/dom-element';
 
 // Mirror $layout-xs and $layout-sm in styles/mixins/_media-queries.scss: `mq(xs, max)`
 // and `mq(sm, max)` are exactly these two queries.
@@ -153,10 +154,15 @@ export class LayoutService {
     this._pendingFocusTaskId = taskId;
   }
 
-  hideAddTaskBar(newTaskId?: string): void {
+  /** @param newTaskId Task to focus; `null` focuses none. */
+  hideAddTaskBar(newTaskId?: string | null): void {
     this._store$.dispatch(hideAddTaskBar());
     const focusTaskId = newTaskId ?? this._pendingFocusTaskId ?? undefined;
     this._pendingFocusTaskId = null;
+    if (newTaskId === null) {
+      this._previouslyFocusedElement = null;
+      return;
+    }
 
     // Focus the last-created (or previously-focused) task with preventScroll
     // so keyboard navigation works without causing a scroll jump.
@@ -186,6 +192,12 @@ export class LayoutService {
   }
 
   focusTaskInViewIfPossible(taskId: string): HTMLElement | null {
+    // A newer jump wins: an older one still retrying must not take the focus back.
+    if (this._pendingTaskRevealTimeout) {
+      window.clearTimeout(this._pendingTaskRevealTimeout);
+      this._pendingTaskRevealTimeout = undefined;
+    }
+
     const el = document.getElementById(`t-${taskId}`);
     if (!el || !this._isTaskElementReady(el)) {
       return null;
@@ -199,14 +211,8 @@ export class LayoutService {
   focusTaskInViewWhenReady(
     taskId: string,
     onSuccess?: (el: HTMLElement) => void,
-    onFailure?: () => void,
     retriesLeft: number = LayoutService._TASK_FOCUS_MAX_RETRIES,
   ): void {
-    if (this._pendingTaskRevealTimeout) {
-      window.clearTimeout(this._pendingTaskRevealTimeout);
-      this._pendingTaskRevealTimeout = undefined;
-    }
-
     const el = this.focusTaskInViewIfPossible(taskId);
     if (el) {
       onSuccess?.(el);
@@ -214,13 +220,23 @@ export class LayoutService {
     }
 
     if (retriesLeft <= 0) {
-      onFailure?.();
       return;
     }
 
+    const focusedBefore = document.activeElement;
     this._pendingTaskRevealTimeout = window.setTimeout(() => {
       this._pendingTaskRevealTimeout = undefined;
-      this.focusTaskInViewWhenReady(taskId, onSuccess, onFailure, retriesLeft - 1);
+      // Someone who moved on to a text field since, e.g. by opening the search
+      // again, keeps it. The field the jump started in may still be closing.
+      const focused = document.activeElement;
+      if (
+        focused !== focusedBefore &&
+        focused instanceof HTMLElement &&
+        isInputElement(focused)
+      ) {
+        return;
+      }
+      this.focusTaskInViewWhenReady(taskId, onSuccess, retriesLeft - 1);
     }, LayoutService._TASK_FOCUS_RETRY_DELAY);
   }
 
@@ -314,11 +330,29 @@ export class LayoutService {
     }
 
     const elementRect = el.getBoundingClientRect();
-    const relativeTop = el.offsetTop - scrollContainer.offsetTop;
+    // Not `el.offsetTop`: a task row's offsetParent is its own task-list
+    // (`position: relative`), so inside a section, group or sub-task list that
+    // value is the offset within that list and the reveal scrolled to the top.
+    const relativeTop =
+      this._getOffsetTopToRoot(el) - this._getOffsetTopToRoot(scrollContainer);
     const containerCenterOffset = scrollContainer.clientHeight / 2;
     const elementCenterOffset = elementRect.height / 2;
     const centeredTop = relativeTop - containerCenterOffset + elementCenterOffset;
     scrollContainer.scrollTop = Math.max(centeredTop, 0);
+  }
+
+  /**
+   * Layout offset summed over the whole offsetParent chain, so two elements can
+   * be compared whatever positioned ancestors sit between them.
+   */
+  private _getOffsetTopToRoot(el: HTMLElement): number {
+    let top = 0;
+    let current: HTMLElement | null = el;
+    while (current) {
+      top += current.offsetTop;
+      current = current.offsetParent as HTMLElement | null;
+    }
+    return top;
   }
 
   private _getNearestScrollableAncestor(el: HTMLElement): HTMLElement | null {

@@ -238,6 +238,9 @@ const ea: ElectronAPI = {
   sendAppSettingsToElectron: (globalCfg) =>
     _send('TRANSFER_SETTINGS_TO_ELECTRON', globalCfg),
   sendSettingsUpdate: (globalCfg) => _send('UPDATE_SETTINGS', globalCfg),
+  getOpenAtLogin: () => _invoke(IPC.GET_OPEN_AT_LOGIN) as Promise<boolean>,
+  setOpenAtLogin: (isOpenAtLogin: boolean) =>
+    _invoke(IPC.SET_OPEN_AT_LOGIN, isOpenAtLogin) as Promise<boolean>,
   updateTaskWidgetSettings: (cfg) => _send('UPDATE_TASK_WIDGET_SETTINGS', cfg),
   updateTitleBarDarkMode: (isDarkMode: boolean, overlayColor?: string) =>
     _send('UPDATE_TITLE_BAR_DARK_MODE', isDarkMode, overlayColor),
@@ -252,9 +255,11 @@ const ea: ElectronAPI = {
     task,
     isPomodoroEnabled,
     currentPomodoroSessionTime,
-    isFocusModeEnabled?,
-    currentFocusSessionTime?,
-    focusModeMode?,
+    isFocusModeEnabled,
+    currentFocusSessionTime,
+    focusModeMode,
+    focusTimerProgress,
+    isFocusTimerRunning,
   ) =>
     _send(
       'CURRENT_TASK_UPDATED',
@@ -264,6 +269,8 @@ const ea: ElectronAPI = {
       isFocusModeEnabled,
       currentFocusSessionTime,
       focusModeMode,
+      focusTimerProgress,
+      isFocusTimerRunning,
     ),
 
   updateTodayTasks: (tasks: any[]) => _send('TODAY_TASKS_UPDATED', tasks),

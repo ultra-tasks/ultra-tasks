@@ -26,6 +26,7 @@ import { GlobalConfigService } from '../../../features/config/global-config.serv
         [attr.aria-pressed]="isShowNotes()"
         (click)="layoutService.toggleNotes()"
         mat-icon-button
+        [attr.aria-label]="T.MH.TOGGLE_SHOW_NOTES | translate"
         matTooltip="{{ T.MH.TOGGLE_SHOW_NOTES | translate }} {{
           kb()?.openProjectNotes ? '[' + kb()?.openProjectNotes + ']' : ''
         }}"

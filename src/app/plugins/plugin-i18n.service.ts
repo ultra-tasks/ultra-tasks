@@ -1,9 +1,9 @@
 import { effect, inject, Injectable, signal } from '@angular/core';
 import { PluginLog } from '../core/log';
-import { GlobalConfigService } from '../features/config/global-config.service';
 import { DEFAULT_LANGUAGE } from '../core/locale.constants';
 import { environment } from '../../environments/environment';
 import { withProductName } from '../core/http/translate-http-loader-with-fallback.class';
+import { LanguageService } from '../core/language/language.service';
 
 interface PluginTranslations {
   [language: string]: Record<string, unknown>;
@@ -17,7 +17,7 @@ interface PluginTranslations {
   providedIn: 'root',
 })
 export class PluginI18nService {
-  private readonly _globalConfigService = inject(GlobalConfigService);
+  private readonly _languageService = inject(LanguageService);
 
   // Map of pluginId -> translations by language
   private readonly _translations = new Map<string, PluginTranslations>();
@@ -27,9 +27,9 @@ export class PluginI18nService {
   readonly currentLanguage = this._currentLanguage.asReadonly();
 
   constructor() {
-    // Reactively sync with global config language
+    // Follow the language applied to the UI.
     effect(() => {
-      const lng = this._globalConfigService.localization()?.lng;
+      const lng = this._languageService.currentLanguage();
       if (lng && lng !== this._currentLanguage()) {
         this._currentLanguage.set(lng);
         PluginLog.log(`[PluginI18n] Language initialized/updated to: ${lng}`);

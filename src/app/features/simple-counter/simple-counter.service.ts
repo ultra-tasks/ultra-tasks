@@ -6,6 +6,7 @@ import {
   selectEnabledSimpleCounters,
   selectEnabledSimpleStopWatchCounters,
   selectSimpleCounterById,
+  selectSimpleCounterEntities,
 } from './store/simple-counter.reducer';
 import {
   addSimpleCounter,
@@ -20,7 +21,6 @@ import {
   turnOffAllSimpleCounterCounters,
   updateSimpleCounter,
   updateSimpleCounterOrder,
-  upsertSimpleCounter,
 } from './store/simple-counter.actions';
 import { firstValueFrom, Observable, Subscription } from 'rxjs';
 import {
@@ -36,6 +36,7 @@ import { GlobalTrackingIntervalService } from '../../core/global-tracking-interv
 import { ImexViewService } from '../../imex/imex-meta/imex-view.service';
 import { BatchedTimeSyncAccumulator } from '../../core/util/batched-time-sync-accumulator';
 import { Log } from '../../core/log';
+import { toDeletedSimpleCounterSnapshot } from './to-deleted-simple-counter-snapshot.util';
 
 @Injectable({
   providedIn: 'root',
@@ -53,6 +54,7 @@ export class SimpleCounterService implements OnDestroy {
     (id, date, _duration) => this._syncStopwatchAbsoluteValue(id, date),
   );
   private _subscriptions = new Subscription();
+  private _counterEntities = this._store$.selectSignal(selectSimpleCounterEntities);
   private _visibilityHandler: (() => void) | null = null;
 
   // Cache for countdown remaining time (survives component destruction/recreation)
@@ -236,8 +238,16 @@ export class SimpleCounterService implements OnDestroy {
     this._store$.dispatch(setSimpleCounterCounterToday({ id, newVal, today }));
   }
 
-  setCounterForDate(id: string, date: string, newVal: number): void {
-    this._store$.dispatch(setSimpleCounterCounterForDate({ id, newVal, date }));
+  /** Pass `increaseBy` when the user counted, not when they set a value. */
+  setCounterForDate(id: string, date: string, newVal: number, increaseBy?: number): void {
+    this._store$.dispatch(
+      setSimpleCounterCounterForDate({
+        id,
+        newVal,
+        date,
+        ...(increaseBy === undefined ? {} : { increaseBy }),
+      }),
+    );
   }
 
   /**
@@ -273,7 +283,7 @@ export class SimpleCounterService implements OnDestroy {
     // Local UI update (non-persistent)
     this._store$.dispatch(increaseSimpleCounterCounterToday({ id, increaseBy, today }));
     // Sync with calculated absolute value (persistent)
-    this._store$.dispatch(setSimpleCounterCounterToday({ id, newVal, today }));
+    this._syncCount(id, today, newVal, increaseBy);
   }
 
   /**
@@ -297,7 +307,29 @@ export class SimpleCounterService implements OnDestroy {
     // Local UI update (non-persistent)
     this._store$.dispatch(decreaseSimpleCounterCounterToday({ id, decreaseBy, today }));
     // Sync with calculated absolute value (persistent)
-    this._store$.dispatch(setSimpleCounterCounterToday({ id, newVal, today }));
+    this._syncCount(id, today, newVal, newVal - currentVal);
+  }
+
+  /**
+   * Says how much was counted, so that a conflict adds up the counts of two
+   * devices (#12925). Not for a stopwatch: its total can hold time that no op
+   * has reported yet, which would be lost or counted twice.
+   */
+  private _syncCount(
+    id: string,
+    today: string,
+    newVal: number,
+    increaseBy: number,
+  ): void {
+    const isStopwatch = this._counterEntities()[id]?.type === SimpleCounterType.StopWatch;
+    this._store$.dispatch(
+      setSimpleCounterCounterToday({
+        id,
+        newVal,
+        today,
+        ...(isStopwatch ? {} : { increaseBy }),
+      }),
+    );
   }
 
   toggleCounter(id: string): void {
@@ -320,10 +352,20 @@ export class SimpleCounterService implements OnDestroy {
   }
 
   deleteSimpleCounter(id: string): void {
+    const counter = this._counterEntities()[id];
+    const pendingTime = this._stopwatchAccumulator.getPendingEntries();
     // Clean up accumulators to prevent memory leak
     this._stopwatchAccumulator.clearOne(id);
     this.clearCountdownRemaining(id);
-    this._store$.dispatch(deleteSimpleCounter({ id }));
+    // Carry the deleted counter so a concurrent remote update that wins can
+    // restore it intact (#11465), as the other devices know it (#11495).
+    this._store$.dispatch(
+      deleteSimpleCounter(
+        counter
+          ? { id, simpleCounter: toDeletedSimpleCounterSnapshot(counter, pendingTime) }
+          : { id },
+      ),
+    );
   }
 
   deleteSimpleCounters(ids: string[]): void {
@@ -345,9 +387,5 @@ export class SimpleCounterService implements OnDestroy {
       this.clearCountdownRemaining(id);
     }
     this._store$.dispatch(updateSimpleCounter({ simpleCounter: { id, changes } }));
-  }
-
-  upsertSimpleCounter(simpleCounter: SimpleCounter): void {
-    this._store$.dispatch(upsertSimpleCounter({ simpleCounter }));
   }
 }

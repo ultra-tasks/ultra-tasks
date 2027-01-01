@@ -8,12 +8,20 @@ import { IS_DESKTOP, IS_ELECTRON, IS_GNOME_WAYLAND } from '../../../app.constant
 import { isValidSplitTime } from '../../../util/is-valid-split-time';
 import { isUpdateCheckPossible } from '../../../core/update-check/is-update-check-possible.util';
 import { ASSISTANT_ACCESS_SETTING_ID } from '../settings-form.util';
+import { LOGIN_ITEM_CHANNELS } from '../../../../../electron/shared-with-frontend/get-dist-channel';
+
+const distChannel = window.ea?.getDistChannel?.();
 
 export const MISC_SETTINGS_FORM_CFG: ConfigFormSection<MiscConfig> = {
   title: T.GCF.MISC.TITLE,
   key: 'misc',
   help: T.GCF.MISC.HELP,
   items: [
+    {
+      key: 'isHideNavTaskCount',
+      type: 'checkbox',
+      templateOptions: { label: T.GCF.MISC.IS_HIDE_NAV_TASK_COUNT },
+    },
     ...(IS_ELECTRON
       ? ([
           {
@@ -42,6 +50,22 @@ export const MISC_SETTINGS_FORM_CFG: ConfigFormSection<MiscConfig> = {
             },
           },
         ]) as LimitedFormlyFieldConfig<MiscConfig>[]),
+    {
+      key: 'isMinimizeToTray',
+      type: 'checkbox',
+      templateOptions: {
+        label: T.GCF.MISC.IS_MINIMIZE_TO_TRAY,
+      },
+    },
+    ...((distChannel && LOGIN_ITEM_CHANNELS.includes(distChannel)
+      ? [
+          {
+            // Keyless: this device's OS login item, read and written over IPC,
+            // never in the synced misc config.
+            type: 'login-item-setting',
+          },
+        ]
+      : []) as LimitedFormlyFieldConfig<MiscConfig>[]),
     // Tray options only exist in the desktop app
     ...(IS_ELECTRON
       ? ([

@@ -19,6 +19,8 @@
   grid-auto-flow: column;
   grid-auto-columns: 1fr;
   box-sizing: border-box;
+  // The days reach the page's end, and with them the area that takes a drop.
+  min-height: 100%;
   // The same gutter as every page: the first day column starts under the
   // header title.
   padding: 0 var(--page-gutter) var(--s3);

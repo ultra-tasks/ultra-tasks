@@ -115,6 +115,7 @@
                 [@expand]
                 [isHideAll]="!!task()._hideSubTasksMode"
                 [isHideDone]="task()._hideSubTasksMode === ShowSubTasksMode.HideDone"
+                [isSubTaskList]="true"
                 [listModelId]="task().id || ''"
                 [parentId]="task().id || ''"
                 [tasks]="task().subTasks || []"
@@ -133,7 +134,7 @@
         <div class="add-btn-wrapper">
           <button
             #addSubTaskBtn
-            (click)="addSubTask()"
+            (click)="onAddSubTaskBtnClick()"
             mat-button
           >
             <mat-icon>add</mat-icon>

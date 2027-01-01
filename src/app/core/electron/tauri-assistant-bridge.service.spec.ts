@@ -1,12 +1,12 @@
 import { TestBed } from '@angular/core/testing';
 import { LocalRestApiResponsePayload } from '../../../../electron/shared-with-frontend/local-rest-api.model';
 import { tauriAssistantBridge, TauriAssistantRequest } from '../platform/tauri-desktop';
-import { LocalRestApiHandlerService } from './local-rest-api-handler.service';
+import { LocalRestApiRouterService } from './local-rest-api-router.service';
 import { TauriAssistantBridgeService } from './tauri-assistant-bridge.service';
 
 describe('TauriAssistantBridgeService', () => {
   let send: (request: TauriAssistantRequest) => void;
-  let handler: jasmine.SpyObj<LocalRestApiHandlerService>;
+  let handler: jasmine.SpyObj<LocalRestApiRouterService>;
   let isAllowed: jasmine.Spy;
   let replied: Promise<Parameters<typeof tauriAssistantBridge.respond>[0]>;
 
@@ -37,7 +37,7 @@ describe('TauriAssistantBridgeService', () => {
   };
 
   beforeEach(async () => {
-    handler = jasmine.createSpyObj<LocalRestApiHandlerService>('handler', [
+    handler = jasmine.createSpyObj<LocalRestApiRouterService>('handler', [
       'handleRequest',
     ]);
     handler.handleRequest.and.resolveTo({
@@ -57,7 +57,7 @@ describe('TauriAssistantBridgeService', () => {
       );
     });
     TestBed.configureTestingModule({
-      providers: [{ provide: LocalRestApiHandlerService, useValue: handler }],
+      providers: [{ provide: LocalRestApiRouterService, useValue: handler }],
     });
     await TestBed.inject(TauriAssistantBridgeService).init();
   });

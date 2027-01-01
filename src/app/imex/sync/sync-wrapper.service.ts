@@ -95,20 +95,9 @@ import { isSuperSyncWebSocketAccess } from '@sp/sync-providers/super-sync';
 import { isTransientNetworkError } from '@sp/sync-providers/http';
 import { HydrationStateService } from '../../op-log/apply/hydration-state.service';
 import type { UploadOutcome } from '../../op-log/core/types/sync-results.types';
+import { forceUploadConfirmKey, ForceUploadTriggerSource } from './force-upload-trigger';
 
 type CompletedUploadOutcome = Extract<UploadOutcome, { kind: 'completed' }>;
-
-/**
- * Identifies which error or UI path triggered a destructive forceUpload.
- * Logged on every invocation so a future sync-stuck incident can be traced
- * back to its origin without diff-archaeology.
- */
-export type ForceUploadTriggerSource =
-  | 'EmptyRemoteBodySPError'
-  | 'InvalidFilePrefixError'
-  | 'JsonParseError'
-  | 'LegacySyncFormatDetectedError'
-  | 'unknown';
 
 /**
  * When the post-sync SuperSync encryption prompt fires while another dialog is
@@ -1346,7 +1335,7 @@ export class SyncWrapperService {
   }
 
   async forceUpload(triggerSource: ForceUploadTriggerSource = 'unknown'): Promise<void> {
-    if (!this._c(this._translateService.instant(T.F.SYNC.C.FORCE_UPLOAD))) {
+    if (!this._c(this._translateService.instant(forceUploadConfirmKey(triggerSource)))) {
       return;
     }
 
@@ -1477,10 +1466,15 @@ export class SyncWrapperService {
             ...existingConfig,
             ...r,
           });
-          // NOTE: exec sync afterward; promise not awaited
-          setTimeout(() => {
-            this.sync();
-          }, 1000);
+          // Only a forced re-auth needs its own sync. Otherwise the settings dialog
+          // syncs after saving; syncing earlier would run without a saved provider
+          // while the user is still answering the encryption question.
+          if (force) {
+            // NOTE: exec sync afterward; promise not awaited
+            setTimeout(() => {
+              this.sync();
+            }, 1000);
+          }
           return { wasConfigured: true };
         } else {
           return { wasConfigured: false };

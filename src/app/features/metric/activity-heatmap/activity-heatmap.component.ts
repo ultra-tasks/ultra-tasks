@@ -17,6 +17,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatTooltip } from '@angular/material/tooltip';
 import { MatIcon } from '@angular/material/icon';
 import { MatProgressSpinner } from '@angular/material/progress-spinner';
+import { DateService } from '../../../core/date/date.service';
 import { SnackService } from '../../../core/snack/snack.service';
 import { getDbDateStr } from '../../../util/get-db-date-str';
 import { ShareService } from '../../../core/share/share.service';
@@ -59,6 +60,7 @@ export class ActivityHeatmapComponent {
   private readonly _dateAdapter = inject(DateAdapter);
   private readonly _translateService = inject(TranslateService);
   private readonly _userSelectedYear = signal<number | null>(null);
+  readonly todayStr = inject(DateService).todayStr();
   availableYears = signal<number[]>([]);
   selectedYear = computed(() => {
     const userSelection = this._userSelectedYear();
@@ -174,8 +176,15 @@ export class ActivityHeatmapComponent {
               const dateStr = dayData.dateStr;
               const existing = dayMap.get(dateStr);
               if (existing) {
-                const taskCount = dayData.logEntries.length;
-                const timeSpent = dayData.timeSpent;
+                // Only count entries that are marked done or have tracked work time on this day,
+                // ignoring synthetic placeholder entries created by mapArchiveToWorklog.
+                const activeEntries = dayData.logEntries.filter(
+                  (entry) =>
+                    entry.task.isDone ||
+                    (entry.task.timeSpentOnDay?.[dayData.dateStr] ?? 0) > 0,
+                );
+                const taskCount = activeEntries.length;
+                const timeSpent = taskCount > 0 ? dayData.timeSpent : 0;
                 existing.taskCount = taskCount;
                 existing.timeSpent = timeSpent;
                 maxTasks = Math.max(maxTasks, taskCount);

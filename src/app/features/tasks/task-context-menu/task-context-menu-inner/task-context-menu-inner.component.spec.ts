@@ -79,6 +79,7 @@ describe('TaskContextMenuInnerComponent', () => {
       'setCurrentId',
       'moveToTop',
       'moveToBottom',
+      'scheduleTask',
     ]);
     taskService.currentTaskId.and.returnValue('some-id');
     focusModeService = jasmine.createSpyObj<FocusModeService>('FocusModeService', [
@@ -755,6 +756,48 @@ describe('TaskContextMenuInnerComponent', () => {
     });
   });
 
+  // #12012: at 02:00 on Mon 2030-06-17 with a 04:00 day start, today is still Jun 16
+  describe('quick picks for a timed task before a 04:00 day start', () => {
+    let scheduleSpy: jasmine.Spy;
+
+    beforeEach(() => {
+      jasmine.clock().install();
+      jasmine.clock().mockDate(new Date(2030, 5, 17, 2));
+      TestBed.inject(DateService).setStartOfNextDayDiff('04:00');
+      scheduleSpy = taskService.scheduleTask;
+      scheduleSpy.calls.reset();
+    });
+
+    afterEach(() => {
+      TestBed.inject(DateService).setStartOfNextDayDiff(0);
+      jasmine.clock().uninstall();
+    });
+
+    [
+      { item: 1, time: [1, 30], expected: new Date(2030, 5, 17, 1, 30) },
+      { item: 2, time: [1, 30], expected: new Date(2030, 5, 18, 1, 30) },
+      { item: 1, time: [10, 0], expected: new Date(2030, 5, 16, 10, 0) },
+    ].forEach(({ item, time, expected }) => {
+      it(`keeps ${time[0]}h${time[1]}m on the logical day of quick pick ${item}`, async () => {
+        component.task = {
+          ...component.task,
+          dueDay: undefined,
+          dueWithTime: new Date(2030, 5, 20, time[0], time[1]).getTime(),
+        };
+
+        component.quickAccessBtnClick(item);
+        await Promise.resolve();
+
+        expect(scheduleSpy).toHaveBeenCalledOnceWith(
+          jasmine.anything(),
+          expected.getTime(),
+          jasmine.anything(),
+          false,
+        );
+      });
+    });
+  });
+
   describe('setWontDo()', () => {
     it('finishes the task with a matching doneOn and wontDoOn', () => {
       jasmine.clock().install();
@@ -900,6 +943,21 @@ describe('TaskContextMenuInnerComponent', () => {
       expect(document.activeElement).toBe(focused);
       focused.remove();
     }));
+  });
+
+  // A page is transformed while it animates in, and then holds the menu's
+  // `position: fixed` trigger: the menu opened off by the side nav's width.
+  it('opens next to the pointer inside a transformed ancestor', () => {
+    const hostEl = fixture.nativeElement as HTMLElement;
+    hostEl.style.cssText =
+      'position: fixed; left: 60px; top: 30px; transform: translateY(8px)';
+    fixture.detectChanges();
+
+    component.open(new MouseEvent('contextmenu', { clientX: 100, clientY: 200 }));
+    fixture.detectChanges();
+
+    const { x, y } = hostEl.querySelector(':scope > div')!.getBoundingClientRect();
+    expect({ x, y }).toEqual({ x: 110, y: 152 });
   });
 
   describe('getElementById for task ID lookup', () => {

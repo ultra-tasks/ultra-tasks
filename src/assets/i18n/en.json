@@ -117,7 +117,8 @@
       "ERROR": "Could not check for updates. Please try again later.",
       "UP_TO_DATE": "You are on the latest version ({{version}})."
     },
-    "UPDATE_WEB_APP": "New version available. Load new version?"
+    "UPDATE_WEB_APP": "New version available. Load new version?",
+    "LOW_DISK_SPACE": "There is only very little storage space available ({{mib}} MiB). This might affect how the app runs."
   },
   "BL": {
     "NO_TASKS": "Your backlog is empty. Add tasks here to plan them later."
@@ -191,7 +192,8 @@
       "OPEN_NOTIFICATION_SETTINGS": "Open settings",
       "WIDGET_TASKS_UPDATED": "{{count}} task(s) updated from widget",
       "CAPTURES_IMPORTED": "{{count}} task(s) added from quick add",
-      "CAPTURE_IMPORT_ERROR": "Some quick-add tasks could not be added yet. They are kept and will be retried."
+      "CAPTURE_IMPORT_ERROR": "Some quick-add tasks could not be added yet. They are kept and will be retried.",
+      "TIME_SAVE_FAILED": "Could not save the tracked time. Please try again."
     },
     "ATTACHMENT": {
       "LOCAL_FILE_UNAVAILABLE": "This attachment is only available on the device where it was added.",
@@ -209,6 +211,7 @@
           "IMG": "https://example.com/image.png",
           "LINK": "https://example.com"
         },
+        "REPEAT_INSTANCE_HINT": "This is only added to this instance of the recurring task. Links in the recurring task's \"Default notes\" appear on every new instance.",
         "SELECT_TYPE": "Select a type",
         "TYPES": {
           "FILE": "File (opens in default system app)",
@@ -282,6 +285,9 @@
         "TASK_COUNT": "Tasks: {{count}}",
         "NO_PANELS_BTN": "Configure Board",
         "NO_PANELS_MSG": "This board has no panels configured. Add some panels to it."
+      },
+      "EDITOR": {
+        "PLANNED_NO_DATE": "No date"
       }
     },
     "CALDAV": {
@@ -355,10 +361,12 @@
         "EVENT_MOVED": "Event moved",
         "EVENT_RESCHEDULED": "Event rescheduled",
         "EVENT_DELETED": "Event deleted",
-        "TIME_BLOCK_ERROR": "Failed to sync time block: {{errTxt}}"
+        "TIME_BLOCK_ERROR": "Failed to sync time block: {{errTxt}}",
+        "WORK_SESSION_ERROR": "Failed to add the tracked time to your calendar. It will be tried again later: {{errTxt}}"
       }
     },
     "CLIPBOARD_IMAGE": {
+      "PASTE_ERROR": "Could not save or preview the pasted image. Please try again.",
       "PASTE_SUCCESS": "Image pasted successfully",
       "SIZE_EXCEEDED": "Image size ({{actualSize}}) exceeds maximum allowed size ({{maxSize}})",
       "STORAGE_QUOTA_EXCEEDED": "Storage quota exceeded! Please free up space or reduce image sizes."
@@ -391,7 +399,6 @@
     "DROPBOX": {
       "S": {
         "OFFLINE": "Dropbox: Unable to sync because offline",
-        "SYNC_ERROR": "Dropbox: Error while syncing",
         "UNABLE_TO_GENERATE_PKCE_CHALLENGE": "Dropbox sync requires a secure connection (HTTPS). Please ensure you're using the app over HTTPS or try the stable release."
       }
     },
@@ -625,6 +632,8 @@
         "ERR_NOT_CONFIGURED": "{{issueProviderName}}: Not properly configured",
         "IMPORTED_MULTIPLE_ISSUES": "{{issueProviderName}}: Imported {{nr}} new {{issuesStr}}",
         "IMPORTED_SINGLE_ISSUE": "{{issueProviderName}}: Imported {{issueStr}} \"{{issueTitle}}\"",
+        "ISSUE_NOT_FOUND": "Linked issue of \"{{taskTitle}}\" was not found. It may have been deleted, or your access or the integration settings changed. Delete the task?",
+        "ISSUES_NOT_FOUND": "{{nr}} linked issues were not found. They may have been deleted, or your access or the integration settings changed.",
         "ISSUE_NO_UPDATE_REQUIRED": "{{issueProviderName}}: No update required",
         "ISSUE_UPDATE_MULTIPLE": "{{issueProviderName}}: Updated data for {{nr}} {{issuesStr}}",
         "ISSUE_UPDATE_SINGLE": "{{issueProviderName}}: Updated data for \"{{issueTitle}}\"",
@@ -717,7 +726,9 @@
     "ISSUE_PANEL": {
       "CALENDAR_AGENDA": {
         "OFFLINE_BANNER_MSG": "Showing cached calendar results. Data may be outdated."
-      }
+      },
+      "ICAL_HELP_GOOGLE": "How to get the iCal URL for Google Calendar (view only)?",
+      "ICAL_HELP_OUTLOOK": "How to get the iCal URL for Outlook 365 (ICS)?"
     },
     "JIRA": {
       "BANNER": {
@@ -773,6 +784,7 @@
         "AUTO_ADD_BACKLOG_JQL_QUERY": "JQL used for importing issues to Ultra Tasks automatically",
         "IS_ADD_WORKLOG_ON_SUB_TASK_DONE": "Open dialog to submit worklog to Jira when subtask is completed",
         "IS_CHECK_TO_RE_ASSIGN_TICKET_ON_TASK_START": "Check if the currently worked on issue is assigned to current user",
+        "IS_SYNC_DEADLINE_TO_JIRA": "Set the Jira due date from the task deadline",
         "IS_WORKLOG_ENABLED": "Open dialog to submit worklog to Jira when task is completed",
         "SEARCH_JQL_QUERY": "JQL Query for limiting searching tasks",
         "WORKLOG_DEFAULT_ALL_TIME": "Fill in all time spent on task",
@@ -885,7 +897,16 @@
         "TIME_FRAME_LABEL": "Time frame",
         "TIME_FRAME_MAX": "Max",
         "TIME_SPENT": "Time Spent",
-        "YEAR": "Year"
+        "YEAR": "Year",
+        "ENABLE_DAILY_SUMMARY": "Turn on daily summary",
+        "OPEN_DAILY_SUMMARY": "Open daily summary",
+        "CHART_ENERGY": "Energy (1-3)",
+        "CHART_FOCUS_MINUTES": "Focus minutes",
+        "CHART_IMPACT": "Impact (1-4)",
+        "CHART_LOADING": "Loading chart...",
+        "CHART_SAVED_TO_DEVICE": "Chart image saved to device storage",
+        "CHART_SAVED_TO_PATH": "Chart image saved to {{path}}",
+        "CHART_SHARE_TAGLINE": "With the Ultra Tasks App"
       },
       "EVAL_FORM": {
         "ENERGY_LEVEL": "How's your energy?",
@@ -894,7 +915,9 @@
         "IMPACT_OF_WORK_HINT": "1: No meaningful progress – 4: Significant impact",
         "ENERGY_LOW": "Low energy",
         "ENERGY_MEDIUM": "Medium energy",
-        "ENERGY_HIGH": "High energy"
+        "ENERGY_HIGH": "High energy",
+        "IMPACT_HIGH": "High impact",
+        "IMPACT_LOW": "Low impact"
       },
       "FOCUS_SESSION_DIALOG": {
         "ADD_BTN": "Add",
@@ -1156,7 +1179,8 @@
         "S_BACKGROUND_IMAGE_RESELECT_REQUIRED": "Local background image files need to be selected again after a security update.",
         "S_BACKGROUND_IMAGE_TOO_LARGE": "Selected image is too large. Please choose a file smaller than {{maxSizeKb}} KB.",
         "L_THEME_COLOR": "Theme color",
-        "TITLE": "Theme"
+        "TITLE": "Theme",
+        "LOAD_FROM_UNSPLASH": "Load from Unsplash"
       },
       "LAYOUT": {
         "BOARD": "Board",
@@ -1226,7 +1250,8 @@
       "EXACT_ALARM_OPEN_SETTINGS": "Open settings",
       "S_ACTIVE_TASK_DUE": "The task you are currently working on is now due!<br/> ({{title}})",
       "S_IOS_LIMIT": "iOS limits how many reminders an app can set. Yours are set for the next {{days}} days. Later ones follow as you keep using the app.",
-      "S_REMINDER_ERR": "Error for reminder interface"
+      "S_REMINDER_ERR": "Error for reminder interface",
+      "PERMISSION_MISSING": "Reminders need permission to show notifications. Please allow notifications for the app in your device settings."
     },
     "SCHEDULE": {
       "ANY_TIME": "Any time",
@@ -1266,6 +1291,7 @@
       "VIEW_DAY": "View Day",
       "VIEW_MONTH": "View Month",
       "VIEW_WEEK": "View Week",
+      "CALENDAR_WEEK": "Calendar week",
       "NO_TASKS": "Currently there are no tasks. Please add some tasks via the plus (+) button in the top bar.",
       "NOW": "Now",
       "PLAN_END_DAY": "End of {{date}}",
@@ -1282,7 +1308,8 @@
       "TRAY_OVER": "{{time}} over",
       "TRAY_PLANNED": "{{time}} planned",
       "TRAY_SET_TIME": "Set a time",
-      "TRAY_SHOW_LESS": "Show less"
+      "TRAY_SHOW_LESS": "Show less",
+      "CREATE_TASK_FAILED": "Failed to create or schedule task"
     },
     "SEARCH_BAR": {
       "ACTIONS": "Actions",
@@ -1294,7 +1321,8 @@
       "PEEK_HINT": "Shift+Enter previews a task without leaving this page",
       "PLACEHOLDER": "Search for tasks, notes, projects or tags",
       "RESULTS": "Results",
-      "UNAVAILABLE_CONTEXT": "Unavailable context"
+      "UNAVAILABLE_CONTEXT": "Unavailable context",
+      "NO_RESULTS_COMPLETED_HIDDEN": "Only completed or archived tasks match your search. Tick the option above to include them."
     },
     "SIMPLE_COUNTER": {
       "D_CONFIRM_REMOVE": {
@@ -1307,7 +1335,8 @@
         "DAYS": "Days",
         "L_COUNTER": "Count",
         "GOAL_MET": "Goal met",
-        "GOAL_NOT_MET": "Goal not met"
+        "GOAL_NOT_MET": "Goal not met",
+        "EDIT_FOR": "Edit for {{date}}"
       },
       "FORM": {
         "ADD_NEW": "Add simple counter / habit",
@@ -1342,7 +1371,9 @@
         "GOAL_REACHED_1": "You reached your goal for today!",
         "GOAL_REACHED_2": "Current streak duration: "
       },
-      "CONSECUTIVE_DAYS": "consecutive days"
+      "CONSECUTIVE_DAYS": "consecutive days",
+      "COUNTDOWN_FINISHED": "<i>{{title}}</i> is finished!",
+      "COUNT_UP_AND_RESTART": "Count up and restart"
     },
     "SYNC": {
       "A": {
@@ -1357,7 +1388,8 @@
       "BTN_SHOW_DEVICES": "Show Connected Devices",
       "BTN_SYNC_NOW": "Sync Now",
       "C": {
-        "FORCE_UPLOAD": "This will REPLACE all data on the server and on every other device with this device's local copy. Any unsynced changes on those devices will be permanently lost. Continue?"
+        "FORCE_UPLOAD": "This will REPLACE all data on the server and on every other device with this device's local copy. Any unsynced changes on those devices will be permanently lost. Continue?",
+        "FREE_UP_STORAGE": "Free up sync storage? The data on the server and on your other devices is replaced with the data on this device, so syncing can resume. Changes made on other devices that have not reached this device are lost. If another device has newer data, do this there instead."
       },
       "D_AUTH_CODE": {
         "FOLLOW_LINK": "Please open the following link and copy the auth code provided there into the input field below.",
@@ -1418,7 +1450,7 @@
       },
       "D_DEVICES": {
         "BTN_SIGN_OUT_OTHERS": "Sign out other devices",
-        "ERROR_LOADING": "Failed to load connected devices",
+        "ERROR_LOADING": "Couldn't load your connected devices from the sync server. Close this window and try again. If it keeps failing, check your connection and sign-in.",
         "ERROR_SIGN_OUT": "Signing out other devices failed. If the connection dropped mid-request it may still have taken effect — then this device also needs a newly issued token.",
         "LAST_SEEN": "Last sync: {{date}}",
         "NO_DEVICES": "No devices have synced with this account yet.",
@@ -1473,7 +1505,7 @@
         "BTN_RESTORE": "Restore",
         "CONFIRM_MSG": "Are you absolutely sure you want to restore to <strong>{{timestamp}}</strong>?<br><br>This will <strong>completely replace</strong> all your current data and <strong>cannot be undone</strong>.",
         "CONFIRM_TITLE": "Confirm Restore",
-        "ERROR_LOADING": "Failed to load restore points",
+        "ERROR_LOADING": "Couldn't load restore points from the sync server. Close this window and try again. If it keeps failing, check your connection and sign-in.",
         "ERROR_RESTORE": "Failed to restore data",
         "INTRO": "Select a point in time to restore your data to:",
         "LOADING": "Loading restore points...",
@@ -1594,6 +1626,7 @@
         "L_ENCRYPTION_NOTES": "IMPORTANT NOTES: You will need to set the same password on your other devices <strong>BEFORE</strong> the next sync for everything to work. Please select a password that is secure. Please note that <strong>you will NOT be able to access your data, if you forget this password! There is NO recovery possible</strong>, since only you have the key. The encryption will probably be good enough to thwart most attacks, but <strong>there is no guarantee.</strong>",
         "L_ENCRYPTION_PASSWORD": "Encryption Password (DO NOT FORGET IT!)",
         "L_MANUAL_SYNC_ONLY": "Only sync manually (disable automatic sync)",
+        "MANUAL_SYNC_ONLY_DESCRIPTION": "No sync runs at startup. Press sync before editing to pull changes from other devices first.",
         "L_SYNC_INTERVAL": "Sync interval",
         "L_SYNC_PROVIDER": "Sync provider",
         "L_USE_SPLIT_SYNC_FILES": "Surgical sync – Faster syncing using a split ops/snapshot file layout. Turning it on upgrades this sync folder permanently. Other devices may need to turn it on too; Super Productivity versions before 18.14 (an upstream release) cannot sync an upgraded folder.",
@@ -1761,17 +1794,18 @@
         "AUTH_SERVICE_UNAVAILABLE": "The authentication service is temporarily unavailable (HTTP {{status}}). Please try again.",
         "AUTH_SERVICE_UNAVAILABLE_WITH_REFERENCE": "The authentication service is temporarily unavailable (HTTP {{status}}). Please try again. Reference: {{reference}}.",
         "AUTH_SETUP_FAILED": "Failed to set up authentication. Please try again. If it keeps happening, check your connection and report the error details.",
-        "AUTH_TOKEN_REJECTED": "Sync token was rejected by the server: {{reason}}. Please get a new token.",
+        "AUTH_TOKEN_REJECTED": "The sync server rejected this device's sign-in: {{reason}}. If the next sync fails too, choose Configure and sign in again or re-enter your credentials.",
         "BTN_CONFIGURE": "Configure",
         "BTN_FORCE_OVERWRITE": "Force Overwrite",
+        "BTN_FREE_UP_SPACE": "Free up space",
         "BTN_RESOLVE_CONFLICT": "Resolve…",
         "CHANGE_PASSWORD_FAILED": "Failed to change password: {{message}}",
-        "CLOCK_DRIFT_WARNING": "Your device clock appears to be off by {{minutes}} minutes. This may cause sync issues.",
+        "CLOCK_DRIFT_WARNING": "Your device clock appears to be off by {{minutes}} minutes. This may cause sync issues. Turn on automatic date and time in your device settings.",
         "COMPACTION_FAILED": "Database cleanup failed. App may slow down.",
         "CONFLICT_DIALOG_TIMEOUT": "Sync conflict dialog timed out and was cancelled. Sync will retry on next trigger.",
         "CONFLICT_RESOLUTION_FAILED": "Sync conflict resolution failed. Please reload.",
         "DATA_REPAIRED": "Sync cleanup: {{count}} reference(s) resolved",
-        "DECRYPTION_FAILED": "Failed to decrypt synced data. Please check your encryption password.",
+        "DECRYPTION_FAILED": "Synced data could not be decrypted. Re-enter your encryption password to try again.",
         "DEFERRED_ACTION_FAILED": "Some changes made during sync could not be saved yet. The next sync will retry; keep the app open.",
         "DEFERRED_ACTION_PERMANENT_FAILED": "A change could not be saved and sync is paused. Reload to restore the last saved state.",
         "DEFERRED_ACTIONS_STUCK": "Sync seems stuck. Your recent changes are waiting and have not been saved yet. Reloading the app recovers sync but discards them.",
@@ -1780,7 +1814,7 @@
         "ENCRYPTION_PASSWORD_REQUIRED": "Encrypted data received but no encryption password is configured. Please set your encryption password in sync settings.",
         "ENCRYPTION_REQUIRED_FOR_SUPERSYNC": "Encryption is required for SuperSync. Please set an encryption password to continue syncing.",
         "ERROR_CORS": "WebDAV Sync Error: Network request failed.\n\nThis may be a CORS issue. Please ensure:\n• Your WebDAV server allows Cross-Origin requests\n• The server URL is correct and accessible\n• You have a working internet connection",
-        "ERROR_PAYLOAD_TOO_LARGE": "Sync Error: Your data is too large to upload.\n\nThis happens when you have many archived tasks. Your data was NOT synced!\n\nPlease contact support for assistance.",
+        "ERROR_PAYLOAD_TOO_LARGE": "Sync Error: Your data is too large to upload.\n\nThe sync server rejected the upload as too big or too complex. It was NOT synced, but it is still on this device.\n\nPlease report it at https://github.com/ac9492/ultra-tasks/issues so we can help.",
         "ERROR_PERMISSION": "File access denied. Please check your filesystem permissions.",
         "ERROR_PERMISSION_FLATPAK": "File access denied. Grant filesystem permission via Flatseal or use a path inside ~/.var/app/",
         "ERROR_PERMISSION_SNAP": "File access denied. Allow the snap to access your home folder (its home interface) or use a path inside the app's folder under ~/snap/",
@@ -1820,8 +1854,9 @@
         "ONEDRIVE_AUTH_FAILED": "OneDrive sign-in failed at the token step ({{error}}). This usually means your Microsoft Entra app registration isn't set up as a public client. See the <a href=\"https://github.com/ac9492/ultra-tasks/blob/main/docs/wiki/2.09-Configure-Sync-Backend.md#onedrive\" target=\"_blank\" rel=\"noopener\">OneDrive section of the sync setup guide</a>.",
         "OPERATION_PERMANENTLY_FAILED": "Some sync operations failed and could not be applied. Data may be incomplete.",
         "OVERWRITE_SERVER_FAILED": "Failed to overwrite server data: {{message}}",
-        "PARTIAL_APPLY_FAILURE": "Some sync operations failed to apply. Data has been validated.",
+        "PARTIAL_APPLY_FAILURE": "Some downloaded changes could not be applied. Sync is paused to protect your data. Restart the app to retry.",
         "PERSIST_FAILED": "Failed to save changes. State may be inconsistent - please reload.",
+        "PERSIST_STORAGE_OFF": "Changes can't be saved while your device has storage turned off. Anything you enter now will be lost when the app closes.",
         "REMOTE_DATA_TOO_OLD": "Remote data is too old to be processed. Please update your remote app.",
         "REMOTE_NOT_ENCRYPTED": "The synced data is not encrypted, but encryption is enabled on this device, so it was rejected. If you turned off encryption on another device, disable it here too in Sync settings to continue.",
         "REPLAY_LOCAL_OPS_FAILED": "Failed to replay local operations after import. Some recent changes may be lost. Data has been validated.",
@@ -1829,8 +1864,8 @@
         "RESTORE_ERROR": "Failed to restore data",
         "RESTORE_SUCCESS": "Data restored successfully",
         "SERVER_MIGRATION_VALIDATION_FAILED": "Could not migrate data to server - local data validation failed. Please try importing a backup.",
+        "SERVER_STORAGE_FULL": "Sync storage is full. Changes on this device are saved but no longer sync. Freeing up space keeps everything on this device and clears the old sync history on the server.",
         "SPLIT_FORMAT_ENABLE_SETTING": "This sync folder was upgraded to the split-file format. Turn on Surgical sync in Sync settings to continue.",
-        "STORAGE_QUOTA_EXCEEDED": "Sync server storage is full. Your changes are NOT syncing! Please archive old tasks or upgrade your plan.",
         "STORAGE_RECOVERED_AFTER_COMPACTION": "Storage was running low. Old data cleaned up successfully.",
         "SUCCESS_DOWNLOAD": "Synced data from remote",
         "SUCCESS_VIA_BUTTON": "Data successfully synced",
@@ -1841,11 +1876,13 @@
         "UNSUPPORTED_MULTI_ENTITY_CONFLICT": "Sync stopped because some changes cannot be merged safely. Choose Resolve… or sync manually to choose which version to keep. This replaces all data on one side. Please report this code: {{details}}",
         "UPLOAD_ERROR": "Unknown Upload Error (Settings correct?): {{err}}",
         "UPLOAD_REJECTED_REPEATEDLY": "Your changes couldn't be uploaded for several syncs in a row. They stay on this device and sync keeps retrying. If this continues, check your sync server or proxy settings.",
-        "UPLOAD_OPS_REJECTED": "{{count}} operation(s) were permanently rejected by the server and won't be synced.",
+        "UPLOAD_OPS_REJECTED": "The sync server rejected {{count}} change(s), so they will not reach your other devices. If this keeps happening, report it at https://github.com/ac9492/ultra-tasks/issues.",
         "VECTOR_CLOCK_LIMIT_REACHED": "Sync tidied up old device entries ({{originalSize}} → {{maxSize}}). This is normal. To clear them for good: sync all devices, then export and re-import a backup (Settings → Import/Export).",
         "VERSION_TOO_OLD": "Your app version is too old for the synced data. Please update!",
         "VERSION_UNSUPPORTED": "Cannot sync: some synced data is from an app version that is no longer supported. Sync is paused before it; updating the app on your other devices may help.",
-        "WEB_CRYPTO_NOT_AVAILABLE": "Encryption is not available on this device. On Android, encryption requires a secure context (HTTPS) which is not available. Please disable encryption in sync settings or sync from a desktop web browser."
+        "WEB_CRYPTO_NOT_AVAILABLE": "Encryption is not available on this device. On Android, encryption requires a secure context (HTTPS) which is not available. Please disable encryption in sync settings or sync from a desktop web browser.",
+        "DEVICE_STORAGE_FULL": "This device has run out of storage space for the app, so your latest change was not saved. Free up disk space or browser storage, then reload.",
+        "SYNC_BEFORE_CLOSE_FAILED": "Sync before closing failed. Your changes are saved on this device, and sync will try again the next time you open the app."
       },
       "SAFETY_BACKUP": {
         "BTN_CLEAR_ALL": "Clear All",
@@ -1874,6 +1911,10 @@
         "TOOLTIP_DELETE": "Delete this backup",
         "TOOLTIP_REFRESH": "Refresh the backup list",
         "TOOLTIP_RESTORE": "Restore this backup (will replace all current data)"
+      },
+      "D_SIGN_IN": {
+        "START_FAILED_HTTP": "{{host}} answered, but couldn't start sign-in (HTTP {{status}}). Check the server address or try again later.",
+        "START_FAILED_TLS": "Couldn't make a secure (HTTPS) connection to {{host}}. Its certificate may be missing, expired or not yet issued. If you run this server, check its HTTPS setup."
       }
     },
     "TAG": {
@@ -1932,12 +1973,13 @@
         "ADD_EXISTING_TASK": "Add existing task \"{{taskTitle}}\"",
         "DUE_BUTTON": "Schedule",
         "ESTIMATE_BUTTON": "Estimate",
+        "NO_SEARCH_MATCHES": "No matching tasks or issues",
         "NOTE_PLACEHOLDER": "Add a note… (Ctrl+Enter to add task)",
         "NOTE_PLACEHOLDER_TOUCH": "Add a note…",
         "PLACEHOLDER_CREATE": "A task title #tag @16:00 t25m ",
         "PLACEHOLDER_SEARCH": "Add an existing task or issue…",
         "REPEAT_BUTTON": "Repeat",
-        "SEARCH_INFO_TEXT": "Search and add issues and tasks from archive and other projects",
+        "SEARCH_INFO": "Search issues and existing tasks to add here",
         "TAGS_BUTTON": "Tags",
         "TODAY": "Today",
         "TOGGLE_ADD_TOP_OR_BOTTOM": "Toggle adding task to top & bottom of list",
@@ -1951,6 +1993,7 @@
         "TOOLTIP_CLEAR_DATE": "Clear date",
         "TOOLTIP_CLEAR_DEADLINE": "Clear deadline",
         "TOOLTIP_CLEAR_ESTIMATE": "Clear estimate",
+        "TOOLTIP_CLEAR_PRIORITY": "Clear priority",
         "TOOLTIP_CLEAR_REPEAT": "Clear repeat setting",
         "TOOLTIP_CLEAR_TAGS": "Clear tags",
         "TOOLTIP_DISABLE_SEARCH": "Disable issue search (Ctrl+1)",
@@ -1989,7 +2032,8 @@
         "TIME": "Time spent / estimate",
         "TITLE_PLACEHOLDER": "Enter a title",
         "OPEN_IN_FULLSCREEN": "Open in fullscreen",
-        "OPEN_DESCRIPTION_EDITOR": "Open description editor"
+        "OPEN_DESCRIPTION_EDITOR": "Open description editor",
+        "PROJECT": "Project"
       },
       "B": {
         "ADD_ALL_TO_TODAY": "Add all to today",
@@ -2057,7 +2101,8 @@
       "D_CONFIRM_DELETE": {
         "MSG": "Are you sure you want to delete the task \"{{title}}\"?",
         "MSG_PLAINSPACE": "Delete the task \"{{title}}\"? It is also deleted in Plainspace for everyone in the Space.",
-        "OK": "Delete"
+        "OK": "Delete",
+        "MSG_REPEAT_INSTANCE": "Delete only this copy of the recurring task \"{{title}}\"? The recurring task itself is kept. To pause or stop it, open the task's schedule and select Repeat."
       },
       "D_CONFIRM_SHORT_SYNTAX_NEW_TAG": {
         "MSG": "Do you want to create the new tag {{tagsTxt}}?",
@@ -2120,7 +2165,9 @@
         "DEADLINE_REMINDER": "Deadline Reminder",
         "DEADLINE_SECTION": "Deadlines",
         "DELETE": "Delete task",
+        "DISMISS_ALL_REMINDERS": "Dismiss all reminders",
         "DISMISS_ALL_REMINDERS_KEEP_TODAY": "Dismiss All Reminders (Keep in Today)",
+        "DISMISS_REMINDER": "Dismiss reminder",
         "DISMISS_REMINDER_KEEP_TODAY": "Dismiss Reminder (Keep in Today)",
         "KEEP_IN_TODAY": "Keep in Today",
         "DUE_SECTION": "Planned",
@@ -2147,6 +2194,7 @@
         "QA_TODAY": "Schedule today",
         "QA_TOMORROW": "Schedule tomorrow",
         "REMIND_AT": "Remind at",
+        "REMINDER_FOR_THIS_OCCURRENCE": "Reminder for this occurrence",
         "REPEAT": "Repeat",
         "RO_1D": "1 day before it starts",
         "RO_1H": "1 hour before it starts",
@@ -2413,7 +2461,7 @@
         "FIRST_OCCURRENCE": "First one on",
         "FRIDAY": "Friday",
         "INHERIT_SUBTASKS": "Inherit subtasks",
-        "INHERIT_SUBTASKS_DESCRIPTION": "When enabled, subtasks from the most recent copy are recreated in each new copy",
+        "INHERIT_SUBTASKS_DESCRIPTION": "Each new copy starts with the subtasks of the most recent copy, all unchecked. Subtasks you add, rename or delete there change the list for future copies, unless auto-updating is disabled below.",
         "IS_PAUSED": "Paused",
         "IS_PAUSED_DESCRIPTION": "No new copies are added while paused, and dates missed while paused are not added when you resume.",
         "MONDAY": "Monday",
@@ -2447,6 +2495,8 @@
         "QUICK_SETTING": "Repeats",
         "REMIND_AT": "Remind at",
         "REMIND_AT_PLACEHOLDER": "Select when to remind",
+        "DETACH_FOR_DATE": "Separate task for {{date}}",
+        "DETACH_FOR_DATE_TOOLTIP": "Skips this day in the series and adds a normal task for it that you can move and edit. Later changes to the recurring task don't apply to it.",
         "COMPLETE_EARLY_FOR_DATE": "Complete {{date}} early",
         "COMPLETE_EARLY_UNAVAILABLE": "This occurrence could not be completed. Check the current series before trying again.",
         "SKIP_FOR_DATE": "Skip for {{date}}",
@@ -2473,11 +2523,14 @@
         "WEEK_OF_MONTH": "Monthly pattern",
         "WEEKDAY": "Weekday",
         "WEEKDAY_REQUIRED": "Select at least one weekday",
-        "REMOVE_RECURRENCE": "Remove recurrence"
+        "REMOVE_RECURRENCE": "Remove recurrence",
+        "DEADLINE_OFFSET_DAYS": "Deadline (days after each occurrence)",
+        "DEADLINE_OFFSET_DAYS_DESCRIPTION": "Empty for no deadline. 0 = due on the same day."
       },
       "SNACK_NOTES_THIS_OCCURRENCE": "Only this occurrence’s notes changed",
       "USE_NOTES_FROM_NOW_ON": "Use from now on",
-      "SNACK_REPEAT_DIALOG_FAIL": "Could not open repeat config dialog. You can configure it from the task menu."
+      "SNACK_REPEAT_DIALOG_FAIL": "Could not open the recurring task dialog. To set it up, open the task's schedule and select Repeat.",
+      "PREVIEW_HINT": "Preview of a recurring task: it can't be moved. To move only this day, click it and select \"Separate task\"."
     },
     "TASK_VIEW": {
       "CUSTOMIZER": {
@@ -2488,7 +2541,6 @@
         "DEADLINE_TODAY": "Deadline Today",
         "DEADLINE_TOMORROW": "Deadline Tomorrow",
         "ENTER_PROJECT": "Filter Projects",
-        "ENTER_TAG": "Filter Tag",
         "ESTIMATED_TIME": "Estimated Time",
         "FILTER_BY": "Filter By",
         "FILTER_DEADLINE": "Deadline",
@@ -2500,10 +2552,14 @@
         "FILTER_SCHEDULED_DATE": "Planned Date",
         "FILTER_TAG": "Tag",
         "FILTER_TIME_SPENT": "Time Spent",
+        "TAG_FILTER_OR": "Any tag (OR)",
+        "TAG_FILTER_AND": "All tags (AND)",
         "GROUP_BY": "Group By",
         "GROUP_DEADLINE": "Deadline",
         "GROUP_DEADLINE_NONE": "No deadline",
         "GROUP_DEFAULT": "No Group",
+        "GROUP_PRIORITY": "Priority",
+        "GROUP_PRIORITY_NONE": "No priority",
         "GROUP_PROJECT": "Project",
         "GROUP_SCHEDULED_DATE": "Planned Date",
         "GROUP_TAG": "Tag",
@@ -2526,7 +2582,9 @@
         "TIME_2HOUR": "> 2 Hours",
         "TIME_10MIN": "> 10 Minutes",
         "TIME_30MIN": "> 30 Minutes",
-        "TIME_SPENT": "Time Spent"
+        "TIME_SPENT": "Time Spent",
+        "GROUP_TAG_NONE": "No tag",
+        "GROUP_TAG_UNKNOWN": "Unknown tag"
       }
     },
     "TIME_TRACKING": {
@@ -2604,6 +2662,12 @@
         "TRACKING_ON": "Tracking on {{device}}",
         "WAS_TRACKING_ON": "Was tracking on {{device}}"
       },
+      "PLAY_BTN": {
+        "TOOLTIP": "Tracking on {{device}} – click to continue here or stop it"
+      },
+      "D": {
+        "CONTINUE_HERE": "Continue here"
+      },
       "B": {
         "MOVED_TO": "Tracking moved to {{device}} – stopped “{{title}}” here"
       },
@@ -2618,6 +2682,7 @@
         "DAYS_WORKED": "Days worked:",
         "EXPORT_DATA": "Export data",
         "MONTH_WORKED": "Months worked:",
+        "NO_TIME_RECORDED": "No time recorded yet. Start the timer on a task, or add time to a task manually.",
         "REPEATING_TASK": "Recurring task",
         "RESTORE_TASK_FROM_ARCHIVE": "Restore task from archive",
         "TASKS": "Tasks",
@@ -2666,7 +2731,8 @@
         "ROUND_TIME_WORKED_TO": "Round time worked to",
         "SAVE_TO_FILE": "Save to file",
         "SEPARATE_TASKS_BY": "Separate tasks by",
-        "SHOW_AS_TEXT": "Show as text"
+        "SHOW_AS_TEXT": "Show as text",
+        "TIME_PER_PROJECT": "Time per project"
       },
       "WEEK": {
         "EXPORT": "Export Week Data",
@@ -2826,6 +2892,46 @@
       "MORE": "More actions",
       "REFRESH": "Refresh selected",
       "Q_LINEAR": "Linear can receive and send completion, title and description changes. Completing uses the team’s completed state, not its cancelled state. Creating an issue requires a team; an optional project is selected separately. Other workflow states and project membership stay intact."
+    },
+    "TOUR": {
+      "CLOSE_BAR_TITLE": "Close the Add Task Bar",
+      "CLOSE_BAR_TXT": "Press the <kbd>Escape</kbd> key to close the Add Task Bar.",
+      "CREATE_TITLE": "Create a task",
+      "CREATE_TRY": "Try creating a task with a planned date and time estimate:",
+      "CREATE_TRY_ENTER": "Type it into the Add Task Bar and press <kbd>Enter</kbd>.",
+      "CREATE_TRY_EXAMPLE": "Prepare demo",
+      "CREATE_TXT": "Tasks can be created from the Add Task Bar. It also understands short syntax, so you can set useful details while typing the task title.",
+      "END": "End tour",
+      "KB_ADD": "Let's add a couple of tasks. Press {{key}}.",
+      "KB_DETAILS_TITLE": "Open, close and navigate the task details",
+      "KB_DETAILS_TXT": "<p>You can open the task details panel for a task by pressing <kbd>→</kbd> while it is focused.</p><p>You can close it again by pressing <kbd>←</kbd>.</p><p>You can also navigate and activate its items by using the arrow keys <kbd>→</kbd> <kbd>↑</kbd> and <kbd>↓</kbd>.</p><p>You can leave most contexts that open up this way by pressing <kbd>Escape</kbd>.</p>",
+      "KB_DONE_TITLE": "🎉 Congratulations! 🎉",
+      "KB_DONE_TXT": "<p>This concludes the keyboard navigation tour. Remember that you can always start it again via the Help button in the menu.</p><p>The best way to get familiar with the app is to play around with it. Have fun! 😄</p>",
+      "KB_EDIT_TITLE": "Edit the task title",
+      "KB_EDIT_TXT": "You can edit the task by pressing <kbd>Enter</kbd>.",
+      "KB_ENTER_TITLE": "Enter a title!",
+      "KB_ENTER_TXT": "Enter the title you want to give your task and hit the <kbd>Enter</kbd> key. <strong>Do this a couple of times until you have at least 4 tasks with different titles</strong>.",
+      "KB_FOCUSED_TITLE": "A focused task",
+      "KB_FOCUSED_TXT": "Do you see the <span class=\"shepherd-colored-border\">colored border</span> around the first task? This means the task is focused. To unfocus it, click somewhere else.",
+      "KB_INTRO": "<p>The most efficient way to use Ultra Tasks is with its keyboard shortcuts. Don't worry, there are just a handful of important ones :)</p><p>You can configure most of them under {{path}}, but let's start with something more practical.</p>",
+      "KB_LOST_TITLE": "Focusing tasks",
+      "KB_LOST_TXT": "If you lose focus, you can always use the {{key}} key to go to the main list view and focus the first task.",
+      "KB_MORE_TITLE": "More task shortcuts",
+      "KB_MORE_TXT": "There are more shortcuts for a focused task. You find them all under {{path}}. The most useful are probably:",
+      "KB_MOVE_TITLE": "Moving tasks around",
+      "KB_MOVE_TXT": "You can move the focused task itself around by pressing {{up}} and {{down}}.",
+      "KB_NAVIGATE_TITLE": "Moving around",
+      "KB_NAVIGATE_TXT": "When a task is focused, you can navigate to other tasks by pressing the arrow keys <kbd>↑</kbd> and <kbd>↓</kbd>.",
+      "KB_TITLE": "Keyboard navigation",
+      "OPEN_ADD_TASK_BAR": "Open Add Task Bar",
+      "SYNTAX_ALSO": "You can also use:",
+      "SYNTAX_DEADLINE": "<code>!friday</code> or <code>!14:30</code> to set a deadline",
+      "SYNTAX_PLAN": "<code>@friday</code> or <code>@16:00</code> to plan a task",
+      "SYNTAX_PROJECT": "<code>+project</code> to assign a project",
+      "SYNTAX_RESULT": "The example title is cleaned up automatically. With the default short syntax settings, <code>@tomorrow</code> plans the task for tomorrow and <code>30m</code> sets a 30 minute estimate.",
+      "SYNTAX_SETTINGS_TITLE": "Short syntax settings",
+      "SYNTAX_SETTINGS_TXT": "<p>You can enable or disable the individual short syntax options under {{path}}.</p><p>This how-to stays available from the Help menu whenever you want to try it again.</p>",
+      "SYNTAX_TAG": "<code>#tag</code> to add a tag"
     }
   },
   "FILE_IMEX": {
@@ -2878,7 +2984,8 @@
     "S_ERR_MS_TODO_IMPORT_OPEN": "Could not open the Microsoft To Do importer",
     "S_ERR_TODOIST_IMPORT_OPEN": "Could not open the Todoist importer",
     "S_IMPORT_FROM_URL_ERR_DECODE": "Error: Could not decode the URL parameter for import. Please ensure it is correctly formatted.",
-    "URL_PLACEHOLDER": "Enter URL to import from"
+    "URL_PLACEHOLDER": "Enter URL to import from",
+    "S_BACKUP_SAVED_TO": "Backup saved to {{path}}"
   },
   "G": {
     "ADD": "Add",
@@ -2941,7 +3048,9 @@
     "YESTERDAY": "Yesterday",
     "OPEN_EMOJI_PICKER": "Open system emoji picker",
     "MOVE_UP": "Move up",
-    "MOVE_DOWN": "Move down"
+    "MOVE_DOWN": "Move down",
+    "PANEL_CLOSE_OR_RESIZE": "Close panel or drag to resize",
+    "PANEL_RESIZE": "Resize panel"
   },
   "GCF": {
     "APP_FEATURES": {
@@ -3017,6 +3126,7 @@
       "BROWSER_WARNING": "Due to cross-origin and WebView restrictions <b>this will likely NOT work with the web browser or Android app versions of Ultra Tasks.<br /> Please <a href=\"https://github.com/ac9492/ultra-tasks/releases/latest\">download the desktop version</a> to use this feature!</b>",
       "CAL_COLOR": "Calendar color",
       "CAL_PATH": "URL of the iCal source",
+      "CAL_NAME": "Displayed name (optional)",
       "CHECK_UPDATES": "Check for remote updates every X",
       "DISABLE_FOR_WEB_APP": "Disable in web or Android app",
       "FILTER_EXCLUDE_REGEX": "Exclude events matching regex (optional)",
@@ -3080,8 +3190,11 @@
     },
     "FOCUS_MODE_LOCAL": {
       "HELP": "These settings apply only to this device and are not synced.",
+      "L_IS_FOCUS_WINDOW_ON_SESSION_END": "Bring the app window to the front when a focus session or break ends",
       "L_IS_LOOP_BREAK_END_ALARM": "Loop the break-end sound until I dismiss the break (this device only)",
-      "TITLE": "Focus mode (this device)"
+      "TITLE": "Focus mode (this device)",
+      "L_IS_NOTIFY_ON_SESSION_END": "Show a browser notification when a Pomodoro session or break ends",
+      "S_NOTIFICATION_PERMISSION_DENIED": "Notifications are not allowed for this site. Allow them in your browser to use this option."
     },
     "TASK_WIDGET": {
       "TITLE": "Task widget",
@@ -3446,7 +3559,9 @@
         "ADJUSTED_LIGHT": "Adjusted so text and controls stay readable. Light mode keeps light backgrounds.",
         "ADJUSTED_DARK": "Adjusted so text and controls stay readable. Dark mode keeps dark backgrounds.",
         "ADJUSTED_TO": "Shown as {{color}}"
-      }
+      },
+      "IS_AUTO_START_ON_SYSTEM_STARTUP": "Start on system startup",
+      "IS_HIDE_NAV_TASK_COUNT": "Hide task count badges in the sidebar"
     },
     "POMODORO": {
       "BREAK_DURATION": "Short break duration",
@@ -3464,8 +3579,8 @@
       "IS_FOCUS_WINDOW": "Focus application window when reminder is triggered",
       "NOTIFY_ON_DUE_DATE": "Show notifications for tasks planned for today",
       "TITLE": "Reminders",
-      "USE_ALARM_STYLE_REMINDERS": "Use alarm-style notifications (Android only)",
-      "USE_ALARM_STYLE_REMINDERS_DESCRIPTION": "When enabled, reminders use louder alarm sounds and more intrusive notifications. Recommended for critical reminders."
+      "USE_ALARM_STYLE_REMINDERS": "Use alarm-style reminders",
+      "USE_ALARM_STYLE_REMINDERS_DESCRIPTION": "When enabled, reminders use louder alarm sounds and more intrusive notifications. On desktop, a bell rings until you act on the reminder (at most 10 minutes) and the window comes to the front. Recommended for critical reminders."
     },
     "SCHEDULE": {
       "HELP": "The calendar feature provides you with a quick overview over how your planned tasks play out over time. You can find it in the left hand menu under <a href='#/schedule'>'Calendar'</a>. ",
@@ -3598,16 +3713,21 @@
     "GLOBAL_SHORTCUT_CONFLICT": "{{shortcut}} is not available as a system-wide shortcut. Another app may already be using it. Pick a different one in Settings → Keyboard shortcuts.",
     "GLOBAL_SHORTCUT_CONFLICT_BTN": "Change shortcut",
     "NAVIGATE_TO_TASK_ERR": "Could not focus the task. Did you delete it?",
+    "NAVIGATE_TO_TASK_FILTERED": "This task is hidden by the current filter",
+    "NAVIGATE_TO_TASK_FILTERED_BTN": "Clear filter",
     "NO_TASKS_TO_COPY": "No tasks to copy",
     "NO_TASKS_TO_UNPLAN": "No tasks to unschedule",
     "OPEN_SETTINGS_ERROR": "Could not open settings",
-    "PERSISTENCE_DISALLOWED": "Data will not be persisted permanently. Be aware that this can lead to data loss!",
+    "PERSISTENCE_DISALLOWED": "Your browser may clear this app's data when storage runs low. Set up sync or export a backup to keep it safe.",
     "PERSISTENCE_ERROR": "Error when requesting to persist data: {{err}}",
     "SAVE_BLOCKED_DURING_SYNC": "Sync in progress - some changes may need to be re-saved",
     "SHARE_FAILED": "Sharing failed. Please copy manually.",
     "SHARE_FAILED_FALLBACK": "Sharing failed. Copied to clipboard instead.",
     "SHARE_UNAVAILABLE_FALLBACK": "Copied to clipboard.",
-    "UNPLANNED_TODAY_TASKS": "Unplanned all tasks from Today"
+    "UNPLANNED_TODAY_TASKS": "Unplanned all tasks from Today",
+    "PERSISTENCE_DISALLOWED_SET_UP_SYNC": "Set up sync",
+    "SHARED": "Shared successfully!",
+    "SHARE_OPENING": "Opening share window..."
   },
   "GPB": {
     "JIRA_LOAD_ISSUE": "Jira: Load issue data...",
@@ -3751,7 +3871,8 @@
       "TASK_SWIPE_LEFT_TOUCH": "Swipe task left for more actions",
       "TODAY_AND_INBOX": "This task is planned for today, so it shows in {{todayIcon}} <b>Today</b>. Tasks without a project of your own stay in {{inboxIcon}} <b>Inbox</b>.",
       "OR_PRESS": "or press",
-      "SKIP_ARIA": "Close tip"
+      "SKIP_ARIA": "Close tip",
+      "OR_IMPORT": "or import from another app"
     },
     "TOUR": {
       "ADD_SUBTASK": "Break it down: right-click the task and pick {{subtaskIcon}} <b>Add subtask</b>",
@@ -3763,8 +3884,8 @@
       "PLANNER": "Plan the next days in {{plannerIcon}} <b>Upcoming</b>",
       "TASK_MENU_TOUCH": "Swipe a task left for its menu: {{playIcon}} <b>Start tracking time</b>, {{subtaskIcon}} <b>Add subtask</b>",
       "TASK_MENU_TOUCH_NO_TRACKING": "Swipe a task left for its menu, e.g. {{subtaskIcon}} <b>Add subtask</b>",
-      "TIMER_RUNNING": "Timer's running. Press {{playIcon}} again or <kbd>{{key}}</kbd> to pause.",
-      "TIMER_RUNNING_TOUCH": "Timer's running. Tap {{playIcon}} at the top to pause.",
+      "TIMER_RUNNING": "Timer's running. Press {{pauseIcon}} or <kbd>{{key}}</kbd> to pause.",
+      "TIMER_RUNNING_TOUCH": "Timer's running. Tap {{pauseIcon}} at the top to pause.",
       "TRACK_TIME": "Hover over the task and press {{playIcon}} to track time"
     },
     "WANT_MORE": {
@@ -3819,7 +3940,7 @@
     "ROUND_UP_15M": "Round UP all tasks to 15 minutes",
     "ROUND_UP_30M": "Round UP all tasks to 30 minutes",
     "SAVE_AND_GO_HOME": "Finish the day",
-    "SAVE_AND_GO_HOME_TOOLTIP": "Move all completed tasks to the archive (worklog) and optionally sync all data and close the app.",
+    "SAVE_AND_GO_HOME_TOOLTIP": "Move all completed tasks to the archive (you can find them again in History) and optionally sync all data and close the app.",
     "START_END": "Start – End",
     "SUMMARY_FOR": "Daily Summary for {{dayStr}}",
     "TASKS_COMPLETED": "Tasks Completed",
@@ -4013,6 +4134,7 @@
     "PLUGIN_INSTALLED": "Plugin \"{{name}}\" installed",
     "PLUGIN_JS_NOT_FOUND": "Plugin JavaScript file (plugin.js) not found in ZIP file",
     "PROJECT_DOES_NOT_EXIST": "Project does not exist",
+    "PROJECT_NAVIGATION_BLOCKED": "Could not open the project right now",
     "PROJECT_NOT_FOUND": "Project \"{{contextId}}\" not found",
     "RECOMMENDATION": "Only install plugins from trusted sources and review their code if possible. Always backup your data before installing new plugins!",
     "REMOVE": "Remove",
@@ -4417,6 +4539,9 @@
       "isPauseTrackingDuringBreak": "Pause the task timer while taking a focus-mode break.",
       "isShowPreparation": "Show a preparation step before starting a focus session.",
       "isManualBreakStart": "Wait for you to start the break after a focus session finishes.",
+      "isNotifyOnSessionEnd": "Get a browser notification when a focus session or break ends on this device.",
+      "isFocusWindowOnSessionEnd": "Bring the app forward when a focus session or break ends on this device.",
+      "isHideNavTaskCount": "Hide the open-task numbers next to projects, tags and Inbox.",
       "isLoopBreakEndAlarm": "Repeat the break-end sound until you dismiss it on this device.",
       "isTakeABreakEnabled": "Remind you to take a break after working for a while.",
       "isLockScreen": "Lock the desktop screen when a break reminder triggers.",
@@ -4550,7 +4675,8 @@
     "E_MAX_LENGTH": "Must be max {{val}} characters long",
     "E_MIN": "Must not be smaller than {{val}}",
     "E_MIN_LENGTH": "Must be at least {{val}} characters long",
-    "E_REQUIRED": "This field is required"
+    "E_REQUIRED": "This field is required",
+    "E_PATTERN": "Invalid input"
   },
   "WW": {
     "ADD_MORE": "Add more",
@@ -4812,5 +4938,10 @@
     "ERROR_EMAIL": "The verification email could not be sent. Try again.",
     "ERROR_RESEND_SOON": "Wait a moment before asking for another code.",
     "ERROR_RESEND_LIMIT": "No more codes can be sent for this sign-in. Use the latest code, or go back and sign in again."
+  },
+  "DIALOG_SHARE": {
+    "COPY_TEXT": "Copy text",
+    "MASTODON_INSTANCE": "Mastodon instance",
+    "SYSTEM_SHARE": "System share"
   }
 }

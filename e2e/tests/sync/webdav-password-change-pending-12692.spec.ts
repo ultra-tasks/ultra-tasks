@@ -191,9 +191,7 @@ test.describe('@webdav password change with unsynced changes #12692', () => {
         { ...WEBDAV_CONFIG_TEMPLATE, ...otherFolder, password: NEW_PASSWORD },
         { isReconfigure: true },
       );
-      expect(
-        await waitForSyncComplete(b.page, b.sync, 30000, { expectConflict: true }),
-      ).toBe('conflict');
+      expect(await waitForSyncComplete(b.page, b.sync, 30000)).toBe('conflict');
       expect(await pendingOpCount(b.page)).toBeGreaterThan(0);
     } finally {
       await closeContextsSafely(...contexts);

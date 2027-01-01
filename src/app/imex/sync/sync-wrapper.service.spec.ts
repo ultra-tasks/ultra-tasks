@@ -64,6 +64,7 @@ import { TestClient } from '../../op-log/testing/integration/helpers/test-client
 import type { SyncProviderBase } from '../../op-log/sync-providers/provider.interface';
 import type { MatDialogRef } from '@angular/material/dialog';
 import { DialogGetAndEnterAuthCodeComponent } from './dialog-get-and-enter-auth-code/dialog-get-and-enter-auth-code.component';
+import { DIALOG_AUTO_FOCUS_TYPING } from '../../util/dialog-auto-focus';
 
 describe('SyncWrapperService', () => {
   let service: SyncWrapperService;
@@ -454,6 +455,7 @@ describe('SyncWrapperService', () => {
       expect(mockSnackService.open).toHaveBeenCalledTimes(1);
       expect(mockMatDialog.open).toHaveBeenCalledWith(jasmine.any(Function), {
         data: { providerType: 'supersync', initialSetup: false },
+        autoFocus: DIALOG_AUTO_FOCUS_TYPING,
       });
     });
 
@@ -475,6 +477,7 @@ describe('SyncWrapperService', () => {
       // enter-password flow owns recovery for a peer-encrypted remote.
       expect(mockMatDialog.open).not.toHaveBeenCalledWith(jasmine.any(Function), {
         data: { providerType: 'supersync', initialSetup: false },
+        autoFocus: DIALOG_AUTO_FOCUS_TYPING,
       });
       expect(mockMatDialog.open).toHaveBeenCalledWith(
         DialogEnterEncryptionPasswordComponent,
@@ -613,6 +616,40 @@ describe('SyncWrapperService', () => {
   });
 
   describe('configuredAuthForSyncProviderIfNecessary()', () => {
+    [
+      { force: false, syncs: 0, title: 'leaves the sync to the caller on first setup' },
+      { force: true, syncs: 1, title: 'syncs by itself after a forced re-auth' },
+    ].forEach(({ force, syncs, title }) => {
+      it(
+        title,
+        fakeAsync(() => {
+          mockProviderManager.getProviderById.and.resolveTo({
+            id: SyncProviderId.Dropbox,
+            isReady: async () => false,
+            privateCfg: { load: async () => null },
+            getAuthHelper: async () => ({
+              authUrl: 'https://www.dropbox.com/oauth2/authorize',
+              codeVerifier: 'code-verifier',
+              verifyCodeChallenge: async () => ({ accessToken: 'a', refreshToken: 'r' }),
+            }),
+          } as unknown as SyncProviderBase<SyncProviderId.Dropbox>);
+          mockMatDialog.open.and.returnValue({
+            afterClosed: () => of('auth-code'),
+          } as unknown as MatDialogRef<DialogGetAndEnterAuthCodeComponent>);
+          const syncSpy = spyOn(service, 'sync').and.resolveTo('HANDLED_ERROR');
+          let result: { wasConfigured: boolean } | undefined;
+
+          service
+            .configuredAuthForSyncProviderIfNecessary(SyncProviderId.Dropbox, force)
+            .then((r) => (result = r));
+          tick(2000);
+
+          expect(result).toEqual({ wasConfigured: true });
+          expect(syncSpy).toHaveBeenCalledTimes(syncs);
+        }),
+      );
+    });
+
     it('shows a temporary service error with the Dropbox request ID for HTTP 504', async () => {
       const headers = new Headers();
       headers.set('X-Dropbox-Request-Id', '<b>dbx-request-123</b>&"');
@@ -1556,14 +1593,17 @@ describe('SyncWrapperService', () => {
       expect(mockSnackService.open).not.toHaveBeenCalled();
     });
 
+    // On auto-sync the CORS hint stays silent: on the web a dropped connection
+    // looks the same (#12000). show-setup-hint.spec.ts covers that case.
     it('should handle PotentialCorsError with snack message', async () => {
       mockSyncService.downloadRemoteOps.and.returnValue(
         Promise.reject(new PotentialCorsError('https://example.com')),
       );
 
-      const result = await service.sync();
+      const result = await service.sync(true);
 
       expect(result).toBe('HANDLED_ERROR');
+      expect(mockProviderManager.setSyncStatus).toHaveBeenCalledWith('ERROR');
       expect(mockSnackService.open).toHaveBeenCalledWith(
         jasmine.objectContaining({
           type: 'ERROR',

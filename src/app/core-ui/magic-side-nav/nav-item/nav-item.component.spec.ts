@@ -1,17 +1,51 @@
-import { Component, signal } from '@angular/core';
+import {
+  CUSTOM_ELEMENTS_SCHEMA,
+  Component,
+  input,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { MatMenu, MatMenuItem } from '@angular/material/menu';
+import { CdkDragPlaceholder } from '@angular/cdk/drag-drop';
+import { MatIconButton } from '@angular/material/button';
+import { MatIcon } from '@angular/material/icon';
+import { MatMenu, MatMenuItem, MatMenuModule } from '@angular/material/menu';
+import { MatTooltip } from '@angular/material/tooltip';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { By } from '@angular/platform-browser';
-import { provideRouter } from '@angular/router';
-import { provideMockStore } from '@ngrx/store/testing';
-import { TranslateModule } from '@ngx-translate/core';
+import { provideRouter, RouterLink, RouterModule } from '@angular/router';
+import { provideMockStore, MockStore } from '@ngrx/store/testing';
+import { TranslateModule, TranslateService, TranslatePipe } from '@ngx-translate/core';
 
 import { NavItemComponent } from './nav-item.component';
+import { WorkContextMenuComponent } from '../../work-context-menu/work-context-menu.component';
 import { GlobalThemeService } from '../../../core/theme/global-theme.service';
 import { MagicNavConfigService } from '../magic-nav-config.service';
-import { selectAllDoneIds } from '../../../features/tasks/store/task.selectors';
+import {
+  selectAllTasks,
+  selectDueTaskCounts,
+  selectOpenTaskIds,
+} from '../../../features/tasks/store/task.selectors';
+import { selectArchivedProjectIds } from '../../../features/project/store/project.selectors';
+import { DEFAULT_TASK, Task } from '../../../features/tasks/task.model';
+import {
+  WorkContextCommon,
+  WorkContextType,
+} from '../../../features/work-context/work-context.model';
 import { ContextMenuComponent } from '../../../ui/context-menu/context-menu.component';
+import { PluginIconComponent } from '../../../plugins/ui/plugin-icon/plugin-icon.component';
+
+@Component({
+  selector: 'work-context-menu',
+  template: `<mat-menu></mat-menu>`,
+  imports: [MatMenu],
+  standalone: true,
+})
+class WorkContextMenuStubComponent {
+  readonly contextId = input<string>();
+  readonly contextType = input<WorkContextType>();
+  readonly menu = viewChild.required(MatMenu);
+}
 
 @Component({
   template: `
@@ -45,9 +79,14 @@ describe('NavItemComponent group header', () => {
     await TestBed.configureTestingModule({
       imports: [HostComponent, NoopAnimationsModule, TranslateModule.forRoot()],
       providers: [
-        provideMockStore({ selectors: [{ selector: selectAllDoneIds, value: [] }] }),
+        provideMockStore({
+          selectors: [{ selector: selectOpenTaskIds, value: new Set<string>() }],
+        }),
         { provide: GlobalThemeService, useValue: { registerSvgIcon: () => undefined } },
-        { provide: MagicNavConfigService, useValue: {} },
+        {
+          provide: MagicNavConfigService,
+          useValue: { isHideNavTaskCount: signal(false) },
+        },
       ],
     }).compileComponents();
 
@@ -116,9 +155,14 @@ describe('NavItemComponent row menu', () => {
       imports: [FeatureRowHostComponent, NoopAnimationsModule, TranslateModule.forRoot()],
       providers: [
         provideRouter([]),
-        provideMockStore({ selectors: [{ selector: selectAllDoneIds, value: [] }] }),
+        provideMockStore({
+          selectors: [{ selector: selectOpenTaskIds, value: new Set<string>() }],
+        }),
         { provide: GlobalThemeService, useValue: { registerSvgIcon: () => undefined } },
-        { provide: MagicNavConfigService, useValue: {} },
+        {
+          provide: MagicNavConfigService,
+          useValue: { isHideNavTaskCount: signal(false) },
+        },
       ],
     }).compileComponents();
 
@@ -144,10 +188,6 @@ describe('NavItemComponent row menu', () => {
   });
 });
 
-import { TranslateService } from '@ngx-translate/core';
-import { MockStore } from '@ngrx/store/testing';
-import { selectDueTaskCounts } from '../../../features/tasks/store/task.selectors';
-import { WorkContextType } from '../../../features/work-context/work-context.model';
 import { TODAY_TAG } from '../../../features/tag/tag.const';
 
 describe('NavItemComponent Today count', () => {
@@ -161,14 +201,22 @@ describe('NavItemComponent Today count', () => {
         provideRouter([]),
         provideMockStore({
           selectors: [
-            { selector: selectAllDoneIds, value: ['done'] },
+            { selector: selectOpenTaskIds, value: new Set(['one']) },
             { selector: selectDueTaskCounts, value: { today: 8, overdue: 7, total: 15 } },
           ],
         }),
         { provide: GlobalThemeService, useValue: { registerSvgIcon: () => undefined } },
-        { provide: MagicNavConfigService, useValue: {} },
+        {
+          provide: MagicNavConfigService,
+          useValue: { isHideNavTaskCount: signal(false) },
+        },
       ],
-    }).compileComponents();
+    })
+      .overrideComponent(NavItemComponent, {
+        remove: { imports: [WorkContextMenuComponent] },
+        add: { imports: [WorkContextMenuStubComponent] },
+      })
+      .compileComponents();
     const translate = TestBed.inject(TranslateService);
     translate.setTranslation('en', {
       G: { TODAY_TASK_COUNT: '{{today}} today · {{overdue}} overdue' },
@@ -259,9 +307,14 @@ describe('NavItemComponent account attention', () => {
       imports: [NavItemComponent, NoopAnimationsModule, TranslateModule.forRoot()],
       providers: [
         provideRouter([]),
-        provideMockStore({ selectors: [{ selector: selectAllDoneIds, value: [] }] }),
+        provideMockStore({
+          selectors: [{ selector: selectOpenTaskIds, value: new Set<string>() }],
+        }),
         { provide: GlobalThemeService, useValue: { registerSvgIcon: () => undefined } },
-        { provide: MagicNavConfigService, useValue: {} },
+        {
+          provide: MagicNavConfigService,
+          useValue: { isHideNavTaskCount: signal(false) },
+        },
         {
           provide: AccountSyncStatusService,
           useValue: { needsAttention, status: () => ({ severity: 'warning' }) },
@@ -312,5 +365,234 @@ describe('NavItemComponent account attention', () => {
 
     expect(row().querySelector('account-attention-badge')).toBeNull();
     expect(row().hasAttribute('aria-describedby')).toBeFalse();
+  });
+});
+
+@Component({
+  template: `
+    <nav-item
+      [workContext]="project"
+      [type]="WorkContextType.PROJECT"
+    ></nav-item>
+    <nav-item
+      [workContext]="tag"
+      [type]="WorkContextType.TAG"
+    ></nav-item>
+  `,
+  imports: [NavItemComponent],
+})
+class WorkContextRowsHostComponent {
+  readonly WorkContextType = WorkContextType;
+  readonly project = {
+    id: 'project',
+    title: 'Project',
+    taskIds: ['open-task', 'another-open-task', 'done-task', 'missing-task'],
+    advancedCfg: {},
+    theme: {},
+  } as unknown as WorkContextCommon;
+  readonly tag = {
+    id: 'tag',
+    title: 'Tag',
+    taskIds: ['open-task'],
+    advancedCfg: {},
+    theme: {},
+  } as unknown as WorkContextCommon;
+}
+
+describe('NavItemComponent task count badges', () => {
+  let fixture: ComponentFixture<WorkContextRowsHostComponent>;
+  let store: MockStore;
+  const hideNavTaskCount = signal<boolean | undefined>(false);
+
+  beforeEach(async () => {
+    hideNavTaskCount.set(false);
+    await TestBed.configureTestingModule({
+      imports: [
+        WorkContextRowsHostComponent,
+        NoopAnimationsModule,
+        TranslateModule.forRoot(),
+      ],
+      providers: [
+        provideMockStore({
+          selectors: [{ selector: selectOpenTaskIds, value: new Set(['open-task']) }],
+        }),
+        { provide: GlobalThemeService, useValue: {} },
+        {
+          provide: MagicNavConfigService,
+          useValue: { isHideNavTaskCount: hideNavTaskCount },
+        },
+        provideRouter([]),
+      ],
+    })
+      .overrideComponent(NavItemComponent, {
+        set: {
+          imports: [
+            RouterLink,
+            RouterModule,
+            CdkDragPlaceholder,
+            MatIconButton,
+            MatIcon,
+            MatMenuItem,
+            MatMenuModule,
+            MatTooltip,
+            TranslatePipe,
+            PluginIconComponent,
+            WorkContextMenuStubComponent,
+          ],
+          schemas: [CUSTOM_ELEMENTS_SCHEMA],
+        },
+      })
+      .compileComponents();
+    fixture = TestBed.createComponent(WorkContextRowsHostComponent);
+    store = TestBed.inject(MockStore);
+    fixture.detectChanges();
+  });
+
+  const badges = (): HTMLElement[] =>
+    Array.from(fixture.nativeElement.querySelectorAll('.task-count'));
+  const rows = (): HTMLElement[] =>
+    Array.from(fixture.nativeElement.querySelectorAll('button.nav-link'));
+  const rowTaskClasses = (): boolean[] =>
+    rows().map((row) => row.classList.contains('has-tasks'));
+
+  it('shows the correct open-task count for projects and tags when false', () => {
+    expect(badges().map((badge) => badge.textContent?.trim())).toEqual(['1', '1']);
+    expect(rowTaskClasses()).toEqual([true, true]);
+  });
+
+  it('shows badges for projects and tags when the setting is undefined', () => {
+    hideNavTaskCount.set(undefined);
+    fixture.detectChanges();
+    expect(badges().length).toBe(2);
+    expect(rowTaskClasses()).toEqual([true, true]);
+  });
+
+  it('hides badges for projects and tags when the setting is true', () => {
+    hideNavTaskCount.set(true);
+    fixture.detectChanges();
+    expect(badges().length).toBe(0);
+    expect(rowTaskClasses()).toEqual([false, false]);
+  });
+
+  it('reacts to setting and task count changes', () => {
+    hideNavTaskCount.set(true);
+    fixture.detectChanges();
+    expect(badges().length).toBe(0);
+    expect(rowTaskClasses()).toEqual([false, false]);
+
+    hideNavTaskCount.set(false);
+    fixture.detectChanges();
+    expect(badges().map((badge) => badge.textContent?.trim())).toEqual(['1', '1']);
+    expect(rowTaskClasses()).toEqual([true, true]);
+
+    store.overrideSelector(
+      selectOpenTaskIds,
+      new Set(['open-task', 'another-open-task']),
+    );
+    store.refreshState();
+    fixture.detectChanges();
+    expect(badges().map((badge) => badge.textContent?.trim())).toEqual(['2', '1']);
+    expect(rowTaskClasses()).toEqual([true, true]);
+
+    hideNavTaskCount.set(true);
+    fixture.detectChanges();
+    expect(badges().length).toBe(0);
+    expect(rowTaskClasses()).toEqual([false, false]);
+
+    hideNavTaskCount.set(false);
+    fixture.detectChanges();
+    expect(badges().map((badge) => badge.textContent?.trim())).toEqual(['2', '1']);
+    expect(rowTaskClasses()).toEqual([true, true]);
+  });
+});
+
+describe('NavItemComponent open-task count', () => {
+  let fixture: ComponentFixture<NavItemComponent>;
+  let store: MockStore;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      imports: [NavItemComponent, TranslateModule.forRoot()],
+      providers: [
+        provideMockStore({
+          selectors: [
+            {
+              selector: selectAllTasks,
+              value: [
+                {
+                  ...DEFAULT_TASK,
+                  id: 'active-open',
+                  projectId: 'active',
+                  isDone: false,
+                  subTaskIds: [],
+                },
+                {
+                  ...DEFAULT_TASK,
+                  id: 'active-done',
+                  projectId: 'active',
+                  isDone: true,
+                  subTaskIds: [],
+                },
+                {
+                  ...DEFAULT_TASK,
+                  id: 'archived-open',
+                  projectId: 'archived',
+                  isDone: false,
+                  subTaskIds: [],
+                },
+                {
+                  ...DEFAULT_TASK,
+                  id: 'archived-done',
+                  projectId: 'archived',
+                  isDone: true,
+                  subTaskIds: [],
+                },
+              ] as Task[],
+            },
+            { selector: selectArchivedProjectIds, value: new Set(['archived']) },
+          ],
+        }),
+        { provide: GlobalThemeService, useValue: {} },
+        {
+          provide: MagicNavConfigService,
+          useValue: { isHideNavTaskCount: signal(false) },
+        },
+      ],
+    }).overrideComponent(NavItemComponent, { set: { template: '', imports: [] } });
+    fixture = TestBed.createComponent(NavItemComponent);
+    store = TestBed.inject(MockStore);
+    fixture.componentRef.setInput('workContext', {
+      id: 'tag',
+      title: 'Tag',
+      advancedCfg: {},
+      theme: {},
+      taskIds: [
+        'active-open',
+        'active-done',
+        'archived-open',
+        'archived-done',
+        'missing',
+      ],
+    });
+    fixture.detectChanges();
+  });
+
+  it('counts only existing undone tasks in active projects', () => {
+    expect(fixture.componentInstance.nrOfOpenTasks()).toBe(1);
+  });
+
+  it('updates after archiving and unarchiving a project', () => {
+    const archivedIds = store.overrideSelector(
+      selectArchivedProjectIds,
+      new Set<string>(),
+    );
+    store.refreshState();
+    fixture.detectChanges();
+    expect(fixture.componentInstance.nrOfOpenTasks()).toBe(2);
+
+    archivedIds.setResult(new Set(['active', 'archived']));
+    store.refreshState();
+    fixture.detectChanges();
+    expect(fixture.componentInstance.nrOfOpenTasks()).toBe(0);
   });
 });

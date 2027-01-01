@@ -40,6 +40,8 @@ import { isInputElement } from '../../util/dom-element';
 import { BottomPanelStateService } from '../../core-ui/bottom-panel-state.service';
 import { slideRightPanelAni } from './slide-right-panel-out.ani';
 import { MatBottomSheet, MatBottomSheetRef } from '@angular/material/bottom-sheet';
+import { InputModalityDetector } from '@angular/cdk/a11y';
+import { getBottomPanelSheetConfig } from './bottom-panel-sheet-config';
 import { PanelContentService } from '../panels/panel-content.service';
 import { HISTORY_STATE } from '../../app.constants';
 
@@ -48,6 +50,8 @@ import { HISTORY_STATE } from '../../app.constants';
 // popstate that never comes.
 const HISTORY_SETTLE_TIMEOUT_MS = 250;
 
+import { TranslatePipe } from '@ngx-translate/core';
+import { T } from '../../t.const';
 // Right panel resize constants
 const RIGHT_PANEL_CONFIG = {
   DEFAULT_WIDTH: 320,
@@ -92,7 +96,13 @@ const clampWidth = (width: number, maxWidth: number | string): number => {
   styleUrls: ['./right-panel.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
   animations: [fadeAnimation, slideRightPanelAni],
-  imports: [SwipeDirective, MatIconModule, MatRippleModule, RightPanelContentComponent],
+  imports: [
+    SwipeDirective,
+    MatIconModule,
+    MatRippleModule,
+    RightPanelContentComponent,
+    TranslatePipe,
+  ],
   host: {
     // eslint-disable-next-line @typescript-eslint/naming-convention
     '[class.isOpen]': 'isOpen()',
@@ -106,6 +116,7 @@ const clampWidth = (width: number, maxWidth: number | string): number => {
   standalone: true,
 })
 export class RightPanelComponent implements AfterViewInit, OnDestroy {
+  readonly T = T;
   private _layoutService = inject(LayoutService);
   private _domSanitizer = inject(DomSanitizer);
   private _languageService = inject(LanguageService);
@@ -184,6 +195,7 @@ export class RightPanelComponent implements AfterViewInit, OnDestroy {
   private readonly _boundOnPointerUp = this._handlePointerUp.bind(this);
   private readonly _boundOnWindowResize = this._throttledWindowResize.bind(this);
   private _bottomSheet = inject(MatBottomSheet);
+  private _inputModality = inject(InputModalityDetector);
   private _bottomSheetRef: MatBottomSheetRef | null = null;
   private _bottomSheetSubscription: Subscription | null = null;
 
@@ -296,15 +308,10 @@ export class RightPanelComponent implements AfterViewInit, OnDestroy {
       return;
     }
 
-    const ref = this._bottomSheet.open(BottomPanelContainerComponent, {
-      hasBackdrop: true,
-      closeOnNavigation: false,
-      panelClass: 'bottom-panel-sheet',
-      // Default 'first-tabbable' otherwise focuses the tag-edit
-      // input, which on touch makes mat-autocomplete pop open
-      // immediately on every task open in portrait.
-      autoFocus: false,
-    });
+    const ref = this._bottomSheet.open(
+      BottomPanelContainerComponent,
+      getBottomPanelSheetConfig(this._inputModality.mostRecentModality),
+    );
     this._bottomSheetRef = ref;
 
     // Force-blur on backdrop click so pending edits (e.g. task title)

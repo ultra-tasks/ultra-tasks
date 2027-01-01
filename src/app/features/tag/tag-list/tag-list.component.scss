@@ -24,3 +24,9 @@
   // 8px between chips (each chip carries its own 4px icon-to-label gap).
   gap: var(--s);
 }
+
+// The list ignores pointer events so clicks reach the row; only the project
+// chip takes them, to open its project.
+.project-tag {
+  pointer-events: auto;
+}

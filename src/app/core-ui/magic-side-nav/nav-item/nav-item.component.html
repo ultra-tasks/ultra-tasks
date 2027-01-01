@@ -15,7 +15,7 @@
     class="nav-link"
     [class.active]="isActiveContext()"
     [attr.aria-current]="isActiveContext() ? 'page' : null"
-    [class.has-tasks]="nrOfOpenTasks() > 0"
+    [class.has-tasks]="nrOfOpenTasks() > 0 && !isHideNavTaskCount()"
     [attr.aria-label]="showLabels() ? null : workContext()!.title"
     [matTooltip]="showLabels() ? '' : workContext()!.title"
     matTooltipPosition="right"
@@ -40,7 +40,7 @@
     </span>
   </button>
 
-  @if (nrOfOpenTasks() > 0) {
+  @if (nrOfOpenTasks() > 0 && !isHideNavTaskCount()) {
     <div
       class="task-count"
       [attr.title]="countTooltip"
@@ -59,18 +59,17 @@
   </button>
 
   <context-menu
-    [contextMenu]="contextMenu"
+    [menu]="workContextMenu.menu()"
     [rightClickTriggerEl]="routeBtn"
     [leftClickTriggerEl]="settingsBtn"
     [isTouchLongPress]="true"
   ></context-menu>
 
-  <ng-template #contextMenu>
-    <work-context-menu
-      [contextId]="workContext()!.id"
-      [contextType]="type()!"
-    ></work-context-menu>
-  </ng-template>
+  <work-context-menu
+    #workContextMenu
+    [contextId]="workContext()!.id"
+    [contextType]="type()!"
+  ></work-context-menu>
 } @else if (mode() === 'folder' && folderId()) {
   <button
     #folderBtn
@@ -108,18 +107,17 @@
   </button>
 
   <context-menu
-    [contextMenu]="folderContextMenu"
+    [menu]="folderContextMenu.menu()"
     [rightClickTriggerEl]="folderBtn"
     [leftClickTriggerEl]="folderSettingsBtn"
     [isTouchLongPress]="true"
   ></context-menu>
 
-  <ng-template #folderContextMenu>
-    <folder-context-menu
-      [folderId]="folderId()!"
-      [treeKind]="treeKind()"
-    ></folder-context-menu>
-  </ng-template>
+  <folder-context-menu
+    #folderContextMenu
+    [folderId]="folderId()!"
+    [treeKind]="treeKind()"
+  ></folder-context-menu>
 } @else {
   <!-- Container + presentational row unified here -->
   <!-- In the collapsed rail the label is clipped, so it names the row and
@@ -196,21 +194,23 @@
       </button>
 
       <context-menu
-        [contextMenu]="featureContextMenu"
+        [menu]="featureContextMenu"
         [rightClickTriggerEl]="routeLink"
         [leftClickTriggerEl]="featureSettingsBtn"
         [isTouchLongPress]="true"
       ></context-menu>
 
-      <ng-template #featureContextMenu>
-        <button
-          mat-menu-item
-          (click)="disableFeature()"
-        >
-          <mat-icon>visibility_off</mat-icon>
-          <span>{{ T.MH.DISABLE_FEATURE | translate }}</span>
-        </button>
-      </ng-template>
+      <mat-menu #featureContextMenu="matMenu">
+        <ng-template matMenuContent>
+          <button
+            mat-menu-item
+            (click)="disableFeature()"
+          >
+            <mat-icon>visibility_off</mat-icon>
+            <span>{{ T.MH.DISABLE_FEATURE | translate }}</span>
+          </button>
+        </ng-template>
+      </mat-menu>
     }
   } @else if (container() === 'href') {
     <a

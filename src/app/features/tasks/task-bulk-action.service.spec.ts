@@ -65,6 +65,7 @@ describe('TaskBulkActionService', () => {
   };
   let dialogResult: unknown;
   let isConfirmBeforeDelete: boolean;
+  let startOfNextDayDiffMs: number;
   let isEnableBacklog: boolean;
 
   const t = (id: string, overrides: Partial<Task> = {}): Task => ({
@@ -97,6 +98,7 @@ describe('TaskBulkActionService', () => {
     selectedIds = signal<ReadonlySet<string>>(new Set());
     dialogResult = true;
     isConfirmBeforeDelete = true;
+    startOfNextDayDiffMs = 0;
     isEnableBacklog = true;
 
     taskService = jasmine.createSpyObj<TaskService>('TaskService', [
@@ -185,7 +187,7 @@ describe('TaskBulkActionService', () => {
           provide: DateService,
           useValue: {
             todayStr: () => '2026-09-05',
-            getStartOfNextDayDiffMs: () => 0,
+            getStartOfNextDayDiffMs: () => startOfNextDayDiffMs,
             isToday: () => false,
           },
         },
@@ -697,9 +699,45 @@ describe('TaskBulkActionService', () => {
       expect(multiSelect.clear).not.toHaveBeenCalled();
     });
 
+    it('ends after a tag toggle only when the bulk menu closes, so more tags can be toggled (#11943)', async () => {
+      multiSelect.isTouchSelectionMode.set(true);
+      select([t('a', { tagIds: [] }), t('b', { tagIds: [] })]);
+      await service.toggleTag('x');
+      await service.toggleTag('y');
+      expect(taskService.updateTags).toHaveBeenCalledTimes(4);
+      expect(multiSelect.clear).not.toHaveBeenCalled();
+      service.onBulkMenuClosed();
+      expect(multiSelect.clear).toHaveBeenCalledTimes(1);
+      service.onBulkMenuClosed();
+      expect(multiSelect.clear).toHaveBeenCalledTimes(1);
+    });
+
+    it('leaves nothing pending when the selection ended before the bulk menu closed', async () => {
+      multiSelect.isTouchSelectionMode.set(true);
+      select([t('a', { tagIds: [] })]);
+      await service.toggleTag('x');
+      service.onSelectionEnded();
+      service.onBulkMenuClosed();
+      expect(multiSelect.clear).not.toHaveBeenCalled();
+    });
+
+    it('is not ended by closing the bulk menu when no tag was toggled', () => {
+      multiSelect.isTouchSelectionMode.set(true);
+      select([t('a', { tagIds: ['x'] })]);
+      service.onBulkMenuClosed();
+      expect(multiSelect.clear).not.toHaveBeenCalled();
+    });
+
     it('is not ended on desktop, where the selection is a working set', async () => {
       select([t('a'), t('b')]);
       await service.setEstimate(1000);
+      expect(multiSelect.clear).not.toHaveBeenCalled();
+    });
+
+    it('is not ended on desktop by a tag toggle or the bulk menu closing', async () => {
+      select([t('a', { tagIds: [] })]);
+      await service.toggleTag('x');
+      service.onBulkMenuClosed();
       expect(multiSelect.clear).not.toHaveBeenCalled();
     });
   });
@@ -893,6 +931,22 @@ describe('TaskBulkActionService', () => {
       expect(action.taskIds).toEqual(['a', 'b']);
     });
 
+    it('offers reminders up to 1 hour when every picked task repeats', async () => {
+      dialogResult = undefined;
+      select([t('a', { repeatCfgId: 'c1' }), t('b', { repeatCfgId: 'c2' })]);
+      await service.openScheduleDialog();
+      const data = matDialog.open.calls.mostRecent().args[1].data;
+      expect(data.reminderOptions.map((o: { value: string }) => o.value)).toEqual([
+        TaskReminderOptionId.DoNotRemind,
+        TaskReminderOptionId.AtStart,
+        TaskReminderOptionId.m5,
+        TaskReminderOptionId.m10,
+        TaskReminderOptionId.m15,
+        TaskReminderOptionId.m30,
+        TaskReminderOptionId.h1,
+      ]);
+    });
+
     it('schedules with the picked time for every task', async () => {
       select([t('a'), t('b')]);
       await service.scheduleFor({
@@ -902,9 +956,98 @@ describe('TaskBulkActionService', () => {
       });
       expect(taskService.scheduleTask).toHaveBeenCalledTimes(2);
     });
+
+    // #12012: with the day starting at 04:00, 02:00 of Sep 10 is the night after it
+    it('puts a time before a custom day start at the end of the picked day', async () => {
+      startOfNextDayDiffMs = 4 * 60 * 60 * 1000;
+      select([t('a')]);
+      await service.scheduleFor({
+        date: new Date(2026, 8, 10),
+        time: '02:00',
+        remindOption: null,
+      });
+      expect(taskService.scheduleTask).toHaveBeenCalledWith(
+        jasmine.objectContaining({ id: 'a' }),
+        new Date(2026, 8, 11, 2, 0).getTime(),
+        TaskReminderOptionId.DoNotRemind,
+        false,
+      );
+    });
+
+    // #11816: a repeat config holds at most a 1h lead and would overwrite a
+    // longer one on the next series edit
+    it('caps a day/week lead to 1 hour for repeating tasks only', async () => {
+      select([t('plain'), t('repeating', { repeatCfgId: 'cfg1' })]);
+      await service.scheduleFor({
+        date: new Date(2026, 8, 10),
+        time: '09:30',
+        remindOption: TaskReminderOptionId.w1,
+      });
+      expect(taskService.scheduleTask).toHaveBeenCalledWith(
+        jasmine.objectContaining({ id: 'plain' }),
+        jasmine.any(Number),
+        TaskReminderOptionId.w1,
+        false,
+      );
+      expect(taskService.scheduleTask).toHaveBeenCalledWith(
+        jasmine.objectContaining({ id: 'repeating' }),
+        jasmine.any(Number),
+        TaskReminderOptionId.h1,
+        false,
+      );
+    });
   });
 
   describe('openDeadlineDialog', () => {
+    beforeEach(() => {
+      // a time that already passed gets no reminder, so pin "now" before it
+      spyOn(Date, 'now').and.returnValue(new Date(2026, 8, 9, 10).getTime());
+    });
+
+    it('sets a past deadline time without a reminder (#12434)', async () => {
+      select([t('a')]);
+      dialogResult = {
+        date: new Date(2026, 8, 1),
+        time: '14:00',
+        remindOption: TaskReminderOptionId.AtStart,
+      };
+
+      await service.openDeadlineDialog();
+
+      expect(store.dispatch).toHaveBeenCalledWith(
+        TaskSharedActions.setDeadline({
+          taskId: 'a',
+          deadlineWithTime: new Date(2026, 8, 1, 14).getTime(),
+          deadlineRemindAt: undefined,
+        }),
+      );
+    });
+
+    it('sets and displays the next calendar morning for a deadline before the day start', async () => {
+      startOfNextDayDiffMs = 4 * 60 * 60 * 1000;
+      select([t('a'), t('b')]);
+      dialogResult = {
+        date: new Date(2026, 8, 10),
+        time: '02:00',
+        remindOption: TaskReminderOptionId.h1,
+      };
+      const formatDate = spyOn(
+        TestBed.inject(LocaleDatePipe),
+        'transform',
+      ).and.callThrough();
+
+      await service.openDeadlineDialog();
+
+      const deadlineWithTime = new Date(2026, 8, 11, 2).getTime();
+      const deadlineRemindAt = new Date(2026, 8, 11, 1).getTime();
+      for (const taskId of ['a', 'b']) {
+        expect(store.dispatch).toHaveBeenCalledWith(
+          TaskSharedActions.setDeadline({ taskId, deadlineWithTime, deadlineRemindAt }),
+        );
+      }
+      expect(formatDate).toHaveBeenCalledWith(deadlineWithTime, 'short');
+    });
+
     it("reports a removal when the dialog's Remove button closes with a null date", async () => {
       // DialogDeadlineComponent.remove() closes with {date: null, ...}, which is
       // a removal, not a set. Reporting DEADLINE_SET renders "Set the deadline

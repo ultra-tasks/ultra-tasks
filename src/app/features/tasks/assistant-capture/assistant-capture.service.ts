@@ -142,7 +142,7 @@ export class AssistantCaptureService {
       additional: {
         ...(input.notes ? { notes: input.notes } : {}),
         ...(defaultEstimate > 0 ? { timeEstimate: defaultEstimate } : {}),
-        ...toSchedule(input, remindOption),
+        ...toSchedule(input, remindOption, Date.now()),
       },
       workContextType: WorkContextType.PROJECT,
       workContextId: INBOX_PROJECT.id,

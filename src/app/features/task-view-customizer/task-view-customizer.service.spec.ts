@@ -9,7 +9,6 @@ import { Tag } from '../tag/tag.model';
 import { TaskWithSubTasks } from '../tasks/task.model';
 import { provideMockStore } from '@ngrx/store/testing';
 import { selectAllProjects } from '../project/store/project.selectors';
-import { getTomorrow } from '../../util/get-tomorrow';
 import { getDbDateStr } from '../../util/get-db-date-str';
 import { BehaviorSubject, Observable, of } from 'rxjs';
 import { map } from 'rxjs/operators';
@@ -18,6 +17,7 @@ import { WorkContextService } from '../work-context/work-context.service';
 import { selectAllTasksWithSubTasks } from '../tasks/store/task.selectors';
 import { ProjectService } from '../project/project.service';
 import { TagService } from '../tag/tag.service';
+import { MenuTreeKind, MenuTreeTreeNode } from '../menu-tree/store/menu-tree.model';
 import { MenuTreeService } from '../menu-tree/menu-tree.service';
 import {
   DEFAULT_OPTIONS,
@@ -44,6 +44,7 @@ import { parseDbDateStr } from '../../util/parse-db-date-str';
 
 describe('TaskViewCustomizerService', () => {
   let service: TaskViewCustomizerService;
+  let projectTree: WritableSignal<MenuTreeTreeNode[]>;
   let mockWorkContextService: {
     activeWorkContextId: string | null;
     activeWorkContextType: WorkContextType | null;
@@ -65,7 +66,10 @@ describe('TaskViewCustomizerService', () => {
   const mockLanguageService = { detect: () => DEFAULT_LOCALE };
 
   const todayStr = getDbDateStr(new Date());
-  const tomorrowStr = getDbDateStr(getTomorrow());
+  const tomorrow = new Date();
+  tomorrow.setHours(9, 0, 0, 0);
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  const tomorrowStr = getDbDateStr(tomorrow);
 
   const mockProjects: Project[] = [
     { id: 'Project A', title: 'Project A' } as Project,
@@ -183,7 +187,10 @@ describe('TaskViewCustomizerService', () => {
         },
         {
           provide: MenuTreeService,
-          useValue: { buildTagListInTreeOrder: (tags: Tag[]) => menuTreeFlattenFn(tags) },
+          useValue: {
+            projectTree: (projectTree = signal<MenuTreeTreeNode[]>([])),
+            buildTagListInTreeOrder: (tags: Tag[]) => menuTreeFlattenFn(tags),
+          },
         },
         provideMockStore({
           selectors: [{ selector: selectAllProjects, value: mockProjects }],
@@ -199,6 +206,23 @@ describe('TaskViewCustomizerService', () => {
     expect(filtered.length).toBe(2);
     expect(filtered[0].id).toBe('Alpha(Tag A)');
     expect(filtered[1].id).toBe('Third Task(Tag A, Tag B)');
+  });
+
+  it('should include every tag whose title contains the term', () => {
+    // 'work' is a substring of both titles. Homework is first, so the old
+    // find() returned only that tag and dropped the Work task.
+    tagsInTreeOrder.set([
+      { id: 'homework', title: 'Homework' } as Tag,
+      { id: 'work', title: 'Work' } as Tag,
+    ]);
+    const tasks: TaskWithSubTasks[] = [
+      { ...mockTasks[0], id: 'homework-task', tagIds: ['homework'] },
+      { ...mockTasks[1], id: 'work-task', tagIds: ['work'] },
+    ];
+
+    const filtered = service['applyFilter'](tasks, FILTER_OPTION_TYPE.tag, 'work');
+
+    expect(filtered.map((task) => task.id)).toEqual(['homework-task', 'work-task']);
   });
 
   it('should return an empty task list when filtering by a tag that doesnt exist', () => {
@@ -224,14 +248,116 @@ describe('TaskViewCustomizerService', () => {
     expect(filtered.length).toBe(1);
   });
 
+  it('should filter selected tag ids with OR and AND modes', () => {
+    const orFiltered = service['_filterByTagIds'](mockTasks, ['Tag A', 'Tag B']);
+    const andFiltered = service['_filterByTagIds'](mockTasks, ['Tag A', 'Tag B'], 'AND');
+
+    expect(orFiltered).toHaveSize(3);
+    expect(andFiltered.map((task) => task.id)).toEqual(['Third Task(Tag A, Tag B)']);
+  });
+
+  it('keeps tagIds and tagFilterMode when sanitizing a stored tag filter', () => {
+    const sanitized = service['_sanitizeFilter']({
+      type: FILTER_OPTION_TYPE.tag,
+      preset: null,
+      label: 'stale label',
+      tagIds: ['Tag A', 'Tag B'],
+      tagFilterMode: 'AND',
+    });
+
+    expect(sanitized.tagIds).toEqual(['Tag A', 'Tag B']);
+    expect(sanitized.tagFilterMode).toBe('AND');
+    expect(sanitized.preset).toBeNull();
+    expect(sanitized.type).toBe(FILTER_OPTION_TYPE.tag);
+    expect(sanitized.label).toBe(T.F.TASK_VIEW.CUSTOMIZER.FILTER_TAG);
+  });
+
+  describe('customizeUndoneTasks tag id filter', () => {
+    const nextFrame = (): Promise<void> =>
+      new Promise((resolve) => requestAnimationFrame(() => resolve()));
+
+    const latestList = async (): Promise<string[]> => {
+      const emissions: CustomizedUndoneTasks[] = [];
+      TestBed.runInInjectionContext(() =>
+        service.customizeUndoneTasks(of(mockTasks)),
+      ).subscribe((result) => emissions.push(result));
+      TestBed.tick();
+      await nextFrame();
+      return emissions[emissions.length - 1].list.map((task) => task.id);
+    };
+
+    it('treats a null preset with tag ids as an active AND filter', async () => {
+      service.setFilter({
+        type: FILTER_OPTION_TYPE.tag,
+        preset: null,
+        label: T.F.TASK_VIEW.CUSTOMIZER.FILTER_TAG,
+        tagIds: ['Tag A', 'Tag B'],
+        tagFilterMode: 'AND',
+      });
+
+      expect(await latestList()).toEqual(['Third Task(Tag A, Tag B)']);
+    });
+
+    it('ignores tag ids that no longer exist', async () => {
+      service.setFilter({
+        type: FILTER_OPTION_TYPE.tag,
+        preset: null,
+        label: T.F.TASK_VIEW.CUSTOMIZER.FILTER_TAG,
+        tagIds: ['Tag A', 'deleted-tag'],
+        tagFilterMode: 'AND',
+      });
+
+      expect(await latestList()).toEqual(['Alpha(Tag A)', 'Third Task(Tag A, Tag B)']);
+    });
+  });
+
+  it('filters by folder id including nested projects and follows tree changes', async () => {
+    const a = { k: MenuTreeKind.PROJECT, id: 'Project A' } as const;
+    const b = { k: MenuTreeKind.PROJECT, id: 'Project B' } as const;
+    const client = { k: MenuTreeKind.FOLDER, id: 'client', name: 'Acme' } as const;
+    const work = { k: MenuTreeKind.FOLDER, id: 'work', name: 'Work' } as const;
+    const tasks = [...mockTasks, { ...mockTasks[0], projectId: 'Personal' }];
+    projectTree.set([
+      { ...work, children: [a, { ...client, children: [b] }] },
+      { ...work, id: 'other', children: [{ k: MenuTreeKind.PROJECT, id: 'Personal' }] },
+    ]);
+    service.setFilter({ type: FILTER_OPTION_TYPE.folder, label: '', preset: 'work' });
+    let visible: string[] = [];
+    TestBed.runInInjectionContext(() =>
+      service.customizeUndoneTasks(of(tasks)),
+    ).subscribe(({ list }) => (visible = list.map((task) => task.projectId)));
+    const settle = async (): Promise<string[]> => {
+      TestBed.tick();
+      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+      return visible;
+    };
+    expect(await settle()).toEqual(['Project A', 'Project B', 'Project A']);
+    expect(service['applyFilter'](tasks, FILTER_OPTION_TYPE.folder, 'client')).toEqual([
+      mockTasks[1],
+    ]);
+    projectTree.set([{ ...work, name: 'Office', children: [a] }, b]);
+    expect(await settle()).toEqual(['Project A', 'Project A']);
+    projectTree.set([{ ...work, children: [] }]);
+    expect(await settle()).toEqual([]);
+    projectTree.set([]);
+    expect(await settle()).toEqual(tasks.map((t) => t.projectId));
+  });
+
   it('should filter by project name', () => {
+    (service as any)._allProjects = [
+      ...mockProjects,
+      { id: 'Project B Extra', title: 'Project B Extra' } as Project,
+    ];
+    const tasks = [
+      ...mockTasks,
+      { ...mockTasks[1], id: 'Beta Extra', projectId: 'Project B Extra' },
+    ];
     const filtered = service['applyFilter'](
-      mockTasks,
+      tasks,
       FILTER_OPTION_TYPE.project,
       'Project B',
     );
-    expect(filtered.length).toBe(1);
-    expect(filtered[0].id).toBe('Beta(Tag B)');
+    expect(filtered.map((task) => task.id)).toEqual(['Beta(Tag B)', 'Beta Extra']);
   });
 
   it('should filter by schedule date', () => {
@@ -696,6 +822,40 @@ describe('TaskViewCustomizerService', () => {
     expect(grouped['Project B'][0].id).toBe('Beta(Tag B)');
   });
 
+  it('should group by priority in high-to-low order with no-priority tasks last', () => {
+    const tasks = [
+      { ...mockTasks[0], id: 'low', priority: 1 },
+      { ...mockTasks[0], id: 'low-string', priority: 'low' },
+      { ...mockTasks[0], id: 'high-string', priority: 'high' },
+      { ...mockTasks[0], id: 'medium', priority: 2 },
+      { ...mockTasks[0], id: 'medium-string', priority: 'medium' },
+      { ...mockTasks[0], id: 'none', priority: null },
+      { ...mockTasks[0], id: 'high', priority: 3 },
+    ] as TaskWithSubTasks[];
+
+    const grouped = service['applyGrouping'](tasks, GROUP_OPTION_TYPE.priority);
+
+    expect(service['_orderGroupKeys'](grouped, GROUP_OPTION_TYPE.priority)).toEqual([
+      T.F.TASK.CMP.PRIORITY_HIGH,
+      T.F.TASK.CMP.PRIORITY_MEDIUM,
+      T.F.TASK.CMP.PRIORITY_LOW,
+      T.F.TASK_VIEW.CUSTOMIZER.GROUP_PRIORITY_NONE,
+    ]);
+    expect(grouped[T.F.TASK.CMP.PRIORITY_HIGH].map((task) => task.id)).toEqual([
+      'high-string',
+      'high',
+    ]);
+    expect(grouped[T.F.TASK.CMP.PRIORITY_MEDIUM].map((task) => task.id)).toEqual([
+      'medium',
+      'medium-string',
+    ]);
+    expect(grouped[T.F.TASK.CMP.PRIORITY_LOW].map((task) => task.id)).toEqual([
+      'low',
+      'low-string',
+    ]);
+    expect(grouped[T.F.TASK_VIEW.CUSTOMIZER.GROUP_PRIORITY_NONE][0].id).toBe('none');
+  });
+
   it('should group by tag with a task in two groups', () => {
     const grouped = service['applyGrouping'](mockTasks, GROUP_OPTION_TYPE.tag);
     expect(Object.keys(grouped)).toContain('Tag A');
@@ -725,6 +885,38 @@ describe('TaskViewCustomizerService', () => {
     expect(grouped['Work'].map((t) => t.id)).toEqual(['task-work-1', 'task-work-2']);
   });
 
+  describe('group by tag inside a tag view (#9630)', () => {
+    beforeEach(() => {
+      tagsInTreeOrder.set([
+        { id: 'Tag A', title: 'Tag A' } as Tag,
+        { id: 'Tag B', title: 'Tag B' } as Tag,
+      ]);
+    });
+
+    it('omits the active tag and puts tasks with no other tag into "No tag"', () => {
+      mockWorkContextService.activeWorkContextId = 'Tag A';
+      mockWorkContextService.activeWorkContextType = WorkContextType.TAG;
+
+      const grouped = service['applyGrouping'](mockTasks, GROUP_OPTION_TYPE.tag);
+
+      expect(Object.keys(grouped)).toEqual(['Tag B', 'No tag']);
+      expect(grouped['Tag B'].map((t) => t.id)).toEqual([
+        'Beta(Tag B)',
+        'Third Task(Tag A, Tag B)',
+      ]);
+      expect(grouped['No tag'].map((t) => t.id)).toEqual(['Alpha(Tag A)', 'Zebra(-)']);
+    });
+
+    it('keeps every tag group in a project view', () => {
+      mockWorkContextService.activeWorkContextId = 'Tag A';
+      mockWorkContextService.activeWorkContextType = WorkContextType.PROJECT;
+
+      const grouped = service['applyGrouping'](mockTasks, GROUP_OPTION_TYPE.tag);
+
+      expect(Object.keys(grouped)).toEqual(['Tag A', 'Tag B', 'No tag']);
+    });
+  });
+
   it('should group by scheduledDate using dueDay', () => {
     const grouped = service['applyGrouping'](mockTasks, GROUP_OPTION_TYPE.scheduledDate);
     expect(Object.keys(grouped)).toContain(todayStr);
@@ -734,7 +926,7 @@ describe('TaskViewCustomizerService', () => {
   });
 
   it('should group by scheduledDate using dueWithTime when dueDay is not set', () => {
-    const tomorrowTimestamp = getTomorrow().getTime();
+    const tomorrowTimestamp = tomorrow.getTime();
     const taskWithTime: TaskWithSubTasks = {
       id: 'task-with-time',
       title: 'Task with time',
@@ -845,6 +1037,21 @@ describe('TaskViewCustomizerService', () => {
     });
   });
 
+  describe('groupTasksBySelectedGroup (overdue / later today panels)', () => {
+    it('returns null without a grouping', () => {
+      service.setGroup({ type: null, label: 'None' });
+      expect(service.groupTasksBySelectedGroup(mockTasks)).toBeNull();
+    });
+
+    it('groups all tasks without dropping any', () => {
+      service.setGroup({ type: GROUP_OPTION_TYPE.tag, label: 'Tag' });
+      const groups = service.groupTasksBySelectedGroup(mockTasks)!;
+      expect(groups.map((g) => g.key)).toEqual(['Tag A', 'Tag B', 'No tag']);
+      const grouped = new Set(groups.flatMap((g) => g.tasks));
+      expect(mockTasks.every((t) => grouped.has(t))).toBe(true);
+    });
+  });
+
   describe('precomputed groups', () => {
     const nextFrame = (): Promise<void> =>
       new Promise((resolve) => requestAnimationFrame(() => resolve()));
@@ -860,6 +1067,26 @@ describe('TaskViewCustomizerService', () => {
     const groupKeys = (result: CustomizedUndoneTasks | undefined): string[] =>
       (result?.groups ?? []).map((group) => group.key);
 
+    // #11482: an empty first render made every row animate in, and a search
+    // reveal measuring mid-animation left the task focused off-screen.
+    it('emits the first customized result without waiting a frame', async () => {
+      service.setSort({ type: SORT_OPTION_TYPE.name } as SortOption);
+      const tasks$ = new BehaviorSubject<TaskWithSubTasks[]>(mockTasks);
+      const emissions: CustomizedUndoneTasks[] = [];
+      TestBed.runInInjectionContext(() => service.customizeUndoneTasks(tasks$)).subscribe(
+        (result) => emissions.push(result),
+      );
+      TestBed.tick();
+      expect(emissions.length).toBe(1);
+
+      // Later updates keep the frame defer that batches context-switch bursts.
+      tasks$.next(mockTasks.slice(1));
+      TestBed.tick();
+      expect(emissions.length).toBe(1);
+      await nextFrame();
+      expect(emissions.length).toBe(2);
+    });
+
     it('emits tag groups in sidebar order with their retag targets', async () => {
       service.setGroup({ type: GROUP_OPTION_TYPE.tag, label: 'Tag' });
       const sink = collect();
@@ -868,9 +1095,14 @@ describe('TaskViewCustomizerService', () => {
 
       const result = sink.emissions[sink.emissions.length - 1];
       expect(result.groups).toEqual([
-        { key: 'Tag A', tasks: result.grouped!['Tag A'], tagId: 'Tag A' },
-        { key: 'Tag B', tasks: result.grouped!['Tag B'], tagId: 'Tag B' },
-        { key: 'No tag', tasks: result.grouped!['No tag'], tagId: NO_TAG_GROUP_ID },
+        { key: 'Tag A', title: 'Tag A', tasks: result.grouped!['Tag A'], tagId: 'Tag A' },
+        { key: 'Tag B', title: 'Tag B', tasks: result.grouped!['Tag B'], tagId: 'Tag B' },
+        {
+          key: 'No tag',
+          title: T.F.TASK_VIEW.CUSTOMIZER.GROUP_TAG_NONE,
+          tasks: result.grouped!['No tag'],
+          tagId: NO_TAG_GROUP_ID,
+        },
       ]);
     });
 
@@ -1314,7 +1546,7 @@ describe('TaskViewCustomizerService', () => {
   });
 
   it('should group by deadline using deadlineWithTime when deadlineDay is not set', () => {
-    const tomorrowTimestamp = getTomorrow().getTime();
+    const tomorrowTimestamp = tomorrow.getTime();
     const deadlineTasks: TaskWithSubTasks[] = [
       {
         id: 'dl-with-time',

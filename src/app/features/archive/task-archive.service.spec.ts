@@ -691,6 +691,7 @@ describe('TaskArchiveService', () => {
         issueProviderId: 'provider1',
         issueId: 'issue1',
         issueType: 'GITHUB' as any,
+        issueLastSyncedValues: { title: 'Synced title' },
       });
       const task2 = createMockTask('task2', {
         issueProviderId: 'provider1',
@@ -720,6 +721,7 @@ describe('TaskArchiveService', () => {
           {
             id: 'task1',
             changes: {
+              integration: undefined,
               issueId: undefined,
               issueProviderId: undefined,
               issueType: undefined,
@@ -728,11 +730,13 @@ describe('TaskArchiveService', () => {
               issueAttachmentNr: undefined,
               issueTimeTracked: undefined,
               issuePoints: undefined,
+              issueLastSyncedValues: undefined,
             },
           },
           {
             id: 'task2',
             changes: {
+              integration: undefined,
               issueId: undefined,
               issueProviderId: undefined,
               issueType: undefined,
@@ -741,6 +745,7 @@ describe('TaskArchiveService', () => {
               issueAttachmentNr: undefined,
               issueTimeTracked: undefined,
               issuePoints: undefined,
+              issueLastSyncedValues: undefined,
             },
           },
         ],

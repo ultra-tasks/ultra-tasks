@@ -19,7 +19,7 @@ import { Store } from '@ngrx/store';
 import { GlobalConfigService } from 'src/app/features/config/global-config.service';
 import { DateTimeLocale, DateTimeLocales } from 'src/app/core/locale.constants';
 import { DateService } from '../../../../core/date/date.service';
-import { TaskReminderOptionId } from '../../task.model';
+import { TaskReminderOption, TaskReminderOptionId } from '../../task.model';
 import { INBOX_PROJECT } from '../../../project/project.const';
 
 const expectedLocaleTime = (timeStr: string, locale: string): string => {
@@ -40,6 +40,9 @@ describe('AddTaskBarActionsComponent', () => {
   let mockDialogRef: jasmine.SpyObj<MatDialogRef<DialogScheduleTaskComponent>>;
   let mockDateService: jasmine.SpyObj<DateService>;
   let mockProjectsSignal: WritableSignal<Project[]>;
+  // Kept separate from mockProjectsSignal so the menu-filtered and unfiltered lists can
+  // differ; the picker has to read the unfiltered one (#8207).
+  let mockVisibleProjectsSignal: WritableSignal<Project[]>;
 
   const mockProject: Project = {
     id: '1',
@@ -51,6 +54,13 @@ describe('AddTaskBarActionsComponent', () => {
     },
     icon: 'folder',
   } as Project;
+
+  const mockHiddenProject: Project = {
+    ...mockProject,
+    id: 'hidden-1',
+    title: 'Hidden Project',
+    isHiddenFromMenu: true,
+  };
 
   const mockTag: Tag = {
     id: '1',
@@ -82,6 +92,7 @@ describe('AddTaskBarActionsComponent', () => {
   const mockConfigService = (locale: DateTimeLocale): GlobalConfigService => {
     return jasmine.createSpyObj('GlobalConfigService', [], {
       localization: () => ({ timeLocale: locale }),
+      cfg: () => undefined,
     });
   };
   // Mutable locales backing the mock so a test can simulate the ISO 8601 option
@@ -155,6 +166,7 @@ describe('AddTaskBarActionsComponent', () => {
       'applyUserDatePick',
       'applyUserDeadlinePick',
       'applyUserEstimatePick',
+      'applyUserPriorityPick',
     ]);
     // Stand-in for "input held no syntax of that type"; tests that care about
     // the stripping override this
@@ -162,11 +174,12 @@ describe('AddTaskBarActionsComponent', () => {
       (currentInput: string) => currentInput,
     );
 
-    mockProjectsSignal = signal([mockProject]);
+    mockProjectsSignal = signal([mockProject, mockHiddenProject]);
+    mockVisibleProjectsSignal = signal([mockProject]);
     mockProjectService = jasmine.createSpyObj('ProjectService', [], {
-      list$: of([mockProject]),
-      listSortedForUI: mockProjectsSignal,
-      listInTreeOrderForUI: mockProjectsSignal,
+      list$: of([mockProject, mockHiddenProject]),
+      listInTreeOrderForUI: mockVisibleProjectsSignal,
+      listInTreeOrder: mockProjectsSignal,
       listSorted: mockProjectsSignal,
     });
 
@@ -240,8 +253,15 @@ describe('AddTaskBarActionsComponent', () => {
 
   describe('Component Creation', () => {
     it('should initialize with correct signals', () => {
-      expect(component.allProjects()).toEqual([mockProject]);
+      expect(component.allProjects()).toEqual([mockProject, mockHiddenProject]);
       expect(component.allTags()).toEqual([earlierTreeTag, mockTag]);
+    });
+
+    it('should offer a project that is hidden from the menu (#8207)', () => {
+      // listInTreeOrderForUI drops isHiddenFromMenu projects, so reading that list here
+      // leaves a hidden project unpickable. This fails if the picker is switched back.
+      expect(component.allProjects()).toContain(mockHiddenProject);
+      expect(mockVisibleProjectsSignal()).not.toContain(mockHiddenProject);
     });
 
     it('should handle input properties', () => {
@@ -257,6 +277,50 @@ describe('AddTaskBarActionsComponent', () => {
 
       expect(fixture.componentInstance.isHideDueBtn()).toBe(true);
       expect(fixture.componentInstance.isHideTagBtn()).toBe(true);
+    });
+  });
+
+  describe('Priority button', () => {
+    const getPriorityBtn = (): HTMLElement =>
+      fixture.nativeElement.querySelector('[data-test="add-task-bar-priority-btn"]');
+    const getClearPriorityBtn = (): HTMLElement | null =>
+      fixture.nativeElement.querySelector(
+        '[data-test="add-task-bar-clear-priority-btn"]',
+      );
+
+    it('shows an empty priority button without a clear button per default', () => {
+      expect(getPriorityBtn().classList).not.toContain('has-value');
+      expect(getPriorityBtn().querySelector('task-priority-indicator')).toBeNull();
+      expect(getClearPriorityBtn()).toBeNull();
+    });
+
+    it('shows the set priority with its indicator and a clear button', () => {
+      (mockStateService as any)._mockStateSignal.set({ ...mockState, priority: 3 });
+      fixture.detectChanges();
+
+      expect(getPriorityBtn().classList).toContain('has-value');
+      expect(
+        getPriorityBtn()
+          .querySelector('task-priority-indicator')
+          ?.getAttribute('data-priority'),
+      ).toBe('3');
+      expect(getClearPriorityBtn()).not.toBeNull();
+    });
+
+    it('passes a picked level to the parser', () => {
+      component.selectPriority(2);
+
+      expect(mockParserService.applyUserPriorityPick).toHaveBeenCalledWith(2);
+    });
+
+    it('clears the priority through the parser and refocuses the input', () => {
+      (mockStateService as any)._mockStateSignal.set({ ...mockState, priority: 1 });
+      fixture.detectChanges();
+
+      getClearPriorityBtn()!.click();
+
+      expect(mockParserService.applyUserPriorityPick).toHaveBeenCalledWith(null);
+      expect(component.refocus.emit).toHaveBeenCalled();
     });
   });
 
@@ -700,6 +764,29 @@ describe('AddTaskBarActionsComponent', () => {
           targetTime: '10:30',
         },
       });
+    });
+
+    // #11816: a repeat config holds at most 1h, so longer leads are not offered
+    it('should offer reminders up to 1 hour once a repeat is set', () => {
+      (mockStateService as any)._mockStateSignal.set({
+        ...mockState,
+        repeat: { type: 'DIALOG' },
+      });
+
+      component.openScheduleDialog();
+
+      const data = mockMatDialog.open.calls.mostRecent().args[1]!.data as {
+        reminderOptions: TaskReminderOption[];
+      };
+      expect(data.reminderOptions.map((o) => o.value)).toEqual([
+        TaskReminderOptionId.DoNotRemind,
+        TaskReminderOptionId.AtStart,
+        TaskReminderOptionId.m5,
+        TaskReminderOptionId.m10,
+        TaskReminderOptionId.m15,
+        TaskReminderOptionId.m30,
+        TaskReminderOptionId.h1,
+      ]);
     });
 
     it('should open schedule dialog without targetDay when no date', () => {

@@ -5,7 +5,7 @@ import { MatRipple } from '@angular/material/core';
 import { MatTooltip } from '@angular/material/tooltip';
 import { MatButton, MatIconButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
-import { MatMenu, MatMenuContent, MatMenuTrigger } from '@angular/material/menu';
+import { MatMenuTrigger } from '@angular/material/menu';
 import { WorkContextMenuComponent } from '../../work-context-menu/work-context-menu.component';
 import { LayoutService } from '../../layout/layout.service';
 import { PageOptionsMenuComponent } from '../page-options-menu/page-options-menu.component';
@@ -46,8 +46,6 @@ import { PluginIconComponent } from '../../../plugins/ui/plugin-icon/plugin-icon
     MatButton,
     MatIconButton,
     MatIcon,
-    MatMenu,
-    MatMenuContent,
     MatMenuTrigger,
     WorkContextMenuComponent,
     PageOptionsMenuComponent,
@@ -111,7 +109,7 @@ import { PluginIconComponent } from '../../../plugins/ui/plugin-icon/plugin-icon
             ></page-options-menu>
           } @else {
             <button
-              [mat-menu-trigger-for]="activeWorkContextMenu"
+              [matMenuTriggerFor]="workContextMenu.menu()"
               [matTooltip]="T.MH.PAGE_OPTIONS | translate"
               [attr.aria-label]="T.MH.PAGE_OPTIONS | translate"
               class="project-settings-btn"
@@ -119,6 +117,13 @@ import { PluginIconComponent } from '../../../plugins/ui/plugin-icon/plugin-icon
             >
               <mat-icon>more_vert</mat-icon>
             </button>
+            <!-- In its trigger's block, for the same reason as the customizer
+                 panel's below. -->
+            <work-context-menu
+              #workContextMenu
+              [contextId]="activeWorkContextTypeAndId()!.activeId"
+              [contextType]="activeWorkContextTypeAndId()!.activeType"
+            ></work-context-menu>
             @if (isWorkViewPage()) {
               <button
                 class="task-filter-btn"
@@ -147,14 +152,6 @@ import { PluginIconComponent } from '../../../plugins/ui/plugin-icon/plugin-icon
           }
         </div>
       }
-      <mat-menu #activeWorkContextMenu="matMenu">
-        <ng-template matMenuContent>
-          <work-context-menu
-            [contextId]="activeWorkContextTypeAndId()!.activeId"
-            [contextType]="activeWorkContextTypeAndId()!.activeType"
-          ></work-context-menu>
-        </ng-template>
-      </mat-menu>
     }
 
     <ng-template #titleBody>
@@ -443,6 +440,10 @@ export class PageTitleComponent {
 
   readonly T = T;
 
+  private _langChange = toSignal(this._translateService.onLangChange, {
+    initialValue: null,
+  });
+
   // Get data directly from services instead of inputs
   activeWorkContextTitle = toSignal(this._workContextService.activeWorkContextTitle$);
   activeWorkContextTypeAndId = toSignal(
@@ -550,6 +551,7 @@ export class PageTitleComponent {
     }
     const key = this._routeTitleKey();
     if (key) {
+      this._langChange();
       return this._translateService.instant(key);
     }
     const pluginId = this.pluginId();

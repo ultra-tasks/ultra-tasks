@@ -232,9 +232,34 @@ export interface IssueProviderPluginDefinition {
       config: Record<string, unknown>,
       http: PluginHttp,
     ): Promise<void>;
+    /** Optional: create or update an all-day event for a task planned for a day
+     *  (`dueDay`, `YYYY-MM-DD`) without a time. Use the same per-task event as
+     *  `upsertEvent`, so moving a task between a time and a day replaces it and
+     *  `deleteEvent` removes either. The host calls it only while the well-known
+     *  config key `isAutoTimeBlockAllDay` (checkbox) is on as well as
+     *  `isAutoTimeBlock` — the plugin should expose it as a config field. */
+    upsertAllDayEvent?(
+      taskId: string,
+      eventData: {
+        title: string;
+        dueDay: string;
+        isDone: boolean;
+      },
+      config: Record<string, unknown>,
+      http: PluginHttp,
+    ): Promise<void>;
     /** Delete the time-block event for the given task. */
     deleteEvent(
       taskId: string,
+      config: Record<string, unknown>,
+      http: PluginHttp,
+    ): Promise<void>;
+    /** Optional: write a finished work session (time actually tracked on a task)
+     *  as a calendar event. The host calls it once per session, only on the device
+     *  that tracked it, and only while the well-known config key `isLogWorkSessions`
+     *  (checkbox) is on — the plugin should expose it as a config field. */
+    logWorkSession?(
+      session: PluginWorkSession,
       config: Record<string, unknown>,
       http: PluginHttp,
     ): Promise<void>;
@@ -247,6 +272,16 @@ export interface IssueProviderPluginDefinition {
    *  - `timeTrackingDialogDefaultTime` (select: `AllTime` | `AllTimeMinusLogged` |
    *    `TimeToday` | `TimeYesterday`) — preselected time; the dialog can update it */
   timeTracking?: PluginTimeTracking;
+}
+
+export interface PluginWorkSession {
+  taskId: string;
+  /** Task title when the session ended */
+  title: string;
+  /** Start of the session (ms timestamp) */
+  start: number;
+  /** End of the session (ms timestamp) */
+  end: number;
 }
 
 export interface PluginTimeEntry {

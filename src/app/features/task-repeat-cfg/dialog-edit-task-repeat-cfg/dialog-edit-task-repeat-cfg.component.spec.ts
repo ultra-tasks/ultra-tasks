@@ -1,5 +1,5 @@
 import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
-import { NO_ERRORS_SCHEMA } from '@angular/core';
+import { NO_ERRORS_SCHEMA, signal } from '@angular/core';
 import {
   MAT_DIALOG_DATA,
   MatDialog,
@@ -11,10 +11,11 @@ import { MatFormFieldHarness } from '@angular/material/form-field/testing';
 import { MatSelectHarness } from '@angular/material/select/testing';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { provideMockStore } from '@ngrx/store/testing';
 import { EMPTY, Observable, of, Subject } from 'rxjs';
 import { ReactiveFormsModule } from '@angular/forms';
+import { provideRouter } from '@angular/router';
 // FormlyConfigModule (not FormlyModule) is needed here to register custom
 // field types and validation within the TestBed injector.
 import { FormlyConfigModule } from '../../../ui/formly-config.module';
@@ -24,11 +25,15 @@ import { DialogEditTaskRepeatCfgComponent } from './dialog-edit-task-repeat-cfg.
 import { FormlyFieldConfig } from '@ngx-formly/core';
 import { TaskRepeatCfgService } from '../task-repeat-cfg.service';
 import { TagService } from '../../tag/tag.service';
+import { ProjectService } from '../../project/project.service';
+import { DEFAULT_PROJECT } from '../../project/project.const';
+import { Project } from '../../project/project.model';
+import { MenuTreeService } from '../../menu-tree/menu-tree.service';
+import { TaskMoveToProjectService } from '../../tasks/task-move-to-project.service';
 import { GlobalConfigService } from '../../config/global-config.service';
 import { DateTimeFormatService } from '../../../core/date-time-format/date-time-format.service';
 import { DEFAULT_TASK_REPEAT_CFG, TaskRepeatCfg } from '../task-repeat-cfg.model';
 import { TaskCopy } from '../../tasks/task.model';
-import { TranslateService } from '@ngx-translate/core';
 import { T } from '../../../t.const';
 import { DateService } from '../../../core/date/date.service';
 import { AFTER_COMPLETION_PRESET } from './after-completion-form-mapping';
@@ -39,6 +44,8 @@ describe('DialogEditTaskRepeatCfgComponent', () => {
   let mockMatDialog: jasmine.SpyObj<MatDialog>;
   let mockTaskRepeatCfgService: jasmine.SpyObj<TaskRepeatCfgService>;
   let mockTagService: jasmine.SpyObj<TagService>;
+  let mockTaskMoveToProjectService: jasmine.SpyObj<TaskMoveToProjectService>;
+  let mockProjectsSignal: ReturnType<typeof signal<Project[]>>;
   let mockGlobalConfigService: jasmine.SpyObj<GlobalConfigService>;
   let mockDateTimeFormatService: jasmine.SpyObj<DateTimeFormatService>;
   let mockDateService: jasmine.SpyObj<DateService>;
@@ -110,6 +117,7 @@ describe('DialogEditTaskRepeatCfgComponent', () => {
       'addTaskRepeatCfgToTask',
       'deleteTaskRepeatCfg',
       'deleteTaskRepeatCfgWithDialog',
+      'detachTaskRepeatCfgInstance',
       'canCompleteTaskRepeatCfgInstance',
       'completeTaskRepeatCfgInstance',
     ]);
@@ -135,6 +143,11 @@ describe('DialogEditTaskRepeatCfgComponent', () => {
       tags$: of([]),
       tagsNoMyDayAndNoList$: of([]),
     });
+    mockTaskMoveToProjectService = jasmine.createSpyObj('TaskMoveToProjectService', [
+      'moveRepeatCfgToProject',
+    ]);
+    mockTaskMoveToProjectService.moveRepeatCfgToProject.and.resolveTo(true);
+    mockProjectsSignal = signal<Project[]>([]);
     mockGlobalConfigService = jasmine.createSpyObj('GlobalConfigService', [], {
       cfg: () => ({ reminder: { defaultTaskRemindOption: null } }),
     });
@@ -142,6 +155,7 @@ describe('DialogEditTaskRepeatCfgComponent', () => {
     mockTextLocale = 'en-US';
     mockDateTimeFormatService = jasmine.createSpyObj('DateTimeFormatService', [], {
       currentLocale: () => mockCurrentLocale,
+      monthDayLocale: () => mockCurrentLocale,
       // Mirrors the real service: spelled-out names follow this locale (equals
       // currentLocale() unless the ISO option remaps it to the UI language).
       textLocale: () => mockTextLocale,
@@ -164,12 +178,19 @@ describe('DialogEditTaskRepeatCfgComponent', () => {
       ],
       schemas: [NO_ERRORS_SCHEMA],
       providers: [
+        provideRouter([]),
         provideMockStore(),
         { provide: MatDialogRef, useValue: mockDialogRef },
         { provide: MatDialog, useValue: mockMatDialog },
         { provide: MAT_DIALOG_DATA, useValue: dialogData },
         { provide: TaskRepeatCfgService, useValue: mockTaskRepeatCfgService },
         { provide: TagService, useValue: mockTagService },
+        { provide: ProjectService, useValue: { listInTreeOrder: mockProjectsSignal } },
+        {
+          provide: MenuTreeService,
+          useValue: { projectFolderMap: signal(new Map<string, string>()) },
+        },
+        { provide: TaskMoveToProjectService, useValue: mockTaskMoveToProjectService },
         { provide: GlobalConfigService, useValue: mockGlobalConfigService },
         { provide: DateTimeFormatService, useValue: mockDateTimeFormatService },
         { provide: DateService, useValue: mockDateService },
@@ -470,6 +491,147 @@ describe('DialogEditTaskRepeatCfgComponent', () => {
       expect(mockMatDialog.open).toHaveBeenCalledWith(
         jasmine.anything(),
         jasmine.objectContaining({ data: jasmine.objectContaining({ message: '0' }) }),
+      );
+    });
+  });
+
+  describe('year in dates outside the current one', () => {
+    // A wall clock in another year than the app's today proves it isn't used.
+    beforeEach(() => {
+      jasmine.clock().install();
+      jasmine.clock().mockDate(new Date(2027, 0, 1, 2, 0));
+    });
+    afterEach(() => jasmine.clock().uninstall());
+
+    // Echoes the date, which the untranslated keys would drop.
+    const spyTranslateDate = (): void => {
+      spyOn(TestBed.inject(TranslateService), 'instant').and.callFake(((
+        key: string,
+        params?: { date?: string; policyStr?: string },
+      ) => `${key} ${params?.date ?? params?.policyStr ?? ''}`.trim()) as never);
+    };
+
+    [
+      { day: '2026-12-31', expected: '12/31' },
+      { day: '2027-01-05', expected: '1/5/27' },
+    ].forEach(({ day, expected }) => {
+      it(`names ${day} as ${expected} on the day buttons`, async () => {
+        const fixture = await setupTestBed({ repeatCfg: mockRepeatCfg, targetDate: day });
+        spyTranslateDate();
+        const component = fixture.componentInstance;
+
+        expect(component.skipInstanceButtonText()).toBe(
+          `${T.F.TASK_REPEAT.F.SKIP_FOR_DATE} ${expected}`,
+        );
+        expect(component.completeInstanceButtonText()).toBe(
+          `${T.F.TASK_REPEAT.F.COMPLETE_EARLY_FOR_DATE} ${expected}`,
+        );
+        expect(component.detachInstanceButtonText()).toBe(
+          `${T.F.TASK_REPEAT.F.DETACH_FOR_DATE} ${expected}`,
+        );
+      });
+    });
+  });
+
+  describe('detachInstance (#11694)', () => {
+    const FUTURE_DAY = '2026-06-10';
+
+    /** Runs the init effect, which checks whether the date is a future one. */
+    const setup = async (
+      dialogData: Parameters<typeof setupTestBed>[0],
+      repeatCfg$?: Parameters<typeof setupTestBed>[1],
+    ): Promise<DialogEditTaskRepeatCfgComponent> => {
+      const fixture = await setupTestBed(dialogData, repeatCfg$);
+      fixture.detectChanges();
+      return fixture.componentInstance;
+    };
+
+    it('is offered for a future occurrence of a fixed-schedule series', async () => {
+      const component = await setup({
+        repeatCfg: mockRepeatCfg,
+        targetDate: FUTURE_DAY,
+      });
+
+      expect(component.canDetachInstance()).toBe(true);
+    });
+
+    it('is offered for a series that waits for completion', async () => {
+      const component = await setup({
+        repeatCfg: { ...mockRepeatCfg, waitForCompletion: true },
+        targetDate: FUTURE_DAY,
+      });
+
+      expect(component.canDetachInstance()).toBe(true);
+    });
+
+    it('is not offered for today, where the occurrence already is a task', async () => {
+      const component = await setup({
+        repeatCfg: mockRepeatCfg,
+        targetDate: MOCK_TODAY_STR,
+      });
+
+      expect(component.canDetachInstance()).toBe(false);
+    });
+
+    it('is not offered when the dialog was not opened for a date', async () => {
+      const component = await setup({ repeatCfg: mockRepeatCfg });
+
+      expect(component.canDetachInstance()).toBe(false);
+    });
+
+    it('is not offered for a series that repeats from the completion date', async () => {
+      const component = await setup({
+        repeatCfg: { ...mockRepeatCfg, repeatFromCompletionDate: true },
+        targetDate: FUTURE_DAY,
+      });
+
+      expect(component.canDetachInstance()).toBe(false);
+      component.detachInstance();
+      expect(mockTaskRepeatCfgService.detachTaskRepeatCfgInstance).not.toHaveBeenCalled();
+    });
+
+    it('is not offered when opened from a task, which already is the occurrence', async () => {
+      const component = await setup(
+        {
+          task: { ...mockTask, repeatCfgId: mockRepeatCfg.id },
+          targetDate: FUTURE_DAY,
+        },
+        of(mockRepeatCfg),
+      );
+
+      expect(component.canDetachInstance()).toBe(false);
+      component.detachInstance();
+      expect(mockTaskRepeatCfgService.detachTaskRepeatCfgInstance).not.toHaveBeenCalled();
+    });
+
+    it('detaches from the saved series without asking and closes the dialog', async () => {
+      const component = await setup({
+        repeatCfg: mockRepeatCfg,
+        targetDate: FUTURE_DAY,
+      });
+      // An unsaved edit in the form must not end up in the new task.
+      component.repeatCfg.set({ ...component.repeatCfg(), title: 'Unsaved title' });
+
+      component.detachInstance();
+
+      expect(
+        mockTaskRepeatCfgService.detachTaskRepeatCfgInstance,
+      ).toHaveBeenCalledOnceWith(mockRepeatCfg.id, FUTURE_DAY);
+      expect(mockMatDialog.open).not.toHaveBeenCalled();
+      expect(mockDialogRef.close).toHaveBeenCalled();
+    });
+
+    it('labels the button with the date of the occurrence', async () => {
+      const component = await setup({
+        repeatCfg: mockRepeatCfg,
+        targetDate: FUTURE_DAY,
+      });
+      spyOn(TestBed.inject(TranslateService), 'instant').and.callFake(
+        (key: string, params?: { date?: string }) => `${key}|${params?.date}`,
+      );
+
+      expect(component.detachInstanceButtonText()).toBe(
+        'F.TASK_REPEAT.F.DETACH_FOR_DATE|6/10',
       );
     });
   });
@@ -822,6 +984,15 @@ describe('DialogEditTaskRepeatCfgComponent', () => {
       });
       expect('repeatUntilDay' in normalized).toBe(true);
       expect(normalized.repeatUntilDay).toBeUndefined();
+    });
+
+    it('rounds a fractional deadlineOffsetDays so copies still get a deadline', async () => {
+      const fixture = await setupTestBed({ task: mockTask });
+      const normalized = (fixture.componentInstance as any)._normalizeMonthlyAnchor({
+        quickSetting: 'DAILY',
+        deadlineOffsetDays: 1.5,
+      });
+      expect(normalized.deadlineOffsetDays).toBe(2);
     });
   });
 
@@ -1901,6 +2072,153 @@ describe('DialogEditTaskRepeatCfgComponent', () => {
       });
 
       expect(fixture.componentInstance.ruleSummary()).toBeNull();
+    });
+  });
+
+  describe('project selection', () => {
+    const project = (id: string, title: string): Project => ({
+      ...DEFAULT_PROJECT,
+      id,
+      title,
+    });
+    const dailyRepeatCfg: TaskRepeatCfg = {
+      ...mockRepeatCfg,
+      repeatCycle: 'DAILY',
+      projectId: 'p1',
+    };
+    const expandOptions = (
+      fixture: ComponentFixture<DialogEditTaskRepeatCfgComponent>,
+    ): void => {
+      const optionsHeader = (
+        Array.from(
+          fixture.nativeElement.querySelectorAll('.collapsible-header'),
+        ) as HTMLElement[]
+      ).find((header) =>
+        header.textContent?.includes(T.F.TASK_REPEAT.D_EDIT.ADVANCED_CFG),
+      );
+      optionsHeader!.click();
+    };
+
+    it('renders the project select in edit mode when projects exist and hides it in create mode', async () => {
+      const editFixture = await setupTestBed(
+        { repeatCfg: dailyRepeatCfg },
+        undefined,
+        true,
+      );
+      mockProjectsSignal.set([project('p1', 'Inbox'), project('p2', 'Work')]);
+      editFixture.detectChanges();
+      await editFixture.whenStable();
+      expandOptions(editFixture);
+      editFixture.detectChanges();
+      await editFixture.whenStable();
+
+      const editLoader = TestbedHarnessEnvironment.loader(editFixture);
+      const editFormFields = await editLoader.getAllHarnesses(MatFormFieldHarness);
+      const editLabels = await Promise.all(
+        editFormFields.map((formField) => formField.getLabel()),
+      );
+      expect(editLabels).toContain(T.F.TASK.ADDITIONAL_INFO.PROJECT);
+
+      TestBed.resetTestingModule();
+
+      const createFixture = await setupTestBed({ task: mockTask }, undefined, true);
+      mockProjectsSignal.set([project('p1', 'Inbox'), project('p2', 'Work')]);
+      createFixture.detectChanges();
+      await createFixture.whenStable();
+      expandOptions(createFixture);
+      createFixture.detectChanges();
+      await createFixture.whenStable();
+
+      const createLoader = TestbedHarnessEnvironment.loader(createFixture);
+      const createFormFields = await createLoader.getAllHarnesses(MatFormFieldHarness);
+      const createLabels = await Promise.all(
+        createFormFields.map((formField) => formField.getLabel()),
+      );
+      expect(createLabels).not.toContain(T.F.TASK.ADDITIONAL_INFO.PROJECT);
+    });
+
+    it('moves the series without calling updateTaskRepeatCfg when only projectId changed', async () => {
+      const fixture = await setupTestBed({
+        repeatCfg: dailyRepeatCfg,
+      });
+      fixture.componentInstance.onProjectChange('p2');
+      fixture.componentInstance.save();
+
+      await Promise.resolve();
+
+      expect(
+        mockTaskMoveToProjectService.moveRepeatCfgToProject,
+      ).toHaveBeenCalledOnceWith(dailyRepeatCfg.id, 'p2');
+      expect(mockTaskRepeatCfgService.updateTaskRepeatCfg).not.toHaveBeenCalled();
+      expect(mockDialogRef.close).toHaveBeenCalledTimes(1);
+    });
+
+    it('awaits project move before calling updateTaskRepeatCfg without projectId when both changed', async () => {
+      let resolveMove!: (moved: boolean) => void;
+      const movePromise = new Promise<boolean>((resolve) => {
+        resolveMove = resolve;
+      });
+      const fixture = await setupTestBed({
+        repeatCfg: dailyRepeatCfg,
+      });
+      mockTaskMoveToProjectService.moveRepeatCfgToProject.and.returnValue(movePromise);
+
+      fixture.componentInstance.onProjectChange('p2');
+      fixture.componentInstance.repeatCfg.update((cfg) => ({
+        ...cfg,
+        title: 'Renamed task',
+      }));
+      fixture.componentInstance.save();
+
+      expect(
+        mockTaskMoveToProjectService.moveRepeatCfgToProject,
+      ).toHaveBeenCalledOnceWith(dailyRepeatCfg.id, 'p2');
+      expect(mockTaskRepeatCfgService.updateTaskRepeatCfg).not.toHaveBeenCalled();
+      expect(mockDialogRef.close).toHaveBeenCalledTimes(1);
+
+      resolveMove(true);
+      await movePromise;
+      await Promise.resolve();
+
+      expect(mockTaskRepeatCfgService.updateTaskRepeatCfg).toHaveBeenCalledOnceWith(
+        dailyRepeatCfg.id,
+        { title: 'Renamed task' },
+        true,
+      );
+    });
+
+    it('preserves a chosen projectId across stale formly onModelChange emissions', async () => {
+      const fixture = await setupTestBed({
+        repeatCfg: dailyRepeatCfg,
+      });
+      const staleSnapshot = { ...fixture.componentInstance.repeatCfg() };
+      fixture.componentInstance.onProjectChange('p2');
+      fixture.componentInstance.onModelChange({
+        ...staleSnapshot,
+        title: 'Updated title',
+      });
+
+      expect(fixture.componentInstance.repeatCfg().projectId).toBe('p2');
+      expect(fixture.componentInstance.repeatCfg().title).toBe('Updated title');
+    });
+
+    it('calls updateTaskRepeatCfg synchronously without moving when projectId is unchanged', async () => {
+      const fixture = await setupTestBed({
+        repeatCfg: dailyRepeatCfg,
+      });
+      fixture.componentInstance.repeatCfg.update((cfg) => ({
+        ...cfg,
+        title: 'Same project edit',
+      }));
+      fixture.componentInstance.save();
+
+      expect(mockTaskRepeatCfgService.updateTaskRepeatCfg).toHaveBeenCalledOnceWith(
+        dailyRepeatCfg.id,
+        { title: 'Same project edit' },
+        true,
+      );
+      expect(mockTaskMoveToProjectService.moveRepeatCfgToProject).not.toHaveBeenCalled();
+      expect(mockDialogRef.close).toHaveBeenCalledTimes(1);
     });
   });
 });

@@ -76,8 +76,8 @@ export class TakeABreakService {
   //
   // Cost: _timeWithNoCurrentTask$ grows monotonically while nothing is tracked,
   // so a plain filter re-fired on every 1s tick for as long as the app stayed
-  // open — and timeWorkingWithoutABreak$ is bound via `| async` in the work
-  // view, so each one cost a change-detection pass.
+  // open — and timeWorkingWithoutABreak$ is rendered in the work view, so each
+  // one cost a change-detection pass.
   //
   // Semantics: the reset now fires once per untracked stretch instead of pinning
   // the counter to 0 for its whole duration, so time added LATER in the same
@@ -129,7 +129,8 @@ export class TakeABreakService {
 
   // the dialog checkbox is the single source of truth for resetting; it
   // auto-defaults to checked when a break is tracked, so an unchecked value
-  // means the user explicitly opted out of the reset
+  // means the user explicitly opted out of the reset ("Taking a break" mode
+  // has no checkbox and always resets)
   private _triggerIdleDialogReset$: Observable<unknown> = this._actions$.pipe(
     ofType(idleDialogResult),
     filter(({ isResetBreakTimer }) => isResetBreakTimer),

@@ -7,8 +7,8 @@ import { OperationLogSyncService } from './operation-log-sync.service';
 import { isFileBasedProvider, isOperationSyncCapable } from './operation-sync.util';
 import { OpLog } from '../../core/log';
 import { DataInitStateService } from '../../core/data-init/data-init-state.service';
-import { handleStorageQuotaError } from './sync-error-utils';
 import { SyncBusyService } from '../../imex/sync/sync-busy.service';
+import { StorageQuotaNoticeService } from './storage-quota-notice.service';
 import { SyncSessionValidationService } from './sync-session-validation.service';
 import { SyncCycleGuardService } from './sync-cycle-guard.service';
 import {
@@ -66,6 +66,7 @@ export class ImmediateUploadService implements OnDestroy {
   private _syncCycleGuard = inject(SyncCycleGuardService);
   private _snackService = inject(SnackService);
   private _wrappedProvider = inject(WrappedProviderService);
+  private _storageQuotaNotice = inject(StorageQuotaNoticeService);
 
   private _uploadTrigger$ = new Subject<void>();
   private _subscription: Subscription | null = null;
@@ -246,7 +247,7 @@ export class ImmediateUploadService implements OnDestroy {
     // After a switch, leave it to the full sync: the user may have to choose
     // which side to keep first (#12690). Checked here, not in _canUpload(), so
     // that an edit made during that sync still waits for its end (#12694).
-    if (await this._providerManager.isSyncTargetSwitch(provider)) {
+    if (await this._providerManager.isLocalDataFromOtherTarget(provider)) {
       return;
     }
 
@@ -416,7 +417,7 @@ export class ImmediateUploadService implements OnDestroy {
 
         // Check for storage quota exceeded - this requires user action
         const message = e instanceof Error ? e.message : 'Unknown error';
-        handleStorageQuotaError(message);
+        this._storageQuotaNotice.handle(message);
 
         // Validation failure is structural state corruption, not a transient
         // network/throttle error — surface ERROR even though the upload

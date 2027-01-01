@@ -12,14 +12,13 @@ import { WorkContextType } from '../../features/work-context/work-context.model'
 import { Action, ActionReducer } from '@ngrx/store';
 import { getDbDateStr } from '../../util/get-db-date-str';
 import { DEFAULT_PROJECT } from '../../features/project/project.const';
-import { DEFAULT_TAG } from '../../features/tag/tag.const';
+import { DEFAULT_TAG, TODAY_TAG } from '../../features/tag/tag.const';
 import { PlannerActions } from '../../features/planner/store/planner.actions';
 import {
   plannerFeatureKey,
   plannerInitialState,
 } from '../../features/planner/store/planner.reducer';
 import { appStateFeatureKey } from '../app-state/app-state.reducer';
-import { TODAY_TAG } from '../../features/tag/tag.const';
 
 describe('taskSharedMetaReducer', () => {
   let mockReducer: jasmine.Spy;
@@ -2045,6 +2044,12 @@ describe('taskSharedMetaReducer', () => {
 
     it('should handle parentTaskMap filtering', () => {
       const testState = createStateWithExistingTasks([], [], [], ['parent-task']);
+      testState[TASK_FEATURE_NAME].entities['parent-task'] = createMockTask({
+        id: 'parent-task',
+        dueDay: getDbDateStr(),
+        tagIds: [],
+        projectId: undefined,
+      });
       // Add task entities for subtask1 and task2
       testState[TASK_FEATURE_NAME].entities['subtask1'] = createMockTask({
         id: 'subtask1',

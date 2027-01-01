@@ -21,7 +21,7 @@ import {
 import { environment } from '../../../environments/environment';
 import { Log } from '../log';
 import { tauriAssistantBridge, TauriAssistantRequest } from '../platform/tauri-desktop';
-import { LocalRestApiHandlerService } from './local-rest-api-handler.service';
+import { LocalRestApiRouterService } from './local-rest-api-router.service';
 
 const withTimeout = async <T>(work: Promise<T>, timeoutMs: number): Promise<T> => {
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -44,7 +44,7 @@ const withTimeout = async <T>(work: Promise<T>, timeoutMs: number): Promise<T> =
  */
 @Injectable({ providedIn: 'root' })
 export class TauriAssistantBridgeService {
-  private readonly _handler = inject(LocalRestApiHandlerService);
+  private readonly _handler = inject(LocalRestApiRouterService);
   private readonly _ngZone = inject(NgZone);
 
   async init(): Promise<void> {

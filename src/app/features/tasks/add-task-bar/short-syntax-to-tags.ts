@@ -9,7 +9,6 @@ import {
 import { DEFAULT_PROJECT_ICON } from '../../project/project.const';
 import { Tag } from '../../tag/tag.model';
 import { Project } from '../../project/project.model';
-import { getDbDateStr } from '../../../util/get-db-date-str';
 import { ShortSyntaxConfig } from '../../config/global-config.model';
 import { TaskLog } from '../../../core/log';
 import { DateInputLocale } from '../../../core/date-time-format/date-input-locale';
@@ -30,6 +29,7 @@ export const shortSyntaxToTags = async ({
   defaultColor,
   shortSyntaxConfig,
   dateLocale,
+  todayStr,
 }: {
   val: string;
   tags: Tag[];
@@ -37,6 +37,7 @@ export const shortSyntaxToTags = async ({
   defaultColor: string;
   shortSyntaxConfig: ShortSyntaxConfig;
   dateLocale?: DateInputLocale;
+  todayStr: string;
 }): Promise<ShortSyntaxTag[]> => {
   const r = await shortSyntax(
     {
@@ -51,6 +52,7 @@ export const shortSyntaxToTags = async ({
     'combine',
     true,
     dateLocale,
+    todayStr,
   );
   const shortSyntaxTags: ShortSyntaxTag[] = [];
 
@@ -75,15 +77,15 @@ export const shortSyntaxToTags = async ({
   if (r.taskChanges.timeEstimate) {
     let time = msToString(r.taskChanges.timeEstimate);
 
-    if (r.taskChanges.timeSpentOnDay && r.taskChanges.timeSpentOnDay[getDbDateStr()]) {
-      time = msToString(r.taskChanges.timeSpentOnDay[getDbDateStr()]) + '/' + time;
+    if (r.taskChanges.timeSpentOnDay && r.taskChanges.timeSpentOnDay[todayStr]) {
+      time = msToString(r.taskChanges.timeSpentOnDay[todayStr]) + '/' + time;
     }
     TaskLog.log(time);
 
     shortSyntaxTags.push({
       title: time,
       color: defaultColor,
-      icon: r.taskChanges.timeSpentOnDay?.[getDbDateStr()] ? 'timer' : 'hourglass_empty',
+      icon: r.taskChanges.timeSpentOnDay?.[todayStr] ? 'timer' : 'hourglass_empty',
     });
   }
   if (r.taskChanges.dueWithTime) {

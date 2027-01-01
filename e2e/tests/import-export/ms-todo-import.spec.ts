@@ -1,7 +1,6 @@
 import { Route } from '@playwright/test';
 import { expect, test } from '../../fixtures/test.fixture';
 import { ImportPage } from '../../pages/import.page';
-import { waitForPluginAssets } from '../../helpers/plugin-test.helpers';
 
 const GRAPH_LISTS = 'https://graph.microsoft.com/v1.0/me/todo/lists';
 const CORS = {
@@ -39,9 +38,6 @@ test.describe('Microsoft To Do import plugin', () => {
     async ({ page, workViewPage, projectPage, taskPage, testPrefix }) => {
       test.setTimeout(90000);
       await workViewPage.waitForTaskList();
-      if (!(await waitForPluginAssets(page))) {
-        throw new Error('Plugin assets not available — run `npm run plugins:build`');
-      }
       const list = `${testPrefix}-Groceries`;
       const graphAuth: (string | undefined)[] = [];
 
@@ -114,7 +110,10 @@ test.describe('Microsoft To Do import plugin', () => {
       });
       await expect(frame.getByText(`${list}: 1 of 1 tasks, 2 of 2 steps`)).toBeVisible();
 
-      await projectPage.navigateToProjectByName(list);
+      // the summary hands the user straight to the imported tasks
+      await frame.getByRole('button', { name: `Open “${list}”` }).click();
+      await expect(page).toHaveURL(/#\/project\/[^/]+\/tasks/);
+      await expect(projectPage.workCtxTitle).toContainText(list);
       const root = taskPage.getTaskByText('Weekly shop').first();
       await expect(root).toBeVisible();
       expect(await taskPage.taskHasTag(root, 'errand')).toBe(true);

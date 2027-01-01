@@ -124,11 +124,13 @@ class SuperSyncBackgroundProvider(
         limit: Int
     ): ReminderChangeResult? {
         val url = "${baseUrl.trimEnd('/')}/api/sync/ops?sinceSeq=$lastSeq&limit=$limit"
+        // No Accept-Encoding here: OkHttp asks for gzip and decompresses the
+        // response only when it adds that header itself. Set by hand, a
+        // compressed body reached the JSON parser as raw gzip bytes (#12141).
         val request = Request.Builder()
             .url(url)
             .header("Authorization", "Bearer $accessToken")
             .header("Accept", "application/json")
-            .header("Accept-Encoding", "gzip")
             .get()
             .build()
 

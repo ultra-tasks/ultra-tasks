@@ -19,8 +19,11 @@ import { MatAutocomplete, MatAutocompleteTrigger } from '@angular/material/autoc
 import { MatOption } from '@angular/material/core';
 import { IS_ELECTRON } from '../../../app.constants';
 import { MatTooltip } from '@angular/material/tooltip';
-import { containsEmoji, extractFirstEmoji } from '../../../util/extract-first-emoji';
-import { isSingleEmoji } from '../../../util/extract-first-emoji';
+import {
+  containsEmoji,
+  extractFirstEmoji,
+  isSingleEmoji,
+} from '../../../util/extract-first-emoji';
 import { startWith } from 'rxjs/operators';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Log } from '../../../core/log';
@@ -31,6 +34,7 @@ import { Log } from '../../../core/log';
   styleUrls: ['./icon-input.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    TranslatePipe,
     MatIcon,
     MatIconButton,
     TranslatePipe,

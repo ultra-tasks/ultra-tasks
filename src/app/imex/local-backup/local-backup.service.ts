@@ -470,11 +470,11 @@ export class LocalBackupService {
       didWrite = true;
     }
 
-    // #7901: advance the timestamp once the snapshot is written or already held,
-    // so Settings can show the user they're protected. The per-platform A3
-    // near-empty guard (#7925) can skip the write to preserve an older, larger
-    // backup, and the timestamp must not advance then — it would falsely claim
-    // "just backed up" on exactly the post-eviction boot the guard protects.
+    // #7901: record a successful backup run so Settings can show the user they're
+    // protected: the current snapshot was written or confirmed on desktop.
+    // On mobile, the A3 near-empty guard (#7925) can skip the write to preserve
+    // an older, larger backup. The timestamp must not advance then — it would
+    // falsely claim "just backed up" on the post-eviction boot the guard protects.
     if (didWrite) {
       this._recordLastBackupTime();
     }
@@ -488,7 +488,7 @@ export class LocalBackupService {
     }
   }
 
-  /** Epoch ms of the last successful local backup run, or null if none yet. */
+  /** Epoch ms of the last successful backup run (written or confirmed on desktop), or null. */
   getLastBackupTime(): number | null {
     const raw = localStorage.getItem(LS.LAST_LOCAL_BACKUP);
     if (!raw) {
@@ -501,7 +501,10 @@ export class LocalBackupService {
   private async _backupElectron(data: AppDataComplete): Promise<void> {
     const cfg = await firstValueFrom(this._cfg$);
     await window.ea.backupAppData({
-      data,
+      // Serialize here, not in the main process: the main process handles input
+      // for the whole app, and turning a large snapshot back into objects there
+      // froze it for ~0.5 s on every backup.
+      data: JSON.stringify(data),
       maxBackupFiles: cfg.maxBackupFiles ?? DEFAULT_MAX_BACKUP_FILES,
     });
   }

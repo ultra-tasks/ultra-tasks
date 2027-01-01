@@ -4,15 +4,20 @@
     class="page-wrapper"
   >
     <div class="total-time">
-      <span
-        >{{ T.F.WORKLOG.CMP.TOTAL_TIME | translate }}
-        <strong>{{ wData.totalTimeSpent | msToString }}</strong></span
-      >
+      @if (hasTrackedTime()) {
+        <span
+          >{{ T.F.WORKLOG.CMP.TOTAL_TIME | translate }}
+          <strong>{{ wData.totalTimeSpent | msToString }}</strong></span
+        >
+      } @else {
+        <span>{{ T.F.WORKLOG.CMP.NO_TIME_RECORDED | translate }}</span>
+      }
       <button
         (click)="exportAllData()"
         [attr.aria-label]="T.F.WORKLOG.CMP.EXPORT_DATA | translate"
-        [disabled]="!wData.totalTimeSpent"
+        [disabled]="!hasTrackedTime()"
         [matTooltip]="T.F.WORKLOG.CMP.EXPORT_DATA | translate"
+        class="export-all"
         mat-icon-button
       >
         <mat-icon>download</mat-icon>
@@ -35,16 +40,18 @@
             [innerHtml]="year.key"
             class="year-title"
           ></h2>
-          <div class="year-time-spent">
-            {{ T.F.WORKLOG.CMP.MONTH_WORKED | translate }}
-            <strong>{{ year.value.monthWorked }}</strong
-            ><br />
-            {{ T.F.WORKLOG.CMP.DAYS_WORKED | translate }}
-            <strong>{{ year.value.daysWorked }}</strong
-            ><br />
-            {{ T.F.WORKLOG.CMP.TOTAL_TIME | translate }}
-            <strong [innerHtml]="year.value.timeSpent | msToString"></strong>
-          </div>
+          @if (hasTrackedTime()) {
+            <div class="year-time-spent">
+              {{ T.F.WORKLOG.CMP.MONTH_WORKED | translate }}
+              <strong>{{ year.value.monthWorked }}</strong
+              ><br />
+              {{ T.F.WORKLOG.CMP.DAYS_WORKED | translate }}
+              <strong>{{ year.value.daysWorked }}</strong
+              ><br />
+              {{ T.F.WORKLOG.CMP.TOTAL_TIME | translate }}
+              <strong [innerHtml]="year.value.timeSpent | msToString"></strong>
+            </div>
+          }
           <div class="months">
             @for (month of year.value.ent | keyvalue: sortWorklogItems; track month.key) {
               <div class="month">
@@ -58,7 +65,7 @@
                   >
                     <span
                       class="month-label"
-                      [innerHtml]="month.key | numberToMonth"
+                      [innerHtml]="month.key | numberToMonth: textLocale()"
                     ></span>
                     <mat-icon class="collapsible-expand-icon">{{
                       isMonthExpanded(year.key, month.key) ? 'expand_less' : 'expand_more'
@@ -72,13 +79,15 @@
                     <mat-icon>download</mat-icon>
                   </button>
                 </h3>
-                <div class="month-time-spent">
-                  {{ T.F.WORKLOG.CMP.DAYS_WORKED | translate }}
-                  <strong>{{ month.value.daysWorked }}</strong
-                  ><br />
-                  {{ T.F.WORKLOG.CMP.TOTAL_TIME | translate }}
-                  <strong [innerHtml]="month.value.timeSpent | msToString"></strong>
-                </div>
+                @if (hasTrackedTime()) {
+                  <div class="month-time-spent">
+                    {{ T.F.WORKLOG.CMP.DAYS_WORKED | translate }}
+                    <strong>{{ month.value.daysWorked }}</strong
+                    ><br />
+                    {{ T.F.WORKLOG.CMP.TOTAL_TIME | translate }}
+                    <strong [innerHtml]="month.value.timeSpent | msToString"></strong>
+                  </div>
+                }
                 @if (isMonthExpanded(year.key, month.key)) {
                   <div
                     [id]="'history-month-' + year.key + '-' + month.key"
@@ -94,10 +103,14 @@
                                 T.F.WORKLOG.CMP.WEEK_NR | translate: { nr: week.weekNr }
                               }}
                             </h4>
-                            <div class="week-time">{{ week.timeSpent | msToString }}</div>
+                            @if (hasTrackedTime()) {
+                              <div class="week-time">
+                                {{ week.timeSpent | msToString }}
+                              </div>
+                            }
                           </div>
                           <button
-                            (click)="exportData(year.key, month.key, week.weekNr)"
+                            (click)="exportWeek(week)"
                             [matTooltip]="
                               T.F.WORKLOG.CMP.WEEK_RANGE_TOOLTIP
                                 | translate
@@ -141,8 +154,7 @@
                               </tr>
                             </thead>
                             @for (
-                              worklogForDay of week.ent
-                                | keyvalue: sortWorklogItemsReverse;
+                              worklogForDay of week.ent | keyvalue: sortWeekDays;
                               track worklogForDay.key
                             ) {
                               <ng-container class="day">
@@ -150,6 +162,9 @@
                                   (click)="toggleDay(worklogForDay.value.dateStr)"
                                   [class.isExpanded]="
                                     isDayExpanded(worklogForDay.value.dateStr)
+                                  "
+                                  [class.isOtherMonth]="
+                                    isOtherMonth(worklogForDay.value.dateStr, month.key)
                                   "
                                   class="week-row"
                                 >
@@ -162,7 +177,10 @@
                                         toggleDay(worklogForDay.value.dateStr)
                                       "
                                       [attr.aria-controls]="
-                                        'history-day-' + worklogForDay.value.dateStr
+                                        'history-day-' +
+                                        month.key +
+                                        '-' +
+                                        worklogForDay.value.dateStr
                                       "
                                       [attr.aria-expanded]="
                                         isDayExpanded(worklogForDay.value.dateStr)
@@ -170,16 +188,23 @@
                                     >
                                       {{ worklogForDay.value.dayStr }}
                                       {{ worklogForDay.key }}.
+                                      @if (
+                                        isOtherMonth(
+                                          worklogForDay.value.dateStr,
+                                          month.key
+                                        )
+                                      ) {
+                                        {{
+                                          worklogForDay.value.dateStr.slice(5, 7)
+                                            | numberToMonth: textLocale()
+                                        }}
+                                      }
                                     </button>
                                   </td>
                                   <td class="work-range">
                                     @if (worklogForDay.value.workStart) {
-                                      {{
-                                        worklogForDay.value.workStart
-                                          | momentFormat: 'HH:mm'
-                                      }}-{{
-                                        worklogForDay.value.workEnd
-                                          | momentFormat: 'HH:mm'
+                                      {{ worklogForDay.value.workStart | shortTime }}-{{
+                                        worklogForDay.value.workEnd | shortTime
                                       }}
                                     }
                                   </td>
@@ -201,7 +226,10 @@
                                     @if (isDayExpanded(worklogForDay.value.dateStr)) {
                                       <div
                                         [id]="
-                                          'history-day-' + worklogForDay.value.dateStr
+                                          'history-day-' +
+                                          month.key +
+                                          '-' +
+                                          worklogForDay.value.dateStr
                                         "
                                         [@expandFade]
                                         class="summary-table-wrapper material-table"

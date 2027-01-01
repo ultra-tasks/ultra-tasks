@@ -146,7 +146,11 @@ body.ultra-tasks {
   // but not `contain-intrinsic-size: auto` would collapse a skipped row to
   // nothing, and a `var()` value cannot fall back to a plain line before it.
   @supports (content-visibility: auto) and (contain-intrinsic-size: auto 1px) {
-    .task-list-wrapper task:not(.sub-tasks task):not(.ng-animating) {
+    // Nor is the drag placeholder: it is new in the DOM, so it would take the estimate
+    // instead of its height while CDK measures the drop lists, and a task with subtasks
+    // could not be dropped into a section below it.
+    .task-list-wrapper
+      task:not(.sub-tasks task):not(.ng-animating):not(.cdk-drag-placeholder) {
       --task-row-estimate: calc(
         var(--task-title-line-height) + var(--s4) + var(--s-half) - 2 *
           var(--st-line-width)

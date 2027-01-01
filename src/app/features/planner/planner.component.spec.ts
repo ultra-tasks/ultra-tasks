@@ -5,12 +5,14 @@ import { MockStore, provideMockStore } from '@ngrx/store/testing';
 import { BehaviorSubject } from 'rxjs';
 import { DateService } from '../../core/date/date.service';
 import { LayoutService } from '../../core-ui/layout/layout.service';
-import { selectAllTasks, selectTaskFeatureState } from '../tasks/store/task.selectors';
+import { selectAllTasks } from '../tasks/store/task.selectors';
 import { MatDialog } from '@angular/material/dialog';
 import { selectPlannerDayMap } from './store/planner.selectors';
 import { signal } from '@angular/core';
 import { PlannerDay } from './planner.model';
 import { LS } from '../../core/persistence/storage-keys.const';
+import { GlobalTrackingIntervalService } from '../../core/global-tracking-interval/global-tracking-interval.service';
+import { PlannerActions } from './store/planner.actions';
 
 describe('PlannerComponent', () => {
   let fixture: ComponentFixture<PlannerComponent>;
@@ -19,6 +21,7 @@ describe('PlannerComponent', () => {
   let mockDateService: jasmine.SpyObj<DateService>;
   let mockLayoutService: { isXs: ReturnType<typeof signal<boolean>> };
   let days$: BehaviorSubject<PlannerDay[]>;
+  let todayDateStr$: BehaviorSubject<string>;
 
   const makePlannerDay = (dayDate: string, taskCount: number): PlannerDay => ({
     dayDate,
@@ -36,6 +39,7 @@ describe('PlannerComponent', () => {
 
   beforeEach(async () => {
     days$ = new BehaviorSubject<PlannerDay[]>([]);
+    todayDateStr$ = new BehaviorSubject<string>('2026-02-16');
 
     mockPlannerService = jasmine.createSpyObj('PlannerService', [
       'loadMoreDays',
@@ -59,13 +63,10 @@ describe('PlannerComponent', () => {
         { provide: DateService, useValue: mockDateService },
         { provide: LayoutService, useValue: mockLayoutService },
         { provide: MatDialog, useValue: { open: jasmine.createSpy('open') } },
+        { provide: GlobalTrackingIntervalService, useValue: { todayDateStr$ } },
         provideMockStore({
           selectors: [
             { selector: selectAllTasks, value: [] },
-            {
-              selector: selectTaskFeatureState,
-              value: { ids: ['task-1', 'task-2'], entities: {} },
-            },
             {
               selector: selectPlannerDayMap,
               value: {},
@@ -79,6 +80,7 @@ describe('PlannerComponent', () => {
       })
       .compileComponents();
 
+    spyOn(TestBed.inject(MockStore), 'dispatch').and.callThrough();
     fixture = TestBed.createComponent(PlannerComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
@@ -99,6 +101,23 @@ describe('PlannerComponent', () => {
     expect(component.unscheduledPanel.isOpen()).toBe(true);
     component.unscheduledPanel.close();
     expect(component.unscheduledPanel.isOpen()).toBe(false);
+  });
+
+  describe('planner cleanup dispatch', () => {
+    const cleanupCalls = (): number =>
+      (TestBed.inject(MockStore).dispatch as jasmine.Spy).calls
+        .allArgs()
+        .filter(([a]) => a.type === PlannerActions.cleanupOldPlannerDays.type).length;
+
+    it('dispatches once on init', () => {
+      expect(cleanupCalls()).toBe(1);
+    });
+
+    it('re-dispatches when the logical day changes', () => {
+      todayDateStr$.next('2026-02-17');
+
+      expect(cleanupCalls()).toBe(2);
+    });
   });
 
   describe('daysWithTasks', () => {

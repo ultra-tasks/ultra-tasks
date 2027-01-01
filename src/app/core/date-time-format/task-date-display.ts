@@ -1,5 +1,5 @@
 import { DateTimeLocale } from '../locale.constants';
-import { formatMonthDay } from '../../util/format-month-day.util';
+import { formatMonthDayWithYearIfNeeded } from '../../util/format-month-day.util';
 import { dateStrToUtcDate } from '../../util/date-str-to-utc-date';
 import { isDBDateStr } from '../../util/get-db-date-str';
 
@@ -7,6 +7,8 @@ export interface TaskDateDisplayOptions {
   dateStyle: 'numeric' | 'day-month' | 'month-day-ordinal';
   showWeekdays: boolean;
   locale: DateTimeLocale;
+  /** For dates without a year, if it differs from `locale` (ISO 8601). */
+  monthDayLocale?: DateTimeLocale;
   textLocale: string;
 }
 
@@ -45,6 +47,9 @@ export const formatTaskDateLabel = (
     }
   }
   const day = date.getDate();
+  // Without a known today no day counts as outside the current year.
+  const today = isDBDateStr(todayStr) ? dateStrToUtcDate(todayStr) : date;
+  const year = date.getFullYear() === today.getFullYear() ? '' : ` ${date.getFullYear()}`;
   switch (options.dateStyle) {
     case 'day-month': {
       let formatter = months.get(options.textLocale);
@@ -52,11 +57,16 @@ export const formatTaskDateLabel = (
         formatter = new Intl.DateTimeFormat(options.textLocale, { month: 'short' });
         months.set(options.textLocale, formatter);
       }
-      return `${day}-${formatter.format(date)}`;
+      return `${day}-${formatter.format(date)}${year}`;
     }
     case 'month-day-ordinal':
-      return `${englishMonth.format(date)} ${day}${suffixes[ordinal.select(day)]}`;
+      return `${englishMonth.format(date)} ${day}${suffixes[ordinal.select(day)]}${year && `,${year}`}`;
     default:
-      return formatMonthDay(date, options.locale);
+      return formatMonthDayWithYearIfNeeded(
+        date,
+        options.locale,
+        today,
+        options.monthDayLocale,
+      );
   }
 };

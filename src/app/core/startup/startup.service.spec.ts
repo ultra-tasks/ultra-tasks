@@ -34,6 +34,7 @@ import { JiraElectronBridgeService } from '../../features/issue/providers/jira/j
 import { OperationWriteFlushService } from '../../op-log/sync/operation-write-flush.service';
 import { tauriDesktop } from '../platform/tauri-desktop';
 import { DialogConfirmComponent } from '../../ui/dialog-confirm/dialog-confirm.component';
+import { StoragePersistenceService } from '../../imex/storage-persistence/storage-persistence.service';
 
 describe('StartupService', () => {
   let service: StartupService;
@@ -84,6 +85,7 @@ describe('StartupService', () => {
       misc: signal({
         isShowProductivityTipLonger: false,
       }),
+      sync: signal(undefined),
     });
 
     const snackServiceSpy = jasmine.createSpyObj('SnackService', ['open']);
@@ -149,6 +151,10 @@ describe('StartupService', () => {
         { provide: LocalBackupService, useValue: localBackupServiceSpy },
         { provide: GlobalConfigService, useValue: globalConfigServiceSpy },
         { provide: SnackService, useValue: snackServiceSpy },
+        {
+          provide: StoragePersistenceService,
+          useValue: jasmine.createSpyObj('StoragePersistenceService', ['init']),
+        },
         { provide: RatePromptService, useValue: ratePromptServiceSpy },
         { provide: PluginService, useValue: pluginServiceSpy },
         {
@@ -810,50 +816,6 @@ describe('StartupService', () => {
       // Should not throw
       await expectAsync((service as any)._initPlugins()).toBeResolved();
     });
-  });
-
-  describe('_requestPersistence (private)', () => {
-    // Same reason as the user-agent stub above: defining `storage` on
-    // `navigator` itself leaks the mock into every later spec in the run.
-    const stubStorage = (storage: unknown): void => {
-      spyOnProperty(Navigator.prototype, 'storage', 'get').and.returnValue(
-        storage as StorageManager,
-      );
-    };
-
-    it('should request persistent storage', fakeAsync(() => {
-      const mockStorage = {
-        persisted: jasmine.createSpy().and.returnValue(Promise.resolve(false)),
-        persist: jasmine.createSpy().and.returnValue(Promise.resolve(true)),
-        estimate: jasmine.createSpy(),
-      };
-      stubStorage(mockStorage);
-
-      (service as any)._requestPersistence();
-      tick();
-
-      expect(mockStorage.persisted).toHaveBeenCalled();
-      expect(mockStorage.persist).toHaveBeenCalled();
-
-      flush();
-    }));
-
-    it('should not request persistence if already persisted', fakeAsync(() => {
-      const mockStorage = {
-        persisted: jasmine.createSpy().and.returnValue(Promise.resolve(true)),
-        persist: jasmine.createSpy(),
-        estimate: jasmine.createSpy(),
-      };
-      stubStorage(mockStorage);
-
-      (service as any)._requestPersistence();
-      tick();
-
-      expect(mockStorage.persisted).toHaveBeenCalled();
-      expect(mockStorage.persist).not.toHaveBeenCalled();
-
-      flush();
-    }));
   });
 
   describe('_initOfflineBanner (private)', () => {

@@ -189,7 +189,7 @@ export class WebdavXmlParser {
 
   /** Whether a web page or other markup came instead of a sync file. */
   isHtmlResponse(text: string): boolean {
-    return text.trimStart().startsWith('<');
+    return text.trimStart().startsWith('<') || this._isNotFoundText(text);
   }
 
   /**

@@ -1,6 +1,13 @@
-import { signal } from '@angular/core';
-import { selectTaskEntities } from '../tasks/store/task.selectors';
-import { TestBed } from '@angular/core/testing';
+import { signal, Injector } from '@angular/core';
+import {
+  selectTaskEntities,
+  selectAllTasksWithReminder,
+} from '../tasks/store/task.selectors';
+import { fakeAsync, flushMicrotasks, TestBed, tick } from '@angular/core/testing';
+import { HttpErrorResponse } from '@angular/common/http';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { LOCAL_ACTIONS } from '../../util/local-actions.token';
+import { handleIssueProviderHttpError$ } from './handle-issue-provider-http-error';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { IssueService } from './issue.service';
 import { TaskService } from '../tasks/task.service';
@@ -10,12 +17,12 @@ import { WorkContextType } from '../work-context/work-context.model';
 import { IssueProviderService } from './issue-provider.service';
 import { ProjectService } from '../project/project.service';
 import { CalendarIntegrationService } from '../calendar-integration/calendar-integration.service';
-import { Store } from '@ngrx/store';
+import { Store, Action } from '@ngrx/store';
 import { TranslateService } from '@ngx-translate/core';
 import { GlobalProgressBarService } from '../../core-ui/global-progress-bar/global-progress-bar.service';
 import { NavigateToTaskService } from '../../core-ui/navigate-to-task/navigate-to-task.service';
-import { Task, TaskWithSubTasks } from '../tasks/task.model';
-import { Observable, of } from 'rxjs';
+import { Task, TaskWithSubTasks, TaskReminderOptionId } from '../tasks/task.model';
+import { EMPTY, from, Observable, of } from 'rxjs';
 import { T } from '../../t.const';
 import { TODAY_TAG } from '../tag/tag.const';
 import { ICalIssueReduced } from './providers/calendar/calendar.model';
@@ -32,19 +39,20 @@ import { PluginIssueProviderAdapterService } from '../../plugins/issue-provider/
 import { PluginIssueProviderRegistryService } from '../../plugins/issue-provider/plugin-issue-provider-registry.service';
 import { GlobalConfigService } from '../config/global-config.service';
 import { DEFAULT_GLOBAL_CONFIG } from '../config/default-global-config.const';
-import { IssueProvider } from './issue.model';
-import { TaskReminderOptionId } from '../tasks/task.model';
-import { Action } from '@ngrx/store';
+import { IssueData, IssueProvider } from './issue.model';
+import { TagService } from '../tag/tag.service';
+import { AddTaskBarIssueSearchService } from '../tasks/add-task-bar/add-task-bar-issue-search.service';
 import { TaskSharedActions } from '../../root-store/meta/task-shared.actions';
 import { RootState } from '../../root-store/root-state';
 import { TASK_FEATURE_NAME } from '../tasks/store/task.reducer';
-import { selectAllTasksWithReminder } from '../tasks/store/task.selectors';
 import { createCombinedTaskSharedMetaReducer } from '../../root-store/meta/task-shared-meta-reducers/test-helpers';
 import { PendingRemoteIssueDeleteService } from './two-way-sync/pending-remote-issue-delete.service';
+import { DateService } from '../../core/date/date.service';
 import {
   createBaseState,
   createMockTask as createReducerTask,
 } from '../../root-store/meta/task-shared-meta-reducers/test-utils';
+import { ISSUE_PROVIDER_FEATURE_KEY } from './store/issue-provider.reducer';
 
 describe('IssueService', () => {
   let service: IssueService;
@@ -227,6 +235,164 @@ describe('IssueService', () => {
     service = TestBed.inject(IssueService);
   });
 
+  describe('addTaskFromIssue - concurrent imports', () => {
+    const options = {
+      issueDataReduced: { id: 'JIRA-1', title: 'Synthetic issue' },
+      issueProviderId: 'provider-1',
+      issueProviderKey: 'JIRA' as const,
+    };
+
+    beforeEach(() => {
+      taskServiceSpy.checkForTaskWithIssueEverywhere.and.resolveTo(null);
+      taskServiceSpy.add.and.returnValue('new-task-id');
+      service.ISSUE_SERVICE_MAP['JIRA'].getAddTaskData = () => ({
+        title: 'Synthetic issue',
+      });
+    });
+
+    it('imports only once when the same issue is requested before archive lookup resolves', async () => {
+      const results = await Promise.all([
+        service.addTaskFromIssue(options),
+        service.addTaskFromIssue(options),
+      ]);
+      expect(taskServiceSpy.add).toHaveBeenCalledTimes(1);
+      expect(results).toEqual(['new-task-id', undefined]);
+    });
+
+    it('returns a pending background import ID to only the first foreground issue selection', fakeAsync(() => {
+      const injector = Injector.create({
+        parent: TestBed.inject(Injector),
+        providers: [AddTaskBarIssueSearchService, { provide: TagService, useValue: {} }],
+      });
+      const issueSearch = injector.get(AddTaskBarIssueSearchService);
+      const suggestion = {
+        title: options.issueDataReduced.title,
+        issueData: options.issueDataReduced as IssueData,
+        issueType: options.issueProviderKey,
+        issueProviderId: options.issueProviderId,
+        projectId: 'project-1',
+      };
+      let releaseBackgroundLookup!: () => void;
+      const backgroundLookup = new Promise<null>((resolve) => {
+        releaseBackgroundLookup = () => resolve(null);
+      });
+      taskServiceSpy.checkForTaskWithIssueEverywhere.and.returnValue(backgroundLookup);
+
+      const backgroundImport = service.addTaskFromIssue({
+        ...options,
+        isAutoImport: true,
+        isAddToBacklog: true,
+      });
+      let results: unknown[] = [];
+      Promise.all([
+        backgroundImport,
+        issueSearch.addTaskFromExistingTaskOrIssue(suggestion, false),
+        issueSearch.addTaskFromExistingTaskOrIssue(suggestion, false),
+      ]).then((added) => (results = added));
+      flushMicrotasks();
+
+      // Both foreground selections leave the lookup to the running import.
+      expect(taskServiceSpy.checkForTaskWithIssueEverywhere).toHaveBeenCalledTimes(1);
+      expect(taskServiceSpy.add).not.toHaveBeenCalled();
+      releaseBackgroundLookup();
+      flushMicrotasks();
+
+      expect(taskServiceSpy.add).toHaveBeenCalledTimes(1);
+      expect(taskServiceSpy.add.calls.mostRecent().args[1]).toBeTrue();
+      // The Planner caller needs this ID to plan its selected day and emit
+      // afterTaskAdd. A duplicate selection must not emit a second completion.
+      expect(results).toEqual([
+        'new-task-id',
+        { taskId: 'new-task-id', isNewTask: true },
+        undefined,
+      ]);
+      injector.destroy();
+    }));
+
+    it('keeps separate provider configurations independent', async () => {
+      await Promise.all([
+        service.addTaskFromIssue(options),
+        service.addTaskFromIssue({ ...options, issueProviderId: 'provider-2' }),
+      ]);
+      expect(taskServiceSpy.add).toHaveBeenCalledTimes(2);
+    });
+
+    it('allows a retry after a failed lookup', async () => {
+      taskServiceSpy.checkForTaskWithIssueEverywhere.and.rejectWith(new Error('lookup'));
+      await expectAsync(service.addTaskFromIssue(options)).toBeRejected();
+      taskServiceSpy.checkForTaskWithIssueEverywhere.and.resolveTo(null);
+      await expectAsync(service.addTaskFromIssue(options)).toBeResolvedTo('new-task-id');
+      expect(taskServiceSpy.add).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('automatic refresh feedback', () => {
+    for (const delayMs of [0, 150]) {
+      for (const updateCount of [1, 2]) {
+        it(`keeps a ${delayMs ? 'displayed' : 'pending'} HTTP error when ${updateCount} tasks update`, fakeAsync(() => {
+          const openFromComponent = jasmine
+            .createSpy('openFromComponent')
+            .and.returnValue({
+              afterDismissed: () => EMPTY,
+            });
+          const injector = Injector.create({
+            parent: TestBed.inject(Injector),
+            providers: [
+              SnackService,
+              { provide: LOCAL_ACTIONS, useValue: EMPTY },
+              { provide: MatSnackBar, useValue: { openFromComponent } },
+            ],
+          });
+          const snackService = injector.get(SnackService);
+          snackServiceSpy.open.and.callFake((params) => snackService.open(params));
+          const tasks = Array.from({ length: updateCount }, (_, i) =>
+            createMockTask({
+              id: `task-${i}`,
+              issueId: `issue-${i}`,
+              issueType: 'OPEN_PROJECT',
+            }),
+          );
+          const updates = tasks.map((task) => ({
+            task,
+            taskChanges: { title: `Updated ${task.id}`, issueWasUpdated: true },
+            issue: { ...createMockCalendarEvent(), id: task.issueId! },
+          }));
+          commonInterfaceServiceSpy.getFreshDataForIssueTasks.and.callFake(() => {
+            // The provider shows an HTTP error before returning its successful updates.
+            from(
+              handleIssueProviderHttpError$(
+                'OPEN_PROJECT',
+                snackService,
+                new HttpErrorResponse({ status: 404 }),
+              ),
+            ).subscribe({ error: () => undefined });
+            return new Promise((resolve) => setTimeout(() => resolve(updates), delayMs));
+          });
+
+          currentEntities.set(Object.fromEntries(tasks.map((task) => [task.id, task])));
+          let completed = false;
+          void service
+            .refreshIssueTasks(tasks, {
+              id: 'provider',
+              issueProviderKey: 'OPEN_PROJECT',
+            } as IssueProvider)
+            .then(() => {
+              completed = true;
+            });
+          tick(delayMs + 100);
+
+          expect(completed).toBeTrue();
+          expect(taskServiceSpy.update.calls.allArgs()).toEqual(
+            updates.map(({ task, taskChanges }) => [task.id, taskChanges]),
+          );
+          expect(openFromComponent).toHaveBeenCalledTimes(1);
+          expect(openFromComponent.calls.mostRecent().args[1].data.type).toBe('ERROR');
+          injector.destroy();
+        }));
+      }
+    }
+  });
+
   describe('addTaskFromIssue - ICAL task already exists', () => {
     it('should NOT move existing ICAL task to current context when task already exists', async () => {
       const existingTask = createMockTask();
@@ -370,6 +536,31 @@ describe('IssueService', () => {
       // For non-ICAL types, should still call moveToCurrentWorkContext
       expect(taskServiceSpy.moveToCurrentWorkContext).toHaveBeenCalled();
     });
+  });
+
+  describe('addOrReuseTaskFromIssue - existing task (#12810)', () => {
+    for (const isFromArchive of [true, false]) {
+      it(`returns the task it ${isFromArchive ? 'restored from the archive' : 'moved here'}`, async () => {
+        const task = createMockTask({ issueType: 'GITHUB' });
+        taskServiceSpy.checkForTaskWithIssueEverywhere.and.resolveTo({
+          task,
+          subTasks: null,
+          isFromArchive,
+        });
+        taskServiceSpy.getByIdWithSubTaskData$.and.returnValue(
+          of(task as TaskWithSubTasks),
+        );
+
+        expect(
+          await service.addOrReuseTaskFromIssue({
+            issueDataReduced: { id: '43', title: 'Fix login' },
+            issueProviderId: 'github-provider-1',
+            issueProviderKey: 'GITHUB',
+          }),
+        ).toEqual({ taskId: task.id, isNewTask: false });
+        expect(taskServiceSpy.add).not.toHaveBeenCalled();
+      });
+    }
   });
 
   describe('addTaskFromIssue - getTaskDefaults', () => {
@@ -733,6 +924,9 @@ describe('IssueService', () => {
       const addCall = taskServiceSpy.add.calls.mostRecent();
       const taskData = addCall.args[2] as Partial<Task>;
       expect(taskData.dueDay).toBeUndefined();
+      // The key must be present: TaskService dates tasks that lack it while the
+      // Today view is open (#12588).
+      expect('dueDay' in taskData).toBe(true);
     });
 
     it('should set dueDay to today when isAddToBacklog is not set', async () => {
@@ -747,6 +941,22 @@ describe('IssueService', () => {
       const addCall = taskServiceSpy.add.calls.mostRecent();
       const taskData = addCall.args[2] as Partial<Task>;
       expect(taskData.dueDay).toBeDefined();
+    });
+
+    // Past midnight but before the configured start of the next day, Today
+    // is still the previous day; the calendar date would plan it for tomorrow.
+    it('should set dueDay to the logical today', async () => {
+      setupForNewTask();
+      spyOn(TestBed.inject(DateService), 'todayStr').and.returnValue('2026-01-05');
+
+      await service.addTaskFromIssue({
+        issueDataReduced: jiraIssue as any,
+        issueProviderId: 'jira-provider-1',
+        issueProviderKey: 'JIRA',
+      });
+
+      const taskData = taskServiceSpy.add.calls.mostRecent().args[2] as Partial<Task>;
+      expect(taskData.dueDay).toBe('2026-01-05');
     });
   });
 
@@ -1221,8 +1431,20 @@ describe('IssueService', () => {
       const action = dispatched[0];
       expect(action.type).toBe(TaskSharedActions.restoreTask.type);
       const reducer = createCombinedTaskSharedMetaReducer((state) => state);
+      // createBaseState() omits the issueProvider slice; the app always registers
+      // it. Seed the provider so normalizeRestoredTask keeps a valid link.
+      const stateWithProvider = createBaseState();
+      stateWithProvider[ISSUE_PROVIDER_FEATURE_KEY] = {
+        ids: [PROVIDER_ID],
+        entities: {
+          [PROVIDER_ID]: {
+            id: PROVIDER_ID,
+            issueProviderKey: 'PLAINSPACE',
+          } as IssueProvider,
+        },
+      };
       return [action, JSON.parse(JSON.stringify(action))].map((restoreAction) =>
-        reducer(createBaseState(), restoreAction),
+        reducer(stateWithProvider, restoreAction),
       );
     };
 
@@ -1486,6 +1708,54 @@ describe('IssueService', () => {
       );
 
       expect(addSpy).not.toHaveBeenCalled();
+    });
+  });
+
+  // #11223: OpenProject returns numeric work package ids while task.issueId is
+  // stored as a string, so already imported work packages were re-imported
+  // (and moved to the current context) on every poll.
+  describe('checkAndImportNewIssuesToBacklogForProject - numeric OpenProject ids', () => {
+    const PROVIDER_ID = 'op-provider-1';
+
+    const pollWith = async (
+      existingIssueIds: string[] | number[],
+      workPackageId: number,
+    ): Promise<jasmine.Spy> => {
+      const addSpy = spyOn(service, 'addTaskFromIssue').and.resolveTo(undefined);
+      const openProjectService = service.ISSUE_SERVICE_MAP['OPEN_PROJECT'] as unknown as {
+        getNewIssuesToAddToBacklog: jasmine.Spy;
+        getAddTaskData: jasmine.Spy;
+      };
+      openProjectService.getAddTaskData.and.returnValue({ title: 'Work package' });
+      // OpenProject's API returns the work package id as a number
+      openProjectService.getNewIssuesToAddToBacklog = jasmine
+        .createSpy('getNewIssuesToAddToBacklog')
+        .and.resolveTo([{ id: workPackageId, subject: 'Work package' } as unknown]);
+      taskServiceSpy.getAllIssueIdsForProviderEverywhere.and.resolveTo(
+        existingIssueIds as string[],
+      );
+      translateServiceSpy.instant.and.returnValue('work packages');
+      await service.checkAndImportNewIssuesToBacklogForProject(
+        'OPEN_PROJECT',
+        PROVIDER_ID,
+        true,
+      );
+      return addSpy;
+    };
+
+    it('does not re-import a work package stored with a string issueId', async () => {
+      const addSpy = await pollWith(['62'], 62);
+      expect(addSpy).not.toHaveBeenCalled();
+    });
+
+    it('does not re-import a work package stored with a numeric issueId', async () => {
+      const addSpy = await pollWith([62], 62);
+      expect(addSpy).not.toHaveBeenCalled();
+    });
+
+    it('still imports a work package that is not yet imported', async () => {
+      const addSpy = await pollWith(['62'], 63);
+      expect(addSpy).toHaveBeenCalledTimes(1);
     });
   });
 });

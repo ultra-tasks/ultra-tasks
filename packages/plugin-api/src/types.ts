@@ -50,6 +50,19 @@ export enum PluginHooks {
   ANY_TASK_UPDATE = 'anyTaskUpdate',
   PROJECT_LIST_UPDATE = 'projectListUpdate',
   WORK_CONTEXT_CHANGE = 'workContextChange',
+  /**
+   * Tasks, projects or tags changed from any source (remote sync included), or
+   * the selected or tracked task changed. Coalesced; no payload. Refresh views
+   * only: it fires on every device for a synced change, so do not write data
+   * in response.
+   */
+  DATA_CHANGED = 'dataChanged',
+  /**
+   * The user's logical day changed while the app runs (see DayChangePayload).
+   * Not fired at startup; read getDayContext() on load. Fires on every device,
+   * so refresh views only and do not write data in response.
+   */
+  DAY_CHANGE = 'dayChange',
 }
 
 export type Hooks = PluginHooks;
@@ -289,6 +302,26 @@ export interface ActiveWorkContext {
  */
 export type WorkContextChangePayload = ActiveWorkContext;
 
+/**
+ * Payload for DAY_CHANGE: the new logical day, which honours the user's
+ * "start of next day" setting. Fires when the day changes while the app runs: at
+ * the rollover, or when that setting moves it.
+ */
+export interface DayChangePayload {
+  todayStr: string;
+}
+
+/**
+ * The user's logical day, for plugins that bucket tasks by date.
+ * `todayStr` is the logical day as YYYY-MM-DD: before the configured start of
+ * the next day, it is still the previous calendar day. To find a timestamp's
+ * logical day, subtract `startOfNextDayDiffMs` before taking its local date.
+ */
+export interface PluginDayContext {
+  todayStr: string;
+  startOfNextDayDiffMs: number;
+}
+
 // Map hook types to their payload types
 export interface HookPayloadMap {
   [PluginHooks.TASK_CREATED]: TaskCreatedPayload;
@@ -303,6 +336,8 @@ export interface HookPayloadMap {
   [PluginHooks.ANY_TASK_UPDATE]: AnyTaskUpdatePayload;
   [PluginHooks.PROJECT_LIST_UPDATE]: ProjectListUpdatePayload;
   [PluginHooks.WORK_CONTEXT_CHANGE]: WorkContextChangePayload;
+  [PluginHooks.DATA_CHANGED]: void;
+  [PluginHooks.DAY_CHANGE]: DayChangePayload;
 }
 
 // Generic hook handler with typed payload
@@ -611,6 +646,28 @@ export interface PluginAPI {
   getActiveWorkContext(): Promise<ActiveWorkContext | null>;
 
   /**
+   * The user's logical day and its start-of-next-day offset. Re-read it on the DAY_CHANGE hook.
+   * Feature-detect on older hosts.
+   */
+  getDayContext?(): Promise<PluginDayContext>;
+
+  /**
+   * Start tracking time on a task. Rejects for an unknown or done task (the play
+   * button would reopen it) and for a parent whose subtasks are all done. For a
+   * parent, tracks its first unfinished subtask. Feature-detect on older hosts.
+   */
+  startTracking?(taskId: string): Promise<void>;
+
+  /** Stop time tracking. Feature-detect on older hosts. */
+  stopTracking?(): Promise<void>;
+
+  /**
+   * Navigate to a project's task list, e.g. to show what the plugin just
+   * created. Rejects for an unknown project. Feature-detect on older hosts.
+   */
+  openProject?(projectId: string): Promise<void>;
+
+  /**
    * Mount this plugin's index.html inside the work-view body, in place of
    * the task list.
    *
@@ -640,13 +697,14 @@ export interface PluginAPI {
 
   // teardown signal — register a callback the host invokes when the plugin is
   // disabled, reloaded, or uninstalled. Code-based plugins run directly in the
-  // renderer, so timers/listeners they create survive unload unless cleared
-  // here (clearInterval, removeEventListener, speechSynthesis.cancel, …).
-  // The returned promise is NOT awaited — do synchronous cleanup before any
-  // await. In iframe plugins this is a no-op: the iframe is unmounted on
-  // unload and takes its timers with it. Registering again replaces the
-  // previous callback. Optional so older plugin API typings remain assignable;
-  // the host always provides it.
+  // renderer: the host stops plain setTimeout/setInterval timers and ignores
+  // API calls after unload, but listeners etc. survive unless cleared here
+  // (removeEventListener, speechSynthesis.cancel, …). The returned promise is
+  // NOT awaited — do cleanup and API calls before any await. In iframe
+  // plugins this is a no-op: the iframe is unmounted on unload and takes its
+  // timers with it. Registering again replaces the previous callback.
+  // Optional so older plugin API typings remain assignable; the host always
+  // provides it.
   onUnload?(fn: () => void | Promise<void>): void;
 
   // cross-process communication

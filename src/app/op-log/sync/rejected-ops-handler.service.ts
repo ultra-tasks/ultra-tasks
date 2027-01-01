@@ -6,12 +6,13 @@ import { SnackService } from '../../core/snack/snack.service';
 import { T } from '../../t.const';
 import { SupersededOperationResolverService } from './superseded-operation-resolver.service';
 import { DownloadCallback, RejectedOpInfo } from '../core/types/sync-results.types';
-import { handleStorageQuotaError } from './sync-error-utils';
+import { StorageQuotaNoticeService } from './storage-quota-notice.service';
 import {
   MAX_CONCURRENT_RESOLUTION_ATTEMPTS,
   REPAIR_STALE_ERROR_CODE,
 } from '../core/operation-log.const';
 import { toEntityKey } from '../util/entity-key.util';
+import { compareVectorClocks, VectorClockComparison } from '../../core/util/vector-clock';
 import { RepairOperationService } from '../validation/repair-operation.service';
 import { getRepairSummary } from '../validation/repair-summary.util';
 import { OperationLogDownloadService } from './operation-log-download.service';
@@ -71,6 +72,7 @@ type ConcurrentResolutionResult =
 export class RejectedOpsHandlerService {
   private opLogStore = inject(OperationLogStoreService);
   private snackService = inject(SnackService);
+  private storageQuotaNotice = inject(StorageQuotaNoticeService);
   private supersededOperationResolver = inject(SupersededOperationResolverService);
   private repairOperationService = inject(RepairOperationService);
   private downloadService = inject(OperationLogDownloadService);
@@ -138,13 +140,13 @@ export class RejectedOpsHandlerService {
     }> = [];
 
     for (const rejected of rejectedOps) {
-      // Check for storage quota exceeded - show strong alert and skip marking as rejected
+      // Check for storage quota exceeded - show the notice and skip marking as rejected
       // This is a critical error that requires user action
       if (rejected.errorCode === 'STORAGE_QUOTA_EXCEEDED') {
         OpLog.error(
           `RejectedOpsHandlerService: Storage quota exceeded - sync is broken!`,
         );
-        handleStorageQuotaError(rejected.errorCode);
+        this.storageQuotaNotice.handle(rejected.errorCode);
         // Don't mark as rejected - user needs to take action to fix storage
         continue;
       }
@@ -474,6 +476,30 @@ export class RejectedOpsHandlerService {
           // This means our local clock is likely missing entries the server has.
           // Try a FORCE download from seq 0 to get ALL op clocks.
           await this._logUnexplainedRejectionClocks(stillPendingOps);
+
+          // Unless the local clock already covers every server clock the
+          // rejections named: then nothing is missing, and the forced
+          // download would skip each named op as re-delivered anyway. On a
+          // long history it is a full re-download that a mobile sync rarely
+          // finishes, leaving the edits pending and sync spinning.
+          if (await this._isLocalClockCoveringRejections(stillPendingOps)) {
+            OpLog.normal(
+              `RejectedOpsHandlerService: Local clock already covers the server clocks of ` +
+                `${stillPendingOps.length} rejected op(s). Resolving without a forced download.`,
+            );
+            mergedOpsCreated +=
+              await this.supersededOperationResolver.resolveSupersededLocalOps(
+                stillPendingOps,
+                extractEntityClocks(stillPendingOps),
+                downloadResult.snapshotVectorClock,
+              );
+            return {
+              kind: 'completed',
+              mergedOpsCreated,
+              retryExceededCount: opsExceededRetries.length,
+            };
+          }
+
           OpLog.normal(
             `RejectedOpsHandlerService: Download returned no new ops but ${stillPendingOps.length} ` +
               `concurrent ops still pending. Forcing full download from seq 0...`,
@@ -640,6 +666,29 @@ export class RejectedOpsHandlerService {
       // Diagnostics only — never block conflict resolution.
       OpLog.verbose('RejectedOpsHandlerService: rejection clock diagnostics failed', e);
     }
+  }
+
+  /**
+   * True when every op carries the server's clock for its entity and the
+   * local clock is equal to or ahead of each one.
+   */
+  private async _isLocalClockCoveringRejections(
+    ops: ReadonlyArray<{ existingClock?: VectorClock }>,
+  ): Promise<boolean> {
+    const localClock = await this.opLogStore.getVectorClock();
+    if (!localClock) {
+      return false;
+    }
+    return ops.every(({ existingClock }) => {
+      if (!existingClock) {
+        return false;
+      }
+      const comparison = compareVectorClocks(localClock, existingClock);
+      return (
+        comparison === VectorClockComparison.GREATER_THAN ||
+        comparison === VectorClockComparison.EQUAL
+      );
+    });
   }
 
   private _rollbackResolutionAttempts(ops: ReadonlyArray<{ op: Operation }>): void {

@@ -26,7 +26,7 @@ import { DialogPromptComponent } from '../../ui/dialog-prompt/dialog-prompt.comp
 import { expandAnimation, expandFadeAnimation } from '../../ui/animations/expand.ani';
 import { LayoutService } from '../../core-ui/layout/layout.service';
 import { TakeABreakService } from '../take-a-break/take-a-break.service';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   animationFrameScheduler,
   firstValueFrom,
@@ -55,9 +55,11 @@ import { workViewProjectChangeAnimation } from '../../ui/animations/work-view-pr
 import { WorkContextService } from '../work-context/work-context.service';
 import { ProjectService } from '../project/project.service';
 import {
+  CustomizedTaskGroup,
   CustomizedUndoneTasks,
   TaskViewCustomizerService,
 } from '../task-view-customizer/task-view-customizer.service';
+import { DEFAULT_OPTIONS } from '../task-view-customizer/types';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { SectionService } from '../section/section.service';
 import { Section } from '../section/section.model';
@@ -123,6 +125,7 @@ import { PluginIndexComponent } from '../../plugins/ui/plugin-index/plugin-index
 import { PluginBridgeService } from '../../plugins/plugin-bridge.service';
 import { PlainspaceClaimPoolComponent } from '../plainspace/claim-pool/claim-pool.component';
 import { PlainspaceSharedTask } from '../plainspace/plainspace-shared-task.model';
+import { DIALOG_AUTO_FOCUS_TYPING } from '../../util/dialog-auto-focus';
 
 // Stable reference used as the toSignal initial value below so the deselect
 // effect can tell "the customized list hasn't emitted yet" apart from a
@@ -175,11 +178,17 @@ export class WorkViewComponent implements OnInit, OnDestroy {
 
   taskService = inject(TaskService);
   takeABreakService = inject(TakeABreakService);
+  // A signal, not `| async`: it ticks every second, and markForCheck would
+  // re-render every ancestor up to the app root each time.
+  readonly timeWorkingWithoutABreak = toSignal(
+    this.takeABreakService.timeWorkingWithoutABreak$,
+  );
   layoutService = inject(LayoutService);
   sectionService = inject(SectionService);
   customizerService = inject(TaskViewCustomizerService);
   workContextService = inject(WorkContextService);
   private _activatedRoute = inject(ActivatedRoute);
+  private _router = inject(Router);
   private _projectService = inject(ProjectService);
   private _cd = inject(ChangeDetectorRef);
   private _store = inject(Store);
@@ -292,6 +301,12 @@ export class WorkViewComponent implements OnInit, OnDestroy {
     },
     { equal: fastArrayCompare },
   );
+  overdueGroups = computed(() =>
+    this.customizerService.groupTasksBySelectedGroup(this.overdueTasks()),
+  );
+  laterTodayGroups = computed(() =>
+    this.customizerService.groupTasksBySelectedGroup(this.laterTodayTasks()),
+  );
   undoneTasks = input.required<TaskWithSubTasks[]>();
   customizedUndoneTasks = toSignal(
     this.customizerService.customizeUndoneTasks(this.workContextService.undoneTasks$),
@@ -302,6 +317,15 @@ export class WorkViewComponent implements OnInit, OnDestroy {
   isShowBacklog = input<boolean>(false);
 
   hasDoneTasks = computed(() => this.doneTasks().length > 0);
+
+  /** An empty Today can still list tasks from previous days or for later today below. */
+  isTodayContinuedBelow = computed(
+    () =>
+      this.isShowOverduePanel() ||
+      (this.isOnTodayList() &&
+        (this.laterTodayTasks().length > 0 ||
+          this.laterTodayCalendarEvents().length > 0)),
+  );
 
   todayRemainingInProject = toSignal(this.workContextService.todayRemainingInProject$, {
     initialValue: 0,
@@ -632,6 +656,12 @@ export class WorkViewComponent implements OnInit, OnDestroy {
     this.layoutService.isWorkViewScrolled.set(false);
   }
 
+  onGroupExpandedChange(key: string, isExpanded: boolean): void {
+    if (this.customizerService.collapsedGroupIds().includes(key) === isExpanded) {
+      this.customizerService.toggleGroupExpansion(key);
+    }
+  }
+
   deleteSection(id: string): void {
     this._matDialog
       .open(DialogConfirmComponent, {
@@ -672,6 +702,7 @@ export class WorkViewComponent implements OnInit, OnDestroy {
   editSection(id: string, title: string): void {
     this._matDialog
       .open(DialogPromptComponent, {
+        autoFocus: DIALOG_AUTO_FOCUS_TYPING,
         data: {
           placeholder: T.WW.ADD_SECTION_TITLE,
           txtValue: title,
@@ -707,6 +738,9 @@ export class WorkViewComponent implements OnInit, OnDestroy {
       translateParams: {
         nr: doneTasks.length,
       },
+      // archived tasks leave every list; History is where they can be viewed and restored
+      actionStr: T.MH.HISTORY,
+      actionFn: () => this._router.navigate(['/active/history']),
     });
   }
 
@@ -847,6 +881,16 @@ export class WorkViewComponent implements OnInit, OnDestroy {
       return;
     }
 
+    // Skip the first attempt: the customized list trails `undoneTasks` by an
+    // animation frame, so right after a route change the two can disagree.
+    if (
+      retriesLeft < WorkViewComponent._FOCUS_ITEM_MAX_RETRIES &&
+      this._isTaskHiddenByFilter(taskId)
+    ) {
+      this._offerToClearFilterFor(taskId);
+      return;
+    }
+
     if (retriesLeft <= 0) {
       // Give up for good: leaving the id pending would let the `splitTopEl`
       // setter replay the whole loop on every later context change, re-opening
@@ -867,6 +911,59 @@ export class WorkViewComponent implements OnInit, OnDestroy {
       this._pendingFocusItemTimeout = undefined;
       this._focusItemInWorkViewWhenReady(taskId, retriesLeft - 1);
     }, WorkViewComponent._FOCUS_ITEM_RETRY_DELAY);
+  }
+
+  /**
+   * A filtered-out task has no row in any container, so no amount of expanding
+   * or retrying can reveal it. Panels outside the undone list ignore the
+   * filter, so a task listed there is still reachable. (#11482)
+   */
+  private _isTaskHiddenByFilter(taskId: string): boolean {
+    const customized = this.customizedUndoneTasks();
+    return (
+      // A plugin embed replaces the undone list: clearing the filter can't help.
+      !this.pluginEmbedId() &&
+      !!this.customizerService.selectedFilter().type &&
+      customized !== INITIAL_CUSTOMIZED_UNDONE_TASKS &&
+      this._hasTaskInList(this.undoneTasks(), taskId) &&
+      !this._hasTaskInList(customized.list, taskId) &&
+      !this._hasTaskInList(this.doneTasks(), taskId) &&
+      // Global lists, but their panels render on Today only.
+      !(this.isShowOverduePanel() && this._hasTaskInList(this.overdueTasks(), taskId)) &&
+      !(this.isOnTodayList() && this._hasTaskInList(this.laterTodayTasks(), taskId))
+    );
+  }
+
+  /**
+   * Keeps the user's filter and says why the reveal stopped, instead of
+   * expiring silently; clearing the filter is their call. (#11482)
+   */
+  private _offerToClearFilterFor(taskId: string): void {
+    const isFromSearch = this._isPendingFocusItemFromSearch;
+    const contextId = this.workContextService.activeWorkContextId;
+    this._pendingFocusItemTaskId = null;
+    this._isPendingFocusItemFromSearch = false;
+    recordSearchNavDebug('workView:hiddenByFilter', { taskId });
+    this._snackService.open({
+      msg: T.GLOBAL_SNACK.NAVIGATE_TO_TASK_FILTERED,
+      actionStr: T.GLOBAL_SNACK.NAVIGATE_TO_TASK_FILTERED_BTN,
+      actionFn: (): void => {
+        // The snack outlives the view: never reset another context's filter or
+        // cancel a reveal the user started since.
+        if (
+          this._destroyRef.destroyed ||
+          this.workContextService.activeWorkContextId !== contextId ||
+          (this._pendingFocusItemTaskId !== null &&
+            this._pendingFocusItemTaskId !== taskId)
+        ) {
+          return;
+        }
+        this.customizerService.setFilter(DEFAULT_OPTIONS.filter);
+        this._pendingFocusItemTaskId = taskId;
+        this._isPendingFocusItemFromSearch = isFromSearch;
+        this._focusItemInWorkViewWhenReady(taskId);
+      },
+    });
   }
 
   /**
@@ -909,16 +1006,34 @@ export class WorkViewComponent implements OnInit, OnDestroy {
       this.isDoneHidden.set(false);
     } else if (
       this.isShowOverduePanel() &&
-      this.isOverdueHidden() &&
       this._hasTaskInList(this.overdueTasks(), taskId)
     ) {
       this.isOverdueHidden.set(false);
+      this._expandCollapsedPanelGroupFor(this.overdueGroups(), taskId);
     } else if (
       this.isOnTodayList() &&
-      this.isLaterTodayHidden() &&
       this._hasTaskInList(this.laterTodayTasks(), taskId)
     ) {
       this.isLaterTodayHidden.set(false);
+      this._expandCollapsedPanelGroupFor(this.laterTodayGroups(), taskId);
+    }
+  }
+
+  private _expandCollapsedPanelGroupFor(
+    groups: CustomizedTaskGroup[] | null,
+    taskId: string,
+  ): void {
+    if (!groups) {
+      return;
+    }
+
+    const collapsedGroupIds = this.customizerService.collapsedGroupIds();
+    const group = groups.find(
+      ({ key, tasks }) =>
+        collapsedGroupIds.includes(key) && this._hasTaskInList(tasks, taskId),
+    );
+    if (group) {
+      this.customizerService.toggleGroupExpansion(group.key);
     }
   }
 

@@ -576,7 +576,7 @@
           menuTouchFix
         >
           <select-option-row
-            [title]="target.project.title"
+            [title]="target.project | projectTitle"
             [icon]="target.project.icon"
             [defaultIcon]="DEFAULT_PROJECT_ICON"
             [color]="$safeNavigationMigration(target.project.theme?.primary)"

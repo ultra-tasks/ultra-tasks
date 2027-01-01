@@ -79,6 +79,7 @@
                 <tag-list
                   [task]="t"
                   [isShowProjectTagNever]="isInSubTaskList()"
+                  [isTouchSelectionMode]="isTouchSelectionMode()"
                 ></tag-list>
               }
               <!-- The description's first line, after the last tag; cut with an
@@ -527,7 +528,7 @@
             mat-menu-item
           >
             <select-option-row
-              [title]="project.title"
+              [title]="project | projectTitle"
               [icon]="project.icon"
               [defaultIcon]="DEFAULT_PROJECT_ICON"
               [color]="$safeNavigationMigration(project.theme?.primary)"
