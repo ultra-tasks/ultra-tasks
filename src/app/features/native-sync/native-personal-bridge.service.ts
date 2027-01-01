@@ -29,6 +29,7 @@ import {
 import type { GlobalConfigState } from '../config/global-config.model';
 import { selectCurrentTaskId } from '../tasks/store/task.selectors';
 import { ValidateStateService } from '../../op-log/validation/validate-state.service';
+import { pristineRepeatCopy } from './native-repeat-copy.util';
 import { replacePersonalRecords } from './native-personal-replacement';
 import { hasPendingPersonalSetup, HISTORY_CHANGED } from './native-personal-recovery';
 import { TabSeqFrontierService } from '../../op-log/persistence/tab-seq-frontier.service';
@@ -392,9 +393,18 @@ export class NativePersonalBridgeService {
       )
         change.restore = true;
     }
+    // Queued first, this becomes the version the SDK merges the real edit from
+    // when another device turns out to have created the same copy.
+    const pristineCopies = changes.flatMap((change) => {
+      const value = projection[change.entityId] ? undefined : pristineRepeatCopy(change);
+      return value && canonical(value) !== canonical(change.value)
+        ? [{ ...change, value }]
+        : [];
+    });
     try {
-      for (let offset = 0; offset < changes.length; offset += 100)
-        await this.client.edit(this.scopeId, changes.slice(offset, offset + 100));
+      for (const queue of [pristineCopies, changes])
+        for (let offset = 0; offset < queue.length; offset += 100)
+          await this.client.edit(this.scopeId, queue.slice(offset, offset + 100));
     } catch (error) {
       this.failedEditClient = this.client;
       throw error;
@@ -445,17 +455,19 @@ export class NativePersonalBridgeService {
     if (
       change.entityType !== 'personal.document' ||
       change.deleted ||
-      !observed ||
       !head ||
       head.deleted
     )
       return change;
+    // Another device's repeat copy can arrive before this device queued its own.
+    const base = observed ? observed.value : pristineRepeatCopy(change);
+    if (!base) return change;
     // edit() uses the SDK projection as its intent base. Overlay only fields the
     // app changed since it last observed/queued the document; unchanged fields
     // from the pre-hydration app snapshot must not undo server changes.
     return {
       ...change,
-      value: mergeRecord(observed.value, head.value, change.value).value,
+      value: mergeRecord(base, head.value, change.value).value,
     };
   }
   private reconcileMovedTaskTime(

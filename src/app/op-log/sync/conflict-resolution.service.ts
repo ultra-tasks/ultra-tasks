@@ -43,6 +43,7 @@ import {
 import { ConflictResolutionPlannerService } from './conflict-resolution-planner.service';
 import { ConflictBulkPreservationService } from './conflict-bulk-preservation.service';
 import { ConflictEntityStateService } from './conflict-entity-state.service';
+import { resolveRepeatCopyCrossings } from './repeat-copy-crossing.util';
 import { ConflictRecreationOpsService } from './conflict-recreation-ops.service';
 import { ConflictLocalWinOpsService } from './conflict-local-win-ops.service';
 import { ConflictResolutionNotifierService } from './conflict-resolution-notifier.service';
@@ -158,9 +159,7 @@ export class ConflictResolutionService {
   private async _validateAndRepairAfterResolution(): Promise<boolean> {
     return this.validateStateService.validateAndRepairCurrentState(
       'conflict-resolution',
-      {
-        callerHoldsLock: true,
-      },
+      { callerHoldsLock: true },
     );
   }
 
@@ -192,12 +191,13 @@ export class ConflictResolutionService {
     // ─────────────────────────────────────────────────────────────────────────
     // STEP 1: Resolve each conflict using LWW
     // ─────────────────────────────────────────────────────────────────────────
+    const repeatCopies = resolveRepeatCopyCrossings(conflicts);
     const {
       lwwResolutions: resolutions,
       mergedResolutions,
       localMultiReconciliationOps = [],
     } = await this.resolutionPlanner._resolveConflictsWithLWW(
-      conflicts,
+      repeatCopies.conflicts,
       options.disableDisjointMerge ?? false,
       nonConflictingOps,
     );
@@ -258,9 +258,9 @@ export class ConflictResolutionService {
       ...mergedResolutions.map((m) => m.conflict),
       ...timeDeltasSurvivingLww(resolutions, 'task', nonConflictingOps),
     ]);
-    const localOpsToReject = [...new Set(lwwPartitions.localOpsToReject)].filter(
-      (opId) => !keptDeltas.opIds.has(opId),
-    );
+    const localOpsToReject = [
+      ...new Set([...lwwPartitions.localOpsToReject, ...repeatCopies.supersededOpIds]),
+    ].filter((opId) => !keptDeltas.opIds.has(opId));
     const localOpsToRejectSet = new Set(localOpsToReject);
     const protectedLocalResolutionOpIds = new Set<string>(keptDeltas.opIds);
     const pending = await this.opLogStore.getUnsyncedByEntity();

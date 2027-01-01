@@ -64,3 +64,10 @@ export const getRepeatInstanceDay = (
   const day = task.id.startsWith(prefix) ? task.id.slice(prefix.length) : '';
   return isDBDateStr(day) ? day : getDbDateStr(task.created);
 };
+
+/**
+ * True for the id of a repeat copy (getRepeatableTaskId) or of a subtask its
+ * series gave it (getRepeatableSubTaskId).
+ */
+export const isRepeatableTaskId = (taskId: string): boolean =>
+  /^rpt_.+_\d{4}-\d{2}-\d{2}(_sub_\d+)?$/.test(taskId);
