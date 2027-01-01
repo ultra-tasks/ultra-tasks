@@ -10,10 +10,9 @@ import { WorkContextService } from '../../work-context/work-context.service';
 import { setActiveWorkContext } from '../../work-context/store/work-context.actions';
 import { loadAllData } from '../../../root-store/meta/load-all-data.action';
 import { Store } from '@ngrx/store';
-import { IssueProvider } from '../issue.model';
+import { IssueProvider, isPluginIssueProvider } from '../issue.model';
 import { selectEnabledIssueProviders } from './issue-provider.selectors';
 import { DELAY_BEFORE_ISSUE_POLLING, ICAL_TYPE } from '../issue.const';
-import { isPluginIssueProvider } from '../issue.model';
 import {
   selectAllCalendarIssueTasks,
   selectAllTasks,
@@ -25,6 +24,12 @@ import { IS_ONLINE$ } from '../../../util/is-online.token';
 import { isLocalProvider } from './is-local-provider';
 import { pollWhileOnline } from '../../../util/poll-while-online';
 import { PluginIssueProviderRegistryService } from '../../../plugins/issue-provider/plugin-issue-provider-registry.service';
+
+// A calendar refresh covers its tasks in every project and downloads and
+// parses the whole feed, so restarting it on each context switch only
+// repeats that work.
+const isPolledAlways = (provider: IssueProvider): boolean =>
+  provider.pollingMode === 'always' || provider.issueProviderKey === ICAL_TYPE;
 
 @Injectable()
 export class PollIssueUpdatesEffects {
@@ -43,6 +48,7 @@ export class PollIssueUpdatesEffects {
   /**
    * Polls issue updates for providers scoped to the current work context.
    * Restarts on context, data load or provider configuration changes.
+   * Calendars are polled by pollIssueChangesAlways$.
    */
   pollIssueChangesForCurrentContext$: Observable<unknown> = createEffect(
     () =>
@@ -59,9 +65,7 @@ export class PollIssueUpdatesEffects {
           const providers = enabledProviders.filter(
             (provider) =>
               provider.isAutoPoll &&
-              // Exclude 'always' providers (handled by pollIssueChangesAlways$), keep ICAL
-              (provider.pollingMode !== 'always' ||
-                provider.issueProviderKey === ICAL_TYPE) &&
+              !isPolledAlways(provider) &&
               this._issueService.getPollInterval(provider.issueProviderKey, provider) > 0,
           );
 
@@ -78,7 +82,8 @@ export class PollIssueUpdatesEffects {
   );
 
   /**
-   * Polls issue updates for providers with pollingMode 'always'.
+   * Polls issue updates for providers with pollingMode 'always', and for
+   * calendars.
    * Starts once, after the initial sync and the initial data load, and runs
    * continuously, reacting only to provider configuration and registration
    * changes -- not to context switches. A session may never switch context or
@@ -97,8 +102,7 @@ export class PollIssueUpdatesEffects {
               const alwaysProviders = enabledProviders.filter(
                 (provider) =>
                   provider.isAutoPoll &&
-                  provider.pollingMode === 'always' &&
-                  provider.issueProviderKey !== ICAL_TYPE &&
+                  isPolledAlways(provider) &&
                   this._issueService.getPollInterval(
                     provider.issueProviderKey,
                     provider,

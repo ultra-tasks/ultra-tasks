@@ -17,7 +17,7 @@ import {
   selectEnabledIssueProviders,
 } from '../issue/store/issue-provider.selectors';
 import { selectAllCalendarTaskEventIds } from '../tasks/store/task.selectors';
-import { IssueProviderCalendar } from '../issue/issue.model';
+import { IssueProviderCalendar, IssueProviderPluginType } from '../issue/issue.model';
 import {
   LOCAL_FILE_CHECK_INTERVAL,
   getEffectiveCheckInterval,
@@ -30,7 +30,6 @@ import { getDbDateStr } from '../../util/get-db-date-str';
 import { PluginIssueProviderRegistryService } from '../../plugins/issue-provider/plugin-issue-provider-registry.service';
 import { PluginHttpService } from '../../plugins/issue-provider/plugin-http.service';
 import { IssueProviderPluginDefinition } from '../../plugins/issue-provider/plugin-issue-provider.model';
-import { IssueProviderPluginType } from '../issue/issue.model';
 import { NotIcalResponseError } from '../schedule/ical/is-likely-ical';
 import { loadIcalModule } from '../schedule/ical/ical-lazy-loader';
 import { CalendarIntegrationEvent } from './calendar-integration.model';
@@ -504,6 +503,72 @@ END:VCALENDAR`;
         expect(ids).not.toContain('event-skipped');
         expect(ids).not.toContain('event-hidden');
         expect(ids).toContain('event-visible');
+
+        sub.unsubscribe();
+        discardPeriodicTasks();
+      }));
+
+      it('should filter out events whose legacy id is task-imported, skipped, or hidden', fakeAsync(() => {
+        const provider = createMockProvider({ id: 'provider-x' });
+        const buildCachedEvent = (
+          id: string,
+          legacyIds: string[],
+        ): CalendarIntegrationEvent => ({
+          id,
+          legacyIds,
+          calProviderId: 'provider-x',
+          issueProviderKey: 'ICAL',
+          title: id,
+          start: Date.now() + 60000,
+          duration: 1800000,
+        });
+        localStorage.setItem(
+          'SUP_CAL_EVENTS_CACHE',
+          JSON.stringify([
+            {
+              items: [
+                buildCachedEvent('event-task', ['legacy-task']),
+                buildCachedEvent('event-skipped', ['legacy-skipped']),
+                buildCachedEvent('event-hidden', ['legacy-hidden']),
+                buildCachedEvent('event-visible', ['legacy-visible']),
+              ],
+            },
+          ]),
+        );
+
+        TestBed.resetTestingModule();
+        TestBed.configureTestingModule({
+          imports: [HttpClientTestingModule],
+          providers: [
+            CalendarIntegrationService,
+            provideMockStore({
+              selectors: [
+                { selector: selectCalendarProviders, value: [provider] },
+                { selector: selectEnabledIssueProviders, value: [] },
+                { selector: selectAllCalendarTaskEventIds, value: ['legacy-task'] },
+              ],
+            }),
+            { provide: SnackService, useValue: mockSnackService },
+            { provide: TaskArchiveService, useValue: mockTaskArchiveService },
+            { provide: IS_ONLINE$, useValue: isOnline$ },
+          ],
+        });
+
+        const freshService = TestBed.inject(CalendarIntegrationService);
+        freshService.skippedEventIds$.next(['legacy-skipped']);
+        TestBed.inject(HiddenCalendarEventsService).hiddenEventIds$.next([
+          'legacy-hidden',
+        ]);
+
+        let emittedValue: ScheduleCalendarMapEntry[] | undefined;
+        const sub = freshService.calendarEvents$.pipe(take(1)).subscribe((val) => {
+          emittedValue = val;
+        });
+
+        tick(0);
+
+        const ids = (emittedValue ?? []).flatMap((e) => e.items.map((i) => i.id));
+        expect(ids).toEqual(['event-visible']);
 
         sub.unsubscribe();
         discardPeriodicTasks();
