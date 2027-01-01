@@ -149,7 +149,10 @@ test.describe('@supersync Storage quota recovery', () => {
       const full = await getServerStatus(user.token);
       expect(full.storageUsedBytes).toBeGreaterThan(snapshotOnlyBytes + 8192);
       const quotaBytes = Math.floor((snapshotOnlyBytes + full.storageUsedBytes) / 2);
-      await setTestUserStorageQuota(user.userId, quotaBytes);
+      test.skip(
+        !(await setTestUserStorageQuota(user.userId, quotaBytes)),
+        'The pinned sync server has no storage-quota test route',
+      );
 
       // The real quota gate rejects the next upload.
       const blockedName = `Blocked-${testRunId}`;

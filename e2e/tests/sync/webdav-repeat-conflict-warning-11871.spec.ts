@@ -91,7 +91,7 @@ test.describe('@webdav Concurrent recurring task warning (#11871)', () => {
         await taskPage.openTaskDetail(taskPage.getTaskByText(TITLE).first());
         await openRecurDialog(first.page);
         const schedule = await openRecurScheduleDialog(first.page);
-        const timeField = schedule.getByLabel('Time');
+        const timeField = schedule.getByLabel('Time', { exact: true });
         await timeField.fill('18:00');
         await timeField.blur();
         await schedule.locator('[data-test-id="schedule-submit-btn"]').click();

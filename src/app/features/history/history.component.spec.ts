@@ -25,6 +25,7 @@ import { SimpleCounterService } from '../simple-counter/simple-counter.service';
 import { TaskArchiveService } from '../archive/task-archive.service';
 import { TaskService } from '../tasks/task.service';
 import { Task } from '../tasks/task.model';
+import { selectTaskEntities } from '../tasks/store/task.selectors';
 import { selectAllProjectColorsAndTitles } from '../project/store/project.selectors';
 import { mapArchiveToWorklog } from '../worklog/util/map-archive-to-worklog';
 import { getCompleteStateForWorkContext } from '../worklog/util/get-complete-state-for-work-context.util';
@@ -107,6 +108,7 @@ describe('HistoryComponent', () => {
               selector: selectAllProjectColorsAndTitles,
               value: [],
             },
+            { selector: selectTaskEntities, value: {} },
           ],
         }),
         provideMockActions(of()),

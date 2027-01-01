@@ -111,7 +111,8 @@ const lockNote = async (page: Page, list: ListName, id: string): Promise<void> =
   await note.hover();
   await note.locator('button:has(mat-icon:has-text("more_vert"))').click();
   await page
-    .locator('.mat-mdc-menu-content button:has(mat-icon:has-text("lock_open"))')
+    .locator('.mat-mdc-menu-content button')
+    .filter({ has: page.locator('mat-icon', { hasText: /^(lock_open|code)$/ }) })
     .click();
   await expect(page.locator('.mat-mdc-menu-content')).toBeHidden();
 };

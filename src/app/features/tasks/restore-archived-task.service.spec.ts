@@ -7,7 +7,7 @@ import { TaskArchiveService } from '../archive/task-archive.service';
 import { DateService } from '../../core/date/date.service';
 import { TaskSharedActions } from '../../root-store/meta/task-shared.actions';
 import { selectTaskEntities } from './store/task.selectors';
-import { DEFAULT_TASK, Task } from './task.model';
+import { DEFAULT_TASK, Task, TaskArchive } from './task.model';
 import { T } from '../../t.const';
 
 const createTask = (id: string, partial: Partial<Task> = {}): Task => ({
@@ -24,11 +24,12 @@ describe('RestoreArchivedTaskService', () => {
   let matDialog: jasmine.SpyObj<MatDialog>;
   let taskArchiveService: jasmine.SpyObj<TaskArchiveService>;
 
+  const makeArchive = (tasks: Task[]): TaskArchive => ({
+    ids: tasks.map((t) => t.id),
+    entities: Object.fromEntries(tasks.map((t) => [t.id, t])),
+  });
   const setArchive = (tasks: Task[]): void => {
-    taskArchiveService.load.and.resolveTo({
-      ids: tasks.map((t) => t.id),
-      entities: Object.fromEntries(tasks.map((t) => [t.id, t])),
-    });
+    taskArchiveService.load.and.resolveTo(makeArchive(tasks));
   };
   const setConfirmResult = (result: boolean | undefined): void => {
     matDialog.open.and.returnValue({
@@ -146,13 +147,40 @@ describe('RestoreArchivedTaskService', () => {
       );
     });
 
-    it('restores a task without sub tasks without reading the archive', async () => {
+    it('plans for the logical today read after the archive load', async () => {
       const task = createTask('a');
+      let resolveLoad!: (archive: TaskArchive) => void;
+      taskArchiveService.load.and.returnValue(
+        new Promise((resolve) => (resolveLoad = resolve)),
+      );
       setConfirmResult(true);
 
-      expect(await service.confirmAndRestore(task)).toBe(true);
+      const restored = service.confirmAndRestore(task);
+      await new Promise((resolve) => setTimeout(resolve));
+      expect(taskArchiveService.load).toHaveBeenCalled();
+      // the day rolls over while the archive is still loading
+      const dateService = TestBed.inject(DateService) as jasmine.SpyObj<DateService>;
+      dateService.todayStr.and.returnValue('2026-01-06');
+      dateService.getStartOfNextDayDiffMs.and.returnValue(60 * 60 * 1000);
+      resolveLoad(makeArchive([task]));
 
-      expect(taskArchiveService.load).not.toHaveBeenCalled();
+      expect(await restored).toBe(true);
+      expect(store.dispatch).toHaveBeenCalledOnceWith(
+        TaskSharedActions.restoreTask({
+          task,
+          subTasks: [],
+          restoreToToday: { today: '2026-01-06', startOfNextDayDiffMs: 60 * 60 * 1000 },
+        }),
+      );
+    });
+
+    it('uses the current archived task when its details changed during confirmation', async () => {
+      const displayed = createTask('a');
+      const task = { ...displayed, notes: 'Updated since opening details' };
+      setArchive([task]);
+      setConfirmResult(true);
+
+      expect(await service.confirmAndRestore(displayed)).toBe(true);
       expect(store.dispatch).toHaveBeenCalledOnceWith(
         TaskSharedActions.restoreTask({
           task,
@@ -160,6 +188,40 @@ describe('RestoreArchivedTaskService', () => {
           restoreToToday: { today: '2026-01-05', startOfNextDayDiffMs: 0 },
         }),
       );
+    });
+
+    it('opens an already restored task without dispatching another restore', async () => {
+      const task = createTask('a');
+      setArchive([task]);
+      store.overrideSelector(selectTaskEntities, { a: task });
+      store.refreshState();
+      setConfirmResult(true);
+
+      expect(await service.confirmAndRestore(task)).toBe(true);
+      expect(taskArchiveService.load).not.toHaveBeenCalled();
+      expect(store.dispatch).not.toHaveBeenCalled();
+    });
+
+    it('rechecks the active task after the archive read', async () => {
+      const task = createTask('a');
+      taskArchiveService.load.and.callFake(async () => {
+        store.overrideSelector(selectTaskEntities, { a: task });
+        store.refreshState();
+        return makeArchive([task]);
+      });
+      setConfirmResult(true);
+
+      expect(await service.confirmAndRestore(task)).toBe(true);
+      expect(taskArchiveService.load).toHaveBeenCalledTimes(1);
+      expect(store.dispatch).not.toHaveBeenCalled();
+    });
+
+    it('writes nothing when the confirmed task has left the archive', async () => {
+      setArchive([]);
+      setConfirmResult(true);
+
+      expect(await service.confirmAndRestore(createTask('gone'))).toBe(false);
+      expect(store.dispatch).not.toHaveBeenCalled();
     });
   });
 });

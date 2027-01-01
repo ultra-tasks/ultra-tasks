@@ -17,6 +17,8 @@ test.describe('Mobile nav tap vs drawer history pop', () => {
     await workViewPage.waitForTaskList();
     // The bottom bar lists Inbox itself, so the drawer needs a project of its own.
     await projectPage.createProject('Drawer');
+    // Creating a project opens it.
+    await page.goto('/#/tag/TODAY/tasks');
     await page.setViewportSize({ width: 390, height: 844 });
     await expect(page).toHaveURL(/\/tag\/TODAY/);
 

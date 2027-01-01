@@ -24,6 +24,7 @@ export class RestoreArchivedTaskService {
   private readonly _store = inject(Store);
   private readonly _taskArchiveService = inject(TaskArchiveService);
   private readonly _dateService = inject(DateService);
+  private readonly _activeTasks = this._store.selectSignal(selectTaskEntities);
 
   /**
    * The archived task a restore of `task` brings back: the task itself, or its
@@ -42,8 +43,8 @@ export class RestoreArchivedTaskService {
     return activeTasks[rootId] ? null : (archive.entities[rootId] ?? null);
   }
 
-  /** Resolves `true` once the restore was dispatched, `false` if declined. */
-  async confirmAndRestore(task: Task): Promise<boolean> {
+  /** Resolves `true` when the confirmed task is active and can be opened. */
+  async confirmAndRestore(displayedTask: Task): Promise<boolean> {
     const isConfirm = await firstValueFrom(
       this._matDialog
         .open(DialogConfirmComponent, {
@@ -51,7 +52,7 @@ export class RestoreArchivedTaskService {
           data: {
             okTxt: T.G.DO_IT,
             message: T.F.WORKLOG.D_CONFIRM_RESTORE,
-            translateParams: { title: task.title },
+            translateParams: { title: displayedTask.title },
           },
         })
         .afterClosed(),
@@ -61,13 +62,23 @@ export class RestoreArchivedTaskService {
       return false;
     }
 
-    let subTasks: Task[] = [];
-    if (task.subTaskIds?.length) {
-      const archiveState = await this._taskArchiveService.load();
-      subTasks = task.subTaskIds
-        .map((id) => archiveState.entities[id])
-        .filter((t): t is Task => !!t);
+    // The shown task can be out of date: an edit in History or a sync may have
+    // changed or restored it. Use the archived one, and check the live store
+    // after the archive read, immediately before the dispatch.
+    if (this._isActive(displayedTask)) {
+      return true;
     }
+    const archive = await this._taskArchiveService.load();
+    if (this._isActive(displayedTask)) {
+      return true;
+    }
+    const task = archive.entities[displayedTask.id];
+    if (!task) {
+      return false;
+    }
+    const subTasks = (task.subTaskIds ?? [])
+      .map((id) => archive.entities[id])
+      .filter((sub): sub is Task => !!sub);
     // Read after the archive load so a restore confirmed across midnight still
     // lands on the logical today.
     const restoreToToday = {
@@ -80,5 +91,9 @@ export class RestoreArchivedTaskService {
       TaskSharedActions.restoreTask({ task, subTasks, restoreToToday }),
     );
     return true;
+  }
+
+  private _isActive(task: Task): boolean {
+    return !!this._activeTasks()[task.parentId || task.id];
   }
 }
