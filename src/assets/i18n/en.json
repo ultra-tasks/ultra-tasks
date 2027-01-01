@@ -223,7 +223,8 @@
       "OPEN_ATTACHMENT": "Open attachment",
       "COPY_ATTACHMENT": "Copy attachment",
       "EDIT_ATTACHMENT": "Edit attachment",
-      "REMOVE_ATTACHMENT": "Remove attachment"
+      "REMOVE_ATTACHMENT": "Remove attachment",
+      "LOADING_IMAGE": "Loading image…"
     },
     "BOARDS": {
       "DEFAULT": {
@@ -499,8 +500,7 @@
       "TIME_ELAPSED": "Elapsed",
       "TIME_REMAINING": "Remaining",
       "WORKED_FOR": "You worked for",
-      "END_SESSION": "End session",
-      "CREATE_AND_SELECT_TASK": "Create and select task"
+      "END_SESSION": "End session"
     },
     "GITEA": {
       "FORM": {
@@ -557,7 +557,8 @@
         "SOURCE_PROJECT": "Project",
         "SUBMIT_TIMELOGS": "Submit timelogs to GitLab",
         "SUBMIT_TIMELOGS_DESCRIPTION": "Show time tracking dialog after clicking on \"Finish Day\"",
-        "TOKEN": "Access Token"
+        "TOKEN": "Access Token",
+        "FILTER_USER_DESCRIPTION": "Ignores your own comments and other changes when checking for issue updates"
       },
       "FORM_SECTION": {
         "HELP": "<p>Here you can configure Ultra Tasks to list open GitLab (either the online version or a self-hosted instance) issues for a specific project in the task creation panel in the daily planning view. They will be listed as suggestions and will provide a link to the issue as well as more information about it.</p><p>In addition, you can automatically import all open issues.</p>"
@@ -651,14 +652,6 @@
         "TWO_WAY_SYNC_PUSH_FAILED": "Two-way sync push failed: {{errorMsg}}",
         "POST_TIME_SUCCESS": "{{providerName}}: Successfully created time entry for {{issueTitle}}",
         "UPDATED_UPSTREAM": "Updated upstream"
-      },
-      "SETUP_OVERVIEW": {
-        "ADD_INTEGRATION": "Connect a calendar or issue provider",
-        "CALDAV_TODO": "CalDAV Todo",
-        "CONNECT_CALENDAR": "Connect calendar",
-        "GOOGLE_CALENDAR_ICAL": "Google Calendar (iCal)",
-        "OTHER_ICAL": "Other (iCal)",
-        "SET_UP_ISSUE_PROVIDER": "Set up issue provider"
       },
       "SYNC_STATE": {
         "COULD_NOT_SYNC": "Couldn't sync: {{reason}}",
@@ -1067,7 +1060,8 @@
         "POST_TIME_SUCCESS": "OpenProject: Successfully created time entry for {{issueTitle}}",
         "TRANSITION": "OpenProject: Set issue \"{{issueKey}}\" to \"{{name}}\"",
         "TRANSITION_SUCCESS": "OpenProject: Set issue {{issueKey}} to <strong>{{chosenTransition}}</strong>",
-        "TRANSITIONS_LOADED": "Transitions loaded. Use the selects below to assign them"
+        "TRANSITIONS_LOADED": "Transitions loaded. Use the selects below to assign them",
+        "ERR_UPLOAD": "Failed to upload attachment"
       }
     },
     "PLANNER": {
@@ -2754,8 +2748,7 @@
       "BG_IMAGE_REMOVE_FOR": "Remove the background image for {{mode}}",
       "GLASS": "Glass appearance",
       "GLASS_HINT": "Frosted navigation and header with your background image showing through slightly. Turn off for solid surfaces. Saved on this device.",
-      "GLASS_HINT_DESKTOP": "Frosted navigation and header with your desktop showing through slightly. Turn off for solid surfaces. Saved on this device.",
-      "DATE_HINT": "Planned for is when you want to work on it. Deadline is when it must be finished."
+      "GLASS_HINT_DESKTOP": "Frosted navigation and header with your desktop showing through slightly. Turn off for solid surfaces. Saved on this device."
     },
     "INTEGRATIONS": {
       "TITLE": "Integrations",
@@ -2763,7 +2756,6 @@
       "CONNECT": "Connect account",
       "BROWSE_MARKETPLACE": "Browse marketplace",
       "MARKETPLACE_HELP": "Use Marketplace to manage plugins that add connection providers.",
-      "CONNECTED_WORK": "Your connected work",
       "ALL": "All",
       "SYNCED": "Synced",
       "IMPORTED": "Imported",
@@ -2787,12 +2779,8 @@
       "SAME_TASKS_HELP": "Plan this work in Today, projects, or the calendar. Source sections are another view of your ordinary tasks.",
       "HIDE_HELP": "Hide removes tasks from active lists while tracking continues. Stop tracking keeps the local tasks and stops updates and automatic re-import.",
       "SNAPSHOT": "Snapshot · no background updates",
-      "RECEIVE_ONLY": "Receives updates only",
-      "LINKED": "Linked · follows field policies",
       "TRACKING_STOPPED": "Tracking stopped",
-      "STOP_TITLE": "Stop tracking these tasks?",
       "STOP_HELP": "Keep local tasks, notes, and tracked time. Stop updates in both directions and prevent automatic re-import. Nothing is deleted at the source.",
-      "RESUME_TITLE": "Resume synchronization?",
       "RESUME_HELP": "Fetch the current source version and resume supported field policies on these same tasks. Source-owned fields may replace local edits. Private fields remain local; no pending edits will be pushed before a fresh baseline is received.",
       "ERROR": "This operation could not be completed. Check your connection and try again.",
       "RESULT": "Operation complete.",
@@ -2810,7 +2798,6 @@
       "CALENDAR_RECEIVE_ONLY": "Receive only",
       "CALENDAR_TIME_BLOCKING": "Auto time blocking on",
       "CONNECT_HELP": "Authorize access and choose the source repository, project, board, or calendar. Nothing is imported until you review the setup.",
-      "AUTH_NOTE": "Use the platform’s account connection when offered. Connectors that require a token show their supported credential form. Connecting never grants unsupported write capabilities.",
       "STEP_CONNECT": "Connect",
       "STEP_MODE": "Choose mode",
       "STEP_MAP": "Map organization",
@@ -2856,10 +2843,8 @@
       "READ_ONLY_HELP": "This connector does not support writing these fields. Your local task tools remain the same.",
       "IMPORT_REVIEW": "Import creates snapshots. Background refresh, remote creation, and time-block export are off for newly imported items.",
       "SYNC_REVIEW": "Sync retains source links. Review each field direction before enabling writes. Existing connections keep their current policies until you change them.",
-      "SOURCE_SETTINGS": "Source-specific settings",
       "ITEM_POLICY": "Settings for this task",
       "ITEM_POLICY_HELP": "Override the connection’s field policies for this item. Changes apply to future refreshes and edits; saving these settings does not write to the source.",
-      "OPEN_TASK": "Open task",
       "SOURCE": "Source",
       "EXPORT_ICS": "Export selected as ICS",
       "EXPORT_HELP": "Downloads a snapshot of selected scheduled tasks. Private notes are excluded. An ICS file does not establish a sync relationship.",
@@ -2884,10 +2869,6 @@
       "Q_GITLAB": "GitLab can receive and send completion, title and description changes. Project scope and permissions vary by instance. Weight stays issue weight and is never converted to a time estimate. Issue creation requires a separate opt-in.",
       "Q_DECK": "Nextcloud Deck can mark cards done and optionally move them to a configured done stack. Those are different operations. Description writes preserve other card fields through the connector’s existing update path.",
       "Q_READ_ONLY": "Available field directions reflect this connector’s capabilities. Some platforms currently receive updates only. Source-specific workflows and worklogs remain in connection settings.",
-      "PROVIDER_UNAVAILABLE": "The connection is unavailable. Reconnect or enable its plugin before resuming.",
-      "PREVIEW_NOTE": "Project and tag discovery follows each connector’s supported scope controls. Additional organization levels are not imported automatically.",
-      "REMOVE_COPY": "Remove local copy",
-      "REMOVE_HELP": "Stop tracking before deleting a local task if you want to leave the source item unchanged.",
       "COMPLETION_LOCAL": "Completion follows this item’s field policy. A local completion does not necessarily close the source issue.",
       "MORE": "More actions",
       "REFRESH": "Refresh selected",
@@ -3252,7 +3233,6 @@
       "FIXED_TASK_SUBTASK": "Add subtask to focused task",
       "FIXED_TASK_ESCAPE": "Clear selection or unfocus task",
       "FIXED_TASK_MENU": "Open focused task menu",
-      "FIXED_ADD_BAR": "Add-task bar controls (while editing)",
       "FIXED_SIDENAV": "Navigate the sidebar",
       "FIXED_GROUPS": "Collapse, expand, or toggle a group",
       "FIXED_ALL_GROUPS": "Collapse or expand all groups",
@@ -3371,8 +3351,6 @@
       "TIME_LOCALE_DE_DE": "German: 24-hour, DD.MM.YYYY",
       "TASK_WEEKDAYS": "Show weekdays for the next seven days",
       "TASK_WEEKDAYS_DESCRIPTION": "Task due dates and deadlines keep Today and show weekday names for tomorrow through the same weekday next week.",
-      "TASK_DATE_STYLE": "Task date display style",
-      "TASK_DATE_STYLE_DESCRIPTION": "Used outside the weekday window, or when weekday labels are off. Today keeps its label. Time format and typed dates follow Regional date & time format.",
       "TASK_DATE_NUMERIC": "Numeric (follow regional format)",
       "TASK_DATE_COMPACT": "3-Dec (abbreviated month)",
       "TASK_DATE_ORDINAL": "December 3rd (English)",
@@ -3785,7 +3763,6 @@
     "NOTES": "Notes",
     "NOTES_PANEL_INFO": "Notes can only be shown in the calendar and the regular task list views.",
     "OPEN_APP_FEATURES": "Open Settings",
-    "OPEN_NAVIGATION": "Open navigation",
     "PAGE_OPTIONS": "Page options",
     "PAGE_OPTIONS_ACTIVE": "Page options (sort, group or filter is on)",
     "PAUSE_TRACKING_TASK": "Pause tracking: {{title}}",
@@ -3947,8 +3924,7 @@
     "TIME_SPENT_AND_ESTIMATE_LABEL": "Time Spent / Estimated",
     "TIME_SPENT_ESTIMATE_TITLE": "Time Spent: Total time spent today. Archived tasks not included. – Time Estimated: Time estimated for tasks worked on today minus the time already spent on them on other days.",
     "TIME_SPENT_TODAY_BY_TAG": "Time Spent today by Tag",
-    "WEEK": "Week",
-    "REMOVE_DAILY_SUMMARY_NOTE": "Remove daily summary note"
+    "WEEK": "Week"
   },
   "PLAINSPACE": {
     "CLAIM": "Claim",
@@ -4164,7 +4140,6 @@
     "THIRD_PARTY": "Third-party",
     "DETAILS": "Details",
     "COMMUNITY_PLUGINS": "Community Plugins",
-    "COMMUNITY_WARNING": "Community plugins are not reviewed by the app maintainers. Install them at your own risk.",
     "COMMUNITY_GET_LISTED": "Get your plugin to show up here",
     "COMMUNITY_INSTALL": "Install v{{version}}",
     "COMMUNITY_UPDATE": "Update to v{{version}}",
@@ -4177,7 +4152,6 @@
     "GROUP_UPLOADED": "Uploaded plugins",
     "GROUP_INTEGRATIONS": "Integrations",
     "MARKETPLACE": "Marketplace",
-    "GROUP_OTHER": "Other plugins",
     "DECLARED_ACCESS": "Checked permissions",
     "CAN_RUN_SYSTEM_COMMANDS": "Run system commands and access your files (desktop app only)",
     "CAN_REQUEST_HOSTS": "Send plugin API requests to {{hosts}}",
@@ -4350,7 +4324,6 @@
       "ALREADY_CURRENT": "You have the latest supported release.",
       "INSTALLED": "Installed {{name}}. The plugin is off.",
       "UPDATED": "Updated {{name}} to v{{version}}.",
-      "REPO_LINKED_DISCOVERY": "Personal repository linked on this device.",
       "ERRORS": {
         "INVALID_URL": "Enter a GitHub repository or release URL.",
         "UNAVAILABLE": "Couldn’t access this repository’s releases. If the repo is private, sign in to GitHub to download its release ZIP.",
@@ -4414,7 +4387,6 @@
       "DISCOVER": "Discover",
       "EMPTY_INSTALLED_HELP": "Browse community plugins or install a plugin from a ZIP file.",
       "GO_TO_INTEGRATIONS": "Go to Integrations",
-      "LEGACY_LISTING": "Legacy listing",
       "SEARCH": "Search by name, purpose, or author",
       "CLEAR": "Clear search",
       "TYPE": "Type",
@@ -4425,7 +4397,6 @@
       "NO_RESULTS": "No matching plugins or integrations",
       "TRY_SEARCH": "Try another search or choose a different type.",
       "RESET_FILTERS": "Reset filters",
-      "INSTALLED_HELP": "Built-in integrations are already installed. Enable one when you need it, then choose Set up to connect your account.",
       "MANUAL_INSTALL": "Install from a ZIP file",
       "COMPATIBILITY": "Community listings come from the upstream plugin ecosystem; compatibility with Ultra Tasks is not verified. Themes and changes to the Ultra Tasks interface are not supported.",
       "PAGES": "Catalog pages",
@@ -4480,7 +4451,6 @@
       "TASKS": "Tasks & planning",
       "TIME": "Time & focus",
       "MORE": "More options",
-      "COLORS": "Customize colors",
       "HELP": "Help",
       "MODE_HELP": "System follows this device’s light or dark appearance.",
       "COLOR_HELP": "Adjust this color for the current light or dark mode on this device.",
@@ -4578,8 +4548,6 @@
       "SOURCE": "Import from",
       "NATIVE": "Ultra Tasks backup (.json)",
       "UPSTREAM": "Super Productivity backup (.json)",
-      "TODOIST": "Todoist",
-      "TICKTICK": "TickTick",
       "IMPORT_HELP": "Choose the app that created your file. Native JSON backups replace the workspace; CSV imports add new projects after a preview.",
       "EXPORT_HELP": "Download a complete Ultra Tasks JSON backup, including tasks, projects, settings and archived data. Store it somewhere safe.",
       "ENCRYPT": "Encrypt this export",
@@ -4587,7 +4555,6 @@
       "PASSWORD": "Backup passphrase",
       "CONFIRM_PASSWORD": "Confirm passphrase",
       "PASSWORD_HELP": "Use at least 12 characters and keep the passphrase separately. There is no password recovery.",
-      "PASSWORD_ERROR": "Use matching passphrases with at least 12 characters.",
       "DECRYPT_ERROR": "Could not unlock the backup. Check the passphrase and file.",
       "UNLOCK": "Unlock backup",
       "UNLOCK_HELP": "Enter the passphrase used when this encrypted backup was exported.",
@@ -4597,12 +4564,10 @@
       "PREVIEW": "Play preview",
       "STOP": "Stop preview",
       "PREVIEW_ERROR": "The audio preview could not be played.",
-      "DATE_TITLE": "Language, dates & time",
       "REGIONAL": "Regional date & time format",
       "REGIONAL_HELP": "Sets regional conventions, including the clock and numeric date order. Task date labels below refine how dates appear on tasks without changing this regional setting.",
       "TASK_DATE": "Task date labels",
       "TASK_DATE_HELP": "Numeric labels follow the regional date order. Compact labels use regional month names; English ordinal labels use names such as November 18th. Today and nearby weekday labels take precedence.",
-      "DATES_HELP": "Choose a regional format first, then refine task date labels. These choices affect display only.",
       "PRESET_NORD": "Nord Polar Night",
       "PRESET_SNOW": "Nord Snow Storm",
       "PRESET_DRACULA": "Dracula",
@@ -4613,7 +4578,6 @@
       "PRESET_VELVET": "Velvet"
     },
     "IMPORTER": {
-      "ONE_TIME_IMPORTS": "One-time imports",
       "TODOIST_ROW": "Adds the tasks of a project you exported as CSV.",
       "TICKTICK_ROW": "Adds your open tasks from a TickTick backup file.",
       "MS_TODO_ROW": "Sign in with Microsoft and choose the lists to add.",
@@ -4741,8 +4705,6 @@
     "INITIAL_SETTINGS_ERROR": "Could not load sync settings. Retry or cancel.",
     "RETRY_PROVIDER": "Retry",
     "SWITCH_FAILED": "Could not switch providers. Your tasks and recovery copy remain on this device. Check the connection and try again.",
-    "DISCONNECT_ULTRA": "Disconnect Ultra Tasks account on this device",
-    "DISCONNECT_HELP": "Disconnecting keeps your local tasks and the server’s encrypted data. If this device is locked or offline, revoke its old session from the account dashboard when possible.",
     "SAVED_CONNECTIONS_ERROR": "Some saved connections could not be loaded. Your current connection and stored credentials are unchanged.",
     "CONTINUE_ULTRA": "Continue with Ultra Tasks account",
     "SERVER_CHOICE": "Ultra Tasks server",
@@ -4785,15 +4747,11 @@
     "EMAIL": "Email",
     "PASSWORD": "Password",
     "MFA": "Authenticator or 2FA recovery code",
-    "DEVICE_CODE": "Verification code",
-    "RESEND_CODE": "Resend code",
     "VERIFY": "Verify",
     "PASSKEY": "Use security key or passkey",
     "SYNC": "Sync now",
     "LOCK": "Lock",
     "MANAGE_ACCOUNT": "Account dashboard",
-    "CONNECT_PERSONAL": "Connect personal data",
-    "MIGRATION_NOTICE": "A recovery copy is saved on this device before switching. This changes only this device; switch your other devices as well. Data on your previous provider stays there.",
     "CHOOSE_DATA": "This account already has data. Choose which data to keep. The other copy will be replaced.",
     "ERROR_REPLACEMENT_UNAVAILABLE": "This server needs an update before it can replace existing account data. You can use its existing data or update the server and try again.",
     "ERROR_PENDING_ACCOUNT_CHANGES": "This account has unsent changes on this device. Reconnect to your Ultra Tasks account and sync them before switching providers.",
@@ -4805,9 +4763,6 @@
     "ERROR_REMOTE_CHANGED": "The account changed while you were choosing. Review your choice and try again.",
     "ERROR_LOCAL_CHANGED": "Your data changed while switching. It is still on this device. Sync is off until you retry or reconnect your previous provider.",
     "ERROR_SWITCH_INTERRUPTED": "Switching stopped before it finished. Sync is off on this device. Your data is still here. Try again or reconnect your previous provider.",
-    "RETIRED_LEGACY": "I have disconnected any previous sync provider and exported a backup if needed.",
-    "IMPORT_CURRENT": "Import this device’s data",
-    "USE_ACCOUNT": "Use the account’s existing data",
     "PERIODIC": "Changes sync automatically while you are signed in. Offline edits upload when you reconnect.",
     "INVITATION": "Project invitation",
     "WAITING_OWNER": "Waiting for an unlocked owner device to prepare encrypted access.",
@@ -4881,7 +4836,6 @@
     "DELETE_PROJECT_NOTICE": "Permanently delete this shared project from the server for every member? Personal work history is kept. Content already downloaded or exported by members cannot be erased.",
     "DELETE_ACCOUNT": "Delete cloud account",
     "DELETE_ACCOUNT_NOTICE": "Permanently delete your cloud account and encrypted personal sync data? Transfer or delete every project you own first. You will leave other shared projects and their keys will update automatically. Local personal tasks and exported backups remain on this device.",
-    "SUPERSYNC_COMPATIBILITY": "Choose one sync provider for this device. Your Ultra Tasks account supports private sync in this beta; OneDrive and WebDAV provide basic personal sync only. Team collaboration will follow in your Ultra Tasks account.",
     "MY_REMINDER": "My reminder (private)",
     "SHARED_REMINDER": "Shared task reminder",
     "ERROR_NATIVE": "Secure native session storage or background sync is unavailable. Reopen the app and sign in again. Local changes are retained.",

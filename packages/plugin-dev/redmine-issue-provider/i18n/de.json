@@ -4,7 +4,7 @@
     "API_KEY": "API-Zugriffsschlüssel",
     "HOW_TO_GET_TOKEN": "So findest du deinen API-Schlüssel (Mein Konto → API-Zugriffsschlüssel)",
     "PROJECT_ID": "Projekt-Identifier",
-    "PROJECT_ID_DESC": "Kann als Teil der URL gefunden werden, wenn das Projekt im Browser angezeigt wird.",
+    "PROJECT_ID_DESC": "Ist Teil der URL, wenn das Projekt im Browser angezeigt wird. Leer lassen, um die gesamte Redmine-Instanz zu durchsuchen.",
     "SCOPE": "Umfang",
     "SCOPE_ALL": "Alle",
     "SCOPE_CREATED": "Von mir erstellt",
@@ -30,5 +30,5 @@
     "TIME_SPENT": "Aufgewendete Zeit",
     "DESCRIPTION": "Beschreibung"
   },
-  "FORM_HELP": "<p>Hier kannst du SuperProductivity so konfigurieren, dass offene Redmine-Issues (entweder die Online-Version oder eine selbst gehostete Instanz) für ein bestimmtes Projekt im Aufgabenerstellungsfenster in der Tagesplanungsansicht aufgelistet werden. Sie werden als Vorschläge angezeigt und enthalten einen Link zum Issue sowie weitere Informationen dazu.</p><p> Darüber hinaus kannst du alle offenen Issues automatisch importieren.</p>"
+  "FORM_HELP": "<p>Hier kannst du Ultra Tasks so konfigurieren, dass offene Redmine-Issues (entweder die Online-Version oder eine selbst gehostete Instanz) für ein bestimmtes Projekt im Aufgabenerstellungsfenster in der Tagesplanungsansicht aufgelistet werden. Sie werden als Vorschläge angezeigt und enthalten einen Link zum Issue sowie weitere Informationen dazu.</p><p>Darüber hinaus kannst du alle offenen Issues automatisch importieren.</p>"
 }

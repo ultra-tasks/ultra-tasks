@@ -24,6 +24,35 @@
   "jsonSchemaCfg": "config-schema.json",
   "icon": "icon.svg",
   "i18n": {
-    "languages": ["en"]
+    "languages": [
+      "en",
+      "ar",
+      "cs",
+      "de",
+      "es",
+      "fa",
+      "fi",
+      "fr",
+      "hr",
+      "id",
+      "it",
+      "ja",
+      "ko",
+      "nb",
+      "nl",
+      "pl",
+      "pt",
+      "pt-br",
+      "ro",
+      "ro-md",
+      "ru",
+      "sk",
+      "sv",
+      "tr",
+      "uk",
+      "vi",
+      "zh",
+      "zh-tw"
+    ]
   }
 }

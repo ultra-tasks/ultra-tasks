@@ -33,7 +33,7 @@
     "STEPS": "Schritte: {{count}}",
     "ALREADY_EXISTS": "Ein Projekt mit diesem Namen existiert bereits. Es stammt möglicherweise aus einem früheren Import.",
     "TAG_IMPORTANT": "Wichtige Aufgaben taggen",
-    "TAG_IMPORTANT_HELP": "Mit Stern markierte Aufgaben erhalten das Tag „wichtig“.",
+    "TAG_IMPORTANT_HELP": "Mit Stern markierte Aufgaben erhalten das Tag „important“.",
     "SELECT_PROJECT": "Wähle mindestens eine Liste zum Importieren aus."
   },
   "LOSS": {

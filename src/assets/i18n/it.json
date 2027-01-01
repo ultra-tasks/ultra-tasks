@@ -129,7 +129,7 @@
   },
   "CONFIRM": {
     "DELETE_SECTION": "Vuoi davvero eliminare questa sezione? Le attività al suo interno verranno spostate nell'elenco attività.",
-    "RELOAD_AFTER_IDB_ERROR": "Impossibile accedere al database: (Le possibili cause sono un aggiornamento dell'app in background o spazio su disco insufficiente. Premi OK per ricaricare l'app (potrebbe richiedere il riavvio manuale dell'app su alcune piattaforme).",
+    "RELOAD_AFTER_IDB_ERROR": "Errore del database - L'app verrà riavviata\n\nUltra Tasks non riesce a salvare i dati! Di solito le cause sono:\n• Spazio su disco insufficiente (la più comune)\n• Aggiornamento dell'app in background\n• Utenti Snap su Linux: eseguire 'snap set core experimental.refresh-app-awareness=true'\n\nLe tue modifiche recenti potrebbero non essere state salvate. Libera spazio su disco se è insufficiente. L'app si riavvierà quando chiuderai questa finestra.",
     "RESTORE_FILE_BACKUP": "Sembra che NON ci siano DATI, ma sono disponibili backup in \"{{dir}}\". Vuoi ripristinare l'ultimo backup da {{from}}?",
     "RESTORE_FILE_BACKUP_ANDROID": "Sembra che non ci siano DATI, ma è disponibile un backup. Vuoi caricarlo?",
     "RESTORE_FILE_BACKUP_MOBILE": "Su questo dispositivo non sono stati trovati dati, ma è disponibile un backup da ripristinare (attività: {{tasks}}, progetti: {{projects}}). Ripristinarlo?",
@@ -203,7 +203,7 @@
         "EDIT_ATTACHMENT": "Modifica link",
         "LABELS": {
           "FILE": "Percorso file",
-          "IMG": "Immagine",
+          "IMG": "URL dell'immagine",
           "LINK": "URL"
         },
         "PLACEHOLDERS": {
@@ -223,7 +223,8 @@
       "OPEN_ATTACHMENT": "Apri allegato",
       "COPY_ATTACHMENT": "Copia allegato",
       "EDIT_ATTACHMENT": "Modifica allegato",
-      "REMOVE_ATTACHMENT": "Rimuovi allegato"
+      "REMOVE_ATTACHMENT": "Rimuovi allegato",
+      "LOADING_IMAGE": "Caricamento immagine…"
     },
     "BOARDS": {
       "DEFAULT": {
@@ -313,7 +314,7 @@
         "TWO_WAY_SYNC_TITLE": "Direzione sincronizzazione titolo"
       },
       "FORM_SECTION": {
-        "HELP": "<p>Qui puoi configurare Ultra Tasks per elencare le cose da fare CalDav non completate per un progetto specifico nel pannello di creazione dell'attività nella visualizzazione della pianificazione giornaliera. Verranno elencati come suggerimenti e forniranno un collegamento alla cosa da fare, nonché ulteriori informazioni a riguardo.</p> <p>Inoltre, è possibile aggiungere e sincronizzare automaticamente tutte le attività non completate tra le arretrate.</p>"
+        "HELP": "<p>Qui puoi configurare Ultra Tasks per elencare le attività CalDAV non completate per un progetto specifico nel pannello di creazione delle attività nella vista di pianificazione giornaliera. Verranno elencate come suggerimenti e forniranno un link all'attività e ulteriori informazioni su di essa.</p><p>Inoltre, puoi aggiungere e sincronizzare automaticamente tutte le attività non completate tra le arretrate.</p><p>Per farlo funzionare con Nextcloud nell'app web, potrebbe essere necessario autorizzare \"https://ultratasks.app\" nell'app Nextcloud <a href='https://apps.nextcloud.com/apps/webapppassword'>webapppassword</a>.</p>"
       },
       "ISSUE_CONTENT": {
         "DESCRIPTION": "Descrizione",
@@ -399,7 +400,7 @@
     "DROPBOX": {
       "S": {
         "OFFLINE": "Dropbox: impossibile sincronizzare, perché offline",
-        "UNABLE_TO_GENERATE_PKCE_CHALLENGE": "Dropbox: impossibile generare scambio PKCE."
+        "UNABLE_TO_GENERATE_PKCE_CHALLENGE": "La sincronizzazione con Dropbox richiede una connessione sicura (HTTPS). Assicurati di usare l'app tramite HTTPS o prova la versione stabile."
       }
     },
     "FINISH_DAY_BEFORE_EXIT": {
@@ -556,7 +557,8 @@
         "SOURCE_PROJECT": "Progetto",
         "SUBMIT_TIMELOGS": "Invia timelog a GitLab",
         "SUBMIT_TIMELOGS_DESCRIPTION": "Mostra la finestra di dialogo del Time Tracking dopo aver cliccato sulla conclusione della giornata",
-        "TOKEN": "Token di accesso"
+        "TOKEN": "Token di accesso",
+        "FILTER_USER_DESCRIPTION": "Ignora i tuoi commenti e le altre tue modifiche durante il controllo degli aggiornamenti delle issue"
       },
       "FORM_SECTION": {
         "HELP": "<p> Qui puoi configurare Ultra Tasks per elencare i problemi di GitLab aperti (sia la versione online o un'istanza ospitata autonomamente) per un progetto specifico nel pannello di creazione dell'attività nella vista di pianificazione giornaliera. Saranno elencati come suggerimenti e forniranno un collegamento al problema, nonché ulteriori informazioni al riguardo. </p> <p> Inoltre puoi aggiungere e sincronizzare automaticamente tutti i problemi aperti nelle attività arretrate. </p>"
@@ -735,10 +737,10 @@
         "IN_PROGRESS": "Stato di inizio dell'attività",
         "LOAD_SUGGESTIONS": "Carica suggerimenti",
         "MAP_CUSTOM_FIELDS": "Carica gli story point",
-        "MAP_CUSTOM_FIELDS_INFO": "Sfortunatamente alcuni dei dati di Jira sono salvati sotto campi personalizzati che sono diversi per ogni installazione. Se vuoi includere questi dati devi selezionare il giusto campo personalizzato.",
+        "MAP_CUSTOM_FIELDS_INFO": "Sfortunatamente alcuni dei dati di Jira sono salvati sotto campi personalizzati che sono diversi per ogni installazione. Per includere questi dati devi selezionare il giusto campo personalizzato. Al momento l'unico campo da associare è quello dei punti storia.",
         "OPEN": "Stato di pausa attività",
         "SELECT_ISSUE_FOR_TRANSITIONS": "Seleziona issue per caricare le transizioni disponibili",
-        "STORY_POINTS": "Punti storia",
+        "STORY_POINTS": "Nome del campo dei punti storia",
         "TRANSITION": "Gestione Transizione"
       },
       "DIALOG_CONFIRM_ASSIGNMENT": {
@@ -772,7 +774,7 @@
         "TITLE": "Jira: Invia registro di lavoro"
       },
       "FORM_ADV": {
-        "AUTO_ADD_BACKLOG_JQL_QUERY": "JQL usato per aggiungere automaticamente attività arretrate",
+        "AUTO_ADD_BACKLOG_JQL_QUERY": "JQL usato per importare automaticamente le issue in Ultra Tasks",
         "IS_ADD_WORKLOG_ON_SUB_TASK_DONE": "Apri una finestra per inviare il registro di lavoro su jira quando un sotto-attività è completata",
         "IS_CHECK_TO_RE_ASSIGN_TICKET_ON_TASK_START": "Controlla se l'issue sul quale correntemente si sta lavorando è assegnato all'utente corrente",
         "IS_SYNC_DEADLINE_TO_JIRA": "Imposta la data di scadenza di Jira dalla deadline dell'attività",
@@ -786,9 +788,9 @@
       },
       "FORM_CRED": {
         "ALLOW_SELF_SIGNED": "Consenti certificato autofirmato",
-        "HOST": "Host (e.g.: http://my-host.de:1234)",
-        "PASSWORD": "Token / Password",
-        "USE_PAT": "Usa il token di accesso personale invece della password",
+        "HOST": "Host (ad es. https://my-host.de:1234)",
+        "PASSWORD": "Token / password",
+        "USE_PAT": "Usa invece il token di accesso personale (LEGACY)",
         "USER_NAME": "Email / Nome utente",
         "WONKY_COOKIE_MODE": "Autenticazione di fallback con cookie (solo app desktop)",
         "ALLOW_FETCH_FALLBACK": "Recupera Jira direttamente dal browser (ignora l'estensione)",
@@ -1058,7 +1060,8 @@
         "POST_TIME_SUCCESS": "OpenProject: inserimento dell'ora creato con successo per {{issueTitle}}",
         "TRANSITION": "OpenProject: Imposta issue \"{{issueKey}}\" a \"{{name}}\"",
         "TRANSITION_SUCCESS": "OpenProject: Imposta issue {{issueKey}} a <strong>{{chosenTransition}}</strong>",
-        "TRANSITIONS_LOADED": "Transizione caricata. Usa i selettori sotto per assegnarli"
+        "TRANSITIONS_LOADED": "Transizione caricata. Usa i selettori sotto per assegnarli",
+        "ERR_UPLOAD": "Impossibile caricare l’allegato"
       }
     },
     "PLANNER": {
@@ -1402,9 +1405,9 @@
         "LAST_SYNCED": "Ultima sincronizzazione",
         "LAST_WRITE": "Ultima scrittura",
         "LOCAL": "Locale",
-        "LOCAL_REMOTE": "local -> remote",
+        "LOCAL_REMOTE": "Locale -> Remoto",
         "NEVER": "Mai",
-        "OVERWRITE_WARNING": "ATTENZIONE: I dati {{targetName}} contengono circa {{targetChanges}} modifiche mentre i dati {{sourceName}} ne hanno solo {{sourceChanges}}. Sei sicuro di voler sovrascrivere i dati {{targetName}} con la versione {{sourceName}}? Questa azione non può essere annullata.",
+        "OVERWRITE_WARNING": "ATTENZIONE: I dati {{targetName}} contengono circa {{targetChanges}} modifiche mentre i dati {{sourceName}} ne hanno solo {{sourceChanges}}. Sei sicuro di voler sovrascrivere i dati {{targetName}} con la versione {{sourceName}}?",
         "OVERWRITE_WARNING_UNKNOWN": "ATTENZIONE: il numero di modifiche non sincronizzate è sconosciuto. Tutti i dati ({{targetName}}) verranno sostituiti con la versione ({{sourceName}}). Le modifiche presenti solo nei dati ({{targetName}}) andranno perse. Procedere?",
         "OWN_UPLOADS_MISSING": "Le modifiche che questo dispositivo ha già sincronizzato mancano dai dati sincronizzati. Un altro dispositivo potrebbe aver salvato sopra una copia più vecchia, oppure la cartella di sincronizzazione ha perso un aggiornamento. \"Mantieni locale\" le ripristina; \"Mantieni remoto\" le scarta.",
         "REMOTE": "Remoto",
@@ -1432,7 +1435,7 @@
         "UNKNOWN_ERROR": "Errore di sincronizzazione sconosciuto: {{err}}"
       },
       "D_DECRYPT_ERROR": {
-        "CHANGE_PW_AND_DECRYPT": "&& prova a decrittare",
+        "CHANGE_PW_AND_DECRYPT": "Riprova decrittazione",
         "P1": "I tuoi dati sono criptati e la decriptazione è fallita. Inserisci la password corretta!",
         "P2_FORGOT_PW": "Se hai <strong>dimenticato la password</strong>, inserisci la password corretta e clicca \"Riprova decrittazione\".",
         "P3_START_OVER": "Se non riesci a recuperare la password, lascia il server di sincronizzazione così com'è: i tuoi dati lì restano intatti. Per cancellarli e ricominciare da questo dispositivo, chiudi questa finestra e usa <strong>Forza Sovrascrittura</strong> in Impostazioni → Sincronizzazione e backup → Sincronizzazione.",
@@ -1795,7 +1798,7 @@
         "COMPACTION_FAILED": "Pulizia database fallita. L'app potrebbe rallentare.",
         "CONFLICT_DIALOG_TIMEOUT": "La finestra di conflitto sincronizzazione è scaduta ed è stata annullata. La sincronizzazione riproverà al prossimo avvio.",
         "CONFLICT_RESOLUTION_FAILED": "Risoluzione conflitto di sincronizzazione fallita. Ricarica la pagina.",
-        "DATA_REPAIRED": "Dati riparati automaticamente ({{count}} problemi corretti)",
+        "DATA_REPAIRED": "Pulizia della sincronizzazione: {{count}} riferimento/i risolto/i",
         "DECRYPTION_FAILED": "Impossibile decrittare i dati sincronizzati. Inserisci di nuovo la password di crittografia per riprovare.",
         "DEFERRED_ACTION_FAILED": "Alcune modifiche fatte durante la sincronizzazione non sono ancora state salvate. La prossima sincronizzazione riproverà; tieni aperta l'app.",
         "DEFERRED_ACTION_PERMANENT_FAILED": "Non è stato possibile salvare una modifica e la sincronizzazione è in pausa. Ricarica per ripristinare l'ultimo stato salvato.",
@@ -2064,7 +2067,7 @@
         "PRIORITY_NONE": "Nessuna",
         "OPEN_ATTACH": "Allega file o link",
         "OPEN_ISSUE": "Apri nel browser",
-        "OPEN_TIME": "Stima il tempo/Aggiungi il tempo impiegato",
+        "OPEN_TIME": "Monitoraggio del tempo",
         "REMOVE_DEADLINE": "Rimuovi scadenza",
         "REMOVE_FROM_MY_DAY": "Rimuovi da Oggi",
         "REORDER": "Riordina",
@@ -2162,8 +2165,8 @@
         "DISMISS_REMINDER_KEEP_TODAY": "Chiudi promemoria (mantieni in Oggi)",
         "KEEP_IN_TODAY": "Mantieni in Oggi",
         "DUE_SECTION": "Pianificato",
-        "DUE_TASK": "Compito dovuto",
-        "DUE_TASKS": "Compiti dovuti",
+        "DUE_TASK": "Promemoria attività pianificata",
+        "DUE_TASKS": "Promemoria attività pianificate",
         "RESCHEDULE_EDIT": "Modifica (riprogramma)",
         "RESCHEDULE_UNTIL_TOMORROW": "Riprogramma a domani",
         "SCHEDULED_FOR": "Pianificata per",
@@ -2374,7 +2377,7 @@
         "MONDAY_TO_FRIDAY": "Lun-Ven",
         "MONDAY_TO_FRIDAY_AND_TIME": "Lun-Ven, {{timeStr}}",
         "MONTHLY_CURRENT_DATE": "Ogni mese il giorno {{dateDayStr}}",
-        "MONTHLY_CURRENT_DATE_AND_TIME": "Mensilmente il {{dateDayStr}}mo, {{timeStr}}",
+        "MONTHLY_CURRENT_DATE_AND_TIME": "Ogni mese il giorno {{dateDayStr}}, {{timeStr}}",
         "MONTHLY_LAST_DAY": "Ogni mese l'ultimo giorno",
         "MONTHLY_LAST_DAY_AND_TIME": "Ogni mese l'ultimo giorno, {{timeStr}}",
         "MONTHLY_NTH_WEEKDAY": "Ogni mese {{ordinalStr}} occorrenza di {{weekdayStr}}",
@@ -2499,8 +2502,8 @@
         "REPEAT_UNTIL_DAY_DESCRIPTION": "L'ultimo giorno è incluso.",
         "SATURDAY": "Sabato",
         "SCHEDULE_TYPE_LABEL": "Tipo di programma",
-        "SKIP_OVERDUE": "Salta istanze scadute",
-        "SKIP_OVERDUE_DESCRIPTION": "Quando attivato, se l'app viene aperta dopo aver saltato un'occorrenza pianificata (es. un'attività settimanale e oggi non è un giorno pianificato), l'istanza mancata verrà saltata silenziosamente invece di essere creata come attività scaduta",
+        "SKIP_OVERDUE": "Non accumulare le istanze scadute",
+        "SKIP_OVERDUE_DESCRIPTION": "Evita che le attività ricorrenti non completate si accumulino come duplicati scaduti. Un'istanza mancata vuota viene rimossa quando ne esiste una più recente; le istanze in cui hai registrato del tempo o completato sottoattività vengono mantenute.",
         "START_DATE": "Data di inizio",
         "START_TIME": "Orario di inizio programmato",
         "START_TIME_DESCRIPTION": "Per esempio. 15:00. Lascia vuoto per un'attività che dura tutto il giorno",
@@ -2803,7 +2806,7 @@
       "BACK": "Indietro",
       "CANCEL": "Annulla",
       "IMPORT": "Importa",
-      "SYNC": "Sincronizzazione",
+      "SYNC": "Sincronizza",
       "IMPORT_HELP": "Copia una sola volta gli elementi, i progetti e le etichette selezionati. Le modifiche future restano separate.",
       "SYNC_HELP": "Mantieni aggiornati gli elementi collegati. Le regole dei campi controllano le modifiche ricevute e inviate.",
       "CHOOSE_MODE": "Scegli come funziona questa connessione",
@@ -2842,7 +2845,7 @@
       "SYNC_REVIEW": "La sincronizzazione conserva i collegamenti all'origine. Controlla la direzione di ogni campo prima di attivare la scrittura. Le connessioni esistenti mantengono le loro regole finché non le cambi.",
       "ITEM_POLICY": "Impostazioni per questa attività",
       "ITEM_POLICY_HELP": "Sostituisci le regole dei campi della connessione per questo elemento. Le modifiche valgono per gli aggiornamenti e le modifiche futuri; salvare queste impostazioni non scrive nulla all'origine.",
-      "SOURCE": "fonte",
+      "SOURCE": "Origine",
       "EXPORT_ICS": "Esporta selezione come ICS",
       "EXPORT_HELP": "Scarica un'istantanea delle attività pianificate selezionate. Le note private sono escluse. Un file ICS non crea una relazione di sincronizzazione.",
       "CALENDAR_HELP": "Mostra gli eventi del calendario senza creare attività, importa eventi come istantanee oppure sincronizza i campi supportati con connettori di calendario scrivibili. I blocchi di tempo automatici inviano le modifiche delle attività al calendario; spostare un blocco generato non ripianifica la sua attività.",
@@ -3331,7 +3334,7 @@
       "IT": "Italiano",
       "JA": "日本語",
       "KO": "한국어",
-      "LABEL": "Seleziona una lingua",
+      "LABEL": "Lingua",
       "NB": "Norsk Bokmål",
       "NL": "Nederlands",
       "PL": "Polish",
@@ -3345,30 +3348,30 @@
       "TIME_LOCALE": "Formato regionale di data e ora",
       "TIME_LOCALE_AUTO": "Predefinito di sistema",
       "TIME_LOCALE_CS_CZ": "Ceco - 24 ore",
-      "TIME_LOCALE_DE_DE": "Tedesco - 24 ore",
+      "TIME_LOCALE_DE_DE": "Tedesco: 24 ore, DD.MM.YYYY",
       "TASK_WEEKDAYS": "Mostra i giorni della settimana per i prossimi sette giorni",
       "TASK_WEEKDAYS_DESCRIPTION": "Le date di scadenza mantengono \"Oggi\" e mostrano il nome del giorno da domani fino allo stesso giorno della prossima settimana.",
       "TASK_DATE_NUMERIC": "Numerico (secondo il formato regionale)",
       "TASK_DATE_COMPACT": "3-Dec (mese abbreviato)",
       "TASK_DATE_ORDINAL": "December 3rd (inglese)",
-      "TIME_LOCALE_DESCRIPTION": "Imposta il formato della data e il formato dell'ora a 12/24 ore usato in tutta l'app. «Predefinito di sistema» segue la lingua/area geografica del browser; per forzare il formato a 12 o 24 ore, scegli una specifica impostazione locale. Anche i nomi dei mesi e dei giorni della settimana scritti per esteso seguono questa impostazione locale (ad esempio, ISO 8601 mostra i nomi in svedese).",
-      "TIME_LOCALE_EN_GB": "Inglese (UK) - 24 ore",
-      "TIME_LOCALE_EN_US": "Inglese (US) - 12 ore AM/PM",
-      "TIME_LOCALE_ES_ES": "Spagnolo - 24 ore",
-      "TIME_LOCALE_FR_FR": "Francese - 24 ore",
+      "TIME_LOCALE_DESCRIPTION": "Imposta come vengono visualizzate date e ore in tutta l'app. «Predefinito di sistema» segue la lingua/area geografica del browser; per forzare la visualizzazione a 12 o 24 ore, scegli una specifica impostazione locale. I campi di inserimento dell'ora (ad esempio quando pianifichi un'attività) sono visualizzati dal browser o dal sistema operativo e seguono sempre il suo formato dell'ora. Con ISO 8601, i nomi dei giorni della settimana in Calendario, Abitudini e In arrivo seguono la lingua dell'app.",
+      "TIME_LOCALE_EN_GB": "Inglese (UK): 24 ore, DD/MM/YYYY",
+      "TIME_LOCALE_EN_US": "Inglese (US): 12 ore AM/PM, MM/DD/YYYY",
+      "TIME_LOCALE_ES_ES": "Spagnolo: 24 ore, DD/MM/YYYY",
+      "TIME_LOCALE_FR_FR": "Francese: 24 ore, DD/MM/YYYY",
       "TIME_LOCALE_ISO": "ISO 8601: 24 ore, YYYY-MM-DD",
-      "TIME_LOCALE_IT_IT": "Italiano - 24 ore",
-      "TIME_LOCALE_JA_JP": "Giapponese - 24 ore",
-      "TIME_LOCALE_KO_KR": "Coreano - 12 ore AM/PM",
+      "TIME_LOCALE_IT_IT": "Italiano: 24 ore, DD/MM/YYYY",
+      "TIME_LOCALE_JA_JP": "Giapponese: 24 ore, YYYY/MM/DD",
+      "TIME_LOCALE_KO_KR": "Coreano: 12 ore AM/PM, AAAA. MM. GG",
       "TIME_LOCALE_PL_PL": "Polacco: 24 ore, GG.MM.AAAA",
-      "TIME_LOCALE_PT_BR": "Portoghese (Brasile) - 24 ore",
+      "TIME_LOCALE_PT_BR": "Portoghese (Brasile): 24 ore, DD/MM/YYYY",
       "TIME_LOCALE_RO_MD": "Rumeno (Moldova): 24 ore, GG.MM.AAAA",
       "TIME_LOCALE_RO_RO": "Rumeno: 24 ore, GG.MM.AAAA",
-      "TIME_LOCALE_RU_RU": "Russo - 24 ore",
+      "TIME_LOCALE_RU_RU": "Russo: 24 ore, DD.MM.YYYY",
       "TIME_LOCALE_SK_SK": "Slovacco - 24 ore",
       "TIME_LOCALE_TR_TR": "Turco: 24 ore, GG.MM.AAAA",
       "TIME_LOCALE_UK_UA": "Ukraina - 24 ore",
-      "TIME_LOCALE_ZH_CN": "Cinese (Semplificato) - 24 ore",
+      "TIME_LOCALE_ZH_CN": "Cinese (Semplificato): 24 ore, YYYY/MM/DD",
       "TITLE": "Lingua, date e ora",
       "TR": "Türkçe",
       "UK": "Ucraino",
@@ -3578,7 +3581,7 @@
     "SHORT_SYNTAX": {
       "HELP": "<p>Qui puoi contrllare le opzioni di sintassi breve quando crei un'attività</p>",
       "IS_ENABLE_DEADLINE": "Abilita la sintassi breve per la scadenza (!<deadline time>)",
-      "IS_ENABLE_DUE": "Abilita la sintassi breve per le scadenze (@<Scadenza>)",
+      "IS_ENABLE_DUE": "Abilita la sintassi breve per l'orario pianificato (@<orario pianificato>)",
       "IS_ENABLE_PRIORITY": "Abilita la sintassi breve per la priorità (p1 = Alta, p2 = Media, p3 = Bassa)",
       "IS_ENABLE_PROJECT": "Abilita la sintassi breve per il progetto (+<Nome progetto>)",
       "IS_ENABLE_TAG": "Abilita la sintassi breve per le etichette (#<tag>)",
@@ -3758,7 +3761,7 @@
     "METRICS": "Statistiche",
     "NO_TASKS_TO_TRACK": "Aggiungi prima un'attività per iniziare a tracciare il tempo",
     "NOTES": "Note",
-    "NOTES_PANEL_INFO": "Le note possono essere mostrate solo nella pianificazione e nelle viste di lista attività normali.",
+    "NOTES_PANEL_INFO": "Le note possono essere mostrate solo nel calendario e nelle viste di lista attività normali.",
     "OPEN_APP_FEATURES": "Apri Impostazioni",
     "PAGE_OPTIONS": "Opzioni della pagina",
     "PAGE_OPTIONS_ACTIVE": "Opzioni della pagina (ordinamento, raggruppamento o filtro attivo)",
@@ -4309,7 +4312,7 @@
       "CHECKING_UPDATES": "Ricerca di aggiornamenti…",
       "UPDATE_AVAILABLE": "Aggiornamento disponibile",
       "REVIEW_UPDATE": "Esamina aggiornamento",
-      "INSTALLED_VERSION": "Installato",
+      "INSTALLED_VERSION": "Installata",
       "AVAILABLE_VERSION": "Disponibile",
       "NEW_ACCESS": "Nuovo accesso dichiarato",
       "NEW_HOSTS": "Nuovi host di rete: {{hosts}}",
@@ -4380,7 +4383,7 @@
     "BROWSER": {
       "VIEWS": "Viste dei plugin",
       "INTRO": "Trova e gestisci i plugin della community.",
-      "INSTALLED": "Installato",
+      "INSTALLED": "Installati",
       "DISCOVER": "Scopri",
       "EMPTY_INSTALLED_HELP": "Sfoglia i plugin della community o installane uno da un file ZIP.",
       "GO_TO_INTEGRATIONS": "Vai alle integrazioni",
@@ -4398,7 +4401,7 @@
       "COMPATIBILITY": "Le schede della community provengono dall'ecosistema di plugin del progetto originale; la compatibilità con Ultra Tasks non è verificata. Temi e modifiche all'interfaccia di Ultra Tasks non sono supportati.",
       "PAGES": "Pagine del catalogo",
       "PREVIOUS": "Precedente",
-      "NEXT": "Successivo",
+      "NEXT": "Successiva",
       "PAGE": "Pagina"
     }
   },
@@ -4426,7 +4429,7 @@
     "SEARCH_PLACEHOLDER": "Cerca nelle impostazioni",
     "SYNC": {
       "CONFIGURE": "Configura",
-      "EMPTY_STATE_HINT": "Sincronizza i tuoi dati con Dropbox, WebDAV, Nextcloud o un file locale.",
+      "EMPTY_STATE_HINT": "Sincronizza i tuoi dispositivi con il tuo account Ultra Tasks, oppure usa OneDrive o WebDAV per una sincronizzazione personale di base.",
       "ENCRYPTED": "Cifrato",
       "NEEDS_AUTH": "Autenticazione richiesta",
       "SET_UP_SYNC": "Configura sincronizzazione"
@@ -4525,7 +4528,11 @@
       "isEnableDue": "Riconosce le abbreviazioni di pianificazione mentre scrivi i titoli delle attività.",
       "isEnableDeadline": "Riconosce le abbreviazioni delle scadenze mentre scrivi i titoli delle attività.",
       "isEnablePriority": "Riconosce le abbreviazioni di priorità mentre scrivi i titoli delle attività.",
-      "urlBehavior": "Scegli se un URL resta nel titolo dell'attività, diventa un allegato o entrambe le cose."
+      "urlBehavior": "Scegli se un URL resta nel titolo dell'attività, diventa un allegato o entrambe le cose.",
+      "reminder_isFocusWindow": "Porta l'app in primo piano quando scatta un promemoria di attività.",
+      "takeABreak_isFocusWindow": "Porta in primo piano il promemoria della pausa.",
+      "taskWidget_isEnabled": "Mostra la finestra compatta delle attività su questo desktop.",
+      "localBackup_isEnabled": "Salva copie di ripristino automatiche su questo dispositivo."
     },
     "REFINEMENT": {
       "APPEARANCE": "Aspetto",
@@ -4608,7 +4615,7 @@
     "NEXT": "Prossimo",
     "NO_DEADLINES": "Al momento non ci sono attività con scadenze. Puoi impostare una scadenza tramite il menu contestuale dell'attività o il pannello dettagli.",
     "NO_REPEATABLE_TASKS": "Ancora nessuna attività ricorrente. Per crearne una, apri la pianificazione di un'attività e scegli \"Ripeti\".",
-    "NO_SCHEDULED": "Non ci sono attività pianificate al momento. Puoi pianificare un'attività scegliendo \"Pianifica attività\" nel menu contestuale. Per aprirlo clicca i tre puntini sulla destra delle attività.",
+    "NO_SCHEDULED": "Al momento non ci sono attività pianificate di questo tipo. Puoi pianificare un'attività scegliendo \"Pianifica attività\" nel menu contestuale dell'attività. Per aprirlo, fai clic con il tasto destro (pressione prolungata su mobile) su un'attività.",
     "SCHEDULED_TASKS": "Attività pianificate",
     "START_TASK": "Avvia attività e rimuovi promemoria"
   },

@@ -30,5 +30,5 @@
     "TIME_SPENT": "Temps passé",
     "DESCRIPTION": "Description"
   },
-  "FORM_HELP": "<p>Ici, vous pouvez configurer SuperProductivity pour répertorier les tickets Redmine ouverts (soit la version en ligne, soit une instance auto-hébergée) pour un projet spécifique dans le panneau de création de tâches de la vue de planification quotidienne. Ils seront répertoriés sous forme de suggestions et fourniront un lien vers le problème ainsi que plus d'informations à ce sujet.</p><p>Vous pouvez aussi importer automatiquement tous les problèmes ouverts.</p>"
+  "FORM_HELP": "<p>Ici, vous pouvez configurer Ultra Tasks pour répertorier les tickets Redmine ouverts (soit la version en ligne, soit une instance auto-hébergée) d'un projet spécifique dans le panneau de création de tâches de la vue de planification quotidienne. Ils seront répertoriés sous forme de suggestions et fourniront un lien vers le ticket ainsi que plus d'informations à son sujet.</p><p>Vous pouvez aussi importer automatiquement tous les tickets ouverts.</p>"
 }

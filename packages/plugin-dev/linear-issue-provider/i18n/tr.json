@@ -1,0 +1,17 @@
+{
+  "CFG": {
+    "API_KEY": "API Anahtarı",
+    "TEAM_ID": "Ekip (sorun oluşturmak için gerekli)",
+    "PROJECT_ID": "Proje (isteğe bağlı)",
+    "HOW_TO_GET_TOKEN": "API anahtarınızı alın"
+  },
+  "DISPLAY": {
+    "SUMMARY": "Özet",
+    "STATE": "Durum",
+    "PRIORITY": "Öncelik",
+    "ASSIGNEE": "Atanan",
+    "LABELS": "Etiketler",
+    "DESCRIPTION": "Açıklama"
+  },
+  "FORM_HELP": "<p>Ultra Tasks'ı, size atanan Linear sorunlarını görev oluşturma panelinde listeleyip içe aktaracak şekilde yapılandırın. Sorunlar, bağlantıları ve ek bilgileriyle birlikte öneri olarak listelenir.</p>"
+}

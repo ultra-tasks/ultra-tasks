@@ -33,7 +33,7 @@
     "STEPS": "Passaggi: {{count}}",
     "ALREADY_EXISTS": "Esiste già un progetto con questo nome. Potrebbe provenire da un'importazione precedente.",
     "TAG_IMPORTANT": "Etichetta le attività importanti",
-    "TAG_IMPORTANT_HELP": "Le attività con la stella ricevono l'etichetta \"importante\".",
+    "TAG_IMPORTANT_HELP": "Le attività con la stella ricevono l'etichetta \"important\".",
     "SELECT_PROJECT": "Seleziona almeno un elenco da importare."
   },
   "LOSS": {

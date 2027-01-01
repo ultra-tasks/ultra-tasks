@@ -1,15 +1,18 @@
 {
   "CFG": {
-    "HOST": "Host (organization or collection URL)",
-    "HOST_DESC": "Use the full Azure DevOps URL, for example https://dev.azure.com/your-org or https://server:8080/tfs/DefaultCollection.",
-    "PROJECT": "Project",
-    "TOKEN": "Personal Access Token",
-    "SCOPE": "Scope (Auto Import only)",
-    "SCOPE_ALL": "All",
-    "SCOPE_CREATED": "Created by me",
-    "SCOPE_ASSIGNED": "Assigned to me",
-    "AUTO_IMPORT_LIMIT": "Auto import limit",
-    "AUTO_IMPORT_LIMIT_DESC": "Maximum number of Azure DevOps work items to fetch for automatic backlog import. Max {{max}}."
+    "HOST": "ホスト（組織またはコレクションのURL）",
+    "HOST_DESC": "Azure DevOpsの完全なURLを使ってください。例: https://dev.azure.com/your-org または https://server:8080/tfs/DefaultCollection。",
+    "PROJECT": "プロジェクト",
+    "TOKEN": "パーソナルアクセストークン",
+    "HOW_TO_GET_TOKEN": "トークンの作成方法（Work Items: Read & writeが必要）",
+    "SCOPE": "範囲（自動インポートのみ）",
+    "SCOPE_ALL": "すべての",
+    "SCOPE_CREATED": "私が作った",
+    "SCOPE_ASSIGNED": "私に割り当てられた",
+    "AUTO_IMPORT_LIMIT": "自動インポートの上限",
+    "AUTO_IMPORT_LIMIT_DESC": "バックログへの自動インポートで取得するAzure DevOps作業項目の最大数。上限は {{max}} 件です。",
+    "AUTO_IMPORT_WIQL": "自動インポートのWIQLクエリ（自動インポートのみ）",
+    "AUTO_IMPORT_WIQL_DESC": "任意。設定すると、このWIQLクエリが自動インポートのクエリを完全に置き換え、範囲、状態フィルター、並び順を自由に指定できます（上の「範囲」は無視されます）。Iteration Path、Area Path、作業項目の種類で絞り込む場合や、独自の完了状態名に合わせる場合に便利です。「範囲」の設定を使うには空のままにしてください。フラットなWorkItemsクエリを使ってください。例: Select [System.Id] From WorkItems Where [System.TeamProject] = 'MyProject' AND [System.IterationPath] = 'MyProject\\Sprint 1' AND [System.State] <> 'Closed'"
   },
   "DISPLAY": {
     "SUMMARY": "概要",
@@ -17,7 +20,12 @@
     "ASSIGNEE": "担当者",
     "DUE_DATE": "期日",
     "PRIORITY": "優先権",
-    "DESCRIPTION": "形容"
+    "DESCRIPTION": "形容",
+    "ACCEPTANCE_CRITERIA": "受け入れ基準",
+    "SYSTEM_INFO": "システム情報"
   },
-  "FORM_HELP": "<p>Here you can configure Super Productivity to list Azure DevOps work items for a project in the task creation panel. They are shown as suggestions and link back to the work item.</p><p>In addition, you can automatically import open work items. Provide a Personal Access Token with work-item read access.</p>"
+  "FORM_HELP": "<p>プロジェクトの Azure DevOps 作業項目をタスク作成パネルに表示するよう、Ultra Tasks を設定できます。作業項目へのリンク付きの候補として表示されます。</p><p>さらに、未完了の作業項目を自動でインポートすることもできます。作業項目の読み取り権限を持つ個人用アクセストークンを入力してください。</p>",
+  "ERRORS": {
+    "NO_TARGET_STATE": "Azure DevOpsの作業項目の種類「{{type}}」には、移動先の状態がありません。"
+  }
 }

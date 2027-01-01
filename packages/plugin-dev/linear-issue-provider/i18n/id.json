@@ -1,0 +1,17 @@
+{
+  "CFG": {
+    "API_KEY": "Kunci API",
+    "TEAM_ID": "Tim (diperlukan untuk membuat masalah)",
+    "PROJECT_ID": "Proyek (opsional)",
+    "HOW_TO_GET_TOKEN": "Dapatkan kunci API Anda"
+  },
+  "DISPLAY": {
+    "SUMMARY": "Ringkasan",
+    "STATE": "Status",
+    "PRIORITY": "Prioritas",
+    "ASSIGNEE": "Penerima tugas",
+    "LABELS": "Label",
+    "DESCRIPTION": "Deskripsi"
+  },
+  "FORM_HELP": "<p>Konfigurasikan Ultra Tasks untuk menampilkan dan mengimpor masalah Linear yang ditugaskan kepada Anda di panel pembuatan tugas. Masalah ditampilkan sebagai saran beserta tautan dan informasi selengkapnya.</p>"
+}

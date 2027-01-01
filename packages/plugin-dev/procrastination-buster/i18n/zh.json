@@ -1,0 +1,108 @@
+{
+  "HOME": {
+    "TITLE": "是什么在阻碍您？",
+    "SUBTITLE": "选择最符合您当前感受的选项：",
+    "LEARN_MORE_BUTTON": "了解拖延 →"
+  },
+  "NAVIGATION": {
+    "BACK": "← 返回"
+  },
+  "STRATEGIES": {
+    "TITLE": "推荐策略：",
+    "ACTION_BUTTON": "🎯 开始专注会话",
+    "ACTION_BUTTON_TITLE": "开始专注会话"
+  },
+  "TYPES": {
+    "OVERWHELM": {
+      "TITLE": "不堪重负",
+      "EMOTION": "一下子太多了",
+      "STRATEGY_1": "创建微任务（每步 5 分钟）",
+      "STRATEGY_2": "执行意图（如果 X，那么 Y）",
+      "STRATEGY_3": "只选一件事",
+      "STRATEGY_4": "开始专注会话"
+    },
+    "PERFECTIONISM": {
+      "TITLE": "完美主义",
+      "EMOTION": "还不够完美",
+      "STRATEGY_1": "为初稿限定时间（30 分钟）",
+      "STRATEGY_2": "写下来：怎样才算“足够好”？",
+      "STRATEGY_3": "练习自我关怀",
+      "STRATEGY_4": "进步胜于完美"
+    },
+    "UNCLEAR": {
+      "TITLE": "不明确",
+      "EMOTION": "我不知道该做什么",
+      "STRATEGY_1": "明确下一个具体步骤",
+      "STRATEGY_2": "找人聊聊",
+      "STRATEGY_3": "制作思维导图",
+      "STRATEGY_4": "写下疑问"
+    },
+    "BORING": {
+      "TITLE": "无聊",
+      "EMOTION": "这很无聊",
+      "STRATEGY_1": "加入游戏化元素",
+      "STRATEGY_2": "搭配音乐/播客",
+      "STRATEGY_3": "计划一个奖励",
+      "STRATEGY_4": "拆分成更小的部分"
+    },
+    "FEAR": {
+      "TITLE": "恐惧",
+      "EMOTION": "我可能会失败",
+      "STRATEGY_1": "设想最坏的情况",
+      "STRATEGY_2": "进行小实验",
+      "STRATEGY_3": "寻求身边人的支持",
+      "STRATEGY_4": "记录成功经历"
+    },
+    "ENERGY": {
+      "TITLE": "精力不足",
+      "EMOTION": "我太累了",
+      "STRATEGY_1": "5 分钟活动休息",
+      "STRATEGY_2": "喝水",
+      "STRATEGY_3": "先做最简单的任务",
+      "STRATEGY_4": "小睡片刻（20 分钟）"
+    },
+    "DISTRACTION": {
+      "TITLE": "分心",
+      "EMOTION": "其他事情更有趣",
+      "STRATEGY_1": "屏蔽干扰",
+      "STRATEGY_2": "安排深度工作时段",
+      "STRATEGY_3": "整理工作环境",
+      "STRATEGY_4": "开始专注仪式"
+    },
+    "RESISTANCE": {
+      "TITLE": "抗拒",
+      "EMOTION": "我不想做这件事",
+      "STRATEGY_1": "它为什么重要？",
+      "STRATEGY_2": "与愉快的事情搭配",
+      "STRATEGY_3": "考虑委托他人",
+      "STRATEGY_4": "换个角度：我能学到什么？"
+    }
+  },
+  "INFO": {
+    "TITLE": "了解拖延",
+    "INTRO": "拖延是情绪调节问题，而不是时间管理问题。",
+    "CYCLE_TITLE": "拖延循环",
+    "CYCLE_INTRO": "当我们面对会引发不适情绪的任务时，就会进入一个反馈循环：",
+    "CYCLE_STEP_1": "害怕失败",
+    "CYCLE_STEP_2": "回避任务",
+    "CYCLE_STEP_3": "暂时的解脱",
+    "CYCLE_STEP_4": "焦虑加剧",
+    "BREAKING_TITLE": "打破循环",
+    "BREAKING_INTRO": "关键是以好奇和关怀而非评判的态度看待拖延。问问自己：",
+    "BREAKING_Q1": "想到这个任务时，我会产生哪些情绪？",
+    "BREAKING_Q2": "具体哪个方面让我觉得最困难？",
+    "BREAKING_Q3": "如果开始做，我害怕会发生什么？",
+    "STRATEGIES_TITLE": "实用策略",
+    "STRATEGY_START_SMALL": "从小处开始：",
+    "STRATEGY_START_SMALL_DESC": "您能迈出的最小的第一步是什么？",
+    "STRATEGY_TIMEBOX": "限定时间：",
+    "STRATEGY_TIMEBOX_DESC": "只工作 10-25 分钟，然后休息一下",
+    "STRATEGY_REFRAME": "换个角度：",
+    "STRATEGY_REFRAME_DESC": "关注进步而非完美",
+    "STRATEGY_COMPASSION": "自我关怀：",
+    "STRATEGY_COMPASSION_DESC": "像对待好朋友一样对自己说话",
+    "TRIGGERS_TITLE": "常见诱因",
+    "TRIGGERS_TEXT": "拖延通常由完美主义、害怕失败、不堪重负、期望不明确或觉得任务无聊引发。找出您的具体诱因是向前迈进的第一步。",
+    "BACK_TO_WORK": "回去工作！"
+  }
+}

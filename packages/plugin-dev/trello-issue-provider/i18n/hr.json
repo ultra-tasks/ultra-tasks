@@ -1,14 +1,24 @@
 {
   "CFG": {
-    "API_KEY": "Trello API key",
-    "API_KEY_DESC": "Insert the Trello API key here.",
+    "API_KEY": "Trello API ključ",
+    "API_KEY_DESC": "Ovdje unesi Trello API ključ.",
     "TOKEN": "Trello API token",
-    "TOKEN_DESC": "Insert the Trello API token here.",
-    "BOARD": "Trello board",
-    "BOARD_DESC": "Select the board to search and import cards from. Enter your API key and token first, then the list loads.",
-    "FILTER_USERNAME": "Filter by Trello username",
-    "FILTER_USERNAME_DESC": "If provided, only imports cards assigned to this Trello username.",
-    "HOW_TO_GET_TOKEN": "Kako dobiti token?"
+    "TOKEN_DESC": "Ovdje unesi Trello API token.",
+    "BOARD": "Trello ploča",
+    "BOARD_DESC": "Prijavi se ili unesi API ključ i token te učitaj opcije, a zatim odaberi ploču na kojoj se traže i s koje se uvoze kartice.",
+    "FILTER_USERNAME": "Filtriraj po Trello korisničkom imenu",
+    "FILTER_USERNAME_DESC": "Ako je navedeno, uvoze se samo kartice dodijeljene ovom Trello korisničkom imenu.",
+    "DEFAULT_LIST_ID": "Zadani Trello popis",
+    "DEFAULT_LIST_ID_DESC": "Odaberi popis na koji se dodaju automatski izrađene Trello kartice. Ako nije postavljen, koristi se prvi otvoreni popis na ploči. Odaberi ploču i klikni „Ponovno učitaj opcije” da popuniš ovaj padajući izbornik.",
+    "HOW_TO_GET_TOKEN": "Kako dobiti token?",
+    "MOVE_TO_DONE_LIST": "Završavaj kartice premještanjem na popis završenih",
+    "DONE_LIST": "Popis završenih",
+    "COMPLETION_PREVIEW": "Pregled: završavanje zadatka premješta njegovu karticu na popis završenih bez arhiviranja. Ponovno otvaranje premješta je na zadani popis i vraća iz arhive. Odaberi dva različita popisa na ovoj ploči. Promjene se šalju samo za polja čiji smjer sinkronizacije dopušta upisivanje u izvor."
+  },
+  "ERRORS": {
+    "DEFAULT_LIST_ID_REQUIRED": "Na odabranoj Trello ploči nije pronađen otvoreni popis za izradu kartica.",
+    "COMPLETION_LISTS_REQUIRED": "Prije sinkronizacije završenosti odaberi različite otvorene popise za zadani popis i popis završenih na odabranoj ploči.",
+    "WRONG_BOARD": "Ova kartica pripada drugoj Trello ploči. Promjena nije poslana."
   },
   "DISPLAY": {
     "SUMMARY": "Sažetak",
@@ -19,5 +29,5 @@
     "ATTACHMENTS": "Privici",
     "DESCRIPTION": "Opis"
   },
-  "FORM_HELP": "<p>Configure Super Productivity to list and import cards from a Trello board in the task creation panel. Generate an API key and token at <a href=\"https://trello.com/power-ups/admin\">trello.com/power-ups/admin</a>, then load and select your board. See the <a href=\"https://developer.atlassian.com/cloud/trello/guides/rest-api/api-introduction/\">Trello REST API docs</a> for details.</p>"
+  "FORM_HELP": "<p>Prijavi se i odaberi svoju Trello ploču ili upotrijebi API ključ i token sa stranice <a href=\"https://trello.com/power-ups/admin\">trello.com/power-ups/admin</a>. Nakon odabira ploče ponovno učitaj opcije za odabir njezinih popisa. Pojedinosti potraži u <a href=\"https://developer.atlassian.com/cloud/trello/guides/rest-api/api-introduction/\">dokumentaciji Trello REST API-ja</a>.</p>"
 }

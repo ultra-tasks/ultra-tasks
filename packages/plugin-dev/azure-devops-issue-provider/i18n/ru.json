@@ -1,15 +1,18 @@
 {
   "CFG": {
-    "HOST": "Host (organization or collection URL)",
-    "HOST_DESC": "Use the full Azure DevOps URL, for example https://dev.azure.com/your-org or https://server:8080/tfs/DefaultCollection.",
-    "PROJECT": "Project",
-    "TOKEN": "Personal Access Token",
-    "SCOPE": "Scope (Auto Import only)",
-    "SCOPE_ALL": "All",
-    "SCOPE_CREATED": "Created by me",
-    "SCOPE_ASSIGNED": "Assigned to me",
-    "AUTO_IMPORT_LIMIT": "Auto import limit",
-    "AUTO_IMPORT_LIMIT_DESC": "Maximum number of Azure DevOps work items to fetch for automatic backlog import. Max {{max}}."
+    "HOST": "Хост (URL организации или коллекции)",
+    "HOST_DESC": "Укажите полный URL Azure DevOps, например https://dev.azure.com/your-org или https://server:8080/tfs/DefaultCollection.",
+    "PROJECT": "Проект",
+    "TOKEN": "Персональный токен доступа",
+    "HOW_TO_GET_TOKEN": "Как создать токен (нужно разрешение Work Items: Read & write)",
+    "SCOPE": "Область (только для автоимпорта)",
+    "SCOPE_ALL": "Все",
+    "SCOPE_CREATED": "Создано мной",
+    "SCOPE_ASSIGNED": "Назначено мне",
+    "AUTO_IMPORT_LIMIT": "Лимит автоимпорта",
+    "AUTO_IMPORT_LIMIT_DESC": "Максимальное количество рабочих элементов Azure DevOps, загружаемых при автоматическом импорте в бэклог. Не более {{max}}.",
+    "AUTO_IMPORT_WIQL": "Запрос WIQL для автоимпорта (только для автоимпорта)",
+    "AUTO_IMPORT_WIQL_DESC": "Необязательно. Если задан, этот запрос WIQL полностью заменяет запрос автоимпорта, и вы сами управляете областью, фильтром состояний и порядком (область выше игнорируется). Полезно для фильтрации по Iteration Path, Area Path или типу рабочего элемента, а также если у состояний выполнения свои названия. Оставьте пустым, чтобы использовать настройку области. Используйте плоский запрос WorkItems, например: Select [System.Id] From WorkItems Where [System.TeamProject] = 'MyProject' AND [System.IterationPath] = 'MyProject\\Sprint 1' AND [System.State] <> 'Closed'."
   },
   "DISPLAY": {
     "SUMMARY": "Резюме",
@@ -17,7 +20,12 @@
     "ASSIGNEE": "Исполнитель",
     "DUE_DATE": "Срок оплаты",
     "PRIORITY": "ПРИОРИТЕТ",
-    "DESCRIPTION": "Описание"
+    "DESCRIPTION": "Описание",
+    "ACCEPTANCE_CRITERIA": "Критерии приёмки",
+    "SYSTEM_INFO": "Сведения о системе"
   },
-  "FORM_HELP": "<p>Here you can configure Super Productivity to list Azure DevOps work items for a project in the task creation panel. They are shown as suggestions and link back to the work item.</p><p>In addition, you can automatically import open work items. Provide a Personal Access Token with work-item read access.</p>"
+  "FORM_HELP": "<p>Здесь можно настроить Ultra Tasks так, чтобы рабочие элементы Azure DevOps из проекта отображались на панели создания задач. Они показываются как подсказки со ссылкой на рабочий элемент.</p><p>Кроме того, можно автоматически импортировать открытые рабочие элементы. Укажите личный токен доступа с правом чтения рабочих элементов.</p>",
+  "ERRORS": {
+    "NO_TARGET_STATE": "У типа рабочего элемента Azure DevOps «{{type}}» нет состояния, в которое его можно перевести."
+  }
 }

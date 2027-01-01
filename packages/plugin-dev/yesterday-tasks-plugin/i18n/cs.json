@@ -1,0 +1,19 @@
+{
+  "PLUGIN": {
+    "NAME": "Včerejší úkoly",
+    "DESCRIPTION": "Zobrazí všechny úkoly, na kterých jste včera pracovali, s časem stráveným na každém z nich."
+  },
+  "SHORTCUT": {
+    "SHOW_YESTERDAY_TASKS": "Zobrazit včerejší úkoly"
+  },
+  "DATE": {
+    "YESTERDAY": "Včera",
+    "DAYS_AGO": "před {{count}} dny"
+  },
+  "MESSAGES": {
+    "LOADING_TASKS": "Načítání úkolů...",
+    "NO_RECENT_TASKS_FOUND": "Žádné nedávné úkoly nenalezeny",
+    "NO_TASKS_LAST_30_DAYS": "Za posledních 30 dní nebyly sledovány žádné úkoly.",
+    "ERROR_LOADING_TASKS": "Chyba při načítání úkolů. Zkuste to prosím znovu."
+  }
+}

@@ -1,15 +1,18 @@
 {
   "CFG": {
-    "HOST": "Host (organization or collection URL)",
-    "HOST_DESC": "Use the full Azure DevOps URL, for example https://dev.azure.com/your-org or https://server:8080/tfs/DefaultCollection.",
-    "PROJECT": "Project",
-    "TOKEN": "Personal Access Token",
-    "SCOPE": "Scope (Auto Import only)",
-    "SCOPE_ALL": "All",
-    "SCOPE_CREATED": "Created by me",
-    "SCOPE_ASSIGNED": "Assigned to me",
-    "AUTO_IMPORT_LIMIT": "Auto import limit",
-    "AUTO_IMPORT_LIMIT_DESC": "Maximum number of Azure DevOps work items to fetch for automatic backlog import. Max {{max}}."
+    "HOST": "主机（组织或集合 URL）",
+    "HOST_DESC": "请使用完整的 Azure DevOps URL，例如 https://dev.azure.com/your-org 或 https://server:8080/tfs/DefaultCollection。",
+    "PROJECT": "项目",
+    "TOKEN": "个人访问令牌",
+    "HOW_TO_GET_TOKEN": "如何创建令牌（需要 Work Items: Read & write 权限）",
+    "SCOPE": "范围（仅自动导入）",
+    "SCOPE_ALL": "全部",
+    "SCOPE_CREATED": "由我创建",
+    "SCOPE_ASSIGNED": "分配给我",
+    "AUTO_IMPORT_LIMIT": "自动导入上限",
+    "AUTO_IMPORT_LIMIT_DESC": "自动导入待办事项时获取的 Azure DevOps 工作项的最大数量。最多 {{max}}。",
+    "AUTO_IMPORT_WIQL": "自动导入 WIQL 查询（仅自动导入）",
+    "AUTO_IMPORT_WIQL_DESC": "可选。设置后，此 WIQL 查询会完全替换自动导入查询，由您控制范围、状态筛选和排序（忽略上方的“范围”）。适合按迭代路径、区域路径或工作项类型进行筛选，或匹配自定义的完成状态名称。留空则使用“范围”设置。请使用扁平的 WorkItems 查询，例如 Select [System.Id] From WorkItems Where [System.TeamProject] = 'MyProject' AND [System.IterationPath] = 'MyProject\\Sprint 1' AND [System.State] <> 'Closed'。"
   },
   "DISPLAY": {
     "SUMMARY": "摘要",
@@ -17,7 +20,12 @@
     "ASSIGNEE": "负责人",
     "DUE_DATE": "到期日期",
     "PRIORITY": "优先级",
-    "DESCRIPTION": "描述"
+    "DESCRIPTION": "描述",
+    "ACCEPTANCE_CRITERIA": "验收标准",
+    "SYSTEM_INFO": "系统信息"
   },
-  "FORM_HELP": "<p>Here you can configure Super Productivity to list Azure DevOps work items for a project in the task creation panel. They are shown as suggestions and link back to the work item.</p><p>In addition, you can automatically import open work items. Provide a Personal Access Token with work-item read access.</p>"
+  "FORM_HELP": "<p>您可以在此配置 Ultra Tasks，在任务创建面板中列出某个项目的 Azure DevOps 工作项。它们会作为建议显示，并附有指向工作项的链接。</p><p>此外，您还可以自动导入未关闭的工作项。请提供具有工作项读取权限的个人访问令牌。</p>",
+  "ERRORS": {
+    "NO_TARGET_STATE": "Azure DevOps 工作项类型“{{type}}”没有可转换到的状态。"
+  }
 }

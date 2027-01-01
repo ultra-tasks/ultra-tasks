@@ -1,0 +1,19 @@
+{
+  "PLUGIN": {
+    "NAME": "Tugas Kemarin",
+    "DESCRIPTION": "Menampilkan semua tugas yang Anda kerjakan kemarin beserta waktu yang dihabiskan untuk masing-masing."
+  },
+  "SHORTCUT": {
+    "SHOW_YESTERDAY_TASKS": "Tampilkan Tugas Kemarin"
+  },
+  "DATE": {
+    "YESTERDAY": "Kemarin",
+    "DAYS_AGO": "{{count}} hari yang lalu"
+  },
+  "MESSAGES": {
+    "LOADING_TASKS": "Memuat tugas...",
+    "NO_RECENT_TASKS_FOUND": "Tidak ada tugas terbaru",
+    "NO_TASKS_LAST_30_DAYS": "Tidak ada tugas yang dilacak dalam 30 hari terakhir.",
+    "ERROR_LOADING_TASKS": "Gagal memuat tugas. Silakan coba lagi."
+  }
+}

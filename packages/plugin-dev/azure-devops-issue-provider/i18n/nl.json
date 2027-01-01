@@ -1,15 +1,18 @@
 {
   "CFG": {
-    "HOST": "Host (organization or collection URL)",
-    "HOST_DESC": "Use the full Azure DevOps URL, for example https://dev.azure.com/your-org or https://server:8080/tfs/DefaultCollection.",
+    "HOST": "Host (URL van organisatie of verzameling)",
+    "HOST_DESC": "Gebruik de volledige Azure DevOps-URL, bijvoorbeeld https://dev.azure.com/your-org of https://server:8080/tfs/DefaultCollection.",
     "PROJECT": "Project",
-    "TOKEN": "Personal Access Token",
-    "SCOPE": "Scope (Auto Import only)",
-    "SCOPE_ALL": "All",
-    "SCOPE_CREATED": "Created by me",
-    "SCOPE_ASSIGNED": "Assigned to me",
-    "AUTO_IMPORT_LIMIT": "Auto import limit",
-    "AUTO_IMPORT_LIMIT_DESC": "Maximum number of Azure DevOps work items to fetch for automatic backlog import. Max {{max}}."
+    "TOKEN": "Persoonlijk toegangstoken",
+    "HOW_TO_GET_TOKEN": "Een token aanmaken (vereist Work Items: Read & write)",
+    "SCOPE": "Bereik (alleen automatische import)",
+    "SCOPE_ALL": "Alles",
+    "SCOPE_CREATED": "Aangemaakt door mij",
+    "SCOPE_ASSIGNED": "Aan mij toegewezen",
+    "AUTO_IMPORT_LIMIT": "Limiet voor automatische import",
+    "AUTO_IMPORT_LIMIT_DESC": "Maximumaantal Azure DevOps-werkitems dat bij automatische import in de backlog wordt opgehaald. Max. {{max}}.",
+    "AUTO_IMPORT_WIQL": "WIQL-query voor automatische import (alleen automatische import)",
+    "AUTO_IMPORT_WIQL_DESC": "Optioneel. Indien ingesteld vervangt deze WIQL-query de query voor automatische import volledig, zodat jij bereik, statusfilter en volgorde bepaalt (het bereik hierboven wordt genegeerd). Handig om te filteren op Iteration Path, Area Path of type werkitem, of voor eigen namen van voltooide statussen. Laat leeg om de instelling Bereik te gebruiken. Gebruik een platte WorkItems-query, bijv. Select [System.Id] From WorkItems Where [System.TeamProject] = 'MyProject' AND [System.IterationPath] = 'MyProject\\Sprint 1' AND [System.State] <> 'Closed'."
   },
   "DISPLAY": {
     "SUMMARY": "Samenvatting",
@@ -17,7 +20,12 @@
     "ASSIGNEE": "Toegewezen persoon",
     "DUE_DATE": "Vervaldatum",
     "PRIORITY": "Prioriteit",
-    "DESCRIPTION": "Beschrijving"
+    "DESCRIPTION": "Beschrijving",
+    "ACCEPTANCE_CRITERIA": "Acceptatiecriteria",
+    "SYSTEM_INFO": "Systeeminformatie"
   },
-  "FORM_HELP": "<p>Here you can configure Super Productivity to list Azure DevOps work items for a project in the task creation panel. They are shown as suggestions and link back to the work item.</p><p>In addition, you can automatically import open work items. Provide a Personal Access Token with work-item read access.</p>"
+  "FORM_HELP": "<p>Hier kun je Ultra Tasks zo instellen dat Azure DevOps-werkitems van een project in het paneel voor het aanmaken van taken verschijnen. Ze worden als suggesties getoond, met een link naar het werkitem.</p><p>Daarnaast kun je openstaande werkitems automatisch importeren. Geef een persoonlijk toegangstoken op met leestoegang tot werkitems.</p>",
+  "ERRORS": {
+    "NO_TARGET_STATE": "Azure DevOps-werkitemtype \"{{type}}\" heeft geen status om het naartoe te verplaatsen."
+  }
 }

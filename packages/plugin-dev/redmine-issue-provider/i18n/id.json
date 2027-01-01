@@ -2,8 +2,9 @@
   "CFG": {
     "HOST": "Host (contoh.: https://redmine.org)",
     "API_KEY": "Akses kunci API",
+    "HOW_TO_GET_TOKEN": "Cara menemukan kunci API Anda (Akun saya → Kunci akses API)",
     "PROJECT_ID": "Pengidentifikasi Proyek",
-    "PROJECT_ID_DESC": "Dapat ditemukan sebagai bagian dari URL, saat melihat proyek di Browser.",
+    "PROJECT_ID_DESC": "Dapat ditemukan sebagai bagian dari URL saat melihat proyek di browser. Biarkan kosong untuk mencari di seluruh instans Redmine.",
     "SCOPE": "Cakupan",
     "SCOPE_ALL": "Semua",
     "SCOPE_CREATED": "Dibuat oleh saya",
@@ -29,5 +30,5 @@
     "TIME_SPENT": "Waktu yang dihabiskan",
     "DESCRIPTION": "Deskripsi"
   },
-  "FORM_HELP": "<p>Di sini Anda dapat mengonfigurasi SuperProductivity untuk mencantumkan open Redmine issues (baik versi online atau yang dihosting sendiri) untuk proyek tertentu di panel pembuatan tugas dalam tampilan perencanaan harian. Mereka akan dicantumkan sebagai saran dan akan memberikan tautan ke issues tersebut serta informasi lebih lanjut tentangnya.</p><p>Selain itu, Anda dapat secara otomatis menambahkan dan menyinkronkan semua masalah yang terbuka ke backlog tugas Anda.</p>"
+  "FORM_HELP": "<p>Di sini Anda dapat mengonfigurasi Ultra Tasks untuk menampilkan daftar issue Redmine yang terbuka (baik versi online maupun yang dihosting sendiri) dari proyek tertentu di panel pembuatan tugas dalam tampilan perencanaan harian. Issue akan dicantumkan sebagai saran, disertai tautan ke issue tersebut dan informasi lebih lanjut tentangnya.</p><p>Selain itu, Anda dapat secara otomatis mengimpor semua issue yang terbuka.</p>"
 }

@@ -1,0 +1,18 @@
+{
+  "SETTINGS": {
+    "TITLE": "Pengaturan Pengingat Suara",
+    "ENABLE": "Aktifkan Pengingat Suara",
+    "TEXT_LABEL": "Teks (gunakan ${currentTaskTitle} untuk nama tugas)",
+    "INTERVAL_LABEL": "Interval (detik)",
+    "VOLUME_LABEL": "Volume",
+    "VOICE_LABEL": "Suara",
+    "VOICE_DEFAULT": "-- Default --",
+    "TEST": "Uji",
+    "SAVE": "Simpan",
+    "CANCEL": "Batal",
+    "SAVED_MSG": "Pengaturan pengingat suara disimpan",
+    "TEST_NO_TEXT": "Teks untuk pengingat suara belum dikonfigurasi",
+    "TEST_PLACEHOLDER": "judul tugas saat ini",
+    "DESCRIPTION": "Mengulangi frasa yang dikonfigurasi pada interval tertentu saat melacak waktu untuk tugas."
+  }
+}

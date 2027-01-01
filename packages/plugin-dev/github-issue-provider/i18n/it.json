@@ -1,10 +1,10 @@
 {
   "CFG": {
     "REPO": "username/repositoryName",
-    "TOKEN": "Token di accesso",
+    "TOKEN": "Token di accesso personale (obbligatorio per i repository privati/facoltativo per quelli pubblici)",
     "API_BASE_URL": "URL di base dell'API GitHub (predefinito: https://api.github.com)",
     "FILTER_USERNAME": "Nome utente (es. per filtrare le modifiche fatte da te)",
-    "BACKLOG_QUERY": "Backlog query (default: \"sort:updated state:open assignee:@me\")",
+    "BACKLOG_QUERY": "Query del backlog (predefinita: \"sort:updated state:open assignee:@me\" con token, altrimenti \"sort:updated state:open\"; senza token vengono importate tutte le issue aperte, non solo le tue)",
     "INCLUDE_PULL_REQUESTS": "Includi pull request (ricerca e backlog restituiscono le PR insieme alle issue)",
     "HOW_TO_GET_TOKEN": "Come ottenere un token"
   },
@@ -17,7 +17,7 @@
     "CREATOR": "Creata da",
     "DESCRIPTION": "Descrizione"
   },
-  "FORM_HELP": "<p>Qui puoi configurare SuperProductivity per aggiungere la lista degli issue di una specifica repository nel pannello di creazione attività nella vista pianificazione giornaliera. Saranno mostrati come suggerimenti e forniranno un link all'issue ed alcune informazioni su di esso.</p> <p>Inoltre puoi aggiungere e sincronizzare automaticamente tutti gli issue aperti alle attività arretrate.</p>",
+  "FORM_HELP": "<p>Qui puoi configurare Ultra Tasks in modo che elenchi le issue aperte di GitHub per uno specifico repository nel pannello di creazione delle attività nella vista di pianificazione giornaliera. Saranno elencate come suggerimenti e forniranno un link all'issue e ulteriori informazioni su di essa.</p> <p>Inoltre puoi importare automaticamente tutte le issue aperte.</p><p>Per superare i limiti di utilizzo e ottenere l'accesso puoi fornire un token di accesso. <a href='https://docs.github.com/en/free-pro-team@latest/developers/apps/scopes-for-oauth-apps'>Ulteriori informazioni sui relativi ambiti sono disponibili qui</a>.",
   "ERRORS": {
     "LABEL_MUST_EXIST": "Crea l'etichetta nel repository GitHub prima di sincronizzarla da Ultra Tasks.",
     "CONFIG_ERROR": "GitHub: Errore durante la mappatura dati. Il nome del tuo repository è corretto?",

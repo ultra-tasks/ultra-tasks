@@ -24,7 +24,7 @@
     "ACCEPTANCE_CRITERIA": "Criteri di accettazione",
     "SYSTEM_INFO": "Informazioni di sistema"
   },
-  "FORM_HELP": "<p>Here you can configure Super Productivity to list Azure DevOps work items for a project in the task creation panel. They are shown as suggestions and link back to the work item.</p><p>In addition, you can automatically import open work items. Provide a Personal Access Token with work-item read access.</p>",
+  "FORM_HELP": "<p>Qui puoi configurare Ultra Tasks per mostrare gli elementi di lavoro Azure DevOps di un progetto nel pannello di creazione delle attività. Compaiono come suggerimenti con un link all'elemento di lavoro.</p><p>Puoi inoltre importare automaticamente gli elementi di lavoro aperti. Fornisci un token di accesso personale con permesso di lettura degli elementi di lavoro.</p>",
   "ERRORS": {
     "NO_TARGET_STATE": "Il tipo di elemento di lavoro Azure DevOps \"{{type}}\" non ha uno stato in cui spostarlo."
   }

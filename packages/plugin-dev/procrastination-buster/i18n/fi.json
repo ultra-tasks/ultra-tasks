@@ -1,0 +1,108 @@
+{
+  "HOME": {
+    "TITLE": "Mikä sinua estää?",
+    "SUBTITLE": "Valitse se, mikä kuvaa parhaiten tämänhetkistä oloasi:",
+    "LEARN_MORE_BUTTON": "Lue lisää vitkuttelusta →"
+  },
+  "NAVIGATION": {
+    "BACK": "← Takaisin"
+  },
+  "STRATEGIES": {
+    "TITLE": "Suositellut strategiat:",
+    "ACTION_BUTTON": "🎯 Aloita keskittymisjakso",
+    "ACTION_BUTTON_TITLE": "Aloita keskittymisjakso"
+  },
+  "TYPES": {
+    "OVERWHELM": {
+      "TITLE": "Kuormittunut",
+      "EMOTION": "Liikaa kerralla",
+      "STRATEGY_1": "Tee mikrotehtäviä (5 min vaiheita)",
+      "STRATEGY_2": "Jos–niin-suunnitelmat",
+      "STRATEGY_3": "Valitse vain yksi asia",
+      "STRATEGY_4": "Aloita keskittymisjakso"
+    },
+    "PERFECTIONISM": {
+      "TITLE": "Täydellisyydentavoittelu",
+      "EMOTION": "Se ei ole tarpeeksi täydellinen",
+      "STRATEGY_1": "Aseta ensimmäiselle luonnokselle aikaraja (30 min)",
+      "STRATEGY_2": "Päiväkirja: Mikä on \"riittävän hyvä\"?",
+      "STRATEGY_3": "Ole armollinen itsellesi",
+      "STRATEGY_4": "Edistyminen ennen täydellisyyttä"
+    },
+    "UNCLEAR": {
+      "TITLE": "Epäselvyys",
+      "EMOTION": "En tiedä, mitä tehdä",
+      "STRATEGY_1": "Määritä seuraava konkreettinen askel",
+      "STRATEGY_2": "Puhu asiasta jonkun kanssa",
+      "STRATEGY_3": "Tee miellekartta",
+      "STRATEGY_4": "Kirjoita kysymykset ylös"
+    },
+    "BORING": {
+      "TITLE": "Pitkästyminen",
+      "EMOTION": "Se on tylsää",
+      "STRATEGY_1": "Tee siitä peli",
+      "STRATEGY_2": "Yhdistä musiikkiin/podcastiin",
+      "STRATEGY_3": "Suunnittele palkinto",
+      "STRATEGY_4": "Jaa pienempiin osiin"
+    },
+    "FEAR": {
+      "TITLE": "Pelko",
+      "EMOTION": "Saatan epäonnistua",
+      "STRATEGY_1": "Mieti pahin mahdollinen lopputulos läpi",
+      "STRATEGY_2": "Tee pieniä kokeiluja",
+      "STRATEGY_3": "Hae tukea muilta",
+      "STRATEGY_4": "Kirjaa onnistumiset ylös"
+    },
+    "ENERGY": {
+      "TITLE": "Vähän energiaa",
+      "EMOTION": "Olen liian väsynyt",
+      "STRATEGY_1": "5 minuutin liikuntatauko",
+      "STRATEGY_2": "Juo vettä",
+      "STRATEGY_3": "Helpoin tehtävä ensin",
+      "STRATEGY_4": "Lyhyet päiväunet (20 min)"
+    },
+    "DISTRACTION": {
+      "TITLE": "Häiriötekijät",
+      "EMOTION": "Muut asiat kiinnostavat enemmän",
+      "STRATEGY_1": "Estä häiriötekijät",
+      "STRATEGY_2": "Varaa aika syvälle työlle",
+      "STRATEGY_3": "Siivoa työtilasi",
+      "STRATEGY_4": "Aloita keskittymisrituaali"
+    },
+    "RESISTANCE": {
+      "TITLE": "Vastustus",
+      "EMOTION": "En halua tehdä tätä",
+      "STRATEGY_1": "Miksi se on tärkeää?",
+      "STRATEGY_2": "Yhdistä johonkin mukavaan",
+      "STRATEGY_3": "Harkitse delegointia",
+      "STRATEGY_4": "Ajattele toisin: Mitä opin?"
+    }
+  },
+  "INFO": {
+    "TITLE": "Mistä vitkuttelussa on kyse",
+    "INTRO": "Vitkuttelussa on kyse tunteiden säätelystä, ei ajanhallinnasta.",
+    "CYCLE_TITLE": "Vitkuttelun kehä",
+    "CYCLE_INTRO": "Kun kohtaamme tehtäviä, jotka herättävät epämiellyttäviä tunteita, joudumme noidankehään:",
+    "CYCLE_STEP_1": "Epäonnistumisen pelko",
+    "CYCLE_STEP_2": "Tehtävän välttely",
+    "CYCLE_STEP_3": "Hetkellinen helpotus",
+    "CYCLE_STEP_4": "Kasvava ahdistus",
+    "BREAKING_TITLE": "Kehän katkaiseminen",
+    "BREAKING_INTRO": "Tärkeintä on suhtautua vitkutteluun uteliaasti ja myötätuntoisesti, ei tuomiten. Kysy itseltäsi:",
+    "BREAKING_Q1": "Mitä tunteita herää, kun ajattelen tätä tehtävää?",
+    "BREAKING_Q2": "Mikä osa tuntuu vaikeimmalta?",
+    "BREAKING_Q3": "Mitä pelkään tapahtuvan, jos aloitan?",
+    "STRATEGIES_TITLE": "Käytännön strategioita",
+    "STRATEGY_START_SMALL": "Aloita pienestä:",
+    "STRATEGY_START_SMALL_DESC": "Mikä on aivan pienin ensimmäinen askel, jonka voit ottaa?",
+    "STRATEGY_TIMEBOX": "Aseta aikaraja:",
+    "STRATEGY_TIMEBOX_DESC": "Työskentele vain 10–25 minuuttia ja pidä sitten tauko",
+    "STRATEGY_REFRAME": "Ajattele toisin:",
+    "STRATEGY_REFRAME_DESC": "Keskity edistymiseen, älä täydellisyyteen",
+    "STRATEGY_COMPASSION": "Ole armollinen itsellesi:",
+    "STRATEGY_COMPASSION_DESC": "Puhu itsellesi kuin puhuisit hyvälle ystävälle",
+    "TRIGGERS_TITLE": "Yleisiä syitä",
+    "TRIGGERS_TEXT": "Vitkuttelun laukaisee usein täydellisyydentavoittelu, epäonnistumisen pelko, kuormittuneisuus, epäselvät odotukset tai tehtävän tylsyys. Oman syysi tunnistaminen on ensimmäinen askel eteenpäin.",
+    "BACK_TO_WORK": "Takaisin töihin!"
+  }
+}

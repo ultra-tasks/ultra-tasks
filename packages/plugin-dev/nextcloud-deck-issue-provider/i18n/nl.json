@@ -3,11 +3,12 @@
     "BASE_URL": "Nextcloud Basis-URL",
     "USERNAME": "Je Nextcloud gebruikersnaam",
     "PASSWORD": "Je Nextcloud app-wachtwoord",
-    "BOARD": "Board",
-    "IMPORT_STACKS": "Import from stacks (leave empty for all)",
-    "DONE_STACK": "Done stack (cards are moved here on completion)",
-    "STACKS_DESC": "Select a board first, then use the load button to list its stacks.",
-    "NONE": "None",
+    "HOW_TO_GET_TOKEN": "Een app-wachtwoord aanmaken (Instellingen → Beveiliging)",
+    "BOARD": "Bord",
+    "IMPORT_STACKS": "Importeren uit stapels (leeg laten voor alle)",
+    "DONE_STACK": "Stapel Klaar (kaarten worden bij voltooiing hierheen verplaatst)",
+    "STACKS_DESC": "Selecteer eerst een bord en gebruik dan de laadknop om de stapels te tonen.",
+    "NONE": "Geen",
     "FILTER_BY_ASSIGNEE": "Alleen aan mij toegewezen kaarten importeren",
     "TITLE_TEMPLATE": "Taaktitelsjabloon",
     "TITLE_TEMPLATE_DESC": "Variabelen: {CARD_TITLE}, {BOARD}, {COLUMN}, {ID}, {LABELS}. Voorbeeld: [{BOARD}: {COLUMN}] {CARD_TITLE}. Laat leeg voor alleen de kaarttitel."
@@ -21,8 +22,8 @@
     "LABELS": "Labels"
   },
   "ERRORS": {
-    "NO_BOARD": "Nextcloud Deck: No board selected",
-    "CARD_NOT_FOUND": "Nextcloud Deck: Card not found on the selected board"
+    "NO_BOARD": "Nextcloud Deck: geen bord geselecteerd",
+    "CARD_NOT_FOUND": "Nextcloud Deck: kaart niet gevonden op het geselecteerde bord"
   },
   "FORM_HELP": "Configureer je Nextcloud Deck-integratie om kaarten als taken te importeren. Gebruik een app-wachtwoord voor authenticatie."
 }

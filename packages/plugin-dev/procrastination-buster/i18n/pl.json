@@ -1,0 +1,108 @@
+{
+  "HOME": {
+    "TITLE": "Co cię powstrzymuje?",
+    "SUBTITLE": "Wybierz to, co najlepiej oddaje twoje obecne odczucia:",
+    "LEARN_MORE_BUTTON": "Dowiedz się więcej o prokrastynacji →"
+  },
+  "NAVIGATION": {
+    "BACK": "← Wstecz"
+  },
+  "STRATEGIES": {
+    "TITLE": "Zalecane strategie:",
+    "ACTION_BUTTON": "🎯 Rozpocznij sesję skupienia",
+    "ACTION_BUTTON_TITLE": "Rozpocznij sesję skupienia"
+  },
+  "TYPES": {
+    "OVERWHELM": {
+      "TITLE": "Przytłoczenie",
+      "EMOTION": "Za dużo naraz",
+      "STRATEGY_1": "Podziel na mikrozadania (kroki po 5 min)",
+      "STRATEGY_2": "Intencje implementacyjne (jeśli X, to Y)",
+      "STRATEGY_3": "Wybierz tylko jedną rzecz",
+      "STRATEGY_4": "Rozpocznij sesję skupienia"
+    },
+    "PERFECTIONISM": {
+      "TITLE": "Perfekcjonizm",
+      "EMOTION": "To nie jest wystarczająco idealne",
+      "STRATEGY_1": "Ogranicz czas na pierwszą wersję (30 min)",
+      "STRATEGY_2": "Zapisz: co znaczy „wystarczająco dobrze”?",
+      "STRATEGY_3": "Ćwicz życzliwość dla siebie",
+      "STRATEGY_4": "Postęp ponad perfekcję"
+    },
+    "UNCLEAR": {
+      "TITLE": "Niejasność",
+      "EMOTION": "Nie wiem, co robić",
+      "STRATEGY_1": "Określ następny konkretny krok",
+      "STRATEGY_2": "Porozmawiaj o tym z kimś",
+      "STRATEGY_3": "Utwórz mapę myśli",
+      "STRATEGY_4": "Zapisz pytania"
+    },
+    "BORING": {
+      "TITLE": "Nuda",
+      "EMOTION": "To nudne",
+      "STRATEGY_1": "Dodaj element gry",
+      "STRATEGY_2": "Połącz z muzyką lub podcastem",
+      "STRATEGY_3": "Zaplanuj nagrodę",
+      "STRATEGY_4": "Podziel na mniejsze części"
+    },
+    "FEAR": {
+      "TITLE": "Strach",
+      "EMOTION": "Może mi się nie udać",
+      "STRATEGY_1": "Przemyśl najgorszy scenariusz",
+      "STRATEGY_2": "Przeprowadź małe eksperymenty",
+      "STRATEGY_3": "Poproś o wsparcie bliskich",
+      "STRATEGY_4": "Zapisuj sukcesy"
+    },
+    "ENERGY": {
+      "TITLE": "Brak energii",
+      "EMOTION": "Zmęczenie nie daje mi działać",
+      "STRATEGY_1": "5-minutowa przerwa na ruch",
+      "STRATEGY_2": "Napij się wody",
+      "STRATEGY_3": "Najłatwiejsze zadanie najpierw",
+      "STRATEGY_4": "Krótka drzemka (20 min)"
+    },
+    "DISTRACTION": {
+      "TITLE": "Rozproszenie",
+      "EMOTION": "Inne rzeczy są ciekawsze",
+      "STRATEGY_1": "Zablokuj rozpraszacze",
+      "STRATEGY_2": "Zaplanuj blok pracy głębokiej",
+      "STRATEGY_3": "Uporządkuj miejsce pracy",
+      "STRATEGY_4": "Zacznij rytuał skupienia"
+    },
+    "RESISTANCE": {
+      "TITLE": "Opór",
+      "EMOTION": "Nie chcę tego robić",
+      "STRATEGY_1": "Dlaczego to jest ważne?",
+      "STRATEGY_2": "Połącz z czymś przyjemnym",
+      "STRATEGY_3": "Rozważ przekazanie komuś",
+      "STRATEGY_4": "Spójrz inaczej: czego się nauczę?"
+    }
+  },
+  "INFO": {
+    "TITLE": "Zrozumieć prokrastynację",
+    "INTRO": "Prokrastynacja to problem z regulacją emocji, a nie z zarządzaniem czasem.",
+    "CYCLE_TITLE": "Cykl prokrastynacji",
+    "CYCLE_INTRO": "Gdy stajemy przed zadaniami, które budzą nieprzyjemne emocje, wpadamy w błędne koło:",
+    "CYCLE_STEP_1": "Strach przed porażką",
+    "CYCLE_STEP_2": "Unikanie zadania",
+    "CYCLE_STEP_3": "Chwilowa ulga",
+    "CYCLE_STEP_4": "Większy niepokój",
+    "BREAKING_TITLE": "Przerwanie cyklu",
+    "BREAKING_INTRO": "Najważniejsze to podejść do prokrastynacji z ciekawością i życzliwością, a nie z osądem. Zadaj sobie pytania:",
+    "BREAKING_Q1": "Jakie emocje pojawiają się, gdy myślę o tym zadaniu?",
+    "BREAKING_Q2": "Co konkretnie wydaje się najtrudniejsze?",
+    "BREAKING_Q3": "Czego się boję, że się stanie, jeśli zacznę?",
+    "STRATEGIES_TITLE": "Praktyczne strategie",
+    "STRATEGY_START_SMALL": "Zacznij od małego kroku:",
+    "STRATEGY_START_SMALL_DESC": "Jaki najmniejszy pierwszy krok możesz zrobić?",
+    "STRATEGY_TIMEBOX": "Ogranicz czas:",
+    "STRATEGY_TIMEBOX_DESC": "Pracuj tylko 10–25 minut, a potem zrób przerwę",
+    "STRATEGY_REFRAME": "Zmień perspektywę:",
+    "STRATEGY_REFRAME_DESC": "Skup się na postępie, a nie na perfekcji",
+    "STRATEGY_COMPASSION": "Życzliwość dla siebie:",
+    "STRATEGY_COMPASSION_DESC": "Mów do siebie tak, jak do dobrego przyjaciela",
+    "TRIGGERS_TITLE": "Częste przyczyny",
+    "TRIGGERS_TEXT": "Prokrastynację często wywołują perfekcjonizm, strach przed porażką, przytłoczenie, niejasne oczekiwania lub nudne zadanie. Rozpoznanie własnej przyczyny to pierwszy krok, by ruszyć dalej.",
+    "BACK_TO_WORK": "Wracamy do pracy!"
+  }
+}

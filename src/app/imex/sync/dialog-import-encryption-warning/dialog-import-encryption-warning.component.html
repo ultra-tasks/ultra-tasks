@@ -15,10 +15,10 @@
       }}</span>
       <span class="state-value">
         @if (currentEncryptionEnabled) {
-          <mat-icon aria-label="Encryption enabled">lock</mat-icon>
+          <mat-icon aria-hidden="true">lock</mat-icon>
           {{ T.F.SYNC.FORM.IMPORT_ENCRYPTION_WARNING.ENCRYPTION_ENABLED | translate }}
         } @else {
-          <mat-icon aria-label="Encryption disabled">lock_open</mat-icon>
+          <mat-icon aria-hidden="true">lock_open</mat-icon>
           {{ T.F.SYNC.FORM.IMPORT_ENCRYPTION_WARNING.ENCRYPTION_DISABLED | translate }}
         }
       </span>
@@ -34,10 +34,10 @@
       }}</span>
       <span class="state-value">
         @if (importedEncryptionEnabled) {
-          <mat-icon aria-label="Encryption enabled">lock</mat-icon>
+          <mat-icon aria-hidden="true">lock</mat-icon>
           {{ T.F.SYNC.FORM.IMPORT_ENCRYPTION_WARNING.ENCRYPTION_ENABLED | translate }}
         } @else {
-          <mat-icon aria-label="Encryption disabled">lock_open</mat-icon>
+          <mat-icon aria-hidden="true">lock_open</mat-icon>
           {{ T.F.SYNC.FORM.IMPORT_ENCRYPTION_WARNING.ENCRYPTION_DISABLED | translate }}
         }
       </span>

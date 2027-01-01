@@ -129,7 +129,7 @@
   },
   "CONFIRM": {
     "DELETE_SECTION": "Möchtest du diesen Abschnitt wirklich löschen? Die darin enthaltenen Aufgaben werden in die Aufgabenliste verschoben.",
-    "RELOAD_AFTER_IDB_ERROR": "Kann nicht auf die Datenbank zugreifen. :( Mögliche Ursachen sind ein Hintergrundupdate der App oder zu wenig Speicherplatz. Drücke \"OK\", um die App neu zu laden (kann auf einigen Plattformen einen manuellen Neustart der App erfordern).",
+    "RELOAD_AFTER_IDB_ERROR": "Datenbankfehler – App wird neu gestartet\n\nUltra Tasks kann keine Daten speichern! Das liegt meist an:\n• Zu wenig Speicherplatz (häufigste Ursache)\n• App-Update im Hintergrund\n• Snap unter Linux: Führe 'snap set core experimental.refresh-app-awareness=true' aus\n\nDeine letzten Änderungen wurden möglicherweise nicht gespeichert. Gib bitte Speicherplatz frei, falls er knapp ist. Die App wird neu gestartet, sobald du diesen Dialog schließt.",
     "RESTORE_FILE_BACKUP": "Es scheint KEINE DATEN zu geben, aber unter \"{{dir}}\" sind Backups verfügbar. Möchtest du das neueste Backup von {{from}} wiederherstellen?",
     "RESTORE_FILE_BACKUP_ANDROID": "Es scheint KEINE DATEN zu geben, aber es ist ein Backup verfügbar. Möchtest du es laden?",
     "RESTORE_FILE_BACKUP_MOBILE": "Auf diesem Gerät wurden keine Daten gefunden, aber es ist ein Backup zum Wiederherstellen vorhanden (Aufgaben: {{tasks}}, Projekte: {{projects}}). Wiederherstellen?",
@@ -203,7 +203,7 @@
         "EDIT_ATTACHMENT": "Link bearbeiten",
         "LABELS": {
           "FILE": "Dateipfad",
-          "IMG": "Bild",
+          "IMG": "Bild-URL",
           "LINK": "URL"
         },
         "PLACEHOLDERS": {
@@ -223,7 +223,8 @@
       "OPEN_ATTACHMENT": "Anhang öffnen",
       "COPY_ATTACHMENT": "Anhang kopieren",
       "EDIT_ATTACHMENT": "Anhang bearbeiten",
-      "REMOVE_ATTACHMENT": "Anhang entfernen"
+      "REMOVE_ATTACHMENT": "Anhang entfernen",
+      "LOADING_IMAGE": "Bild wird geladen …"
     },
     "BOARDS": {
       "DEFAULT": {
@@ -298,7 +299,7 @@
         "CALDAV_URL": "CalDav-URL (die Basis-URL)",
         "CALDAV_USER": "Dein CalDav-Benutzername",
         "IS_ADD_SUB_TASKS": "Auch Unteraufgaben importieren, wenn eine Aufgabe hinzugefügt wird",
-        "POLL_INTERVAL_MINUTES": "Poll interval (minutes)",
+        "POLL_INTERVAL_MINUTES": "Abfrageintervall (Minuten)",
         "TWO_WAY_SYNC_BOTH": "Beide (bidirektional)",
         "TWO_WAY_SYNC_CREATE_ON_SERVER": "Für jede neue Aufgabe im Standardprojekt eine CalDAV-Aufgabe erstellen",
         "TWO_WAY_SYNC_CREATE_ON_SERVER_DESCRIPTION": "Benötigt ein „Standardprojekt in Ultra Tasks“ (Erweiterte Konfiguration). Gilt nur für Hauptaufgaben, die du dort hinzufügst; Unteraufgaben, wiederkehrende Aufgaben und aus einem Issue hinzugefügte Aufgaben bleiben lokal. Ist ein Kategoriefilter gesetzt, erhält die neue CalDAV-Aufgabe diese Kategorie.",
@@ -313,7 +314,7 @@
         "TWO_WAY_SYNC_TITLE": "Titel-Synchronisationsrichtung"
       },
       "FORM_SECTION": {
-        "HELP": "<p>Hier kannst du Ultra Tasks so konfigurieren, dass unvollständige CalDav-Aufgaben für ein bestimmtes Projekt im Aufgabenerstellungsfenster in der täglichen Planungsansicht aufgelistet werden. Sie werden als Vorschläge angezeigt und enthalten einen Link zur Aufgabe sowie weitere Informationen dazu.</p> <p>Außerdem kannst du automatisch alle nicht abgeschlossenen Aufgaben zu deinem Aufgaben-Backlog hinzufügen und synchronisieren.</p>"
+        "HELP": "<p>Hier kannst du Ultra Tasks so konfigurieren, dass nicht abgeschlossene CalDAV-Aufgaben für ein bestimmtes Projekt im Aufgabenerstellungsfenster in der Tagesplanungsansicht aufgelistet werden. Sie werden als Vorschläge angezeigt und enthalten einen Link zur Aufgabe sowie weitere Informationen dazu.</p><p>Außerdem kannst du automatisch alle nicht abgeschlossenen Aufgaben zu deinem Aufgaben-Backlog hinzufügen und synchronisieren.</p><p>Damit es mit Nextcloud in der Web-App funktioniert, musst du eventuell \"https://ultratasks.app\" in der Nextcloud-App <a href='https://apps.nextcloud.com/apps/webapppassword'>webapppassword</a> zulassen.</p>"
       },
       "ISSUE_CONTENT": {
         "DESCRIPTION": "Beschreibung",
@@ -399,7 +400,7 @@
     "DROPBOX": {
       "S": {
         "OFFLINE": "Dropbox: Synchronisierung nicht möglich, da offline",
-        "UNABLE_TO_GENERATE_PKCE_CHALLENGE": "Dropbox: PKCE-Challenge konnte nicht generiert werden."
+        "UNABLE_TO_GENERATE_PKCE_CHALLENGE": "Die Dropbox-Synchronisierung erfordert eine sichere Verbindung (HTTPS). Stelle sicher, dass du die App über HTTPS nutzt, oder probiere die stabile Version."
       }
     },
     "FINISH_DAY_BEFORE_EXIT": {
@@ -556,7 +557,8 @@
         "SOURCE_PROJECT": "Projekt",
         "SUBMIT_TIMELOGS": "Timelogs an Gitlab senden",
         "SUBMIT_TIMELOGS_DESCRIPTION": "Zeiterfassungsdialog anzeigen, nachdem du auf „Tag beenden” geklickt hast",
-        "TOKEN": "Zugangstoken"
+        "TOKEN": "Zugangstoken",
+        "FILTER_USER_DESCRIPTION": "Ignoriert deine eigenen Kommentare und anderen Änderungen bei der Suche nach Issue-Aktualisierungen"
       },
       "FORM_SECTION": {
         "HELP": "<p> Hier kannst du Ultra Tasks so konfigurieren, dass offene GitLab-Issues (entweder die Online-Version oder eine selbst gehostete Instanz) für ein bestimmtes Projekt im Bereich zur Aufgabenerstellung in der täglichen Planungsansicht aufgelistet werden. Sie werden als Vorschläge angezeigt und enthalten einen Link zum Issue sowie weitere Informationen dazu. </p> <p> Außerdem kannst du alle offenen Issues automatisch zu deinem Aufgaben-Backlog hinzufügen und synchronisieren. </p>"
@@ -629,8 +631,8 @@
         "ERR_GENERIC": "{{issueProviderName}} Fehler: {{errTxt}}",
         "ERR_NETWORK": "{{issueProviderName}}: Anfrage aufgrund eines clientseitigen Netzwerkfehlers fehlgeschlagen",
         "ERR_NOT_CONFIGURED": "{{issueProviderName}}: Nicht richtig konfiguriert",
-        "IMPORTED_MULTIPLE_ISSUES": "{{issueProviderName}}: {{nr}} neue {{issuesStr}} in Backlog importiert",
-        "IMPORTED_SINGLE_ISSUE": "{{issueProviderName}}: {{issueStr}} \"{{issueTitle}}\" in Backlog importiert",
+        "IMPORTED_MULTIPLE_ISSUES": "{{issueProviderName}}: {{nr}} neue {{issuesStr}} importiert",
+        "IMPORTED_SINGLE_ISSUE": "{{issueProviderName}}: {{issueStr}} \"{{issueTitle}}\" importiert",
         "ISSUE_NOT_FOUND": "Das verknüpfte Issue von „{{taskTitle}}“ wurde nicht gefunden. Es wurde möglicherweise gelöscht, oder dein Zugriff bzw. die Integrationseinstellungen haben sich geändert. Aufgabe löschen?",
         "ISSUES_NOT_FOUND": "{{nr}} verknüpfte Issues wurden nicht gefunden. Sie wurden möglicherweise gelöscht, oder dein Zugriff bzw. die Integrationseinstellungen haben sich geändert.",
         "ISSUE_NO_UPDATE_REQUIRED": "{{issueProviderName}}: Kein Update erforderlich",
@@ -738,7 +740,7 @@
         "MAP_CUSTOM_FIELDS_INFO": "Leider werden einige Daten von Jira in benutzerdefinierten Feldern gespeichert, die für jede Installation unterschiedlich sind. Wenn du diese Daten einschließen möchtest, musst du das entsprechende benutzerdefinierte Feld auswählen.",
         "OPEN": "Status für pausierende Aufgabe",
         "SELECT_ISSUE_FOR_TRANSITIONS": "Markiere Issue, um verfügbare Übergänge zu laden",
-        "STORY_POINTS": "Story-Punkte",
+        "STORY_POINTS": "Feldname für Story-Punkte",
         "TRANSITION": "Übergangsbehandlung"
       },
       "DIALOG_CONFIRM_ASSIGNMENT": {
@@ -772,7 +774,7 @@
         "TITLE": "Jira: Worklog einreichen"
       },
       "FORM_ADV": {
-        "AUTO_ADD_BACKLOG_JQL_QUERY": "JQL wird zum automatischen Hinzufügen von Aufgaben zum Backlog verwendet",
+        "AUTO_ADD_BACKLOG_JQL_QUERY": "JQL für den automatischen Import von Issues in Ultra Tasks",
         "IS_ADD_WORKLOG_ON_SUB_TASK_DONE": "Öffnet das Dialogfeld, um das Worklog an Jira zu senden, wenn die Unteraufgabe abgeschlossen ist",
         "IS_CHECK_TO_RE_ASSIGN_TICKET_ON_TASK_START": "Prüft, ob das aktuell bearbeitete Issue dem aktuellen Benutzer zugeordnet ist",
         "IS_SYNC_DEADLINE_TO_JIRA": "Fälligkeitsdatum in Jira aus der Frist der Aufgabe setzen",
@@ -1058,7 +1060,8 @@
         "POST_TIME_SUCCESS": "OpenProject: Zeiteintrag für {{issueTitle}}erfolgreich erstellt",
         "TRANSITION": "OpenProject: Setze das Issue „ {{issueKey}}“ auf „ {{name}}“",
         "TRANSITION_SUCCESS": "OpenProject: Das Issue {{issueKey}} wurde auf <strong>{{chosenTransition}}</strong> gesetzt",
-        "TRANSITIONS_LOADED": "Übergänge geladen. Verwende die Auswahl unten, um sie zuzuweisen"
+        "TRANSITIONS_LOADED": "Übergänge geladen. Verwende die Auswahl unten, um sie zuzuweisen",
+        "ERR_UPLOAD": "Anhang konnte nicht hochgeladen werden"
       }
     },
     "PLANNER": {
@@ -1168,7 +1171,7 @@
         "BTN_SELECT_IMAGE": "Auswählen",
         "S_BACKGROUND_IMAGE_READ_ERROR": "Die ausgewählte Bilddatei konnte nicht gelesen werden.",
         "S_BACKGROUND_IMAGE_RESELECT_REQUIRED": "Lokale Hintergrundbilddateien müssen nach einem Sicherheitsupdate erneut ausgewählt werden.",
-        "S_BACKGROUND_IMAGE_TOO_LARGE": "Selected image is too large. Please choose a file smaller than {{maxSizeKb}} KB.",
+        "S_BACKGROUND_IMAGE_TOO_LARGE": "Das ausgewählte Bild ist zu groß. Bitte wähle eine Datei mit weniger als {{maxSizeKb}} KB.",
         "L_THEME_COLOR": "Farbe des Themas",
         "TITLE": "Theme",
         "LOAD_FROM_UNSPLASH": "Von Unsplash laden"
@@ -1191,7 +1194,7 @@
         "REOPENED": "Projekt wieder geöffnet",
         "SHOW_IN_MENU": "In der Seitenleiste anzeigen",
         "UNARCHIVED": "Projekt aus dem Archiv geholt",
-        "UNARCHIVED_HIDDEN_FROM_MENU": "Project restored, but still hidden from the menu",
+        "UNARCHIVED_HIDDEN_FROM_MENU": "Projekt wiederhergestellt, aber in der Seitenleiste weiterhin ausgeblendet",
         "UPDATED": "Projekteinstellungen aktualisiert"
       },
       "ARCHIVED_NOTICE": "Dieses Projekt ist archiviert.",
@@ -1404,7 +1407,7 @@
         "LOCAL": "Lokal",
         "LOCAL_REMOTE": "lokal -> remote",
         "NEVER": "Nie",
-        "OVERWRITE_WARNING": "WARNUNG: Die {{targetName}} Daten enthalten ungefähr {{targetChanges}} Änderungen, während die {{sourceName}} Daten nur {{sourceChanges}} Änderungen enthalten. Bist du sicher, dass du die {{targetName}} Daten mit der {{sourceName}} Version überschreiben möchtest? Diese Aktion kann nicht rückgängig gemacht werden.",
+        "OVERWRITE_WARNING": "WARNUNG: Die {{targetName}} Daten enthalten ungefähr {{targetChanges}} Änderungen, während die {{sourceName}} Daten nur {{sourceChanges}} Änderungen enthalten. Bist du sicher, dass du die {{targetName}} Daten mit der {{sourceName}} Version überschreiben möchtest?",
         "OVERWRITE_WARNING_UNKNOWN": "WARNUNG: Die Anzahl der nicht synchronisierten Änderungen ist unbekannt. Dadurch wird der gesamte Datenbestand {{targetName}} durch die Version {{sourceName}} ersetzt. Änderungen, die nur in den Daten {{targetName}} vorhanden sind, gehen verloren. Bist du sicher?",
         "OWN_UPLOADS_MISSING": "Änderungen, die dieses Gerät bereits synchronisiert hat, fehlen in den synchronisierten Daten. Möglicherweise hat ein anderes Gerät eine ältere Kopie überschrieben, oder im Sync-Ordner ging ein Update verloren. „Lokal behalten“ stellt sie wieder her; „Remote behalten“ verwirft sie.",
         "REMOTE": "Remote",
@@ -1432,7 +1435,7 @@
         "UNKNOWN_ERROR": "Unbekannter Synchronisationsfehler: {{err}}"
       },
       "D_DECRYPT_ERROR": {
-        "CHANGE_PW_AND_DECRYPT": "Ändern & Versuch zu entschlüsseln",
+        "CHANGE_PW_AND_DECRYPT": "Entschlüsselung wiederholen",
         "P1": "Deine Daten sind verschlüsselt und die Entschlüsselung ist fehlgeschlagen. Bitte gib das richtige Passwort ein!",
         "P2_FORGOT_PW": "Wenn du dein <strong>Passwort vergessen hast</strong>, gib das korrekte Passwort ein und klicke auf \"Entschlüsselung wiederholen\".",
         "P3_START_OVER": "Wenn du das Passwort nicht wiederherstellen kannst, lass den Sync-Server, wie er ist – deine Daten dort bleiben erhalten. Um sie zu löschen und von diesem Gerät aus neu zu beginnen, schließe dieses Fenster und verwende <strong>Überschreiben erzwingen</strong> unter Einstellungen → Sync & Backup → Sync.",
@@ -1541,7 +1544,7 @@
       "FORM": {
         "BTN_CHANGE_PASSWORD": "Passwort ändern",
         "BTN_DISABLE_ENCRYPTION": "Verschlüsselung deaktivieren",
-        "BTN_REAUTHENTICATE": "Re-authenticate",
+        "BTN_REAUTHENTICATE": "Erneut authentifizieren",
         "REAUTH_SUCCESS": "Erneute Anmeldung erfolgreich! Zugangsdaten aktualisiert.",
         "DROPBOX": {
           "AUTH_SUCCESS": "Dropbox-Authentifizierung erfolgreich! Anmeldedaten gespeichert.",
@@ -1731,8 +1734,8 @@
           "SETUP_ENCRYPTION_TITLE": "SuperSync: Passwort festlegen"
         },
         "NEXTCLOUD": {
-          "FILE_USER_NAME_DESCRIPTION": "Your Nextcloud account username. This is usually the name in your files URL, not your email address.",
-          "L_FILE_USER_NAME": "Username",
+          "FILE_USER_NAME_DESCRIPTION": "Deine Nextcloud-Benutzer-ID – nicht deine E-Mail-Adresse oder dein Anzeigename. So findest du sie: Öffne in Nextcloud „Dateien“, klicke unten links auf das Zahnrad und kopiere die <user-id> aus der dort angezeigten WebDAV-URL (.../remote.php/dav/files/<user-id>/).",
+          "L_FILE_USER_NAME": "Benutzername",
           "L_LOGIN_NAME": "Anmeldename / E-Mail (optional)",
           "L_SERVER_URL": "Nextcloud-Server-URL",
           "LOGIN_NAME_DESCRIPTION": "Nur ausfüllen, wenn dein Server einen anderen Anmeldenamen als den obigen Benutzernamen verlangt, z. B. eine E-Mail-Adresse.",
@@ -1753,7 +1756,7 @@
         },
         "ONEDRIVE": {
           "CLIENT_ID_DESCRIPTION": "Anwendungs-ID (Client) aus deiner Microsoft-Entra-App-Registrierung",
-          "INFO_TEXT": "Microsoft 365 authentication uses OAuth. Fill client and tenant first, then authenticate.",
+          "INFO_TEXT": "Die Microsoft 365-Authentifizierung verwendet OAuth. Gib zuerst Client und Tenant ein und authentifiziere dich dann. <strong>Du nutzt deine eigene Entra-App-Registrierung?</strong> Registriere auf dem Desktop den Redirect-URI <code>ultratasks://oauth-callback/onedrive</code> unter „Mobilgerät- und Desktopanwendungen“, aktiviere „Öffentliche Clientflows zulassen“ und erteile die delegierte Berechtigung <code>Files.ReadWrite.AppFolder</code>. Siehe die <a href=\"https://github.com/ac9492/ultra-tasks/blob/main/docs/wiki/2.09-Configure-Sync-Backend.md\" target=\"_blank\" rel=\"noopener\">Anleitung zur OneDrive-Einrichtung</a>.",
           "L_CLIENT_ID": "Anwendungs-ID (Client)",
           "L_SYNC_FOLDER_PATH": "Pfad des Synchronisierungsordners",
           "L_TENANT_ID": "Tenant ID",
@@ -1795,7 +1798,7 @@
         "COMPACTION_FAILED": "Datenbankbereinigung fehlgeschlagen. Die App kann langsamer werden.",
         "CONFLICT_DIALOG_TIMEOUT": "Synchronisierungskonflikt-Dialog ist abgelaufen und wurde abgebrochen. Die Synchronisierung wird beim nächsten Auslöser erneut versucht.",
         "CONFLICT_RESOLUTION_FAILED": "Synchronisierungskonfliktlösung fehlgeschlagen. Bitte lade die Seite neu.",
-        "DATA_REPAIRED": "Daten automatisch repariert ({{count}} Probleme behoben)",
+        "DATA_REPAIRED": "Sync-Bereinigung: {{count}} Verweis(e) aufgelöst",
         "DECRYPTION_FAILED": "Die synchronisierten Daten konnten nicht entschlüsselt werden. Gib dein Verschlüsselungspasswort erneut ein, um es noch einmal zu versuchen.",
         "DEFERRED_ACTION_FAILED": "Einige während der Synchronisierung gemachte Änderungen konnten noch nicht gespeichert werden. Die nächste Synchronisierung versucht es erneut. Lass die App geöffnet.",
         "DEFERRED_ACTION_PERMANENT_FAILED": "Eine Änderung konnte nicht gespeichert werden und die Synchronisierung wurde pausiert. Lade die App neu, um den zuletzt gespeicherten Zustand wiederherzustellen.",
@@ -2064,7 +2067,7 @@
         "PRIORITY_NONE": "Keine",
         "OPEN_ATTACH": "Datei oder Link anhängen",
         "OPEN_ISSUE": "Im Browser öffnen",
-        "OPEN_TIME": "Zeit schätzen / Zeit hinzufügen",
+        "OPEN_TIME": "Zeiterfassung",
         "REMOVE_DEADLINE": "Frist entfernen",
         "REMOVE_FROM_MY_DAY": "Aus Heute entfernen",
         "REORDER": "Neu anordnen",
@@ -2162,8 +2165,8 @@
         "DISMISS_REMINDER_KEEP_TODAY": "Erinnerung schließen (in Heute behalten)",
         "KEEP_IN_TODAY": "In Heute behalten",
         "DUE_SECTION": "Geplant",
-        "DUE_TASK": "Fällige Aufgabe",
-        "DUE_TASKS": "Fällige Aufgaben",
+        "DUE_TASK": "Erinnerung an geplante Aufgabe",
+        "DUE_TASKS": "Erinnerung an geplante Aufgaben",
         "RESCHEDULE_EDIT": "Bearbeiten (Neu planen)",
         "RESCHEDULE_UNTIL_TOMORROW": "Auf morgen verschieben",
         "SCHEDULED_FOR": "Geplant für",
@@ -2316,7 +2319,7 @@
         "AMBIGUOUS_MATCH_VIA_APP_URI": "Mehrere Aufgaben passen zu \"{{title}}\" – bitte genauer angeben",
         "CANNOT_ASSIGN_PROJECT_FOR_REPEATABLE_TASK": "Projektzuweisung über Kurzsyntax für wiederkehrende Aufgaben nicht möglich!",
         "COMPLETED_VIA_APP_URI": "Aufgabe „{{title}}“ erledigt",
-        "CREATED_FOR_PROJECT": "Aufgabe \"{{taskTitle}}\" in Projekt \"{{projectTitle}}\" verschoben",
+        "CREATED_FOR_PROJECT": "Aufgabe \"{{taskTitle}}\" für Projekt \"{{projectTitle}}\" erstellt",
         "DEADLINE_REMOVED": "Frist entfernt",
         "DEADLINE_SET": "Frist gesetzt auf {{date}}",
         "DELETED": "Aufgabe „{{title}}“ gelöscht",
@@ -2499,8 +2502,8 @@
         "REPEAT_UNTIL_DAY_DESCRIPTION": "Der letzte Tag ist eingeschlossen.",
         "SATURDAY": "Samstag",
         "SCHEDULE_TYPE_LABEL": "Terminart",
-        "SKIP_OVERDUE": "Überfällige Instanzen überspringen",
-        "SKIP_OVERDUE_DESCRIPTION": "Wenn aktiviert und die App nach einem verpassten geplanten Auftreten geöffnet wird (z. B. eine wöchentliche Aufgabe, bei der heute kein geplanter Tag ist), wird die verpasste Instanz still übersprungen, anstatt als überfällige Aufgabe erstellt zu werden",
+        "SKIP_OVERDUE": "Überfällige Instanzen nicht anhäufen",
+        "SKIP_OVERDUE_DESCRIPTION": "Verhindert, dass sich unerledigte wiederkehrende Aufgaben als überfällige Duplikate anhäufen. Eine leere verpasste Instanz wird entfernt, sobald eine neuere existiert; Instanzen, für die du Zeit erfasst oder Unteraufgaben erledigt hast, bleiben erhalten.",
         "START_DATE": "Startdatum",
         "START_TIME": "Geplante Startzeit",
         "START_TIME_DESCRIPTION": "z. B. 15:00. Für eine ganztägige Aufgabe leer lassen",
@@ -2798,12 +2801,12 @@
       "STEP_CONNECT": "Verbinden",
       "STEP_MODE": "Modus wählen",
       "STEP_MAP": "Zuordnung festlegen",
-      "STEP_REVIEW": "Rückblick",
+      "STEP_REVIEW": "Prüfen",
       "CONTINUE": "Weiter",
       "BACK": "Zurück",
       "CANCEL": "Abbrechen",
       "IMPORT": "Importieren",
-      "SYNC": "Sync",
+      "SYNC": "Synchronisieren",
       "IMPORT_HELP": "Ausgewählte Einträge, Projekte und Tags einmalig kopieren. Spätere Änderungen bleiben getrennt.",
       "SYNC_HELP": "Verknüpfte Einträge aktuell halten. Feldregeln bestimmen, welche Änderungen empfangen und gesendet werden.",
       "CHOOSE_MODE": "Wähle, wie sich diese Verbindung verhält",
@@ -3268,7 +3271,7 @@
       "GO_TO_SCHEDULED_VIEW": "Gehe zum Kalender",
       "GO_TO_PLANNER": "Gehe zu Anstehend",
       "GO_TO_SETTINGS": "Einstellungen öffnen",
-      "GO_TO_WORK_VIEW": "Gehe zur Arbeitsansicht",
+      "GO_TO_WORK_VIEW": "Zur Aufgabenliste gehen und erste Aufgabe fokussieren",
       "HELP": "<p>Hier kannst du alle Tastenkürzel einrichten.</p><p>Klicke in das Textfeld und drücke die gewünschte Taste oder Tastenkombination. Drücke <strong>Escape</strong>, um das Feld zu verlassen, ohne ein neues Kürzel zuzuweisen.</p><p>Es gibt drei Arten von Kürzeln:</p> <ul> <li> <strong>Globale Kürzel:</strong> Solange die App läuft, lösen sie die Aktion aus jeder anderen Anwendung aus. </li> <li> <strong>Kürzel in der App:</strong> Funktionieren auf jeder Seite der App, aber nicht, während du ein Textfeld bearbeitest. </li> <li> <strong>Kürzel auf Aufgabenebene:</strong> Funktionieren nur, wenn du eine Aufgabe per Maus oder Tastatur ausgewählt hast, und lösen meist eine Aktion für genau diese Aufgabe aus.</li> </ul><p>Drücke <strong>Rücktaste</strong> oder <strong>Entf</strong>, um ein vorhandenes Kürzel zu entfernen.",
       "MOVE_TASK_DOWN": "Aufgabe in Liste nach unten verschieben",
       "MOVE_TASK_TO_BOTTOM": "Aufgabe ans Ende der Liste verschieben",
@@ -3345,30 +3348,30 @@
       "TIME_LOCALE": "Regionales Datums- und Zeitformat",
       "TIME_LOCALE_AUTO": "Systemvorgabe",
       "TIME_LOCALE_CS_CZ": "Tschechisch - 24 Stunden",
-      "TIME_LOCALE_DE_DE": "Deutsch - 24 Stunden",
+      "TIME_LOCALE_DE_DE": "Deutsch: 24 Stunden, DD.MM.YYYY",
       "TASK_WEEKDAYS": "Wochentage für die nächsten sieben Tage anzeigen",
       "TASK_WEEKDAYS_DESCRIPTION": "Fälligkeiten und Fristen zeigen weiterhin „Heute“ an, und von morgen bis zum selben Wochentag der nächsten Woche den Namen des Wochentags.",
       "TASK_DATE_NUMERIC": "Numerisch (nach regionalem Format)",
       "TASK_DATE_COMPACT": "3-Dec (abgekürzter Monat)",
       "TASK_DATE_ORDINAL": "December 3rd (Englisch)",
-      "TIME_LOCALE_DESCRIPTION": "Legt das Datumsformat und das 12/24-Stunden-Zeitformat fest, das in der gesamten App verwendet wird. „Systemvorgabe“ richtet sich nach Sprache/Region deines Browsers — um 12- oder 24-Stunden-Zeit zu erzwingen, wähle ein bestimmtes Gebietsschema. Auch ausgeschriebene Monats- und Wochentagsnamen folgen diesem Gebietsschema (zum Beispiel zeigt ISO 8601 schwedische Namen).",
-      "TIME_LOCALE_EN_GB": "Englisch (UK) - 24 Stunden",
-      "TIME_LOCALE_EN_US": "Englisch (US) - 12 Stunden AM/PM",
-      "TIME_LOCALE_ES_ES": "Spanisch - 24 Stunden",
-      "TIME_LOCALE_FR_FR": "Französisch - 24 Stunden",
+      "TIME_LOCALE_DESCRIPTION": "Legt fest, wie Datum und Uhrzeit in der gesamten App angezeigt werden. „Systemvorgabe“ richtet sich nach Sprache/Region deines Browsers — um die 12- oder 24-Stunden-Anzeige zu erzwingen, wähle ein bestimmtes Gebietsschema. Zeiteingabefelder (z. B. beim Planen einer Aufgabe) werden von deinem Browser oder Betriebssystem dargestellt und folgen immer dessen Uhrzeitformat. Bei ISO 8601 richten sich die Wochentagsnamen in Kalender, Gewohnheiten und Anstehend nach der App-Sprache.",
+      "TIME_LOCALE_EN_GB": "Englisch (UK): 24 Stunden, DD/MM/YYYY",
+      "TIME_LOCALE_EN_US": "Englisch (US): 12 Stunden AM/PM, MM/DD/YYYY",
+      "TIME_LOCALE_ES_ES": "Spanisch: 24 Stunden, DD/MM/YYYY",
+      "TIME_LOCALE_FR_FR": "Französisch: 24 Stunden, DD/MM/YYYY",
       "TIME_LOCALE_ISO": "ISO 8601: 24-Stunden-Format, JJJJ-MM-TT",
-      "TIME_LOCALE_IT_IT": "Italienisch - 24 Stunden",
-      "TIME_LOCALE_JA_JP": "Japanisch - 24 Stunden",
-      "TIME_LOCALE_KO_KR": "Koreanisch - 12 Stunden AM/PM",
+      "TIME_LOCALE_IT_IT": "Italienisch: 24 Stunden, DD/MM/YYYY",
+      "TIME_LOCALE_JA_JP": "Japanisch: 24 Stunden, YYYY/MM/DD",
+      "TIME_LOCALE_KO_KR": "Koreanisch: 12 Stunden AM/PM, YYYY. MM. DD",
       "TIME_LOCALE_PL_PL": "Polnisch: 24-Stunden-Format, TT.MM.JJJJ",
-      "TIME_LOCALE_PT_BR": "Portugiesisch (Brasilien) - 24 Stunden",
+      "TIME_LOCALE_PT_BR": "Portugiesisch (Brasilien): 24 Stunden, DD/MM/YYYY",
       "TIME_LOCALE_RO_MD": "Rumänisch (Moldawien): 24-Stunden, TT.MM.JJJJ",
       "TIME_LOCALE_RO_RO": "Rumänisch: 24-Stunden, TT.MM.JJJJ",
-      "TIME_LOCALE_RU_RU": "Russisch - 24 Stunden",
+      "TIME_LOCALE_RU_RU": "Russisch: 24 Stunden, DD.MM.YYYY",
       "TIME_LOCALE_SK_SK": "Slowakisch - 24 Stunden",
-      "TIME_LOCALE_TR_TR": "Türkisch - 24 Stunden",
+      "TIME_LOCALE_TR_TR": "Türkisch: 24 Stunden, DD.MM.YYYY",
       "TIME_LOCALE_UK_UA": "Ukrainisch - 24 Stunden",
-      "TIME_LOCALE_ZH_CN": "Chinesisch (vereinfacht) - 24 Stunden",
+      "TIME_LOCALE_ZH_CN": "Chinesisch (vereinfacht): 24 Stunden, YYYY/MM/DD",
       "TITLE": "Sprache, Datum & Uhrzeit",
       "TR": "Türkçe",
       "UK": "Українська",
@@ -3578,7 +3581,7 @@
     "SHORT_SYNTAX": {
       "HELP": "<p>Hier kannst du kurze Syntaxoptionen beim Erstellen einer Aufgabe festlegen</p>",
       "IS_ENABLE_DEADLINE": "Kurzsyntax für Fristen aktivieren (!<Fristzeitpunkt>)",
-      "IS_ENABLE_DUE": "Fällige Kurzsyntax aktivieren (@<Due time>)",
+      "IS_ENABLE_DUE": "Kurzsyntax für geplante Zeit aktivieren (@<geplante Zeit>)",
       "IS_ENABLE_PRIORITY": "Kurzsyntax für Priorität aktivieren (p1 = Hoch, p2 = Mittel, p3 = Niedrig)",
       "IS_ENABLE_PROJECT": "Projektkurzsyntax einschalten (+<Project name>)",
       "IS_ENABLE_TAG": "Kurzsyntax für Tags aktivieren (#<tag>)",
@@ -3758,7 +3761,7 @@
     "METRICS": "Statistiken",
     "NO_TASKS_TO_TRACK": "Füge zuerst eine Aufgabe hinzu, um die Zeit zu verfolgen",
     "NOTES": "Notizen",
-    "NOTES_PANEL_INFO": "Notizen können nur in der Terminplan- und der regulären Aufgabenlistenansicht angezeigt werden.",
+    "NOTES_PANEL_INFO": "Notizen können nur in der Kalender- und der regulären Aufgabenlistenansicht angezeigt werden.",
     "OPEN_APP_FEATURES": "Einstellungen öffnen",
     "PAGE_OPTIONS": "Seitenoptionen",
     "PAGE_OPTIONS_ACTIVE": "Seitenoptionen (Sortierung, Gruppierung oder Filter aktiv)",
@@ -4426,7 +4429,7 @@
     "SEARCH_PLACEHOLDER": "Einstellungen durchsuchen",
     "SYNC": {
       "CONFIGURE": "Konfigurieren",
-      "EMPTY_STATE_HINT": "Synchronisiere deine Daten mit Dropbox, WebDAV, Nextcloud oder einer lokalen Datei.",
+      "EMPTY_STATE_HINT": "Synchronisiere geräteübergreifend mit deinem Ultra Tasks-Konto oder nutze OneDrive oder WebDAV für einfache persönliche Synchronisierung.",
       "ENCRYPTED": "Verschlüsselt",
       "NEEDS_AUTH": "Authentifizierung erforderlich",
       "SET_UP_SYNC": "Synchronisierung einrichten"
@@ -4525,7 +4528,11 @@
       "isEnableDue": "Erkenne Planungskürzel bei der Eingabe von Aufgabentiteln.",
       "isEnableDeadline": "Erkenne Fristkürzel bei der Eingabe von Aufgabentiteln.",
       "isEnablePriority": "Erkenne Prioritätskürzel bei der Eingabe von Aufgabentiteln.",
-      "urlBehavior": "Wähle, ob eine URL im Aufgabentitel bleibt, zum Anhang wird oder beides."
+      "urlBehavior": "Wähle, ob eine URL im Aufgabentitel bleibt, zum Anhang wird oder beides.",
+      "reminder_isFocusWindow": "Holt die App in den Vordergrund, wenn eine Aufgabenerinnerung ausgelöst wird.",
+      "takeABreak_isFocusWindow": "Holt die Pausenerinnerung in den Vordergrund.",
+      "taskWidget_isEnabled": "Zeigt das kompakte Aufgabenfenster auf diesem Desktop an.",
+      "localBackup_isEnabled": "Speichert automatische Wiederherstellungskopien auf diesem Gerät."
     },
     "REFINEMENT": {
       "APPEARANCE": "Darstellung",

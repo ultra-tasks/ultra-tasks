@@ -1,0 +1,19 @@
+{
+  "PLUGIN": {
+    "NAME": "Taken van gisteren",
+    "DESCRIPTION": "Toont alle taken waaraan je gisteren hebt gewerkt met de bestede tijd per taak."
+  },
+  "SHORTCUT": {
+    "SHOW_YESTERDAY_TASKS": "Taken van gisteren tonen"
+  },
+  "DATE": {
+    "YESTERDAY": "Gisteren",
+    "DAYS_AGO": "{{count}} dagen geleden"
+  },
+  "MESSAGES": {
+    "LOADING_TASKS": "Taken laden...",
+    "NO_RECENT_TASKS_FOUND": "Geen recente taken gevonden",
+    "NO_TASKS_LAST_30_DAYS": "Geen taken bijgehouden in de afgelopen 30 dagen.",
+    "ERROR_LOADING_TASKS": "Fout bij het laden van taken. Probeer het opnieuw."
+  }
+}

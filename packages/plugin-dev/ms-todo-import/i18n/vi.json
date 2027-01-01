@@ -1,0 +1,71 @@
+{
+  "TITLE": {
+    "IMPORT": "Nhập từ Microsoft To Do",
+    "PREVIEW": "Xem trước khi nhập",
+    "IMPORTING": "Đang nhập…",
+    "FINISHED": "Đã nhập xong",
+    "INCOMPLETE": "Nhập chưa hoàn tất"
+  },
+  "SIGN_IN": {
+    "INTRO": "Đưa các danh sách, công việc chưa hoàn thành, bước, ghi chú, ngày đến hạn, nhắc nhở và lặp lại từ Microsoft To Do vào Ultra Tasks. Quá trình nhập chỉ thêm dữ liệu — không có gì trong Ultra Tasks bị thay đổi hay xóa.",
+    "HELP": "Bạn đăng nhập bằng Microsoft trong cửa sổ trình duyệt. Quá trình nhập chỉ xin quyền đọc công việc của bạn; quyền truy cập được dùng cho lần nhập này rồi bị xóa bỏ.",
+    "LOADING": "Đang tải dữ liệu Microsoft To Do của bạn…",
+    "NO_LISTS": "Không tìm thấy danh sách nào cho tài khoản Microsoft này.",
+    "NOT_CONFIGURED": "Bản dựng này chưa cấu hình đăng nhập Microsoft.",
+    "LEGAL": "Microsoft giữ quyền bạn đã cấp cho đến khi bạn thu hồi trong tài khoản Microsoft. Không liên kết với Microsoft và không được Microsoft chứng thực; Microsoft không bảo hành và không chịu trách nhiệm cho việc nhập này.",
+    "PRIVACY_LINK": "Chi tiết về quyền riêng tư"
+  },
+  "ERROR": {
+    "LOAD_FAILED": "Không thể tải dữ liệu từ Microsoft To Do: {{error}} — hãy thử đăng nhập lại và kiểm tra kết nối.",
+    "IMPORT_FAILED": "Nhập thất bại: {{error}}",
+    "IMPORT_STOPPED": "Quá trình nhập dừng ở “{{project}}”: {{error}}. Dự án đó chỉ được tạo một phần — hãy xóa “{{project}}” trước khi chạy lại, rồi chọn lại dự án này và các danh sách còn lại."
+  },
+  "BUTTON": {
+    "SIGN_IN": "Đăng nhập bằng Microsoft",
+    "IMPORT": "Nhập",
+    "BACK": "Quay lại"
+  },
+  "PREVIEW": {
+    "INTRO": "Thao tác này thêm dự án mới và giữ các công việc hiện có. Nhập lại cùng một danh sách sẽ tạo bản trùng lặp.",
+    "CHOOSE_PROJECTS": "Danh sách cần nhập",
+    "LISTS": "Danh sách: {{count}}",
+    "TASKS": "Công việc: {{count}}",
+    "STEPS": "Bước: {{count}}",
+    "ALREADY_EXISTS": "Đã có dự án với tên này. Có thể dự án đó đến từ lần nhập trước.",
+    "TAG_IMPORTANT": "Gắn nhãn công việc quan trọng",
+    "TAG_IMPORTANT_HELP": "Công việc có gắn sao nhận nhãn “important”.",
+    "SELECT_PROJECT": "Chọn ít nhất một danh sách để nhập."
+  },
+  "LOSS": {
+    "HEADING": "Không được chuyển sang",
+    "RECURRING": "Kiểu lặp lại Ultra Tasks không biểu diễn được (quy tắc được ghi trong ghi chú công việc): {{count}}.",
+    "REMINDERS": "Nhắc nhở không được nhập (đã qua, múi giờ không được hỗ trợ, công việc lặp lại hoặc khác ngày đến hạn): {{count}}.",
+    "ATTACHMENTS": "Công việc có tệp đính kèm, được nhập không kèm tệp: {{count}}.",
+    "TRUNCATED_FIELDS": "Giá trị dài bất thường được rút ngắn theo giới hạn nhập an toàn: {{count}}.",
+    "ALWAYS": "Công việc đã hoàn thành, Ngày của tôi, cùng email hoặc tệp được liên kết."
+  },
+  "IMPORT": {
+    "STARTING": "Đang bắt đầu…",
+    "PHASE_PROJECT": "đang tạo dự án",
+    "PHASE_TASKS": "đang tạo công việc",
+    "PHASE_DETAILS": "đang áp dụng ngày, nhắc nhở, nhãn và lặp lại {{current}}/{{total}}",
+    "PROGRESS": "Danh sách {{current}}/{{total}}: {{title}} — {{detail}}"
+  },
+  "SUMMARY": {
+    "PROJECTS": "Dự án đã nhập",
+    "TASKS": "{{landed}}/{{planned}} công việc",
+    "STEPS": "{{landed}}/{{planned}} bước",
+    "SHORTFALL": "Một số mục không được chuyển đến. Vui lòng kiểm tra dự án này.",
+    "UNVERIFIED": "Không thể xác minh số lượng đã nhập — các con số ở trên có thể là 0 ngay cả với công việc đã được nhập.",
+    "REPEATS_FAILED": "Công việc định kỳ không thể đặt lặp lại (quy tắc được ghi trong ghi chú công việc): {{count}}.",
+    "CREATED_TAGS": "Nhãn đã tạo: {{tags}}",
+    "SNACK_FINISHED": "Đã nhập xong từ Microsoft To Do",
+    "OPEN_PROJECT": "Mở “{{title}}”",
+    "UNDO": "Những gì đã có ở đây không thay đổi. Để hoàn tác việc nhập, hãy xóa các dự án đã được tạo."
+  },
+  "PARSE": {
+    "UNTITLED_LIST": "Danh sách không có tiêu đề",
+    "UNTITLED_TASK": "Công việc không có tiêu đề",
+    "REPEATS": "Lặp lại: {{rule}}"
+  }
+}

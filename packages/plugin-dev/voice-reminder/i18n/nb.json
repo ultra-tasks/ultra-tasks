@@ -1,0 +1,18 @@
+{
+  "SETTINGS": {
+    "TITLE": "Innstillinger for talepåminnelse",
+    "ENABLE": "Slå på talepåminnelse",
+    "TEXT_LABEL": "Tekst (bruk ${currentTaskTitle} for oppgavenavnet)",
+    "INTERVAL_LABEL": "Intervall (sekunder)",
+    "VOLUME_LABEL": "Volum",
+    "VOICE_LABEL": "Stemme",
+    "VOICE_DEFAULT": "-- Standard --",
+    "TEST": "Test",
+    "SAVE": "Lagre",
+    "CANCEL": "Avbryt",
+    "SAVED_MSG": "Innstillinger for talepåminnelse er lagret",
+    "TEST_NO_TEXT": "Ingen tekst er angitt for talepåminnelsen",
+    "TEST_PLACEHOLDER": "tittel på gjeldende oppgave",
+    "DESCRIPTION": "Gjentar den angitte frasen med faste intervaller mens du registrerer tid på en oppgave."
+  }
+}

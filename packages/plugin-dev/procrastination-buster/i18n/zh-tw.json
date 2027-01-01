@@ -1,0 +1,108 @@
+{
+  "HOME": {
+    "TITLE": "是什麼阻礙了您？",
+    "SUBTITLE": "選擇最符合您目前感受的項目：",
+    "LEARN_MORE_BUTTON": "了解拖延 →"
+  },
+  "NAVIGATION": {
+    "BACK": "← 返回"
+  },
+  "STRATEGIES": {
+    "TITLE": "建議策略：",
+    "ACTION_BUTTON": "🎯 開始專注時段",
+    "ACTION_BUTTON_TITLE": "開始專注時段"
+  },
+  "TYPES": {
+    "OVERWHELM": {
+      "TITLE": "不知所措",
+      "EMOTION": "一次太多事情",
+      "STRATEGY_1": "建立微型任務（每步 5 分鐘）",
+      "STRATEGY_2": "執行意圖（如果 X，就做 Y）",
+      "STRATEGY_3": "只挑一件事",
+      "STRATEGY_4": "開始專注時段"
+    },
+    "PERFECTIONISM": {
+      "TITLE": "完美主義",
+      "EMOTION": "還不夠完美",
+      "STRATEGY_1": "為初稿設定時限（30 分鐘）",
+      "STRATEGY_2": "寫下來：怎樣才算「夠好」？",
+      "STRATEGY_3": "練習自我疼惜",
+      "STRATEGY_4": "進步勝於完美"
+    },
+    "UNCLEAR": {
+      "TITLE": "不明確",
+      "EMOTION": "我不知道該做什麼",
+      "STRATEGY_1": "定義下一個具體步驟",
+      "STRATEGY_2": "找人聊聊",
+      "STRATEGY_3": "繪製心智圖",
+      "STRATEGY_4": "寫下問題"
+    },
+    "BORING": {
+      "TITLE": "無聊",
+      "EMOTION": "這很無聊",
+      "STRATEGY_1": "加入遊戲化元素",
+      "STRATEGY_2": "搭配音樂或 Podcast",
+      "STRATEGY_3": "規劃獎勵",
+      "STRATEGY_4": "拆成更小的部分"
+    },
+    "FEAR": {
+      "TITLE": "恐懼",
+      "EMOTION": "我可能會失敗",
+      "STRATEGY_1": "想清楚最壞的情況",
+      "STRATEGY_2": "進行小型實驗",
+      "STRATEGY_3": "尋求身邊的支持",
+      "STRATEGY_4": "記錄成功經驗"
+    },
+    "ENERGY": {
+      "TITLE": "精力不足",
+      "EMOTION": "我太累了",
+      "STRATEGY_1": "活動身體 5 分鐘",
+      "STRATEGY_2": "喝水",
+      "STRATEGY_3": "先做最簡單的任務",
+      "STRATEGY_4": "小睡充電（20 分鐘）"
+    },
+    "DISTRACTION": {
+      "TITLE": "分心",
+      "EMOTION": "其他事情更有趣",
+      "STRATEGY_1": "阻擋干擾",
+      "STRATEGY_2": "排定深度工作時段",
+      "STRATEGY_3": "整理工作環境",
+      "STRATEGY_4": "開始專注儀式"
+    },
+    "RESISTANCE": {
+      "TITLE": "抗拒",
+      "EMOTION": "我不想做這件事",
+      "STRATEGY_1": "為什麼這很重要？",
+      "STRATEGY_2": "搭配愉快的事情",
+      "STRATEGY_3": "考慮交給別人處理",
+      "STRATEGY_4": "換個角度：我會學到什麼？"
+    }
+  },
+  "INFO": {
+    "TITLE": "了解拖延",
+    "INTRO": "拖延是情緒調節的問題，而不是時間管理的問題。",
+    "CYCLE_TITLE": "拖延循環",
+    "CYCLE_INTRO": "當我們面對引發不適情緒的任務時，就會陷入惡性循環：",
+    "CYCLE_STEP_1": "害怕失敗",
+    "CYCLE_STEP_2": "逃避任務",
+    "CYCLE_STEP_3": "暫時鬆一口氣",
+    "CYCLE_STEP_4": "焦慮加劇",
+    "BREAKING_TITLE": "打破循環",
+    "BREAKING_INTRO": "關鍵在於以好奇和同理心看待拖延，而不是批判。問問自己：",
+    "BREAKING_Q1": "想到這個任務時，我會出現哪些情緒？",
+    "BREAKING_Q2": "哪個具體的部分感覺最困難？",
+    "BREAKING_Q3": "如果開始做，我害怕會發生什麼事？",
+    "STRATEGIES_TITLE": "實用策略",
+    "STRATEGY_START_SMALL": "從小處開始：",
+    "STRATEGY_START_SMALL_DESC": "您能踏出的最小一步是什麼？",
+    "STRATEGY_TIMEBOX": "設定時限：",
+    "STRATEGY_TIMEBOX_DESC": "只工作 10 到 25 分鐘，然後休息一下",
+    "STRATEGY_REFRAME": "換個角度：",
+    "STRATEGY_REFRAME_DESC": "著重進步，而非完美",
+    "STRATEGY_COMPASSION": "自我疼惜：",
+    "STRATEGY_COMPASSION_DESC": "像對待好朋友一樣對自己說話",
+    "TRIGGERS_TITLE": "常見誘因",
+    "TRIGGERS_TEXT": "拖延通常由完美主義、害怕失敗、感到不知所措、期望不明確，或覺得任務無聊所引發。找出您自己的誘因，是向前邁進的第一步。",
+    "BACK_TO_WORK": "回到工作！"
+  }
+}

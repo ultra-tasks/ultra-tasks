@@ -41,6 +41,8 @@ jobs:
       - run: npm run test:electron
       - run: npm run test:ci
       - run: npm run int:test
+      - name: Require current translations for a stable release
+        run: npm run i18n -- status --release
       - run: npm run buildFrontend:e2e
       - name: Verify settings and plugin flows
         run: npx playwright test --config e2e/playwright.config.ts e2e/tests/settings/settings-dialog.spec.ts e2e/tests/plugins/plugin-feature-check.spec.ts e2e/tests/plugins/plugin-upload.spec.ts e2e/tests/plugins/plugin-loading.spec.ts e2e/tests/plugins/doc-mode-bundled.spec.ts --workers=2 --retries=0

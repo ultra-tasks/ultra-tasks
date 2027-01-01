@@ -129,7 +129,7 @@
   },
   "CONFIRM": {
     "DELETE_SECTION": "Voulez-vous vraiment supprimer cette section ? Les tâches qu'elle contient seront déplacées vers la liste des tâches.",
-    "RELOAD_AFTER_IDB_ERROR": "Impossible d'accéder à la base de données :( Les causes possibles sont une mise à jour de l'application en arrière-plan ou un espace disque insuffisant. Appuyez sur OK pour recharger l'application (peut nécessiter un redémarrage manuel de l'application sur certaines plates-formes).",
+    "RELOAD_AFTER_IDB_ERROR": "Erreur de base de données - L'application va redémarrer\n\nUltra Tasks ne peut pas enregistrer les données ! Les causes habituelles sont :\n• Espace disque insuffisant (le plus fréquent)\n• Mise à jour de l'application en arrière-plan\n• Utilisateurs de Snap sous Linux : exécutez 'snap set core experimental.refresh-app-awareness=true'\n\nVos modifications récentes n'ont peut-être pas été enregistrées. Libérez de l'espace disque s'il est insuffisant. L'application redémarrera lorsque vous fermerez cette boîte de dialogue.",
     "RESTORE_FILE_BACKUP": "Il ne semble pas y avoir de DONNÉES, mais des sauvegardes sont disponibles sur \"{{dir}}\". Voulez-vous restaurer la dernière sauvegarde de {{from}}?",
     "RESTORE_FILE_BACKUP_ANDROID": "Il semble qu'il n'y ait PAS DE DONNÉES, mais une sauvegarde est disponible. Voulez-vous le charger ?",
     "RESTORE_FILE_BACKUP_MOBILE": "Aucune donnée n'a été trouvée sur cet appareil, mais une sauvegarde peut être restaurée (tâches : {{tasks}}, projets : {{projects}}). La restaurer ?",
@@ -203,7 +203,7 @@
         "EDIT_ATTACHMENT": "Modifier le lien",
         "LABELS": {
           "FILE": "Chemin du fichier",
-          "IMG": "Image",
+          "IMG": "URL de l'image",
           "LINK": "URL"
         },
         "PLACEHOLDERS": {
@@ -223,7 +223,8 @@
       "OPEN_ATTACHMENT": "Ouvrir la pièce jointe",
       "COPY_ATTACHMENT": "Copier la pièce jointe",
       "EDIT_ATTACHMENT": "Modifier la pièce jointe",
-      "REMOVE_ATTACHMENT": "Retirer la pièce jointe"
+      "REMOVE_ATTACHMENT": "Retirer la pièce jointe",
+      "LOADING_IMAGE": "Chargement de l’image…"
     },
     "BOARDS": {
       "DEFAULT": {
@@ -313,7 +314,7 @@
         "TWO_WAY_SYNC_TITLE": "Direction de synchronisation du titre"
       },
       "FORM_SECTION": {
-        "HELP": "<p>Ici, vous pouvez configurer Ultra Tasks pour répertorier les tâches CalDav inachevées pour un projet spécifique dans le panneau de création de tâches de la vue de planification quotidienne. Ils seront listés comme des suggestions et fourniront un lien vers le todo ainsi que plus d'informations à ce sujet.</p> <p>En outre, vous pouvez automatiquement ajouter et synchroniser toutes les tâches inachevées dans votre backlog de tâches.</p>"
+        "HELP": "<p>Ici, vous pouvez configurer Ultra Tasks pour répertorier les tâches CalDAV inachevées d'un projet spécifique dans le panneau de création de tâches de la vue de planification quotidienne. Elles seront listées comme suggestions et fourniront un lien vers la tâche ainsi que plus d'informations à son sujet.</p><p>En outre, vous pouvez automatiquement ajouter et synchroniser toutes les tâches inachevées dans votre backlog de tâches.</p><p>Pour que cela fonctionne avec Nextcloud dans l'application web, vous devrez peut-être autoriser \"https://ultratasks.app\" dans l'application Nextcloud <a href='https://apps.nextcloud.com/apps/webapppassword'>webapppassword</a>.</p>"
       },
       "ISSUE_CONTENT": {
         "DESCRIPTION": "Description",
@@ -399,7 +400,7 @@
     "DROPBOX": {
       "S": {
         "OFFLINE": "Dropbox: impossible de synchroniser, car hors ligne",
-        "UNABLE_TO_GENERATE_PKCE_CHALLENGE": "Dropbox : Impossible de générer le défi PKCE."
+        "UNABLE_TO_GENERATE_PKCE_CHALLENGE": "La synchronisation Dropbox nécessite une connexion sécurisée (HTTPS). Vérifiez que vous utilisez l'application via HTTPS ou essayez la version stable."
       }
     },
     "FINISH_DAY_BEFORE_EXIT": {
@@ -556,7 +557,8 @@
         "SOURCE_PROJECT": "Projet",
         "SUBMIT_TIMELOGS": "Soumettre le suivi de temps sur Gitlab",
         "SUBMIT_TIMELOGS_DESCRIPTION": "Afficher la boîte de dialogue de suivi du temps après avoir cliqué sur \"terminer la journée\"",
-        "TOKEN": "Jeton d'accès"
+        "TOKEN": "Jeton d'accès",
+        "FILTER_USER_DESCRIPTION": "Ignore vos propres commentaires et autres modifications lors de la recherche de mises à jour des tickets"
       },
       "FORM_SECTION": {
         "HELP": "<p> Ici, vous pouvez configurer Ultra Tasks pour répertorier les problèmes ouverts de GitLab (que ce soit la version en ligne ou une instance auto-hébergée) pour un projet spécifique dans le panneau de création de tâches dans la vue de planification quotidienne. Ils seront répertoriés sous forme de suggestions et fourniront un lien vers le problème ainsi que plus d'informations à ce sujet. </p> <p> En outre, vous pouvez automatiquement ajouter et synchroniser tous les problèmes ouverts à votre carnet de tâches. </p>"
@@ -629,8 +631,8 @@
         "ERR_GENERIC": "{{issueProviderName}} Erreur : {{errTxt}}",
         "ERR_NETWORK": "{{issueProviderName}}: la demande a échoué en raison d'une erreur réseau côté client",
         "ERR_NOT_CONFIGURED": "{{issueProviderName}}: pas correctement configuré",
-        "IMPORTED_MULTIPLE_ISSUES": "{{issueProviderName}}: {{nr}} nouveau {{issuesStr}} importé dans le backlog",
-        "IMPORTED_SINGLE_ISSUE": "{{issueProviderName}}: {{issueStr}} \"{{issueTitle}}\" importé dans le backlog",
+        "IMPORTED_MULTIPLE_ISSUES": "{{issueProviderName}}: {{nr}} nouveaux {{issuesStr}} importés",
+        "IMPORTED_SINGLE_ISSUE": "{{issueProviderName}}: {{issueStr}} \"{{issueTitle}}\" importé",
         "ISSUE_NOT_FOUND": "Le ticket lié à « {{taskTitle}} » est introuvable. Il a peut-être été supprimé, ou votre accès ou les paramètres de l'intégration ont changé. Supprimer la tâche ?",
         "ISSUES_NOT_FOUND": "{{nr}} tickets liés sont introuvables. Ils ont peut-être été supprimés, ou votre accès ou les paramètres de l'intégration ont changé.",
         "ISSUE_NO_UPDATE_REQUIRED": "{{issueProviderName}}: aucune mise à jour requise",
@@ -735,10 +737,10 @@
         "IN_PROGRESS": "Statut de la tâche démarrée",
         "LOAD_SUGGESTIONS": "Charger les suggestions",
         "MAP_CUSTOM_FIELDS": "Charger les story points",
-        "MAP_CUSTOM_FIELDS_INFO": "Malheureusement, certaines données de Jira sont enregistrées dans des champs personnalisés, qui sont différents pour chaque installation. Si vous souhaitez inclure ces données, vous devez sélectionner le champ personnalisé approprié.",
+        "MAP_CUSTOM_FIELDS_INFO": "Malheureusement, certaines données de Jira sont enregistrées dans des champs personnalisés, qui sont différents pour chaque installation. Pour inclure ces données, vous devez sélectionner le champ personnalisé approprié. Actuellement, seul le champ des story points doit être associé.",
         "OPEN": "Statut pour les tâche en pause",
         "SELECT_ISSUE_FOR_TRANSITIONS": "Sélectionnez le ticket pour charger les transistions disponibles",
-        "STORY_POINTS": "Story points",
+        "STORY_POINTS": "Nom du champ des story points",
         "TRANSITION": "Gestion des transitions"
       },
       "DIALOG_CONFIRM_ASSIGNMENT": {
@@ -772,7 +774,7 @@
         "TITLE": "Jira: Soumettre le temps de travail"
       },
       "FORM_ADV": {
-        "AUTO_ADD_BACKLOG_JQL_QUERY": "JQL utilisé pour ajouter des tâches automatiquement au backlog",
+        "AUTO_ADD_BACKLOG_JQL_QUERY": "JQL utilisé pour importer automatiquement des tickets dans Ultra Tasks",
         "IS_ADD_WORKLOG_ON_SUB_TASK_DONE": "Ouvrir la boîte de dialogue pour soumettre à Jira le temps de travail lorsque la sous-tâche est terminée",
         "IS_CHECK_TO_RE_ASSIGN_TICKET_ON_TASK_START": "Vérifier si le ticket actuellement traité est affecté à l'utilisateur actuel",
         "IS_SYNC_DEADLINE_TO_JIRA": "Définir l'échéance Jira d'après celle de la tâche",
@@ -788,7 +790,7 @@
         "ALLOW_SELF_SIGNED": "Autoriser le certificat auto-signé",
         "HOST": "Hôte (par exemple: http://my-host.de:1234)",
         "PASSWORD": "Jeton / mot de passe",
-        "USE_PAT": "Utiliser le jeton d'accès personnel au lieu du mot de passe",
+        "USE_PAT": "Utiliser plutôt un jeton d'accès personnel (LEGACY)",
         "USER_NAME": "Email / Nom d'utilisateur",
         "WONKY_COOKIE_MODE": "Authentification de secours par cookie (application de bureau uniquement)",
         "ALLOW_FETCH_FALLBACK": "Récupérer Jira directement depuis le navigateur (sans l'extension)",
@@ -802,7 +804,7 @@
           "H3": "Transitions par défaut",
           "P1_1": "Veuillez fournir un login (qui se trouve sur votre page de profil) et un <a target=\"_blank\" href=\"https://confluence.atlassian.com/cloud/api-tokens-938839638.html\" target=\"_blank\">jeton d'API</a> ou un mot de passe si vous ne pouvez pas en générer un pour une raison quelconque. Veuillez noter que les versions les plus récentes de jira ne fonctionnent parfois qu'avec le jeton.",
           "P1_2": "Vous devez également spécifier une requête JQL utilisée pour les suggestions permettant d'ajouter des tâches à partir de Jira. Si vous avez besoin d’aide, consultez ce lien <a target=\"_blank\" href=\"https://confluence.atlassian.com/jirasoftwarecloud/advanced-searching-764478330.html\" target=\"_blank\">https://confluence.atlassian.com/jirasoftwarecloud/advanced-searching-764478330.html</a>.",
-          "P1_3": "Vous pouvez également configurer si vous souhaitez ajouter automatiquement (par exemple, chaque fois que vous consultez la vue Planification), toutes les nouvelles tâches spécifiées par une requête JQL personnalisée au backlog.",
+          "P1_3": "Vous pouvez également choisir d'importer automatiquement (par exemple, chaque fois que vous consultez la vue Planification) tous les nouveaux tickets spécifiés par une requête JQL personnalisée.",
           "P1_4": "Une autre option est \"Vérifier si le ticket actuel est attribué à l'utilisateur actuel\". Si activé et que vous démarrez un ticket, il sera vérifié que vous êtes actuellement affecté à ce ticket sur Jira. Sinon, un dialogue apparaît dans lequel vous pouvez choisir de vous attribuer le ticket.",
           "P2_1": "Plusieurs options permettent de déterminer quand et comment vous souhaitez soumettre le temps de travail. L'activation de <em>'Ouvrir la boîte de dialogue pour soumettre à jira le temps de travail lorsque la tâche est terminée'</em> ouvre une boîte de dialogue permettant d'ajouter le temps de travail chaque fois que vous marquez une tâche Jira comme terminée. Gardez donc à l'esprit que le temps de travail s'ajoutera à tout ce qui a été suivi jusqu'à présent. Ainsi, si vous marquez une tâche comme terminée pour une seconde fois, vous ne voudrez peut-être pas soumettre à nouveau le temps complet travaillé pour la tâche.",
           "P2_2": "<em>'Ouvrir la boîte de dialogue du temps de travail lorsque la sous-tâche est terminée et non pas pour les tâches avec sous-tâches'</em> ouvre une boîte pour le temps de travail chaque fois que vous marquez une sous-tâche d'un ticket Jira comme terminée. Comme vous suivez déjà votre temps via les sous-tâches, aucune boîte de dialogue ne s'ouvre lorsque vous indiquez que la tâche Jira est terminée.",
@@ -1058,7 +1060,8 @@
         "POST_TIME_SUCCESS": "OpenProject : entrée de temps créée avec succès pour {{issueTitle}}",
         "TRANSITION": "OpenProject : définir le ticket \"{{issueKey}}\" sur \"{{name}}\"",
         "TRANSITION_SUCCESS": "OpenProject : définir le ticket {{issueKey}} sur <strong>{{chosenTransition}}</strong>",
-        "TRANSITIONS_LOADED": "Transitions chargées. Utilisez les sélections ci-dessous pour les attribuer"
+        "TRANSITIONS_LOADED": "Transitions chargées. Utilisez les sélections ci-dessous pour les attribuer",
+        "ERR_UPLOAD": "Échec de l’envoi de la pièce jointe"
       }
     },
     "PLANNER": {
@@ -1332,7 +1335,7 @@
       },
       "FORM": {
         "ADD_NEW": "Ajouter un compteur simple / une habitude",
-        "HELP": "Ici, vous pouvez configurer des boutons simples qui apparaîtront en haut à droite. Il peut s'agir de minuteries ou simplement d'un simple compteur, qui est compté, en cliquant dessus.",
+        "HELP": "Ici, vous pouvez configurer des boutons simples qui apparaîtront en haut à droite. Il peut s'agir de minuteries ou de simples compteurs qui augmentent lorsque vous cliquez dessus. En activant « Suivre les séries », vous pouvez les utiliser pour le suivi des habitudes.",
         "L_COUNTDOWN_DURATION": "Durée du compte à rebours",
         "L_DAILY_GOAL": "Objectif quotidien pour une série réussie",
         "L_ICON": "Icône",
@@ -1405,7 +1408,7 @@
         "LOCAL": "Local",
         "LOCAL_REMOTE": "local -> distant",
         "NEVER": "Jamais",
-        "OVERWRITE_WARNING": "ATTENTION : Les données de {{targetName}} contiennent environ {{targetChanges}} modifications tandis que les données de {{sourceName}} n'en ont que {{sourceChanges}}. Êtes-vous sûr de vouloir écraser les données de {{targetName}} avec la version de {{sourceName}} ? Cette action est irréversible.",
+        "OVERWRITE_WARNING": "ATTENTION : Les données de {{targetName}} contiennent environ {{targetChanges}} modifications tandis que les données de {{sourceName}} n'en ont que {{sourceChanges}}. Êtes-vous sûr de vouloir écraser les données de {{targetName}} avec la version de {{sourceName}} ?",
         "OVERWRITE_WARNING_UNKNOWN": "AVERTISSEMENT : le nombre de modifications non synchronisées est inconnu. L'ensemble des données ({{targetName}}) sera remplacé par la version ({{sourceName}}). Les modifications présentes uniquement dans les données ({{targetName}}) seront perdues. Êtes-vous sûr ?",
         "OWN_UPLOADS_MISSING": "Des modifications déjà synchronisées par cet appareil sont absentes des données synchronisées. Un autre appareil a peut-être écrasé une copie plus ancienne, ou le dossier de synchronisation a perdu une mise à jour. « Conserver local » les restaure ; « Conserver distant » les supprime.",
         "REMOTE": "Distant",
@@ -1433,7 +1436,7 @@
         "UNKNOWN_ERROR": "Erreur de synchronisation inconnue : {{err}}"
       },
       "D_DECRYPT_ERROR": {
-        "CHANGE_PW_AND_DECRYPT": "Modifier et tenter de déchiffrer",
+        "CHANGE_PW_AND_DECRYPT": "Réessayer le déchiffrement",
         "P1": "Vos données sont cryptées et le décryptage a échoué. Veuillez entrer le mot de passe correct !",
         "P2_FORGOT_PW": "Si vous avez <strong>oublié votre mot de passe</strong>, saisissez le mot de passe correct et cliquez sur \"Réessayer le déchiffrement\".",
         "P3_START_OVER": "Si vous ne parvenez pas à retrouver le mot de passe, laissez le serveur de synchronisation tel quel : vos données y restent intactes. Pour les effacer et repartir de cet appareil, fermez cette fenêtre et utilisez <strong>Forcer l'écrasement</strong> dans Réglages → Synchronisation & sauvegarde → Synchronisation.",
@@ -1796,7 +1799,7 @@
         "COMPACTION_FAILED": "Échec du nettoyage de la base de données. L'application peut ralentir.",
         "CONFLICT_DIALOG_TIMEOUT": "La boîte de dialogue de conflit de synchronisation a expiré et a été annulée. La synchronisation sera relancée au prochain déclenchement.",
         "CONFLICT_RESOLUTION_FAILED": "Échec de la résolution du conflit de synchronisation. Veuillez recharger.",
-        "DATA_REPAIRED": "Données réparées automatiquement ({{count}} problèmes corrigés)",
+        "DATA_REPAIRED": "Nettoyage de la synchronisation : {{count}} référence(s) résolue(s)",
         "DECRYPTION_FAILED": "Les données synchronisées n'ont pas pu être déchiffrées. Saisissez à nouveau votre mot de passe de chiffrement pour réessayer.",
         "DEFERRED_ACTION_FAILED": "Certaines modifications faites pendant la synchronisation n'ont pas encore pu être enregistrées. La prochaine synchronisation réessaiera ; laissez l'application ouverte.",
         "DEFERRED_ACTION_PERMANENT_FAILED": "Une modification n'a pas pu être enregistrée et la synchronisation est suspendue. Rechargez l'application pour restaurer le dernier état enregistré.",
@@ -1891,7 +1894,7 @@
         "DESCRIPTION": "Les sauvegardes de sécurité sont automatiquement créées avant les opérations de synchronisation majeures. Elles peuvent être utilisées pour restaurer vos données en cas de problème.",
         "LAST_CHANGE_PREFIX": "Dernier changement :",
         "LOADING": "Chargement...",
-        "NO_BACKUPS": "Aucune sauvegarde de sécurité disponible",
+        "NO_BACKUPS": "Aucune sauvegarde de sécurité disponible pour le moment. Les sauvegardes sont créées automatiquement avant les opérations de synchronisation.",
         "REASON_BEFORE_UPDATE": "Sauvegarde automatique avant synchronisation",
         "REASON_MANUAL": "Sauvegarde manuelle",
         "RESTORED_SUCCESS": "Sauvegarde restaurée avec succès",
@@ -2065,7 +2068,7 @@
         "PRIORITY_NONE": "Aucune",
         "OPEN_ATTACH": "Joindre un fichier ou un lien",
         "OPEN_ISSUE": "Ouvrir dans le navigateur",
-        "OPEN_TIME": "Estimer le temps / Ajouter le temps passé",
+        "OPEN_TIME": "Suivi du temps",
         "REMOVE_DEADLINE": "Supprimer l'échéance",
         "REMOVE_FROM_MY_DAY": "Retirer d'Aujourd'hui",
         "REORDER": "Réorganiser",
@@ -2163,8 +2166,8 @@
         "DISMISS_REMINDER_KEEP_TODAY": "Fermer le rappel (garder dans Aujourd'hui)",
         "KEEP_IN_TODAY": "Conserver dans Aujourd'hui",
         "DUE_SECTION": "Planifié",
-        "DUE_TASK": "Tâche due",
-        "DUE_TASKS": "Tâches dues",
+        "DUE_TASK": "Rappel de tâche planifiée",
+        "DUE_TASKS": "Rappel de tâches planifiées",
         "RESCHEDULE_EDIT": "Modifier (replanifier)",
         "RESCHEDULE_UNTIL_TOMORROW": "Replanifier à demain",
         "SCHEDULED_FOR": "Planifiée pour",
@@ -2317,7 +2320,7 @@
         "AMBIGUOUS_MATCH_VIA_APP_URI": "Plusieurs tâches correspondent à « {{title}} » — sois plus précis",
         "CANNOT_ASSIGN_PROJECT_FOR_REPEATABLE_TASK": "Impossible d'attribuer le projet via une courte syntaxe pour les tâches répétées !",
         "COMPLETED_VIA_APP_URI": "Tâche « {{title}} » terminée",
-        "CREATED_FOR_PROJECT": "Tâche \"{{taskTitle}}\" déplacée vers le projet \"{{projectTitle}}\"",
+        "CREATED_FOR_PROJECT": "Tâche \"{{taskTitle}}\" créée pour le projet \"{{projectTitle}}\"",
         "DEADLINE_REMOVED": "Échéance supprimée",
         "DEADLINE_SET": "Échéance définie pour le {{date}}",
         "DELETED": "Tâche « {{title}} » supprimée",
@@ -2500,8 +2503,8 @@
         "REPEAT_UNTIL_DAY_DESCRIPTION": "Le dernier jour est inclus.",
         "SATURDAY": "samedi",
         "SCHEDULE_TYPE_LABEL": "Type de programme",
-        "SKIP_OVERDUE": "Ignorer les occurrences en retard",
-        "SKIP_OVERDUE_DESCRIPTION": "Lorsqu'activé, si l'application est ouverte après avoir manqué une occurrence planifiée (ex. une tâche hebdomadaire où aujourd'hui n'est pas un jour planifié), l'occurrence manquée sera silencieusement ignorée au lieu d'être créée comme tâche en retard",
+        "SKIP_OVERDUE": "Ne pas accumuler les occurrences en retard",
+        "SKIP_OVERDUE_DESCRIPTION": "Empêche les tâches récurrentes inachevées de s'accumuler en doublons en retard. Une occurrence manquée vide est supprimée dès qu'une plus récente existe ; les occurrences pour lesquelles vous avez suivi du temps ou terminé des sous-tâches sont conservées.",
         "START_DATE": "Date de début",
         "START_TIME": "Heure de début programmée",
         "START_TIME_DESCRIPTION": "Par exemple. 15:00. Laisser vide pour une tâche toute la journée",
@@ -2799,12 +2802,12 @@
       "STEP_CONNECT": "Connecter",
       "STEP_MODE": "Choisir le mode",
       "STEP_MAP": "Associer l'organisation",
-      "STEP_REVIEW": "Passer en revue",
+      "STEP_REVIEW": "Vérifier",
       "CONTINUE": "Continuer",
       "BACK": "Retour",
       "CANCEL": "Annuler",
       "IMPORT": "Importer",
-      "SYNC": "Sync",
+      "SYNC": "Synchroniser",
       "IMPORT_HELP": "Copiez une seule fois les éléments, projets et balises sélectionnés. Les modifications futures restent séparées.",
       "SYNC_HELP": "Gardez les éléments liés à jour. Les règles de champs déterminent les modifications reçues et envoyées.",
       "CHOOSE_MODE": "Choisissez le comportement de cette connexion",
@@ -2843,7 +2846,7 @@
       "SYNC_REVIEW": "La synchronisation conserve les liens vers la source. Vérifiez le sens de chaque champ avant d'activer l'écriture. Les connexions existantes gardent leurs règles jusqu'à ce que vous les changiez.",
       "ITEM_POLICY": "Paramètres de cette tâche",
       "ITEM_POLICY_HELP": "Remplacez les règles de champs de la connexion pour cet élément. Les changements s'appliquent aux actualisations et modifications futures ; enregistrer ces paramètres n'écrit rien à la source.",
-      "SOURCE": "La source",
+      "SOURCE": "Source",
       "EXPORT_ICS": "Exporter la sélection en ICS",
       "EXPORT_HELP": "Télécharge un instantané des tâches planifiées sélectionnées. Les notes privées sont exclues. Un fichier ICS n'établit pas de relation de synchronisation.",
       "CALENDAR_HELP": "Affichez les événements du calendrier sans créer de tâches, importez des événements sous forme d'instantanés ou synchronisez les champs pris en charge avec des connecteurs de calendrier accessibles en écriture. Les plages horaires automatiques envoient les modifications des tâches au calendrier ; déplacer une plage générée ne replanifie pas sa tâche.",
@@ -3332,7 +3335,7 @@
       "IT": "Italiano",
       "JA": "日本語",
       "KO": "한국어",
-      "LABEL": "Merci de choisir une langue",
+      "LABEL": "Langue",
       "NB": "Norsk Bokmål",
       "NL": "Pays-Bas",
       "PL": "Polonais",
@@ -3346,30 +3349,30 @@
       "TIME_LOCALE": "Format régional de la date et de l'heure",
       "TIME_LOCALE_AUTO": "Par défaut du système",
       "TIME_LOCALE_CS_CZ": "Tchèque - 24 heures",
-      "TIME_LOCALE_DE_DE": "Allemand - 24 heures",
+      "TIME_LOCALE_DE_DE": "Allemand: 24 heures, DD.MM.YYYY",
       "TASK_WEEKDAYS": "Afficher les jours de la semaine pour les sept prochains jours",
       "TASK_WEEKDAYS_DESCRIPTION": "Les dates d'échéance gardent « Aujourd'hui » et affichent le nom du jour de demain jusqu'au même jour de la semaine prochaine.",
       "TASK_DATE_NUMERIC": "Numérique (selon le format régional)",
       "TASK_DATE_COMPACT": "3-Dec (mois abrégé)",
       "TASK_DATE_ORDINAL": "December 3rd (anglais)",
-      "TIME_LOCALE_DESCRIPTION": "Définit le format de date et le format horaire 12/24 heures utilisé dans toute l'application. « Par défaut du système » suit la langue/région de votre navigateur — pour forcer le format 12 ou 24 heures, choisissez une locale spécifique. Les noms de mois et de jours de la semaine écrits en toutes lettres suivent également cette locale (par exemple, ISO 8601 affiche des noms suédois).",
-      "TIME_LOCALE_EN_GB": "Anglais (RU) - 24 heures",
-      "TIME_LOCALE_EN_US": "Anglais (US) - 12 heures AM/PM",
-      "TIME_LOCALE_ES_ES": "Espagnol - 24 heures",
-      "TIME_LOCALE_FR_FR": "Français - 24 heures",
+      "TIME_LOCALE_DESCRIPTION": "Définit l'affichage des dates et des heures dans toute l'application. « Par défaut du système » suit la langue/région de votre navigateur — pour forcer l'affichage 12 ou 24 heures, choisissez une locale spécifique. Les champs de saisie de l'heure (par exemple, lors de la planification d'une tâche) sont affichés par votre navigateur ou votre système d'exploitation et suivent toujours son format d'heure. Avec ISO 8601, les noms des jours de la semaine dans Calendrier, Habitudes et À venir suivent la langue de l'application.",
+      "TIME_LOCALE_EN_GB": "Anglais (RU): 24 heures, DD/MM/YYYY",
+      "TIME_LOCALE_EN_US": "Anglais (US): 12 heures AM/PM, MM/DD/YYYY",
+      "TIME_LOCALE_ES_ES": "Espagnol: 24 heures, DD/MM/YYYY",
+      "TIME_LOCALE_FR_FR": "Français: 24 heures, DD/MM/YYYY",
       "TIME_LOCALE_ISO": "ISO 8601 : format 24 heures, YYYY-MM-DD",
-      "TIME_LOCALE_IT_IT": "Italien - 24 heures",
-      "TIME_LOCALE_JA_JP": "Japonais - 24 heures",
-      "TIME_LOCALE_KO_KR": "Coréen - 12 heures AM/PM",
+      "TIME_LOCALE_IT_IT": "Italien: 24 heures, DD/MM/YYYY",
+      "TIME_LOCALE_JA_JP": "Japonais: 24 heures, YYYY/MM/DD",
+      "TIME_LOCALE_KO_KR": "Coréen : 12 heures AM/PM, AAAA. MM. JJ",
       "TIME_LOCALE_PL_PL": "Polonais : 24 heures, JJ.MM.AAAA",
-      "TIME_LOCALE_PT_BR": "Portugais (Brésil) - 24 heures",
+      "TIME_LOCALE_PT_BR": "Portugais (Brésil): 24 heures, DD/MM/YYYY",
       "TIME_LOCALE_RO_MD": "Roumain (Moldavie) : 24 heures, JJ.MM.AAAA",
       "TIME_LOCALE_RO_RO": "Roumain : 24 heures, JJ.MM.AAAA",
-      "TIME_LOCALE_RU_RU": "Russe - 24 heures",
+      "TIME_LOCALE_RU_RU": "Russe: 24 heures, DD.MM.YYYY",
       "TIME_LOCALE_SK_SK": "Slovak - 24 heures",
-      "TIME_LOCALE_TR_TR": "Turc - 24 heures",
+      "TIME_LOCALE_TR_TR": "Turc: 24 heures, DD.MM.YYYY",
       "TIME_LOCALE_UK_UA": "Ukrainien - 24 heures",
-      "TIME_LOCALE_ZH_CN": "Chinois (Simplifié) - 24 heures",
+      "TIME_LOCALE_ZH_CN": "Chinois (Simplifié): 24 heures, YYYY/MM/DD",
       "TITLE": "Langue, dates et heure",
       "TR": "Türkçe",
       "UK": "Українська",
@@ -3579,7 +3582,7 @@
     "SHORT_SYNTAX": {
       "HELP": "<p>Ici, vous pouvez contrôler les options de syntaxe courte lors de la création d'une tâche</p>",
       "IS_ENABLE_DEADLINE": "Activer la syntaxe courte des échéances (!<heure d'échéance>)",
-      "IS_ENABLE_DUE": "Activer la syntaxe courte pour la date d'échéance (@<Date d'échéance>)",
+      "IS_ENABLE_DUE": "Activer la syntaxe courte pour l'heure prévue (@<heure prévue>)",
       "IS_ENABLE_PRIORITY": "Activer la syntaxe courte pour la priorité (p1 = Haute, p2 = Moyenne, p3 = Basse)",
       "IS_ENABLE_PROJECT": "Activer la syntaxe courte pour le projet (+<Nom du Projet>)",
       "IS_ENABLE_TAG": "Activer la syntaxe courte pour les balises (#<tag>)",
@@ -3759,7 +3762,7 @@
     "METRICS": "Statistiques",
     "NO_TASKS_TO_TRACK": "Ajoutez d'abord une tâche pour commencer à suivre le temps",
     "NOTES": "Notes",
-    "NOTES_PANEL_INFO": "Les notes ne peuvent être affichées que dans les vues planning et liste de tâches.",
+    "NOTES_PANEL_INFO": "Les notes ne peuvent être affichées que dans le calendrier et les vues classiques de liste de tâches.",
     "OPEN_APP_FEATURES": "Ouvrir les paramètres",
     "PAGE_OPTIONS": "Options de la page",
     "PAGE_OPTIONS_ACTIVE": "Options de la page (tri, regroupement ou filtre actif)",
@@ -4381,7 +4384,7 @@
     "BROWSER": {
       "VIEWS": "Vues des plugins",
       "INTRO": "Trouvez et gérez les plugins de la communauté.",
-      "INSTALLED": "Installé",
+      "INSTALLED": "Installés",
       "DISCOVER": "Découvrir",
       "EMPTY_INSTALLED_HELP": "Parcourez les plugins de la communauté ou installez-en un depuis un fichier ZIP.",
       "GO_TO_INTEGRATIONS": "Aller aux intégrations",
@@ -4427,7 +4430,7 @@
     "SEARCH_PLACEHOLDER": "Rechercher dans les paramètres",
     "SYNC": {
       "CONFIGURE": "Configurer",
-      "EMPTY_STATE_HINT": "Synchronisez vos données avec Dropbox, WebDAV, Nextcloud ou un fichier local.",
+      "EMPTY_STATE_HINT": "Synchronisez vos appareils avec votre compte Ultra Tasks, ou utilisez OneDrive ou WebDAV pour une synchronisation personnelle de base.",
       "ENCRYPTED": "Chiffré",
       "NEEDS_AUTH": "Authentification requise",
       "SET_UP_SYNC": "Configurer la synchronisation"
@@ -4526,12 +4529,16 @@
       "isEnableDue": "Reconnaît les raccourcis de planification lors de la saisie des titres de tâches.",
       "isEnableDeadline": "Reconnaît les raccourcis d'échéance lors de la saisie des titres de tâches.",
       "isEnablePriority": "Reconnaît les raccourcis de priorité lors de la saisie des titres de tâches.",
-      "urlBehavior": "Choisissez si une URL reste dans le titre de la tâche, devient une pièce jointe, ou les deux."
+      "urlBehavior": "Choisissez si une URL reste dans le titre de la tâche, devient une pièce jointe, ou les deux.",
+      "reminder_isFocusWindow": "Affiche l'application au premier plan lorsqu'un rappel de tâche se déclenche.",
+      "takeABreak_isFocusWindow": "Affiche le rappel de pause au premier plan.",
+      "taskWidget_isEnabled": "Affiche la fenêtre de tâches compacte sur ce bureau.",
+      "localBackup_isEnabled": "Enregistre des copies de récupération automatiques sur cet appareil."
     },
     "REFINEMENT": {
       "APPEARANCE": "Apparence",
       "KEYBOARD": "Raccourcis clavier",
-      "SOUND": "Du son",
+      "SOUND": "Son",
       "DATA": "Importation et exportation",
       "ACCOUNT": "Compte",
       "ABOUT": "À propos",
@@ -4609,7 +4616,7 @@
     "NEXT": "Suivant",
     "NO_DEADLINES": "Il n'y a actuellement aucune tâche avec échéance. Vous pouvez définir une échéance via le menu contextuel de la tâche ou le panneau de détails.",
     "NO_REPEATABLE_TASKS": "Aucune tâche récurrente pour l'instant. Pour en créer une, ouvrez la planification d'une tâche et choisissez « Répéter ».",
-    "NO_SCHEDULED": "Il n'y a actuellement aucune tâche planifiée. Vous pouvez planifier une tâche en choisissant \"Planifier une tâche\" dans le menu contextuel de la tâche. Pour l'ouvrir, cliquez sur les 3 petits points à droite d'une tâche.",
+    "NO_SCHEDULED": "Il n'y a actuellement aucune tâche planifiée de ce type. Vous pouvez planifier une tâche en choisissant \"Planifier la tâche\" dans le menu contextuel de la tâche. Pour l'ouvrir, faites un clic droit (appui long sur mobile) sur une tâche.",
     "SCHEDULED_TASKS": "Tâches programmées",
     "START_TASK": "Démarrer la tâche et supprimer le rappel"
   },

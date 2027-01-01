@@ -1,15 +1,18 @@
 {
   "CFG": {
-    "HOST": "Host (organization or collection URL)",
-    "HOST_DESC": "Use the full Azure DevOps URL, for example https://dev.azure.com/your-org or https://server:8080/tfs/DefaultCollection.",
-    "PROJECT": "Project",
-    "TOKEN": "Personal Access Token",
-    "SCOPE": "Scope (Auto Import only)",
-    "SCOPE_ALL": "All",
-    "SCOPE_CREATED": "Created by me",
-    "SCOPE_ASSIGNED": "Assigned to me",
-    "AUTO_IMPORT_LIMIT": "Auto import limit",
-    "AUTO_IMPORT_LIMIT_DESC": "Maximum number of Azure DevOps work items to fetch for automatic backlog import. Max {{max}}."
+    "HOST": "المضيف (رابط المؤسسة أو المجموعة)",
+    "HOST_DESC": "استخدم رابط Azure DevOps الكامل، مثل https://dev.azure.com/your-org أو https://server:8080/tfs/DefaultCollection.",
+    "PROJECT": "المشروع",
+    "TOKEN": "رمز الوصول الشخصي",
+    "HOW_TO_GET_TOKEN": "كيفية إنشاء رمز وصول (يتطلب Work Items: Read & write)",
+    "SCOPE": "النطاق (للاستيراد التلقائي فقط)",
+    "SCOPE_ALL": "كل",
+    "SCOPE_CREATED": "تم إنشاؤه بواسطتي",
+    "SCOPE_ASSIGNED": "تم تعيينه لي",
+    "AUTO_IMPORT_LIMIT": "حد الاستيراد التلقائي",
+    "AUTO_IMPORT_LIMIT_DESC": "الحد الأقصى لعدد عناصر عمل Azure DevOps المجلوبة للاستيراد التلقائي إلى المهام المتراكمة. الأقصى {{max}}.",
+    "AUTO_IMPORT_WIQL": "استعلام WIQL للاستيراد التلقائي (للاستيراد التلقائي فقط)",
+    "AUTO_IMPORT_WIQL_DESC": "اختياري. عند تعيينه، يحل استعلام WIQL هذا بالكامل محل استعلام الاستيراد التلقائي، فتتحكم في النطاق وتصفية الحالة والترتيب (يتم تجاهل النطاق أعلاه). مفيد للتصفية حسب Iteration Path أو Area Path أو نوع عنصر العمل، أو لمطابقة أسماء حالات إكمال مخصصة. اتركه فارغًا لاستخدام إعداد النطاق. استخدم استعلام WorkItems مسطحًا، مثل Select [System.Id] From WorkItems Where [System.TeamProject] = 'MyProject' AND [System.IterationPath] = 'MyProject\\Sprint 1' AND [System.State] <> 'Closed'."
   },
   "DISPLAY": {
     "SUMMARY": "ملخص",
@@ -17,7 +20,12 @@
     "ASSIGNEE": "المحال",
     "DUE_DATE": "تاريخ الاستحقاق",
     "PRIORITY": "أولوية",
-    "DESCRIPTION": "وصف"
+    "DESCRIPTION": "وصف",
+    "ACCEPTANCE_CRITERIA": "معايير القبول",
+    "SYSTEM_INFO": "معلومات النظام"
   },
-  "FORM_HELP": "<p>Here you can configure Super Productivity to list Azure DevOps work items for a project in the task creation panel. They are shown as suggestions and link back to the work item.</p><p>In addition, you can automatically import open work items. Provide a Personal Access Token with work-item read access.</p>"
+  "FORM_HELP": "<p>يمكنك هنا إعداد Ultra Tasks لعرض عناصر عمل Azure DevOps الخاصة بمشروع في لوحة إنشاء المهام. تظهر كاقتراحات مع رابط إلى عنصر العمل.</p><p>كما يمكنك استيراد عناصر العمل المفتوحة تلقائيًا. أدخل رمز وصول شخصيًا يملك صلاحية قراءة عناصر العمل.</p>",
+  "ERRORS": {
+    "NO_TARGET_STATE": "لا توجد حالة يمكن نقل عنصر عمل Azure DevOps من النوع \"{{type}}\" إليها."
+  }
 }

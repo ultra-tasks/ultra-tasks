@@ -4,19 +4,19 @@ Ultra Tasks uses JSON files for translations, located in `src/assets/i18n/`.
 
 ## How to Contribute
 
-> **Important:** When adding or changing translation keys, **only edit `en.json` directly**. Other locale files are managed via the i18n script workflow described in [i18n-script-usage.md](i18n-script-usage.md). Editing other locale files by hand may cause your changes to be overwritten.
+When you add or change a text, edit **only `en.json`** and run `npm run int`. The
+other languages are updated together before each release; see
+[Keeping translations current](i18n-script-usage.md).
 
-> **Exception – placeholders:** when an English string gains a placeholder such as `{{count}}`, every other locale that already translates that string must be updated by hand to interpolate the same placeholder. `npm run int:test` (`tools/test-lng-files.js`) fails when a locale drops a placeholder that `en.json` declares, and the i18n script only fills in keys that are missing entirely.
+> **Exception – placeholders:** when an English string gains or loses a placeholder such as `{{count}}`, an HTML tag or a link, update its translations in the same change, using the same tool. `npm run int:test` fails when a translation does not match its English.
 
-1. Add or update translation keys in `src/assets/i18n/en.json`
-2. Run the i18n script to propagate changes to other locales (see [i18n-script-usage.md](i18n-script-usage.md))
-3. Submit a pull request
+To correct a translation, edit the value in that language's file and run `npm run int:test`.
 
 ## Using translations in code
 
 [T](../src/app/t.const.ts) contains translation keys, not display text. After
 editing [en.json](../src/assets/i18n/en.json), run `npm run int` to regenerate T;
-this command does not propagate locale files. Use the workflow above for those.
+this command does not touch the other languages.
 
 Translate both template text and attributes (ensure the component exposes T and
 imports the translate pipe as neighboring components do):
@@ -75,7 +75,3 @@ Leave a key out of the locale file until you have a translation for it; it then 
 - Use `en.json` as reference for context
 - Keep translations concise (UI space is limited)
 - Test your translations locally if possible (`ng serve`)
-
-## Translation Management Script
-
-For managing missing translations and maintaining consistency, use the `tools/add-missing-i18n-variables.js` script. See [i18n-script-usage.md](i18n-script-usage.md) for detailed instructions.

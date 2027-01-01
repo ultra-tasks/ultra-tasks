@@ -1,0 +1,19 @@
+{
+  "PLUGIN": {
+    "NAME": "昨日のタスク",
+    "DESCRIPTION": "昨日取り組んだすべてのタスクと、それぞれの消費時間を表示します。"
+  },
+  "SHORTCUT": {
+    "SHOW_YESTERDAY_TASKS": "昨日のタスクを表示"
+  },
+  "DATE": {
+    "YESTERDAY": "昨日",
+    "DAYS_AGO": "{{count}} 日前"
+  },
+  "MESSAGES": {
+    "LOADING_TASKS": "タスクを読み込み中...",
+    "NO_RECENT_TASKS_FOUND": "最近のタスクは見つかりませんでした",
+    "NO_TASKS_LAST_30_DAYS": "過去 30 日間に記録されたタスクはありません。",
+    "ERROR_LOADING_TASKS": "タスクの読み込みエラーです。やり直してください。"
+  }
+}

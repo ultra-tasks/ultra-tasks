@@ -1,0 +1,18 @@
+{
+  "SETTINGS": {
+    "TITLE": "Nastavenia hlasovej pripomienky",
+    "ENABLE": "Zapnúť hlasovú pripomienku",
+    "TEXT_LABEL": "Text (pre názov úlohy použite ${currentTaskTitle})",
+    "INTERVAL_LABEL": "Interval (sekundy)",
+    "VOLUME_LABEL": "Volume",
+    "VOICE_LABEL": "Hlas",
+    "VOICE_DEFAULT": "-- Predvolený --",
+    "TEST": "Vyskúšať",
+    "SAVE": "Uložiť",
+    "CANCEL": "Zrušiť",
+    "SAVED_MSG": "Nastavenia hlasovej pripomienky boli uložené",
+    "TEST_NO_TEXT": "Pre hlasovú pripomienku nie je nastavený žiadny text",
+    "TEST_PLACEHOLDER": "názov aktuálnej úlohy",
+    "DESCRIPTION": "Počas sledovania času úlohy opakuje nastavenú vetu vo zvolenom intervale."
+  }
+}

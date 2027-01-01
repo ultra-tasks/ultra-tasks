@@ -1,0 +1,18 @@
+{
+  "SETTINGS": {
+    "TITLE": "음성 알림 설정",
+    "ENABLE": "음성 알림 사용",
+    "TEXT_LABEL": "텍스트(작업 이름에는 ${currentTaskTitle} 사용)",
+    "INTERVAL_LABEL": "간격(초)",
+    "VOLUME_LABEL": "음량",
+    "VOICE_LABEL": "음성",
+    "VOICE_DEFAULT": "-- 기본값 --",
+    "TEST": "테스트",
+    "SAVE": "저장",
+    "CANCEL": "취소",
+    "SAVED_MSG": "음성 알림 설정을 저장했습니다",
+    "TEST_NO_TEXT": "음성 알림에 설정된 텍스트가 없습니다",
+    "TEST_PLACEHOLDER": "현재 작업 제목",
+    "DESCRIPTION": "작업 시간을 추적하는 동안 설정한 문구를 정해진 간격으로 반복합니다."
+  }
+}

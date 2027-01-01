@@ -33,7 +33,7 @@
     "STEPS": "Pasos: {{count}}",
     "ALREADY_EXISTS": "Ya existe un proyecto con este nombre. Puede ser de una importación anterior.",
     "TAG_IMPORTANT": "Etiquetar tareas importantes",
-    "TAG_IMPORTANT_HELP": "Las tareas destacadas reciben la etiqueta «importante».",
+    "TAG_IMPORTANT_HELP": "Las tareas destacadas reciben la etiqueta «important».",
     "SELECT_PROJECT": "Selecciona al menos una lista para importar."
   },
   "LOSS": {

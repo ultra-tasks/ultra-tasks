@@ -1,0 +1,18 @@
+{
+  "SETTINGS": {
+    "TITLE": "Postavke glasovnog podsjetnika",
+    "ENABLE": "Uključi glasovni podsjetnik",
+    "TEXT_LABEL": "Tekst (koristi ${currentTaskTitle} za naziv zadatka)",
+    "INTERVAL_LABEL": "Interval (sekunde)",
+    "VOLUME_LABEL": "Glasnoća",
+    "VOICE_LABEL": "Glas",
+    "VOICE_DEFAULT": "-- Zadano --",
+    "TEST": "Isprobaj",
+    "SAVE": "Spremi",
+    "CANCEL": "Odustani",
+    "SAVED_MSG": "Postavke glasovnog podsjetnika su spremljene",
+    "TEST_NO_TEXT": "Nije konfiguriran tekst glasovnog podsjetnika",
+    "TEST_PLACEHOLDER": "naslov trenutačnog zadatka",
+    "DESCRIPTION": "Ponavlja konfiguriranu frazu u zadanom intervalu dok se prati vrijeme zadatka."
+  }
+}

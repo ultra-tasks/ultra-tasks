@@ -1,0 +1,6 @@
+{
+  "SUGGEST": "Seurataanko tehtävän \"{{title}}\" aikaa?",
+  "TRACK": "Kirjaa",
+  "PROBE_ERROR": "App Auto Track ei voi lukea aktiivista ikkunaa. Salli Ultra Tasks macOS:ssä kohdassa Tietosuoja ja suojaus → Automaatio ja Käyttöapu.",
+  "UNSUPPORTED": "App Auto Track toimii vain macOS:ssä ja Windowsissa."
+}

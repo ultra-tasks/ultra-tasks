@@ -1,14 +1,24 @@
 {
   "CFG": {
-    "API_KEY": "Trello API key",
-    "API_KEY_DESC": "Insert the Trello API key here.",
-    "TOKEN": "Trello API token",
-    "TOKEN_DESC": "Insert the Trello API token here.",
-    "BOARD": "Trello board",
-    "BOARD_DESC": "Select the board to search and import cards from. Enter your API key and token first, then the list loads.",
-    "FILTER_USERNAME": "Filter by Trello username",
-    "FILTER_USERNAME_DESC": "If provided, only imports cards assigned to this Trello username.",
-    "HOW_TO_GET_TOKEN": "Как получить токен?"
+    "API_KEY": "Ключ API Trello",
+    "API_KEY_DESC": "Вставьте сюда ключ API Trello.",
+    "TOKEN": "Токен API Trello",
+    "TOKEN_DESC": "Вставьте сюда токен API Trello.",
+    "BOARD": "Доска Trello",
+    "BOARD_DESC": "Войдите или введите ключ API и токен и загрузите варианты, затем выберите доску, на которой нужно искать карточки и с которой их импортировать.",
+    "FILTER_USERNAME": "Фильтр по имени пользователя Trello",
+    "FILTER_USERNAME_DESC": "Если указано, импортируются только карточки, назначенные этому пользователю Trello.",
+    "DEFAULT_LIST_ID": "Список Trello по умолчанию",
+    "DEFAULT_LIST_ID_DESC": "Выберите список, куда добавляются автоматически созданные карточки Trello. Если не задано, используется первый открытый список на доске. Чтобы заполнить этот список вариантов, выберите доску и нажмите «Перезагрузить параметры».",
+    "HOW_TO_GET_TOKEN": "Как получить токен?",
+    "MOVE_TO_DONE_LIST": "Выполнять карточки, перемещая их в список готовых",
+    "DONE_LIST": "Список готовых",
+    "COMPLETION_PREVIEW": "Предпросмотр: при выполнении задачи её карточка перемещается в список готовых без архивирования. При повторном открытии карточка возвращается в список по умолчанию и извлекается из архива. Выберите два разных списка на этой доске. Изменения отправляются только для полей, направление синхронизации которых разрешает обратную запись."
+  },
+  "ERRORS": {
+    "DEFAULT_LIST_ID_REQUIRED": "На выбранной доске Trello нет открытого списка для создания карточек.",
+    "COMPLETION_LISTS_REQUIRED": "Прежде чем синхронизировать выполнение, выберите на доске разные открытые списки: по умолчанию и для готовых.",
+    "WRONG_BOARD": "Эта карточка относится к другой доске Trello. Изменения не отправлены."
   },
   "DISPLAY": {
     "SUMMARY": "Резюме",
@@ -19,5 +29,5 @@
     "ATTACHMENTS": "Вложения",
     "DESCRIPTION": "Описание"
   },
-  "FORM_HELP": "<p>Configure Super Productivity to list and import cards from a Trello board in the task creation panel. Generate an API key and token at <a href=\"https://trello.com/power-ups/admin\">trello.com/power-ups/admin</a>, then load and select your board. See the <a href=\"https://developer.atlassian.com/cloud/trello/guides/rest-api/api-introduction/\">Trello REST API docs</a> for details.</p>"
+  "FORM_HELP": "<p>Войдите, чтобы выбрать доску Trello, или используйте ключ API и токен со страницы <a href=\"https://trello.com/power-ups/admin\">trello.com/power-ups/admin</a>. После выбора доски загрузите варианты ещё раз, чтобы выбрать её списки. Подробности см. в <a href=\"https://developer.atlassian.com/cloud/trello/guides/rest-api/api-introduction/\">документации REST API Trello</a>.</p>"
 }

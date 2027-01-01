@@ -129,7 +129,7 @@
   },
   "CONFIRM": {
     "DELETE_SECTION": "¿Seguro que quieres eliminar esta sección? Las tareas que contiene se moverán a la lista de tareas.",
-    "RELOAD_AFTER_IDB_ERROR": "No se puede acceder a la base de datos :( Las causas posibles son una actualización de la aplicación en segundo plano o poco espacio en disco. Si instalaste la aplicación en Linux como snap, también querrás habilitar 'snap set core experimental.refresh-app-awareness=true' hasta que arreglen este problema por su parte. Pulsa OK para recargar la aplicación (puede requerir reiniciar manualmente la aplicación en algunas plataformas).",
+    "RELOAD_AFTER_IDB_ERROR": "Error de la base de datos: la aplicación se reiniciará\n\n¡Ultra Tasks no puede guardar datos! Las causas habituales son:\n• Poco espacio en disco (la más común)\n• Actualización de la aplicación en segundo plano\n• Usuarios de Snap en Linux: ejecuta 'snap set core experimental.refresh-app-awareness=true'\n\nEs posible que tus cambios recientes no se hayan guardado. Libera espacio en disco si queda poco. La aplicación se reiniciará cuando cierres este diálogo.",
     "RESTORE_FILE_BACKUP": "Parece que NO HAY DATOS, pero hay copias de seguridad disponibles en \"{{dir}}\". ¿Quieres restaurar la última copia de seguridad de {{from}}?",
     "RESTORE_FILE_BACKUP_ANDROID": "Parece que NO HAY DATOS, pero hay una copia de seguridad disponible. ¿Quieres cargarla?",
     "RESTORE_FILE_BACKUP_MOBILE": "No se encontraron datos en este dispositivo, pero hay una copia de seguridad disponible para restaurar (tareas: {{tasks}}, proyectos: {{projects}}). ¿Quieres restaurarla?",
@@ -203,7 +203,7 @@
         "EDIT_ATTACHMENT": "Editar enlace",
         "LABELS": {
           "FILE": "Ruta del archivo",
-          "IMG": "Imagen",
+          "IMG": "URL de la imagen",
           "LINK": "URL"
         },
         "PLACEHOLDERS": {
@@ -223,7 +223,8 @@
       "OPEN_ATTACHMENT": "Abrir adjunto",
       "COPY_ATTACHMENT": "Copiar adjunto",
       "EDIT_ATTACHMENT": "Editar adjunto",
-      "REMOVE_ATTACHMENT": "Quitar adjunto"
+      "REMOVE_ATTACHMENT": "Quitar adjunto",
+      "LOADING_IMAGE": "Cargando imagen…"
     },
     "BOARDS": {
       "DEFAULT": {
@@ -399,7 +400,7 @@
     "DROPBOX": {
       "S": {
         "OFFLINE": "Dropbox: No se puede sincronizar porque estás desconectado",
-        "UNABLE_TO_GENERATE_PKCE_CHALLENGE": "Dropbox: No se puede generar el desafío PKCE."
+        "UNABLE_TO_GENERATE_PKCE_CHALLENGE": "La sincronización con Dropbox requiere una conexión segura (HTTPS). Asegúrate de usar la aplicación a través de HTTPS o prueba la versión estable."
       }
     },
     "FINISH_DAY_BEFORE_EXIT": {
@@ -556,7 +557,8 @@
         "SOURCE_PROJECT": "Proyecto",
         "SUBMIT_TIMELOGS": "Enviar registros de tiempo a Gitlab",
         "SUBMIT_TIMELOGS_DESCRIPTION": "Mostrar diálogo de seguimiento de tiempo después de hacer clic en finalizar día",
-        "TOKEN": "Token de Acceso"
+        "TOKEN": "Token de Acceso",
+        "FILTER_USER_DESCRIPTION": "Ignora tus propios comentarios y otros cambios al buscar actualizaciones de las incidencias"
       },
       "FORM_SECTION": {
         "HELP": "<p>Aquí puedes configurar Ultra Tasks para listar incidencias abiertas de GitLab (ya sea su versión online o una instancia autoalojada) para un proyecto específico en el panel de creación de tareas en la vista de planificación diaria. Se listarán como sugerencias y proporcionarán un enlace a la incidencia así como más información sobre ella.</p> <p>Además puedes importar automáticamente todas las incidencias abiertas.</p>"
@@ -1058,7 +1060,8 @@
         "POST_TIME_SUCCESS": "OpenProject: Entrada de tiempo creada exitosamente para {{issueTitle}}",
         "TRANSITION": "OpenProject: Establecer incidencia \"{{issueKey}}\" a \"{{name}}\"",
         "TRANSITION_SUCCESS": "OpenProject: Establecida incidencia {{issueKey}} a <strong>{{chosenTransition}}</strong>",
-        "TRANSITIONS_LOADED": "Transiciones cargadas. Usa los selectores de abajo para asignarlas"
+        "TRANSITIONS_LOADED": "Transiciones cargadas. Usa los selectores de abajo para asignarlas",
+        "ERR_UPLOAD": "No se pudo subir el archivo adjunto"
       }
     },
     "PLANNER": {
@@ -1190,7 +1193,7 @@
         "DISCARDED": "Cambios descartados",
         "REOPENED": "Proyecto reabierto",
         "SHOW_IN_MENU": "Mostrar en la barra lateral",
-        "UNARCHIVED": "Proyecto desarchivado",
+        "UNARCHIVED": "Proyecto restaurado",
         "UNARCHIVED_HIDDEN_FROM_MENU": "Proyecto restaurado, pero aún oculto en la barra lateral",
         "UPDATED": "Ajustes del proyecto actualizados"
       },
@@ -1405,7 +1408,7 @@
         "LOCAL": "Local",
         "LOCAL_REMOTE": "Local -> Remoto",
         "NEVER": "Nunca",
-        "OVERWRITE_WARNING": "ADVERTENCIA: Los datos de {{targetName}} contienen aproximadamente {{targetChanges}} cambios mientras que los datos de {{sourceName}} solo tienen {{sourceChanges}} cambios. ¿Estás seguro de que quieres sobrescribir los datos de {{targetName}} con la versión de {{sourceName}}? Esta acción no se puede deshacer.",
+        "OVERWRITE_WARNING": "ADVERTENCIA: Los datos de {{targetName}} contienen aproximadamente {{targetChanges}} cambios mientras que los datos de {{sourceName}} solo tienen {{sourceChanges}} cambios. ¿Estás seguro de que quieres sobrescribir los datos de {{targetName}} con la versión de {{sourceName}}?",
         "OVERWRITE_WARNING_UNKNOWN": "ADVERTENCIA: no se sabe cuántos cambios hay sin sincronizar. Se sustituirán todos los datos ({{targetName}}) por la versión ({{sourceName}}). Se perderán los cambios que solo existan en los datos ({{targetName}}). ¿Seguro?",
         "OWN_UPLOADS_MISSING": "Faltan en los datos sincronizados cambios que este dispositivo ya había sincronizado. Puede que otro dispositivo haya guardado encima de una copia antigua, o que la carpeta de sincronización haya perdido una actualización. \"Mantener local\" los restaura; \"Mantener remoto\" los descarta.",
         "REMOTE": "Remoto",
@@ -1433,7 +1436,7 @@
         "UNKNOWN_ERROR": "Error de sincronización desconocido: {{err}}"
       },
       "D_DECRYPT_ERROR": {
-        "CHANGE_PW_AND_DECRYPT": "Cambiar e Intentar Descifrar",
+        "CHANGE_PW_AND_DECRYPT": "Reintentar descifrado",
         "P1": "Tus datos remotos están encriptados y el descifrado ha fallado. ¡Por favor introduce la contraseña correcta!",
         "P2_FORGOT_PW": "Si <strong>olvidó su contraseña</strong>, ingrese la contraseña correcta y haga clic en \"Reintentar descifrado\".",
         "P3_START_OVER": "Si no puedes recuperar la contraseña, deja el servidor de sincronización como está: tus datos allí siguen intactos. Para borrarlos y empezar de nuevo desde este dispositivo, cierra esta ventana y usa <strong>Forzar sobrescritura</strong> en Ajustes → Sincronización y respaldo → Sincronización.",
@@ -1796,7 +1799,7 @@
         "COMPACTION_FAILED": "Falló la limpieza de la base de datos. La app podría ralentizarse.",
         "CONFLICT_DIALOG_TIMEOUT": "El diálogo de conflicto expiró y fue cancelado. Se reintentará en la próxima sincronización.",
         "CONFLICT_RESOLUTION_FAILED": "Falló la resolución de conflictos de sincronización. Por favor recarga.",
-        "DATA_REPAIRED": "Datos reparados automáticamente ({{count}} problemas corregidos)",
+        "DATA_REPAIRED": "Limpieza de sincronización: {{count}} referencia(s) resuelta(s)",
         "DECRYPTION_FAILED": "No se pudieron descifrar los datos sincronizados. Introduce de nuevo tu contraseña de cifrado para volver a intentarlo.",
         "DEFERRED_ACTION_FAILED": "Algunos cambios hechos durante la sincronización aún no se pudieron guardar. La próxima sincronización lo volverá a intentar; mantén la aplicación abierta.",
         "DEFERRED_ACTION_PERMANENT_FAILED": "No se pudo guardar un cambio y la sincronización está en pausa. Recarga para restaurar el último estado guardado.",
@@ -2500,8 +2503,8 @@
         "REPEAT_UNTIL_DAY_DESCRIPTION": "El último día está incluido.",
         "SATURDAY": "Sábado",
         "SCHEDULE_TYPE_LABEL": "Tipo de horario",
-        "SKIP_OVERDUE": "Omitir instancias atrasadas",
-        "SKIP_OVERDUE_DESCRIPTION": "Cuando está habilitado, si la aplicación se abre después de haber perdido una ocurrencia programada (ej. una tarea semanal donde hoy no es un día programado), la instancia perdida se omitirá silenciosamente en lugar de crearse como una tarea atrasada",
+        "SKIP_OVERDUE": "No acumular instancias atrasadas",
+        "SKIP_OVERDUE_DESCRIPTION": "Evita que las tareas recurrentes sin terminar se acumulen como duplicados atrasados. Una instancia perdida vacía se elimina en cuanto existe una más reciente; las instancias en las que registraste tiempo o completaste subtareas se conservan.",
         "START_DATE": "Fecha de inicio",
         "START_TIME": "Hora de inicio programada",
         "START_TIME_DESCRIPTION": "P. ej. 15:00. Dejar en blanco para una tarea de todo el día",
@@ -2754,7 +2757,7 @@
       "CONNECT": "Conectar cuenta",
       "BROWSE_MARKETPLACE": "Explorar el Marketplace",
       "MARKETPLACE_HELP": "Usa el Marketplace para gestionar plugins que añaden proveedores de conexión.",
-      "ALL": "Todo",
+      "ALL": "Todas",
       "SYNCED": "Sincronizadas",
       "IMPORTED": "Importadas",
       "HIDDEN": "Ocultas",
@@ -2804,7 +2807,7 @@
       "BACK": "Volver",
       "CANCEL": "Cancelar",
       "IMPORT": "Importar",
-      "SYNC": "Sincronización",
+      "SYNC": "Sincronizar",
       "IMPORT_HELP": "Copia una sola vez los elementos, proyectos y etiquetas seleccionados. Los cambios futuros quedan separados.",
       "SYNC_HELP": "Mantén actualizados los elementos vinculados. Las reglas de campos controlan qué cambios se reciben y se envían.",
       "CHOOSE_MODE": "Elige cómo se comporta esta conexión",
@@ -3352,7 +3355,7 @@
       "TASK_DATE_NUMERIC": "Numérico (según el formato regional)",
       "TASK_DATE_COMPACT": "3-Dec (mes abreviado)",
       "TASK_DATE_ORDINAL": "December 3rd (inglés)",
-      "TIME_LOCALE_DESCRIPTION": "Establece el formato de fecha y el formato de hora de 12/24 horas usado en toda la aplicación. «Predeterminado del sistema» sigue el idioma/región de tu navegador; para forzar el formato de 12 o 24 horas, elige una configuración regional específica. Los nombres de meses y días de la semana escritos con letras también siguen esta configuración regional (por ejemplo, ISO 8601 muestra nombres en sueco).",
+      "TIME_LOCALE_DESCRIPTION": "Establece cómo se muestran las fechas y horas en toda la aplicación. «Predeterminado del sistema» sigue el idioma/región de tu navegador; para forzar la visualización de 12 o 24 horas, elige una configuración regional específica. Los campos de entrada de hora (p. ej., al programar una tarea) los muestra tu navegador o sistema operativo y siempre siguen su formato de hora. Con ISO 8601, los nombres de los días de la semana en Calendario, Hábitos y Próximamente siguen el idioma de la aplicación.",
       "TIME_LOCALE_EN_GB": "Inglés (Reino Unido): 24 horas, DD/MM/AAAA",
       "TIME_LOCALE_EN_US": "Inglés (EE.UU.): 12 horas AM/PM, MM/DD/AAAA",
       "TIME_LOCALE_ES_ES": "Español: 24 horas, DD/MM/AAAA",
@@ -3579,7 +3582,7 @@
     "SHORT_SYNTAX": {
       "HELP": "<p>Aquí puedes controlar las opciones de sintaxis corta al crear una tarea</p>",
       "IS_ENABLE_DEADLINE": "Activar la sintaxis corta de fecha límite (!<hora límite>)",
-      "IS_ENABLE_DUE": "Habilitar la sintaxis corta debida (@<hora planificada>)",
+      "IS_ENABLE_DUE": "Activar la sintaxis corta de hora planificada (@<hora planificada>)",
       "IS_ENABLE_PRIORITY": "Activar la sintaxis corta de prioridad (p1 = Alta, p2 = Media, p3 = Baja)",
       "IS_ENABLE_PROJECT": "Activar la sintaxis corta del proyecto (+<Nombre proyecto>)",
       "IS_ENABLE_TAG": "Activar sintaxis corta de etiquetas (#<etiqueta>)",
@@ -3759,7 +3762,7 @@
     "METRICS": "Métricas",
     "NO_TASKS_TO_TRACK": "Agrega una tarea primero para comenzar a rastrear el tiempo",
     "NOTES": "Notas",
-    "NOTES_PANEL_INFO": "Las notas solo se pueden mostrar en la vista de programación y la vista de lista de tareas regular.",
+    "NOTES_PANEL_INFO": "Las notas solo se pueden mostrar en el calendario y en las vistas normales de lista de tareas.",
     "OPEN_APP_FEATURES": "Abrir configuración",
     "PAGE_OPTIONS": "Opciones de página",
     "PAGE_OPTIONS_ACTIVE": "Opciones de página (orden, agrupación o filtro activos)",
@@ -4310,7 +4313,7 @@
       "CHECKING_UPDATES": "Buscando actualizaciones…",
       "UPDATE_AVAILABLE": "Actualización disponible",
       "REVIEW_UPDATE": "Revisar actualización",
-      "INSTALLED_VERSION": "Instalado",
+      "INSTALLED_VERSION": "Instalada",
       "AVAILABLE_VERSION": "Disponible",
       "NEW_ACCESS": "Nuevo acceso declarado",
       "NEW_HOSTS": "Nuevos hosts de red: {{hosts}}",
@@ -4381,7 +4384,7 @@
     "BROWSER": {
       "VIEWS": "Vistas de plugins",
       "INTRO": "Busca y gestiona plugins de la comunidad.",
-      "INSTALLED": "Instalado",
+      "INSTALLED": "Instalados",
       "DISCOVER": "Descubrir",
       "EMPTY_INSTALLED_HELP": "Explora plugins de la comunidad o instala uno desde un archivo ZIP.",
       "GO_TO_INTEGRATIONS": "Ir a Integraciones",
@@ -4427,7 +4430,7 @@
     "SEARCH_PLACEHOLDER": "Buscar ajustes",
     "SYNC": {
       "CONFIGURE": "Configurar",
-      "EMPTY_STATE_HINT": "Sincroniza tus datos con Dropbox, WebDAV, Nextcloud o un archivo local.",
+      "EMPTY_STATE_HINT": "Sincroniza entre dispositivos con tu cuenta de Ultra Tasks, o usa OneDrive o WebDAV para una sincronización personal básica.",
       "ENCRYPTED": "Cifrado",
       "NEEDS_AUTH": "Autenticación requerida",
       "SET_UP_SYNC": "Configurar sincronización"
@@ -4526,7 +4529,11 @@
       "isEnableDue": "Reconoce atajos de programación al escribir títulos de tareas.",
       "isEnableDeadline": "Reconoce atajos de fecha límite al escribir títulos de tareas.",
       "isEnablePriority": "Reconoce atajos de prioridad al escribir títulos de tareas.",
-      "urlBehavior": "Elige si una URL se queda en el título de la tarea, se convierte en un adjunto o ambas cosas."
+      "urlBehavior": "Elige si una URL se queda en el título de la tarea, se convierte en un adjunto o ambas cosas.",
+      "reminder_isFocusWindow": "Trae la aplicación al frente cuando salta un recordatorio de tarea.",
+      "takeABreak_isFocusWindow": "Trae al frente el recordatorio de descanso.",
+      "taskWidget_isEnabled": "Muestra la ventana compacta de tareas en este escritorio.",
+      "localBackup_isEnabled": "Guarda copias de recuperación automáticas en este dispositivo."
     },
     "REFINEMENT": {
       "APPEARANCE": "Apariencia",
@@ -4609,7 +4616,7 @@
     "NEXT": "Siguiente",
     "NO_DEADLINES": "Actualmente no hay tareas con fechas límite. Puede establecer una fecha límite a través del menú contextual de la tarea o el panel de detalles.",
     "NO_REPEATABLE_TASKS": "Aún no hay tareas recurrentes. Para crear una, abre la programación de una tarea y elige «Repetir».",
-    "NO_SCHEDULED": "Actualmente no hay tareas programadas. Puedes programar una tarea eligiendo \"Programar Tarea\" en el menú contextual de la tarea. Para abrirlo haz clic derecho (pulsación larga en móvil) en una tarea.",
+    "NO_SCHEDULED": "Actualmente no hay tareas programadas de este tipo. Puedes programar una tarea eligiendo \"Programar tarea\" en el menú contextual de la tarea. Para abrirlo, haz clic derecho (pulsación larga en móvil) en una tarea.",
     "SCHEDULED_TASKS": "Tareas programadas",
     "START_TASK": "Iniciar tarea y eliminar recordatorio"
   },

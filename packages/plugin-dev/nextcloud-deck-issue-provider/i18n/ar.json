@@ -3,14 +3,15 @@
     "BASE_URL": "رابط القاعدة",
     "USERNAME": "اسم المستخدم",
     "PASSWORD": "كلمة المرور",
-    "BOARD": "Board",
-    "IMPORT_STACKS": "Import from stacks (leave empty for all)",
-    "DONE_STACK": "Done stack (cards are moved here on completion)",
-    "STACKS_DESC": "Select a board first, then use the load button to list its stacks.",
-    "NONE": "None",
+    "HOW_TO_GET_TOKEN": "كيفية إنشاء كلمة مرور للتطبيق (الإعدادات → الأمان)",
+    "BOARD": "لوحة",
+    "IMPORT_STACKS": "الاستيراد من الأعمدة (اتركه فارغًا للكل)",
+    "DONE_STACK": "عمود المكتملة (تُنقل البطاقات إليه عند الإكمال)",
+    "STACKS_DESC": "حدد لوحة أولًا، ثم استخدم زر التحميل لعرض أعمدتها.",
+    "NONE": "بدون أولوية",
     "FILTER_BY_ASSIGNEE": "تصفية حسب المكلّف",
     "TITLE_TEMPLATE": "قالب العنوان",
-    "TITLE_TEMPLATE_DESC": "قالب العنوان للمهام الجديدة المنشأة من بطاقات Deck"
+    "TITLE_TEMPLATE_DESC": "المتغيرات: {CARD_TITLE}، {BOARD}، {COLUMN}، {ID}، {LABELS}. مثال: [{BOARD}: {COLUMN}] {CARD_TITLE}. اتركه فارغًا لاستخدام عنوان البطاقة فقط."
   },
   "DISPLAY": {
     "SUMMARY": "ملخص",
@@ -21,8 +22,8 @@
     "LABELS": "التسميات"
   },
   "ERRORS": {
-    "NO_BOARD": "Nextcloud Deck: No board selected",
-    "CARD_NOT_FOUND": "Nextcloud Deck: Card not found on the selected board"
+    "NO_BOARD": "Nextcloud Deck: لم يتم تحديد لوحة",
+    "CARD_NOT_FOUND": "Nextcloud Deck: لم يُعثر على البطاقة في اللوحة المحددة"
   },
-  "FORM_HELP": "مساعدة"
+  "FORM_HELP": "قم بتهيئة تكامل Nextcloud Deck لاستيراد البطاقات كمهام. استخدم كلمة مرور تطبيق للمصادقة."
 }

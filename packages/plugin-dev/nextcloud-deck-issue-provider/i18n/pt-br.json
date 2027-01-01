@@ -3,11 +3,12 @@
     "BASE_URL": "URL Base do Nextcloud",
     "USERNAME": "Seu nome de usuário do Nextcloud",
     "PASSWORD": "Sua senha de aplicativo do Nextcloud",
-    "BOARD": "Board",
-    "IMPORT_STACKS": "Import from stacks (leave empty for all)",
-    "DONE_STACK": "Done stack (cards are moved here on completion)",
-    "STACKS_DESC": "Select a board first, then use the load button to list its stacks.",
-    "NONE": "None",
+    "HOW_TO_GET_TOKEN": "Como criar uma senha de aplicativo (Configurações → Segurança)",
+    "BOARD": "Quadro",
+    "IMPORT_STACKS": "Importar das pilhas (deixe em branco para todas)",
+    "DONE_STACK": "Pilha Concluído (os cartões são movidos para cá ao concluir)",
+    "STACKS_DESC": "Selecione primeiro um quadro e use o botão de carregar para listar as pilhas.",
+    "NONE": "Nenhuma",
     "FILTER_BY_ASSIGNEE": "Importar apenas cartões atribuídos a mim",
     "TITLE_TEMPLATE": "Modelo de título da tarefa",
     "TITLE_TEMPLATE_DESC": "Variáveis: {CARD_TITLE}, {BOARD}, {COLUMN}, {ID}, {LABELS}. Exemplo: [{BOARD}: {COLUMN}] {CARD_TITLE}. Deixe vazio para usar apenas o título do cartão."
@@ -21,8 +22,8 @@
     "LABELS": "Etiquetas"
   },
   "ERRORS": {
-    "NO_BOARD": "Nextcloud Deck: No board selected",
-    "CARD_NOT_FOUND": "Nextcloud Deck: Card not found on the selected board"
+    "NO_BOARD": "Nextcloud Deck: nenhum quadro selecionado",
+    "CARD_NOT_FOUND": "Nextcloud Deck: cartão não encontrado no quadro selecionado"
   },
   "FORM_HELP": "Configure sua integração com o Nextcloud Deck para importar cartões como tarefas. Use uma senha de aplicativo para autenticação."
 }

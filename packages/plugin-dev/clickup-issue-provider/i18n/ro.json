@@ -6,12 +6,12 @@
     "USER_ID": "ID Utilizator (pentru filtrare după responsabil)"
   },
   "DISPLAY": {
-    "SUMMARY": "Summary",
-    "STATUS": "Status",
-    "PRIORITY": "Priority",
-    "ASSIGNEE": "Assignee",
-    "LABELS": "Labels",
-    "DESCRIPTION": "Description"
+    "SUMMARY": "Sumar",
+    "STATUS": "Stare",
+    "PRIORITY": "Prioritate",
+    "ASSIGNEE": "Persoană responsabilă",
+    "LABELS": "Etichete",
+    "DESCRIPTION": "Descriere"
   },
   "ERRORS": {
     "ERR_UNKNOWN": "ClickUp: Eroare necunoscută. Verificați cheia API și încercați din nou."

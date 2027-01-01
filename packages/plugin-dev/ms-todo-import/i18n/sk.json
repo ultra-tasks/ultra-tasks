@@ -1,0 +1,71 @@
+{
+  "TITLE": {
+    "IMPORT": "Importovať z Microsoft To Do",
+    "PREVIEW": "Náhľad importu",
+    "IMPORTING": "Importuje sa…",
+    "FINISHED": "Import dokončený",
+    "INCOMPLETE": "Import je neúplný"
+  },
+  "SIGN_IN": {
+    "INTRO": "Prenesie vaše otvorené zoznamy Microsoft To Do, úlohy, kroky, poznámky, dátumy splnenia, pripomienky a opakovania do Ultra Tasks. Import dáta iba pridáva — v Ultra Tasks sa nič nezmení ani neodstráni.",
+    "HELP": "Cez Microsoft sa prihlásite v okne prehliadača. Import žiada iba o čítanie vašich úloh; prístup sa použije pre tento import a potom sa zabudne.",
+    "LOADING": "Načítavajú sa vaše dáta z Microsoft To Do…",
+    "NO_LISTS": "Pre tento účet Microsoft sa nenašli žiadne zoznamy.",
+    "NOT_CONFIGURED": "Toto zostavenie nemá nastavené prihlásenie cez Microsoft.",
+    "LEGAL": "Microsoft si vaše povolenie ponechá, kým ho nezrušíte vo svojom účte Microsoft. Bez prepojenia so spoločnosťou Microsoft a bez jej schválenia; Microsoft za tento import neposkytuje žiadnu záruku ani nepreberá zodpovednosť.",
+    "PRIVACY_LINK": "Podrobnosti o ochrane súkromia"
+  },
+  "ERROR": {
+    "LOAD_FAILED": "Dáta z Microsoft To Do sa nepodarilo načítať: {{error}} — skúste sa prihlásiť znova a skontrolujte pripojenie.",
+    "IMPORT_FAILED": "Import zlyhal: {{error}}",
+    "IMPORT_STOPPED": "Import sa zastavil pri „{{project}}“: {{error}}. Tento projekt bol vytvorený iba čiastočne — pred opätovným spustením odstráňte „{{project}}“ a potom ho znova vyberte spolu so zvyšnými zoznamami."
+  },
+  "BUTTON": {
+    "SIGN_IN": "Prihlásiť sa cez Microsoft",
+    "IMPORT": "Importovať",
+    "BACK": "Späť"
+  },
+  "PREVIEW": {
+    "INTRO": "Pridajú sa nové projekty a vaše existujúce úlohy zostanú zachované. Opätovným importom toho istého zoznamu vzniknú duplikáty.",
+    "CHOOSE_PROJECTS": "Zoznamy na import",
+    "LISTS": "Zoznamy: {{count}}",
+    "TASKS": "Úlohy: {{count}}",
+    "STEPS": "Kroky: {{count}}",
+    "ALREADY_EXISTS": "Projekt s týmto názvom už existuje. Môže pochádzať zo skoršieho importu.",
+    "TAG_IMPORTANT": "Označiť dôležité úlohy značkou",
+    "TAG_IMPORTANT_HELP": "Úlohy s hviezdičkou dostanú značku „important“.",
+    "SELECT_PROJECT": "Vyberte aspoň jeden zoznam na import."
+  },
+  "LOSS": {
+    "HEADING": "Neprenesené",
+    "RECURRING": "Opakovania, ktoré Ultra Tasks nedokáže vyjadriť (pravidlo je uvedené v poznámkach úlohy): {{count}}.",
+    "REMINDERS": "Neimportované pripomienky (v minulosti, nepodporované časové pásmo, opakovaná úloha alebo iný deň než dátum splnenia): {{count}}.",
+    "ATTACHMENTS": "Úlohy s priloženými súbormi, importované bez súborov: {{count}}.",
+    "TRUNCATED_FIELDS": "Nezvyčajne dlhé hodnoty skrátené na bezpečné limity importu: {{count}}.",
+    "ALWAYS": "Dokončené úlohy, Môj deň a prepojené e-maily alebo súbory."
+  },
+  "IMPORT": {
+    "STARTING": "Spúšťa sa…",
+    "PHASE_PROJECT": "vytvára sa projekt",
+    "PHASE_TASKS": "vytvárajú sa úlohy",
+    "PHASE_DETAILS": "nastavujú sa dátumy, pripomienky, značky a opakovania {{current}}/{{total}}",
+    "PROGRESS": "Zoznam {{current}} z {{total}}: {{title}} — {{detail}}"
+  },
+  "SUMMARY": {
+    "PROJECTS": "Importované projekty",
+    "TASKS": "Úlohy: {{landed}} z {{planned}}",
+    "STEPS": "Kroky: {{landed}} z {{planned}}",
+    "SHORTFALL": "Niektoré položky sa nepreniesli. Skontrolujte tento projekt.",
+    "UNVERIFIED": "Počty importovaných položiek sa nepodarilo overiť — čísla vyššie môžu ukazovať 0 aj pri úlohách, ktoré sa preniesli.",
+    "REPEATS_FAILED": "Opakované úlohy, pri ktorých sa nepodarilo nastaviť opakovanie (pravidlo je uvedené v poznámkach úlohy): {{count}}.",
+    "CREATED_TAGS": "Vytvorené značky: {{tags}}",
+    "SNACK_FINISHED": "Import z Microsoft To Do je dokončený",
+    "OPEN_PROJECT": "Otvoriť „{{title}}“",
+    "UNDO": "Nič z toho, čo tu už bolo, sa nezmenilo. Ak chcete import vrátiť späť, odstráňte projekty, ktoré vytvoril."
+  },
+  "PARSE": {
+    "UNTITLED_LIST": "Zoznam bez názvu",
+    "UNTITLED_TASK": "Úloha bez názvu",
+    "REPEATS": "Opakovanie: {{rule}}"
+  }
+}

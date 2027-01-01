@@ -1,15 +1,18 @@
 {
   "CFG": {
-    "HOST": "Host (organization or collection URL)",
-    "HOST_DESC": "Use the full Azure DevOps URL, for example https://dev.azure.com/your-org or https://server:8080/tfs/DefaultCollection.",
-    "PROJECT": "Project",
-    "TOKEN": "Personal Access Token",
-    "SCOPE": "Scope (Auto Import only)",
-    "SCOPE_ALL": "All",
-    "SCOPE_CREATED": "Created by me",
-    "SCOPE_ASSIGNED": "Assigned to me",
-    "AUTO_IMPORT_LIMIT": "Auto import limit",
-    "AUTO_IMPORT_LIMIT_DESC": "Maximum number of Azure DevOps work items to fetch for automatic backlog import. Max {{max}}."
+    "HOST": "Värd (adress till organisation eller samling)",
+    "HOST_DESC": "Använd den fullständiga Azure DevOps-adressen, till exempel https://dev.azure.com/your-org eller https://server:8080/tfs/DefaultCollection.",
+    "PROJECT": "Projekt",
+    "TOKEN": "Personlig åtkomsttoken",
+    "HOW_TO_GET_TOKEN": "Så skapar du en token (kräver Work Items: Read & write)",
+    "SCOPE": "Omfattning (endast automatisk import)",
+    "SCOPE_ALL": "Alla",
+    "SCOPE_CREATED": "Skapade av mig",
+    "SCOPE_ASSIGNED": "Tilldelade mig",
+    "AUTO_IMPORT_LIMIT": "Gräns för automatisk import",
+    "AUTO_IMPORT_LIMIT_DESC": "Högsta antal Azure DevOps-arbetsobjekt som hämtas vid automatisk import till backloggen. Högst {{max}}.",
+    "AUTO_IMPORT_WIQL": "WIQL-fråga för automatisk import (endast automatisk import)",
+    "AUTO_IMPORT_WIQL_DESC": "Valfritt. När den är angiven ersätter den här WIQL-frågan frågan för automatisk import helt, så att du styr omfattning, statusfilter och ordning (Omfattning ovan ignoreras). Användbart för att filtrera på Iteration Path, Area Path eller typ av arbetsobjekt, eller för egna namn på klar-status. Lämna tomt för att använda inställningen Omfattning. Använd en platt WorkItems-fråga, t.ex. Select [System.Id] From WorkItems Where [System.TeamProject] = 'MyProject' AND [System.IterationPath] = 'MyProject\\Sprint 1' AND [System.State] <> 'Closed'."
   },
   "DISPLAY": {
     "SUMMARY": "Sammanfattning",
@@ -17,7 +20,12 @@
     "ASSIGNEE": "Mottagare",
     "DUE_DATE": "Två datum",
     "PRIORITY": "Prioritet",
-    "DESCRIPTION": "Beskrivning"
+    "DESCRIPTION": "Beskrivning",
+    "ACCEPTANCE_CRITERIA": "Acceptanskriterier",
+    "SYSTEM_INFO": "Systeminformation"
   },
-  "FORM_HELP": "<p>Here you can configure Super Productivity to list Azure DevOps work items for a project in the task creation panel. They are shown as suggestions and link back to the work item.</p><p>In addition, you can automatically import open work items. Provide a Personal Access Token with work-item read access.</p>"
+  "FORM_HELP": "<p>Här kan du ställa in Ultra Tasks så att Azure DevOps-arbetsobjekt för ett projekt visas i panelen där uppgifter skapas. De visas som förslag med en länk till arbetsobjektet.</p><p>Du kan dessutom importera öppna arbetsobjekt automatiskt. Ange en personlig åtkomsttoken med läsbehörighet för arbetsobjekt.</p>",
+  "ERRORS": {
+    "NO_TARGET_STATE": "Azure DevOps-arbetsobjektet av typen \"{{type}}\" har ingen status att flyttas till."
+  }
 }

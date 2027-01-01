@@ -1,14 +1,24 @@
 {
   "CFG": {
-    "API_KEY": "Trello API key",
-    "API_KEY_DESC": "Insert the Trello API key here.",
-    "TOKEN": "Trello API token",
-    "TOKEN_DESC": "Insert the Trello API token here.",
-    "BOARD": "Trello board",
-    "BOARD_DESC": "Select the board to search and import cards from. Enter your API key and token first, then the list loads.",
-    "FILTER_USERNAME": "Filter by Trello username",
-    "FILTER_USERNAME_DESC": "If provided, only imports cards assigned to this Trello username.",
-    "HOW_TO_GET_TOKEN": "トークンの入手方法は？"
+    "API_KEY": "Trello APIキー",
+    "API_KEY_DESC": "Trello APIキーをここに入力してください。",
+    "TOKEN": "Trello APIトークン",
+    "TOKEN_DESC": "Trello APIトークンをここに入力してください。",
+    "BOARD": "Trelloボード",
+    "BOARD_DESC": "サインインするか、API キーとトークンを入力して選択肢を読み込み、カードを検索・インポートするボードを選択してください。",
+    "FILTER_USERNAME": "Trelloのユーザー名で絞り込み",
+    "FILTER_USERNAME_DESC": "指定すると、このTrelloユーザー名に割り当てられたカードだけをインポートします。",
+    "DEFAULT_LIST_ID": "デフォルトのTrelloリスト",
+    "DEFAULT_LIST_ID_DESC": "自動作成されたTrelloカードの追加先リストを選択してください。未設定の場合は、ボードの最初のアクティブなリストが使われます。ボードを選択して「オプションを再読み込み」をクリックすると、選択肢が表示されます。",
+    "HOW_TO_GET_TOKEN": "トークンの入手方法は？",
+    "MOVE_TO_DONE_LIST": "カードを完了リストに移動して完了にする",
+    "DONE_LIST": "完了リスト",
+    "COMPLETION_PREVIEW": "プレビュー: タスクを完了すると、カードはアーカイブされずに完了リストへ移動します。再開するとデフォルトのリストへ移動し、アーカイブも解除されます。このボードで異なる 2 つのリストを選んでください。変更が送信されるのは、同期の方向で書き戻しが許可されているフィールドだけです。"
+  },
+  "ERRORS": {
+    "DEFAULT_LIST_ID_REQUIRED": "選択したTrelloボードに、カードを作成できるアクティブなリストが見つかりません。",
+    "COMPLETION_LISTS_REQUIRED": "完了状態を同期する前に、選択したボードでデフォルトと完了に別々のアクティブなリストを選んでください。",
+    "WRONG_BOARD": "このカードは別のTrelloボードのものです。変更は送信されませんでした。"
   },
   "DISPLAY": {
     "SUMMARY": "概要",
@@ -19,5 +29,5 @@
     "ATTACHMENTS": "添付 ファイル",
     "DESCRIPTION": "形容"
   },
-  "FORM_HELP": "<p>Configure Super Productivity to list and import cards from a Trello board in the task creation panel. Generate an API key and token at <a href=\"https://trello.com/power-ups/admin\">trello.com/power-ups/admin</a>, then load and select your board. See the <a href=\"https://developer.atlassian.com/cloud/trello/guides/rest-api/api-introduction/\">Trello REST API docs</a> for details.</p>"
+  "FORM_HELP": "<p>サインインして Trello ボードを選択するか、<a href=\"https://trello.com/power-ups/admin\">trello.com/power-ups/admin</a> で取得した API キーとトークンを使用してください。ボードを選択した後にもう一度選択肢を読み込むと、そのボードのリストを選べます。詳しくは <a href=\"https://developer.atlassian.com/cloud/trello/guides/rest-api/api-introduction/\">Trello REST API のドキュメント</a>をご覧ください。</p>"
 }

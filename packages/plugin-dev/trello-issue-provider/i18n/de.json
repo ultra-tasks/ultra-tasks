@@ -5,7 +5,7 @@
     "TOKEN": "Trello-API-Token",
     "TOKEN_DESC": "Füge hier das Trello-API-Token ein.",
     "BOARD": "Trello-Board",
-    "BOARD_DESC": "Select the board to search and import cards from. Enter your API key and token first, then the list loads.",
+    "BOARD_DESC": "Melde dich an oder gib API-Schlüssel und Token ein und lade die Optionen. Wähle dann das Board, aus dem Karten gesucht und importiert werden.",
     "FILTER_USERNAME": "Nach Trello-Benutzername filtern",
     "FILTER_USERNAME_DESC": "Wenn angegeben, werden nur Karten importiert, die diesem Trello-Benutzernamen zugewiesen sind.",
     "DEFAULT_LIST_ID": "Standardliste in Trello",
@@ -29,5 +29,5 @@
     "ATTACHMENTS": "Anhänge",
     "DESCRIPTION": "Beschreibung"
   },
-  "FORM_HELP": "<p>Configure Super Productivity to list and import cards from a Trello board in the task creation panel. Generate an API key and token at <a href=\"https://trello.com/power-ups/admin\">trello.com/power-ups/admin</a>, then load and select your board. See the <a href=\"https://developer.atlassian.com/cloud/trello/guides/rest-api/api-introduction/\">Trello REST API docs</a> for details.</p>"
+  "FORM_HELP": "<p>Melde dich an, um dein Trello-Board auszuwählen, oder verwende einen API-Schlüssel und ein Token von <a href=\"https://trello.com/power-ups/admin\">trello.com/power-ups/admin</a>. Lade die Optionen nach der Auswahl eines Boards erneut, um seine Listen auszuwählen. Details findest du in der <a href=\"https://developer.atlassian.com/cloud/trello/guides/rest-api/api-introduction/\">Trello-REST-API-Dokumentation</a>.</p>"
 }
