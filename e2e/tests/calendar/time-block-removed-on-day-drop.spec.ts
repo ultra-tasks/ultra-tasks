@@ -60,7 +60,7 @@ test('dropping a timed task on a day removes its block from the calendar', async
   await enableTrayMode(page);
   const [task] = await tasksTitled(page, `${testPrefix}-${TITLE}`);
   const blockPath = `${CALENDAR_PATH}sp-${task.id}@super-productivity.ics`;
-  await page.getByRole('menuitem', { name: 'Schedule', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Calendar', exact: true }).click();
 
   const week = page.locator('schedule schedule-week');
   const event = week

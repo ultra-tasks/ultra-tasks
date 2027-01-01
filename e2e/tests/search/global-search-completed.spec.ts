@@ -1,5 +1,6 @@
 import { type Page } from '@playwright/test';
 import { expect, test } from '../../fixtures/test.fixture';
+import { searchFor, searchResult } from '../../utils/search-helpers';
 
 /**
  * A search for a finished task must not end in "nothing found": the default
@@ -9,12 +10,6 @@ import { expect, test } from '../../fixtures/test.fixture';
  */
 
 const NOTES = 'Dr. Meyer, room 4';
-
-const searchFor = async (page: Page, term: string): Promise<void> => {
-  await page.keyboard.press('Shift+F');
-  await expect(page).toHaveURL(/\/#\/search$/);
-  await page.locator('search-page .search-field input').fill(term);
-};
 
 const includeCompletedMatches = async (page: Page): Promise<void> => {
   const hint = page.locator('search-page .e2e-completed-hidden');
@@ -87,9 +82,7 @@ test.describe('Global Search: completed and archived tasks', () => {
     await searchFor(page, taskName);
     await includeCompletedMatches(page);
 
-    const result = page
-      .locator('search-page mat-list-item')
-      .filter({ hasText: taskName });
+    const result = searchResult(page, taskName);
     await expect(result).toHaveCount(1);
     await result.click();
 
@@ -122,9 +115,7 @@ test.describe('Global Search: completed and archived tasks', () => {
     await searchFor(page, taskName);
     await includeCompletedMatches(page);
 
-    const result = page
-      .locator('search-page mat-list-item')
-      .filter({ hasText: taskName });
+    const result = searchResult(page, taskName);
     await expect(result).toHaveCount(1);
     await result.click();
 
@@ -156,9 +147,7 @@ test.describe('Global Search: completed and archived tasks', () => {
     });
     await includeCompletedMatches(page);
 
-    await expect(
-      page.locator('search-page mat-list-item').filter({ hasText: taskName }),
-    ).toBeInViewport();
+    await expect(searchResult(page, taskName)).toBeInViewport();
   });
 
   test('keeps the plain message when no completed task matches', async ({
@@ -171,7 +160,7 @@ test.describe('Global Search: completed and archived tasks', () => {
 
     await searchFor(page, `${testPrefix}-NoSuchTask`);
 
-    await expect(page.locator('search-page .no-results')).toContainText(
+    await expect(page.locator('search-page .empty-state')).toContainText(
       'No tasks, notes, projects or tags found',
     );
     await expect(page.locator('search-page .e2e-completed-hidden')).toHaveCount(0);

@@ -1,3 +1,9 @@
+import {
+  addFromSource,
+  finishIntegrationSetup,
+  leaveIntegrations,
+  openIntegrationSetup,
+} from '../../utils/integration-workspace';
 import type { Page } from '@playwright/test';
 import type { Task } from '../../../src/app/features/tasks/task.model';
 import { expect, test } from '../../fixtures/test.fixture';
@@ -60,21 +66,15 @@ const flush = (page: Page): Promise<void> =>
   );
 
 const importGithubTask = async (page: Page): Promise<string> => {
-  await page.locator('.e2e-toggle-issue-provider-panel').click();
-  await page.locator('issue-panel .mat-mdc-tab').last().click();
+  await openIntegrationSetup(page);
   await page.getByRole('button', { name: 'GitHub Issues', exact: true }).click();
   const dialog = page.locator('dialog-edit-issue-provider');
   await dialog.locator('input[id*="repo"]').fill('e2e/audit');
   await dialog.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(dialog).toBeHidden();
-  await page.locator('issue-panel .mat-mdc-tab').first().click();
-  await page.locator('issue-provider-tab input[name="search"]').fill('Audit issue');
-  await page
-    .locator('issue-preview-item', { hasText: 'Audit issue' })
-    .getByRole('button')
-    .first()
-    .click();
-  await page.locator('.e2e-toggle-issue-provider-panel').click();
+  await finishIntegrationSetup(page, { isKeepDirections: true });
+  await addFromSource(page, 'Audit issue', ['Audit issue']);
+  await leaveIntegrations(page);
   const task = page.locator('task', { hasText: '#42 Audit issue' });
   await expect(task).toBeVisible();
   return (await task.getAttribute('data-task-id'))!;

@@ -1,3 +1,8 @@
+import {
+  finishIntegrationSetup,
+  leaveIntegrations,
+  openIntegrationSetup,
+} from '../../utils/integration-workspace';
 import type { Store } from '@ngrx/store';
 import type { Page } from '@playwright/test';
 import type { Task } from '../../../src/app/features/tasks/task.model';
@@ -30,16 +35,16 @@ const addFeed = async (page: Page, autoImport = true): Promise<void> => {
   );
   await page.clock.setFixedTime(NOW);
   await page.reload();
-  await page.locator('.e2e-toggle-issue-provider-panel').click();
-  await page.locator('mat-tab-group .mat-mdc-tab').last().click();
-  await page.getByRole('button', { name: 'Other (iCal)' }).click();
+  await openIntegrationSetup(page);
+  await page.getByRole('button', { name: 'Calendar (iCal / Outlook)' }).click();
   const dialog = page.locator('mat-dialog-container');
   await dialog.locator('input[id*="icalUrl"]').fill(URL);
   if (autoImport)
     await dialog.getByRole('checkbox', { name: /auto import events as tasks/i }).check();
   await dialog.locator('button[type="submit"]').click();
   await expect(dialog).toBeHidden();
-  await page.keyboard.press('Escape');
+  await finishIntegrationSetup(page);
+  await leaveIntegrations(page);
 };
 
 const tasks = (page: Page): Promise<Partial<Task>[]> =>

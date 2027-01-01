@@ -30,7 +30,7 @@ test.describe('Schedule: last five minutes of a day', () => {
     await page.clock.setSystemTime(new Date('2026-06-15T12:00:00'));
     await page.reload();
     await workViewPage.waitForTaskList();
-    await page.getByRole('menuitem', { name: 'Schedule' }).click();
+    await page.getByRole('menuitem', { name: 'Calendar', exact: true }).click();
   });
 
   // Today's column is split at the current time, later days at the work start.

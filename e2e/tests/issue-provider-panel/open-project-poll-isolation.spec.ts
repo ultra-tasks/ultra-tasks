@@ -1,3 +1,9 @@
+import {
+  addFromSource,
+  finishIntegrationSetup,
+  leaveIntegrations,
+  openIntegrationSetup,
+} from '../../utils/integration-workspace';
 import { expect, test } from '../../fixtures/test.fixture';
 
 // OpenProject and Jira refresh a provider's linked tasks one by one in the same
@@ -61,28 +67,25 @@ test('a missing OpenProject work package does not block other updates in the sam
       });
     }
   });
-  await page.locator('.e2e-toggle-issue-provider-panel').click();
-  await page.locator('issue-panel .mat-mdc-tab').last().click();
-  await page.getByRole('button', { name: 'Open Project', exact: true }).click();
+  await openIntegrationSetup(page);
+  await page.getByRole('button', { name: 'OpenProject', exact: true }).click();
   const dialog = page.locator('dialog-edit-issue-provider');
   await dialog.locator('input[id*="host"]').fill('https://openproject.e2e.test');
   await dialog.locator('input[id*="token"]').fill('synthetic-token');
   await dialog.locator('input[id*="projectId"]').fill('audit');
   await dialog.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(dialog).toBeHidden();
-  await page.locator('issue-panel .mat-mdc-tab').first().click();
-  await page.locator('issue-provider-tab input[name="search"]').fill('OpenProject audit');
+  await finishIntegrationSetup(page);
+  await addFromSource(page, 'OpenProject audit', [
+    'OpenProject audit 1',
+    'OpenProject audit 2',
+  ]);
+  await leaveIntegrations(page);
   for (const id of [1, 2]) {
-    await page
-      .locator('issue-preview-item', { hasText: `OpenProject audit ${id}` })
-      .getByRole('button')
-      .first()
-      .click();
     await expect(
       page.locator('task-title', { hasText: `#${id} OpenProject audit ${id}` }),
     ).toBeVisible();
   }
-  await page.locator('.e2e-toggle-issue-provider-panel').click();
   changed = true;
   // Re-entering the project restarts its update poll after the usual 8s delay.
   await page.goto('/#/tag/TODAY/tasks');

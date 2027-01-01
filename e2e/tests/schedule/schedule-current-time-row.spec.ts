@@ -12,7 +12,7 @@ const openSchedule = async (
   await page.clock.setSystemTime(new Date(now));
   await page.reload();
   await workViewPage.waitForTaskList();
-  await page.getByRole('menuitem', { name: 'Schedule' }).click();
+  await page.getByRole('menuitem', { name: 'Calendar', exact: true }).click();
   await page.getByRole('button', { name: `View ${view}` }).click();
 };
 

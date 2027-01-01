@@ -64,11 +64,10 @@ test.describe('Context menu keyboard navigation', () => {
     expect(Math.abs(menuBox.x - btnBox.x)).toBeLessThan(btnBox.width);
     expect(menuBox.y).toBeGreaterThanOrEqual(btnBox.y);
 
-    // Off the row, its ⋮ hides (desktop) and can't take the focus back: the
-    // row gets it instead.
+    // Off the row, the focus still goes back to where the menu was opened.
     await page.mouse.move(700, 600);
     await page.keyboard.press('Escape');
     await expect(menu).toHaveCount(0);
-    await expect(viewRow.locator('button.nav-link')).toBeFocused();
+    await expect(moreBtn).toBeFocused();
   });
 });

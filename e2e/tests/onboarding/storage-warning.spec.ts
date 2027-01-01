@@ -1,5 +1,6 @@
 import { expect, test } from '../../fixtures/test.fixture';
 import { waitForStatePersistence } from '../../utils/waits';
+import { openGlobalAddTaskBar } from '../../utils/element-helpers';
 
 const DAY = 24 * 60 * 60 * 1000;
 const WARNING = "Your browser may clear this app's data";
@@ -24,10 +25,13 @@ test('asks to keep the data after the first task and warns once, on a later visi
   const visitAt = async (time: number): Promise<void> => {
     await page.clock.setFixedTime(time);
     await page.goto('/');
-    await expect(page.locator('.tour-addBtn')).toBeVisible();
+    await expect(
+      page.getByRole('button', { name: 'Add task', exact: true }).first(),
+    ).toBeVisible();
   };
 
   await page.goto('/');
+  await page.getByRole('button', { name: 'Skip setup' }).click();
   // The tips task is seeded by the app and is nothing to keep.
   await expect
     .poll(() => page.evaluate(() => localStorage.getItem('SUP_EXAMPLE_TASKS_CREATED')))
@@ -36,7 +40,7 @@ test('asks to keep the data after the first task and warns once, on a later visi
   await waitForStatePersistence(page);
   expect(await persistCalls()).toBeNull();
 
-  await page.locator('.tour-addBtn').click();
+  await openGlobalAddTaskBar(page);
   const input = page.locator('add-task-bar.global .main-input');
   await input.fill('Buy milk');
   await input.press('Enter');

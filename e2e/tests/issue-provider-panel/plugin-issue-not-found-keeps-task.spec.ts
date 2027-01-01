@@ -1,3 +1,9 @@
+import {
+  addFromSource,
+  finishIntegrationSetup,
+  leaveIntegrations,
+  openIntegrationSetup,
+} from '../../utils/integration-workspace';
 import { expect, test } from '../../fixtures/test.fixture';
 
 // v20.0.0 moved GitLab to the plugin adapter, which deleted a linked task
@@ -37,22 +43,16 @@ test('plugin issue refresh 404 keeps the linked task until the user deletes it',
     });
   });
 
-  await page.locator('.e2e-toggle-issue-provider-panel').click();
-  await page.locator('issue-panel .mat-mdc-tab').last().click();
+  await openIntegrationSetup(page);
   await page.getByRole('button', { name: 'GitHub Issues', exact: true }).click();
   const dialog = page.locator('dialog-edit-issue-provider');
   await dialog.locator('input[id*="repo"]').fill('e2e/repro');
   await dialog.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(dialog).toBeHidden();
 
-  await page.locator('issue-panel .mat-mdc-tab').first().click();
-  await page.locator('issue-provider-tab input[name="search"]').fill('Linked issue');
-  await page
-    .locator('issue-preview-item', { hasText: 'Linked issue' })
-    .getByRole('button')
-    .first()
-    .click();
-  await page.locator('.e2e-toggle-issue-provider-panel').click();
+  await finishIntegrationSetup(page);
+  await addFromSource(page, 'Linked issue', ['Linked issue']);
+  await leaveIntegrations(page);
   const task = taskPage.getTaskByText('#42 Linked issue');
   await expect(task).toBeVisible();
   const taskId = await task.getAttribute('data-task-id');

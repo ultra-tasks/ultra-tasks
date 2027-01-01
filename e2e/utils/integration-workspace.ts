@@ -22,8 +22,14 @@ export const openIntegrationSetup = async (page: Page): Promise<void> => {
     .click();
 };
 
-/** Keep the source's configured destination and explicitly opt into supported writes. */
-export const finishIntegrationSetup = async (page: Page): Promise<void> => {
+/**
+ * Keep the source's configured destination and explicitly opt into supported writes,
+ * unless `isKeepDirections` leaves each field's default direction.
+ */
+export const finishIntegrationSetup = async (
+  page: Page,
+  { isKeepDirections = false } = {},
+): Promise<void> => {
   const setup = page.locator('integration-setup');
   await setup.getByRole('button', { name: 'Continue', exact: true }).click();
   await setup.locator('input[name="project-mode"]').nth(1).check();
@@ -32,6 +38,7 @@ export const finishIntegrationSetup = async (page: Page): Promise<void> => {
   await setup.locator('integration-fields select').first().waitFor();
   for (const select of await setup.locator('integration-fields select').all()) {
     if (
+      !isKeepDirections &&
       (await select.inputValue()) !== 'off' &&
       (await select.locator('option[value="both"]').count())
     )
@@ -39,6 +46,25 @@ export const finishIntegrationSetup = async (page: Page): Promise<void> => {
   }
   await setup.getByRole('button', { name: 'Save connection', exact: true }).click();
   await expect(setup).toBeHidden();
+};
+
+/** Adds items of the just connected source as tasks; `query` finds them there. */
+export const addFromSource = async (
+  page: Page,
+  query: string,
+  titles: string[],
+): Promise<void> => {
+  const source = page.locator('.source-browser');
+  await source.locator('input').first().fill(query);
+  await source.getByRole('button', { name: 'Search source', exact: true }).click();
+  for (const title of titles) {
+    await source
+      .locator('.integration-task')
+      .filter({ hasText: title })
+      .locator('input')
+      .check();
+  }
+  await source.getByRole('button', { name: /Add selected items/ }).click();
 };
 
 export const leaveIntegrations = async (page: Page): Promise<void> => {

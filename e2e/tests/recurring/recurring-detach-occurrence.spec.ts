@@ -94,7 +94,7 @@ test.describe('Recurring task: turn one future occurrence into a normal task (#1
     await expect(followingProjection).toHaveCount(1, { timeout: 15000 });
     await expect(detachedTask).toHaveCount(0);
     // A preview can't be dragged; its hover text points to the way out.
-    await expect(detachedProjection.locator('> div')).toHaveAttribute(
+    await expect(detachedProjection.getByRole('button')).toHaveAttribute(
       'title',
       /can't be moved.*Separate task/,
     );

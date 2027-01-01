@@ -25,7 +25,6 @@ const selectDateTimeLocale = async (
   optionText: RegExp,
 ): Promise<void> => {
   await page.goto('/#/config');
-  await page.locator(`${LOCALIZATION} collapsible`).waitFor({ state: 'visible' });
   await settingsPage.expandSection(LOCALIZATION);
   await page
     .locator(`${LOCALIZATION} mat-form-field`)

@@ -1,5 +1,6 @@
 import { type Page } from '@playwright/test';
 import { expect, test } from '../../fixtures/test.fixture';
+import { openGlobalAddTaskBar } from '../../utils/element-helpers';
 
 /**
  * A user reported that search from the add-task bar "does nothing" (screenshot
@@ -13,7 +14,7 @@ import { expect, test } from '../../fixtures/test.fixture';
 const openSearch = async (page: Page): Promise<void> => {
   const input = page.locator('add-task-bar.global .main-input');
   if (!(await input.isVisible())) {
-    await page.locator('.tour-addBtn').click();
+    await openGlobalAddTaskBar(page);
   }
   await expect(input).toBeVisible();
   const toggle = page.locator('add-task-bar.global .search-toggle-btn');
@@ -55,7 +56,7 @@ test.describe('Add-task-bar search', () => {
     // The click closed the bar: the search text must not start the next task.
     const bar = page.locator('add-task-bar.global');
     await expect(bar).toBeHidden();
-    await page.locator('.tour-addBtn').click();
+    await openGlobalAddTaskBar(page);
     await expect(bar.locator('.main-input')).toHaveValue('');
 
     // moved, not copied: the task is gone from its source project

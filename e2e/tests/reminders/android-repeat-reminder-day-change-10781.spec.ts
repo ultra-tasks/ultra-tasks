@@ -50,7 +50,7 @@ const createDailyTaskAt8 = async (
   await page.keyboard.press('i');
   await openRecurDialog(page);
   const scheduleDialog = await openRecurScheduleDialog(page);
-  const startTimeField = scheduleDialog.getByLabel('Time');
+  const startTimeField = scheduleDialog.locator('input[type="time"]');
   await startTimeField.fill('08:00');
   await startTimeField.blur();
   await scheduleDialog.locator('[data-test-id="schedule-submit-btn"]').click();

@@ -39,7 +39,7 @@ test.describe('Schedule: Shift-dropping a block', () => {
     workViewPage,
   }) => {
     await workViewPage.waitForTaskList();
-    await page.getByRole('menuitem', { name: 'Schedule', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'Calendar', exact: true }).click();
     // A day far enough ahead that no reminder pops up during the test.
     const col = page.locator('schedule-week .col:not(.end-of-day)[data-day]').last();
     const day = await col.getAttribute('data-day');

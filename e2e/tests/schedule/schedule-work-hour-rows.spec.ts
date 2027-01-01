@@ -9,7 +9,7 @@ test.describe('Schedule: the work-start and work-end rows', () => {
     await page.clock.setSystemTime(new Date('2026-06-15T12:00:00'));
     await page.reload();
     await workViewPage.waitForTaskList();
-    await page.getByRole('menuitem', { name: 'Schedule' }).click();
+    await page.getByRole('menuitem', { name: 'Calendar', exact: true }).click();
     await page.getByRole('button', { name: 'View Week' }).click();
   });
 

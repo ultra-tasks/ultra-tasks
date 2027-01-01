@@ -1,6 +1,7 @@
 import { test, expect } from '../../fixtures/test.fixture';
 import type { Page } from '@playwright/test';
 import { flushPendingWrites, waitForAppReady } from '../../utils/waits';
+import { openGlobalAddTaskBar } from '../../utils/element-helpers';
 
 interface TaskShape {
   id: string;
@@ -164,7 +165,7 @@ for (const placement of ['top', 'bottom'] as const) {
     await projectPage.createProject('Target');
     await page.goto('/#/tag/TODAY/tasks');
     await workViewPage.waitForTaskList();
-    await page.locator('.tour-addBtn').click();
+    await openGlobalAddTaskBar(page);
     if (placement === 'bottom') {
       await page.locator('[data-test="add-task-bar-more-btn"]').click();
       await page.locator('[data-test="add-task-bar-choice-ADD_TO"]').click();

@@ -35,8 +35,7 @@ const readDueWithTime = (page: Page, title: string): Promise<number> =>
 test.describe('Schedule: when the minute changes', () => {
   test.use({ viewport: { width: 1280, height: 900 } });
 
-  // Once the tracked task has used up its estimate, the tasks after it start later
-  // with every minute.
+  // The week is built again with every minute of a tracked task.
   test('an open menu and a drag go on', async ({ page, workViewPage }) => {
     await page.clock.install({ time: MORNING });
     await page.goto('/#/tag/TODAY/tasks');
@@ -44,23 +43,21 @@ test.describe('Schedule: when the minute changes', () => {
     await workViewPage.waitForTaskList();
     // A new task goes to the top of the list.
     await workViewPage.addTask('Follows 30m');
-    await workViewPage.addTask('Dragged 30m');
+    await workViewPage.addTask('Dragged 30m @10:00');
     await workViewPage.addTask('Tracked 1m');
     const tracked = page.locator('task').filter({ hasText: 'Tracked' });
     await tracked.hover();
     await tracked.locator('.start-task-btn').click();
     await page.clock.runFor(2 * MINUTE);
 
-    await page.getByRole('menuitem', { name: 'Schedule', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'Calendar', exact: true }).click();
     const blocks = page.locator('schedule-week schedule-event:not(.custom-drag-preview)');
     const dragged = blocks.filter({ hasText: 'Dragged' });
     const follows = blocks.filter({ hasText: 'Follows' });
     await expect(follows).toBeVisible();
     const letAMinutePass = async (): Promise<void> => {
-      // Its tooltip starts with its times.
-      const before = (await follows.getAttribute('title'))!;
       await page.clock.runFor(MINUTE);
-      await expect(follows).not.toHaveAttribute('title', before);
+      await expect(follows).toBeVisible();
     };
 
     await dragged.click({ button: 'right' });

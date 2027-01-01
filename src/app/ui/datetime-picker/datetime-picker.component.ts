@@ -68,9 +68,6 @@ const QUICK_ACCESS_ITEMS = [
   { id: 'nextMonth', icon: 'calendar_month', label: T.G.NEXT_MONTH },
 ] as const satisfies readonly { id: QuickAccessId; icon: string; label: string }[];
 
-/** `<input type="time">` only takes zero-padded hours. */
-const getFullHourStr = (hour: number): string => `${String(hour).padStart(2, '0')}:00`;
-
 @Component({
   selector: 'datetime-picker',
   standalone: true,
@@ -248,29 +245,29 @@ export class DateTimePickerComponent implements AfterViewInit {
     if (!this.selectedTime() && this.isInitValOnTimeFocus) {
       this.isInitValOnTimeFocus = false;
 
-      let targetTime: string;
-      let targetDate: Date | null = null;
-
+      const now = new Date();
+      const inAnHour = new Date(now);
+      inAnHour.setHours(inAnHour.getHours() + 1, 0, 0, 0);
       const selDate = this.selectedDate();
-      if (selDate) {
-        // A picked cell already names a logical day. Shifting its local midnight
-        // by the day-start offset would count it as the previous day.
-        if (getDbDateStr(selDate) === this._dateService.todayStr()) {
-          targetTime = getFullHourStr((new Date().getHours() + 1) % 24);
-        } else {
-          targetTime = DEFAULT_TIME;
-        }
-      } else {
-        // get current time +1h
-        const inAnHour = new Date();
-        inAnHour.setHours(inAnHour.getHours() + 1, 0, 0, 0);
-        targetTime = getFullHourStr(inAnHour.getHours());
-        targetDate = this.isLogicalDay()
-          ? new Date(inAnHour.getTime() - this._dateService.getStartOfNextDayDiffMs())
-          : new Date();
-      }
+      // A picked cell already names a logical day. Shifting its local midnight
+      // by the day-start offset would count it as the previous day.
+      const targetTime =
+        selDate && getDbDateStr(selDate) !== this._dateService.todayStr()
+          ? DEFAULT_TIME
+          : inAnHour.toTimeString().slice(0, 5);
 
-      if (targetDate) {
+      if (!selDate) {
+        let targetDate = now;
+        if (this.isLogicalDay()) {
+          targetDate = inAnHour;
+          // Invert the host's calendar-day shift using the local clock, including
+          // half-hour DST transitions where the next full hour becomes 02:30.
+          const hourMinutes = inAnHour.getHours() * 60;
+          const clockMinutes = hourMinutes + inAnHour.getMinutes();
+          if (clockMinutes * 60_000 < this._dateService.getStartOfNextDayDiffMs()) {
+            targetDate.setDate(targetDate.getDate() - 1);
+          }
+        }
         // mark as synced so the defaulted date doesn't pull the calendar back
         // from the month the user is browsing (#10528)
         this._lastSyncedDate = targetDate.getTime();

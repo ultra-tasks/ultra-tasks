@@ -1,5 +1,6 @@
 import { type Locator, type Page } from '@playwright/test';
 import { expect, test } from '../../fixtures/test.fixture';
+import { searchFor, searchResult } from '../../utils/search-helpers';
 
 /**
  * An archived task found through Search can be brought back from its details
@@ -22,11 +23,9 @@ const finishDay = async (page: Page): Promise<void> => {
 };
 
 const searchIncludingCompleted = async (page: Page, term: string): Promise<Locator> => {
-  await page.keyboard.press('Shift+F');
-  await expect(page).toHaveURL(/\/#\/search$/);
-  await page.locator('search-page .search-field input').fill(term);
+  await searchFor(page, term);
   await page.locator('search-page .include-completed-toggle input').check();
-  return page.locator('search-page mat-list-item').filter({ hasText: term });
+  return searchResult(page, term);
 };
 
 test.describe('Global Search: restore an archived task', () => {
@@ -63,6 +62,8 @@ test.describe('Global Search: restore an archived task', () => {
     // it opens and the restore leaves the archive asynchronously, so reopen it
     // until the archived copy is gone.
     await expect(async () => {
+      // Closes the search dialog of an earlier try.
+      await page.keyboard.press('Escape');
       await page.goto('/#/tag/TODAY/tasks');
       await workViewPage.waitForTaskList();
       const restoredResult = await searchIncludingCompleted(page, taskName);

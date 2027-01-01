@@ -249,7 +249,7 @@ test('a block drawn after a day-planned one keeps its time', async ({
   await expect(input).toBeFocused();
   // Ctrl+1 switches the open block to planning for the day.
   await input.press('Control+1');
-  await expect(placeholder.locator('.time mat-icon')).toHaveText('today');
+  await expect(placeholder.locator('.time mat-icon')).toHaveText('calendar_month');
 
   // Ctrl keeps the block mounted, so the next one reuses its editor.
   await page.keyboard.down('Control');

@@ -55,6 +55,7 @@ const seedTasks = (page: Page, projectId: string, tasks: SeedTask[]): Promise<vo
 
 const searchAndOpen = async (page: Page, term: string): Promise<void> => {
   await searchFor(page, term);
+  await page.locator('.include-completed-toggle input').check();
   await expect(searchResult(page, term)).toHaveCount(1);
   await searchResult(page, term).click();
 };

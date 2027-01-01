@@ -12,10 +12,9 @@ import { cssSelectors } from '../../constants/selectors';
  */
 
 const openFullscreenNote = async (page: Page): Promise<Locator> => {
-  const noteMarkdown = page
-    .locator(cssSelectors.DETAIL_PANEL)
-    .locator('inline-markdown')
-    .first();
+  const panel = page.locator(cssSelectors.DETAIL_PANEL);
+  await panel.getByRole('button', { name: 'Description' }).click();
+  const noteMarkdown = panel.locator('inline-markdown').first();
   await noteMarkdown.hover();
   await noteMarkdown
     .locator('button')
