@@ -151,6 +151,27 @@ jobs:
           kill "$pid"
           wait "$pid" || true
           npm run quiet -- tauri:smoke:assistant-access "$app/Contents/MacOS/$executable"
+      - name: Reopen the macOS account profile from a plain launch
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          app="$RUNNER_TEMP/Ultra Tasks Tauri.app"
+          root="$HOME/Library/Application Support/app.ultratasks.tauri"
+          stores="$HOME/Library/WebKit/app.ultratasks.tauri/WebsiteDataStore"
+          # Opens the app the way the Dock does and says whether it used the account's web data.
+          opened_account() {
+            rm -rf "$stores"
+            open -n "$app" --args "$@"
+            sleep 15
+            pkill -f "$app/Contents/MacOS/" || { echo "The app is not running" >&2; exit 1; }
+            sleep 3
+            if [ -d "$stores" ]; then echo yes; else echo no; fi
+          }
+          test ! -e "$root/account-webview/store-id"
+          test "$(opened_account)" = no
+          test "$(opened_account --account-sync)" = yes
+          test "$(opened_account)" = yes
+          test "$(opened_account --local-profile)" = no
       - name: Upload candidate packages
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

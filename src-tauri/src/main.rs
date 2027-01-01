@@ -58,10 +58,7 @@ fn main() {
                 None
             };
 
-            let account_window = account_launch
-                .as_ref()
-                .map(|launch| launch.configure(app))
-                .transpose()?;
+            let account_window = account_launch.configure(app)?;
             let account_sync = account_window.is_some();
             // Each profile has its own tasks, so a key for one never opens the other.
             let assistant_settings = match &account_window {
