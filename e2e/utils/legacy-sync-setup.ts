@@ -7,8 +7,11 @@ import { openSyncSetup } from './open-sync-setup';
  * provider regression suites exercise the returning-connection path instead.
  * The app captures the action normally, preserving tasks and operation history.
  */
-export const restoreSavedSuperSyncConnection = async (page: Page): Promise<boolean> => {
-  const result = await page.evaluate(async () => {
+export const restoreSavedLegacyConnection = async (
+  page: Page,
+  targetProvider: 'SuperSync' | 'Dropbox',
+): Promise<boolean> => {
+  const result = await page.evaluate(async (provider) => {
     type State = {
       globalConfig: { sync: { syncProvider: string | null; isEnabled: boolean } };
     };
@@ -21,7 +24,7 @@ export const restoreSavedSuperSyncConnection = async (page: Page): Promise<boole
     if (!store) return null; // Released clients retain the original provider picker.
     let sync!: State['globalConfig']['sync'];
     store.subscribe((state) => (sync = state.globalConfig.sync)).unsubscribe();
-    if (sync.syncProvider === 'SuperSync') return null;
+    if (sync.syncProvider === provider) return null;
     if (sync.isEnabled) throw new Error('Disconnect the current sync provider first.');
     const db = await new Promise<IDBDatabase>((resolve, reject) => {
       const request = indexedDB.open('SUP_OPS');
@@ -37,7 +40,7 @@ export const restoreSavedSuperSyncConnection = async (page: Page): Promise<boole
     store.dispatch({
       type: '[Global Config] Update Global Config Section',
       sectionKey: 'sync',
-      sectionCfg: { syncProvider: 'SuperSync', isEnabled: false },
+      sectionCfg: { syncProvider: provider, isEnabled: false },
       isSkipSnack: true,
       meta: {
         isPersistent: true,
@@ -47,49 +50,55 @@ export const restoreSavedSuperSyncConnection = async (page: Page): Promise<boole
       },
     });
     return { previousSeq };
-  });
+  }, targetProvider);
   if (!result) return false;
   await expect
     .poll(
       () =>
-        page.evaluate(async (previousSeq) => {
-          const db = await new Promise<IDBDatabase>((resolve, reject) => {
-            const request = indexedDB.open('SUP_OPS');
-            request.onsuccess = () => resolve(request.result);
-            request.onerror = () => reject(request.error);
-          });
-          try {
-            return await new Promise<boolean>((resolve, reject) => {
-              const request = db
-                .transaction('ops')
-                .objectStore('ops')
-                .openCursor(IDBKeyRange.lowerBound(previousSeq, true));
-              request.onsuccess = () => {
-                const cursor = request.result;
-                if (!cursor) return resolve(false);
-                const op = cursor.value.op;
-                const rawPayload = op.p ?? op.payload;
-                const payload = rawPayload?.actionPayload ?? rawPayload;
-                if (
-                  (op.e ?? op.entityType) === 'GLOBAL_CONFIG' &&
-                  payload?.sectionKey === 'sync' &&
-                  payload?.sectionCfg?.syncProvider === 'SuperSync' &&
-                  payload?.sectionCfg?.isEnabled === false
-                )
-                  return resolve(true);
-                cursor.continue();
-              };
+        page.evaluate(
+          async ({ previousSeq, provider }) => {
+            const db = await new Promise<IDBDatabase>((resolve, reject) => {
+              const request = indexedDB.open('SUP_OPS');
+              request.onsuccess = () => resolve(request.result);
               request.onerror = () => reject(request.error);
             });
-          } finally {
-            db.close();
-          }
-        }, result.previousSeq),
+            try {
+              return await new Promise<boolean>((resolve, reject) => {
+                const request = db
+                  .transaction('ops')
+                  .objectStore('ops')
+                  .openCursor(IDBKeyRange.lowerBound(previousSeq, true));
+                request.onsuccess = () => {
+                  const cursor = request.result;
+                  if (!cursor) return resolve(false);
+                  const op = cursor.value.op;
+                  const rawPayload = op.p ?? op.payload;
+                  const payload = rawPayload?.actionPayload ?? rawPayload;
+                  if (
+                    (op.e ?? op.entityType) === 'GLOBAL_CONFIG' &&
+                    payload?.sectionKey === 'sync' &&
+                    payload?.sectionCfg?.syncProvider === provider &&
+                    payload?.sectionCfg?.isEnabled === false
+                  )
+                    return resolve(true);
+                  cursor.continue();
+                };
+                request.onerror = () => reject(request.error);
+              });
+            } finally {
+              db.close();
+            }
+          },
+          { previousSeq: result.previousSeq, provider: targetProvider },
+        ),
       { timeout: 10000 },
     )
     .toBe(true);
   return true;
 };
+
+export const restoreSavedSuperSyncConnection = (page: Page): Promise<boolean> =>
+  restoreSavedLegacyConnection(page, 'SuperSync');
 
 /** Follow the production disconnect/save/reopen flow before changing providers. */
 export const disconnectBeforeProviderSwitch = async (

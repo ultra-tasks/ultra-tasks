@@ -111,7 +111,11 @@ describe('DialogEditTaskRepeatCfgComponent', () => {
       'deleteTaskRepeatCfg',
       'deleteTaskRepeatCfgWithDialog',
       'detachTaskRepeatCfgInstance',
+      'canCompleteTaskRepeatCfgInstance',
+      'completeTaskRepeatCfgInstance',
     ]);
+    mockTaskRepeatCfgService.canCompleteTaskRepeatCfgInstance.and.resolveTo(false);
+    mockTaskRepeatCfgService.completeTaskRepeatCfgInstance.and.resolveTo(true);
     mockDateService = jasmine.createSpyObj('DateService', [
       'todayStr',
       'getLogicalTodayDate',
@@ -193,6 +197,20 @@ describe('DialogEditTaskRepeatCfgComponent', () => {
 
   afterEach(() => {
     TestBed.resetTestingModule();
+  });
+
+  it('completes a specific occurrence by ID and closes only on success', async () => {
+    const fixture = await setupTestBed({
+      repeatCfg: mockRepeatCfg,
+      targetDate: '2026-06-10',
+    });
+    fixture.componentInstance.canCompleteInstance.set(true);
+    await fixture.componentInstance.completeInstance();
+    expect(mockTaskRepeatCfgService.completeTaskRepeatCfgInstance).toHaveBeenCalledWith(
+      mockRepeatCfg.id,
+      '2026-06-10',
+    );
+    expect(mockDialogRef.close).toHaveBeenCalled();
   });
 
   it('keeps Day of month selected after switching from an Nth weekday (#8886)', async () => {

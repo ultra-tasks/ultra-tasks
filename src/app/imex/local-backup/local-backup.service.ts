@@ -565,8 +565,8 @@ export class LocalBackupService {
     return true;
   }
 
-  // Returns true when a backup was actually written, false when the A3 guard
-  // skipped it (so the caller knows whether to advance the last-backup time).
+  // Returns true when the primary slot holds the current snapshot, whether written
+  // or already present, false when a guard prevented the write.
   private async _backupAndroid(data: AppDataComplete): Promise<boolean> {
     // Read the existing primary slot directly (NOT via _loadAndroidDbValueSafe): on the
     // write path a read failure is ambiguous — we can't tell "no backup yet" from
@@ -585,6 +585,11 @@ export class LocalBackupService {
     if (this._guardNearEmptyOverwrite(data, existing, 'Android')) {
       return false;
     }
+    const json = JSON.stringify(data);
+    // Keep the older generation: rotating identical data would replace it.
+    if (existing === json) {
+      return true;
+    }
     if (
       existing &&
       !(await this._keepPrevSlot(
@@ -595,15 +600,14 @@ export class LocalBackupService {
     ) {
       await this._nativeDbSave(ANDROID_DB_KEY_PREV, existing);
     }
-    const json = JSON.stringify(data);
     // Size only, never content (core/log rule 9) — lands in shared log exports.
     Log.log(`LocalBackupService: writing Android backup (${json.length} chars)`);
     await this._nativeDbSave(ANDROID_DB_KEY, json);
     return true;
   }
 
-  // Returns true when a backup was actually written, false when the A3 guard
-  // skipped it or the write failed.
+  // Returns true when the primary slot holds the current snapshot, whether written
+  // or already present, false when a guard prevented the write or it failed.
   private async _backupIOS(data: AppDataComplete): Promise<boolean> {
     // Read the existing primary slot in a way that distinguishes "no backup yet"
     // from "unreadable" (#8414): on the write path a read failure is ambiguous —
@@ -624,6 +628,11 @@ export class LocalBackupService {
       return false;
     }
     try {
+      const json = JSON.stringify(data);
+      // Unchanged since the last backup: preserve the previous file.
+      if (existing === json) {
+        return true;
+      }
       if (
         existing &&
         !(await this._keepPrevSlot(
@@ -634,7 +643,7 @@ export class LocalBackupService {
       ) {
         await this._writeIOSFile(IOS_BACKUP_PREV_FILENAME, existing);
       }
-      await this._writeIOSFile(IOS_BACKUP_FILENAME, JSON.stringify(data));
+      await this._writeIOSFile(IOS_BACKUP_FILENAME, json);
       Log.log('iOS backup saved successfully');
       return true;
     } catch (error) {

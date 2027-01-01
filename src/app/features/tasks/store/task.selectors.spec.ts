@@ -1915,18 +1915,15 @@ describe('selectTasksWithDueTimeForDay', () => {
         repeatCfgId,
         isDone,
       });
-      const state = taskAdapter.setAll(
-        [
-          mk('a', 'cfgB', false),
-          mk('b', 'cfgB', false),
-          mk('c', 'cfgA', false),
-          mk('d', 'cfgDone', true),
-          mk('e', undefined, false),
-        ],
-        taskAdapter.getInitialState(),
-      ) as TaskState;
+      const tasks = [
+        mk('a', 'cfgB', false),
+        mk('b', 'cfgB', false),
+        mk('c', 'cfgA', false),
+        mk('d', 'cfgDone', true),
+        mk('e', undefined, false),
+      ];
 
-      expect(fromSelectors.selectRepeatCfgIdsWithUndoneInstance.projector(state)).toEqual(
+      expect(fromSelectors.selectRepeatCfgIdsWithUndoneInstance.projector(tasks)).toEqual(
         ['cfgA', 'cfgB'],
       );
     });

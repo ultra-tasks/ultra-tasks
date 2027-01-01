@@ -27,6 +27,7 @@ import { getTaskPriority } from '../../tasks/task-priority.const';
 import { selectConfigFeatureState } from '../../config/store/global-config.reducer';
 import { TimeTrackingConfig } from '../../config/global-config.model';
 import { getRepeatableTaskIdDay } from '../get-repeatable-task-id.util';
+import { isRepeatInstanceFinishedEarly } from '../get-newest-repeat-instance.util';
 
 const _sameStringSet = (a: readonly string[], b: readonly string[]): boolean => {
   if (a.length !== b.length) {
@@ -240,7 +241,11 @@ export class TaskRepeatCleanupEffects {
               //   ones can be reaped once a newer one exists (#7977).
               const tasksByKey = new Map<string, TaskWithSubTasks[]>();
               for (const task of repeatableTasks) {
-                if (task.parentId || !task.repeatCfgId) {
+                if (
+                  task.parentId ||
+                  !task.repeatCfgId ||
+                  isRepeatInstanceFinishedEarly(task, todayStr)
+                ) {
                   continue;
                 }
                 let key = `${task.repeatCfgId}|${getDbDateStr(task.created)}`;

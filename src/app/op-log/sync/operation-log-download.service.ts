@@ -7,7 +7,7 @@ import {
 } from '@sp/sync-core';
 import { OperationLogStoreService } from '../persistence/operation-log-store.service';
 import { LockService } from './lock.service';
-import { Operation, VectorClock } from '../core/operation.types';
+import { Operation, OpType, VectorClock } from '../core/operation.types';
 import { mergeVectorClocks } from '../../core/util/vector-clock';
 import { OpLog } from '../../core/log';
 import {
@@ -32,7 +32,10 @@ import {
   buildDecryptFailureLogArgs,
   readPayloadSaltKey,
 } from './operation-decrypt-failure-log.util';
-import { DecryptNoPasswordError } from '../core/errors/sync-errors';
+import {
+  DecryptNoPasswordError,
+  NetworkUnavailableSPError,
+} from '../core/errors/sync-errors';
 import { assertOpsEncryptedWhenExpected } from './assert-ops-encryption-expected';
 import { SuperSyncStatusService } from './super-sync-status.service';
 import { DownloadResult } from '../core/types/sync-results.types';
@@ -294,6 +297,7 @@ export class OperationLogDownloadService implements OnDestroy {
     );
 
     const allNewOps: Operation[] = [];
+    const completeRepairPrefixIds: string[] = [];
     const allOpClocks: import('../core/operation.types').VectorClock[] = [];
     let downloadFailed = false;
     // Set when a bounds check stops the download early with more left on the
@@ -337,6 +341,16 @@ export class OperationLogDownloadService implements OnDestroy {
       const lastServerSeq = forceFromSeq0
         ? 0
         : await this._getTrustedCursor(syncProvider);
+      // An incremental contiguous server sequence proves the ordinary payloads
+      // leading to a repair were delivered. Own-client exclusion or pruning
+      // can leave gaps; those deliberately do not qualify.
+      let contiguousPrefix =
+        syncProvider.providerMode === 'superSyncOps' &&
+        lastServerSeq > 0 &&
+        !forceFromSeq0 &&
+        !options?.includeOwnAndAppliedOps
+          ? lastServerSeq
+          : undefined;
       // Raw-rebuild mode: an empty applied set disables the duplicate filter
       // below; a missing clientId makes the server include this client's own ops.
       const appliedOpIds = options?.includeOwnAndAppliedOps
@@ -361,12 +375,10 @@ export class OperationLogDownloadService implements OnDestroy {
       // gate is an allowlist: a future provider mode must opt in explicitly
       // rather than inherit a filter nobody reasoned about for it.
       // Keyed on the CALLER'S intent, never on `forceFromSeq0` alone: that flag
-      // is also set for a provider switch (`SyncWrapperService`), whose whole
-      // point is a fresh state comparison that reaches the conflict gate. A
-      // switch back to a previously-used SuperSync account carries a non-zero
-      // cursor for that provider and a local clock inherited from the other
-      // one, so filtering there would silently drop the server's history, skip
-      // the dialog, and let this device upload its divergent state.
+      // is also set for a switch of provider or account (`SyncWrapperService`). Joining an
+      // account needs its whole history. A return to a previously-used account
+      // discards this result and asks which side to keep, whatever it holds
+      // (`SyncLocalStateService.assertNoReturnToKnownAccount`, #12690).
       //
       // File-based providers (#10119) return their WHOLE op buffer (up to
       // MAX_RECENT_OPS) on every download, so after compaction an old remote op
@@ -519,6 +531,8 @@ export class OperationLogDownloadService implements OnDestroy {
           // dropping them here would lose them silently. 0 disables the filter
           // for the rest of this download (every real serverSeq is >= 1).
           deliveredUpToSeq = 0;
+          contiguousPrefix = undefined;
+          completeRepairPrefixIds.length = 0;
           reDeliveredCount = 0; // pre-reset skips belong to the discarded epoch
           // The checkpoint belongs to the old epoch too (and the re-download
           // may itself be cut off before the end-of-run clear).
@@ -587,6 +601,22 @@ export class OperationLogDownloadService implements OnDestroy {
           if (response.ops.some((serverOp) => serverOp.op.isPayloadEncrypted)) {
             sawEncryptedOp = true;
           }
+        }
+
+        // Keep proof only for a genuinely consecutive server prefix, not
+        // for a snapshot optimization or an unobserved sequence interval.
+        for (const { serverSeq, op } of response.ops) {
+          if (contiguousPrefix === undefined || serverSeq !== contiguousPrefix + 1) {
+            contiguousPrefix = undefined;
+            break;
+          }
+          if (
+            op.opType === OpType.Repair &&
+            op.repairBaseServerSeq === contiguousPrefix
+          ) {
+            completeRepairPrefixIds.push(op.id);
+          }
+          contiguousPrefix = serverSeq;
         }
 
         // Filter already applied ops
@@ -847,6 +877,15 @@ export class OperationLogDownloadService implements OnDestroy {
             'OperationLogDownloadService: Server migration detected - empty server with synced ops. ' +
               'Full state upload will be required.',
           );
+        } else if (lastServerSeq > 0 && syncProvider.assertStorageAnswers) {
+          // This device has synced here, but compaction removed those ops. A server
+          // that is down can look empty too (#12876), and starting over from 0 would
+          // have the next sync ask the user which data to keep.
+          await syncProvider.assertStorageAnswers();
+          const freshCheck = await syncProvider.downloadOps(0, undefined, 1);
+          if (freshCheck.latestSeq !== 0) {
+            throw new NetworkUnavailableSPError('The server came back during this sync.');
+          }
         }
       }
 
@@ -910,6 +949,7 @@ export class OperationLogDownloadService implements OnDestroy {
       failedFileCount: 0,
       needsFullStateUpload,
       latestServerSeq: checkpointSeq ?? finalLatestSeq,
+      ...(completeRepairPrefixIds.length ? { completeRepairPrefixIds } : {}),
       // Include all op clocks when force downloading from seq 0
       ...(forceFromSeq0 && allOpClocks.length > 0 ? { allOpClocks } : {}),
       // Include snapshot vector clock when snapshot optimization was used

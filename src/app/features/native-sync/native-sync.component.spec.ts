@@ -32,6 +32,7 @@ import { SyncWrapperService } from '../../imex/sync/sync-wrapper.service';
 import { DateService } from '../../core/date/date.service';
 import { ShareService } from '../../core/share/share.service';
 import { getAllEnv } from '../../util/env';
+import { IS_ONLINE$ } from '../../util/is-online.token';
 import { environment as appEnvironment } from '../../../environments/environment';
 import { CalendarPublicationService } from '../integrations/calendar-publication.service';
 import { ProjectService } from '../project/project.service';
@@ -127,9 +128,11 @@ describe('NativeSyncComponent', () => {
   let router: { navigateByUrl: jasmine.Spy };
   let share: { copyToClipboard: jasmine.Spy };
   let fixture: ComponentFixture<NativeSyncComponent>;
+  let online$: BehaviorSubject<boolean>;
 
   const configure = async (): Promise<void> => {
     native = createNative();
+    online$ = new BehaviorSubject(true);
     accountLogin = {
       active: signal(false),
       completing: signal(false),
@@ -164,6 +167,7 @@ describe('NativeSyncComponent', () => {
         { provide: MatDialog, useValue: {} },
         { provide: Store, useValue: { selectSignal: () => signal([]) } },
         { provide: NativeSyncService, useValue: native },
+        { provide: IS_ONLINE$, useValue: online$ },
         { provide: NativeAccountLoginService, useValue: accountLogin },
         { provide: StateSnapshotService, useValue: {} },
         { provide: DateService, useValue: {} },
@@ -1088,6 +1092,18 @@ describe('NativeSyncComponent', () => {
       await settle();
       expect(announcement()).toBe('Offline — changes saved on this device');
       native.offline.set(false);
+      await settle();
+      expect(announcement()).toBe('Up to date');
+    });
+
+    it('announces actual browser connectivity changes independently of the engine', async () => {
+      signIn();
+      await render();
+      expect(native.offline()).toBeFalse();
+      online$.next(false);
+      await settle();
+      expect(announcement()).toBe('Offline — changes saved on this device');
+      online$.next(true);
       await settle();
       expect(announcement()).toBe('Up to date');
     });

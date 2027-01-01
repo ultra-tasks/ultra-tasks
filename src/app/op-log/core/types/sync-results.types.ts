@@ -39,6 +39,8 @@ export interface DownloadResultBase {
    * This ensures localStorage and IndexedDB stay in sync even if the app crashes.
    */
   latestServerSeq?: number;
+  /** REPAIRs whose complete incremental server prefix was delivered without sequence gaps. */
+  completeRepairPrefixIds?: string[];
   /**
    * All operation clocks seen during download, INCLUDING duplicates that were filtered out.
    * This is populated when forceFromSeq0 is true, allowing callers to rebuild their
@@ -323,7 +325,8 @@ export type DownloadOutcome =
        * failure to ship existing state does (validation failed, no client id).
        * A server that is no longer empty means someone seeded it, so a base
        * state exists and the ordinary upload proceeds; blocking it there would
-       * strand the cycle with the client's ops still pending (#9932).
+       * strand the cycle with the client's ops still pending (#9932). A sync file
+       * that is back again does reach here, so the next cycle reads it (#12876).
        */
       kind: 'server_migration_skipped';
     }

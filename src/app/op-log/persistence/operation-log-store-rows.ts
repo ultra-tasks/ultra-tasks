@@ -117,7 +117,12 @@ export interface LegacyTerminalRemoteFailuresMigrationEntry {
   version: number;
 }
 
+export interface FileSnapshotAdoptedEntry {
+  adopted: true;
+}
+
 export type OpLogMetaEntry =
+  | FileSnapshotAdoptedEntry
   | FullStateOpsMetaEntry
   | RawRebuildIncompleteEntry
   | RawRebuildRecoveryEntry

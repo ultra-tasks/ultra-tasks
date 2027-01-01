@@ -1,3 +1,4 @@
+import { SnackService } from '../../../core/snack/snack.service';
 import {
   afterNextRender,
   ChangeDetectionStrategy,
@@ -539,6 +540,22 @@ export class DialogEditTaskRepeatCfgComponent {
   formGroupBehaviour = signal(new UntypedFormGroup({}));
   tagSuggestions = toSignal(this._tagService.tagsNoMyDayAndNoList$, { initialValue: [] });
   canRemoveInstance = signal<boolean>(false);
+  canCompleteInstance = signal(false);
+  isCompletingInstance = signal(false);
+  readonly isCompleteInstanceDisabled = computed(
+    () => this._hasUserEdits() || this.isCompletingInstance(),
+  );
+  completeInstanceButtonText = computed(() => {
+    const day = this._data.targetDate;
+    return this._translateService.instant(T.F.TASK_REPEAT.F.COMPLETE_EARLY_FOR_DATE, {
+      date: day
+        ? formatMonthDay(
+            dateStrToUtcDate(day),
+            this._dateTimeFormatService.currentLocale(),
+          )
+        : '',
+    });
+  });
   skipInstanceButtonText = computed(() => {
     if (!this._data.targetDate) {
       return this._translateService.instant(T.F.TASK_REPEAT.F.SKIP_INSTANCE);
@@ -1186,6 +1203,38 @@ export class DialogEditTaskRepeatCfgComponent {
     return formatMonthDay(date, this._dateTimeFormatService.currentLocale());
   }
 
+  async completeInstance(): Promise<void> {
+    const repeatCfgId = this._data.repeatCfg?.id;
+    const day = this._data.targetDate;
+    if (
+      !repeatCfgId ||
+      !day ||
+      !this.canCompleteInstance() ||
+      this._hasUserEdits() ||
+      this.isCompletingInstance()
+    )
+      return;
+    this.isCompletingInstance.set(true);
+    try {
+      if (
+        await this._taskRepeatCfgService.completeTaskRepeatCfgInstance(repeatCfgId, day)
+      ) {
+        this.close();
+        return;
+      }
+      this.canCompleteInstance.set(false);
+      this._injector
+        .get(SnackService)
+        .open({ msg: T.F.TASK_REPEAT.F.COMPLETE_EARLY_UNAVAILABLE, type: 'WARNING' });
+    } catch {
+      this._injector
+        .get(SnackService)
+        .open({ msg: T.F.TASK_REPEAT.F.COMPLETE_EARLY_UNAVAILABLE, type: 'ERROR' });
+    } finally {
+      this.isCompletingInstance.set(false);
+    }
+  }
+
   private _checkCanRemoveInstance(): void {
     if (!this._data.targetDate) {
       this.canRemoveInstance.set(false);
@@ -1194,5 +1243,12 @@ export class DialogEditTaskRepeatCfgComponent {
     const todayStr = this._dateService.todayStr();
     const isTargetTodayOrPast = this._data.targetDate <= todayStr;
     this.canRemoveInstance.set(!isTargetTodayOrPast);
+    const cfgId = this._data.repeatCfg?.id;
+    if (cfgId && !isTargetTodayOrPast) {
+      void this._taskRepeatCfgService
+        .canCompleteTaskRepeatCfgInstance(cfgId, this._data.targetDate)
+        .then((canComplete) => this.canCompleteInstance.set(canComplete))
+        .catch(() => this.canCompleteInstance.set(false));
+    }
   }
 }

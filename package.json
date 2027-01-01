@@ -391,7 +391,8 @@
       "minimatch": "3.1.5"
     },
     "@angular/build": {
-      "undici": "7.30.2"
+      "undici": "7.30.2",
+      "vite": "8.3.7"
     },
     "node-gyp": {
       "undici": "6.29.1"
@@ -406,6 +407,9 @@
     },
     "karma": {
       "qs": "6.16.2"
+    },
+    "@angular/cli": {
+      "zod": "4.6.7"
     }
   },
   "optionalDependencies": {

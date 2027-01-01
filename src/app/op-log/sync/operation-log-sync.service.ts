@@ -684,19 +684,18 @@ export class OperationLogSyncService {
       );
       const outcome =
         await this.serverMigrationService.handleServerMigration(syncProvider);
-      // #9932: blocking this cycle's upload is right only when this client HAS
-      // state that failed to ship AND the server still holds no base state for
-      // the ordinary ops that would follow (see `server_migration_skipped` in
-      // DownloadOutcome). Only these two reasons are that case.
-      //
-      // `server_not_empty` is NOT: the fresh check found that someone seeded the
-      // server meanwhile, so a base state exists and the ordinary path applies —
-      // blocking there strands a cycle for nothing, and the client reports
-      // not-in-sync with its ops still pending. `empty_state` has nothing to
-      // ship at all. Both fall through to the ordinary upload, as before #9932.
+      // #9932: block this cycle's upload only while this client HAS state to ship
+      // and the server holds no base state for ordinary ops. `empty_state` has
+      // nothing to ship. `server_not_empty`: someone seeded the server meanwhile,
+      // so the ordinary upload applies. But a sync file that is back again (#12876)
+      // must be read first. The next sync does that; going on from cursor 0 would
+      // ask the user to replace it.
       const seedingFailed =
         outcome.kind === 'skipped' &&
-        (outcome.reason === 'validation_failed' || outcome.reason === 'no_client_id');
+        (outcome.reason === 'validation_failed' ||
+          outcome.reason === 'no_client_id' ||
+          (outcome.reason === 'server_not_empty' &&
+            result.providerMode === 'fileSnapshotOps'));
       if (seedingFailed) {
         OpLog.warn(
           `OperationLogSyncService: Server-reset seeding created no SYNC_IMPORT (${outcome.reason}).`,
@@ -1003,6 +1002,11 @@ export class OperationLogSyncService {
           };
     }
 
+    await this.syncLocalStateService.assertNoReturnToKnownAccount(
+      syncProvider,
+      result,
+      options,
+    );
     if (result.newOps.length === 0) {
       // FIX I.2: Pre-op-log client with meaningful data on empty server. It can't
       // upload (isWhollyFreshClient blocks it), server migration won't trigger
@@ -1046,9 +1050,7 @@ export class OperationLogSyncService {
       OpLog.normal(
         'OperationLogSyncService: No new remote operations to process after download.',
       );
-      // IMPORTANT: Persist lastServerSeq even when no ops - keeps client in sync with server.
-      // This is safe because we're not storing any ops, so there's no risk of localStorage
-      // getting ahead of IndexedDB.
+      // Safe without ops: localStorage cannot get ahead of IndexedDB.
       if (result.latestServerSeq !== undefined) {
         await syncProvider.setLastServerSeq(result.latestServerSeq);
       }
@@ -1104,15 +1106,8 @@ export class OperationLogSyncService {
     // 3. Client B uploads its pending local ops (now invalid)
     // 4. Client A silently filters them → both show "in sync" but no data exchanges
     //
-    // By checking BEFORE processing, we give the user a choice:
-    // - USE_REMOTE: discard local ops, apply the remote SYNC_IMPORT
-    // - USE_LOCAL: force upload local state (overriding remote)
-    // ─────────────────────────────────────────────────────────────────────────
-    // Flush in-flight captured ops before reading pending state. Without this,
-    // an op enqueued in OperationCaptureService but not yet drained to
-    // IndexedDB would be invisible to getUnsynced(), the gate would silently
-    // accept the import, and SyncImportFilterService would then discard the
-    // just-landed op as CONCURRENT.
+    // Prompt before apply, and flush captured ops before checking pending work:
+    // otherwise a just-landed, not-yet-persisted edit could be discarded.
     const incomingConflict =
       await this.syncImportConflictGateService.checkIncomingFullStateConflict(
         result.newOps,
@@ -1121,6 +1116,7 @@ export class OperationLogSyncService {
           // Pre-download snapshot from the orchestrator (falls back to a live read here,
           // which is correct on this path: no ops are persisted until processRemoteOps).
           isNeverSynced: options?.isNeverSynced,
+          completeRepairPrefixIds: result.completeRepairPrefixIds,
         },
       );
     let startupOpIdsToDiscard: string[] = [];
@@ -1176,7 +1172,10 @@ export class OperationLogSyncService {
         repairBaseServerSeq: result.latestServerSeq,
         rebaseKeptTimeDeltas: syncProvider.providerMode === 'superSyncOps',
         ignoredLocalFullStateOpIds: options?.ignoredLocalFullStateOpIds,
-        conflictRecheck: { isNeverSynced: options?.isNeverSynced },
+        conflictRecheck: {
+          isNeverSynced: options?.isNeverSynced,
+          completeRepairPrefixIds: result.completeRepairPrefixIds,
+        },
         fenceEpoch: options?.fenceEpoch,
         ...(incomingConflict.deferredRepairOpId
           ? { deferredRepairOpId: incomingConflict.deferredRepairOpId }
@@ -1266,11 +1265,8 @@ export class OperationLogSyncService {
     }
 
     // IMPORTANT: Persist lastServerSeq AFTER ops are stored in IndexedDB.
-    // This ensures localStorage and IndexedDB stay in sync. If we crash before this point,
-    // lastServerSeq won't be updated, and the client will re-download the ops on next sync.
-    // This is the correct behavior - better to re-download than to skip ops.
-    // A version/migration block keeps the cursor behind the blocked op so it is
-    // re-downloaded and retried after an app update instead of skipped forever.
+    // If we crash before this point, the client re-downloads the ops on the next sync.
+    // A version/migration block also keeps it behind, to retry after an app update.
     if (processResult.deferredRepairHealFailed) {
       // The substitute local heal after deferring an incoming REPAIR failed:
       // state is still invalid and the deferred snapshot is the one known fix.
@@ -1318,6 +1314,7 @@ export class OperationLogSyncService {
       conflictRecheck?: {
         isNeverSynced?: boolean;
         preCapturedPendingOps?: OperationLogEntry[];
+        completeRepairPrefixIds?: readonly string[];
       };
       /** Sync epoch captured at cycle start (#9074); fences the apply. */
       fenceEpoch?: number;
@@ -1329,10 +1326,8 @@ export class OperationLogSyncService {
     let preApplyFullStateConflict: IncomingFullStateConflictGateResult | undefined;
     let preApplyRepairDeferred = false;
     let deferredRepairHealFailed = false;
-    // Drop the deferred repair, then treat the rest of the batch as ordinary
-    // remote ops. The snapshot is not lost work: this client already applies
-    // every op the repair was built from, so only the correction itself is
-    // skipped — and the post-apply validation below recomputes that locally.
+    // The gate verifies the deferred repair's prefix is held. Replay the rest
+    // of the batch and recompute the correction in post-apply validation.
     const opsToProcess = options?.deferredRepairOpId
       ? remoteOps.filter((op) => op.id !== options.deferredRepairOpId)
       : remoteOps;
@@ -1346,6 +1341,8 @@ export class OperationLogSyncService {
                 {
                   isNeverSynced: conflictRecheck.isNeverSynced,
                   preCapturedPendingOps: conflictRecheck.preCapturedPendingOps,
+                  repairPrefixOps: opsToProcess,
+                  completeRepairPrefixIds: conflictRecheck.completeRepairPrefixIds,
                 },
               );
             for (const opId of conflict.discardablePendingOpIds) {
@@ -1450,25 +1447,24 @@ export class OperationLogSyncService {
     };
   }
 
-  /**
-   * Body of the exclusive file-snapshot hydration section: hydrates the remote
-   * snapshot while user actions are deferred, persists the buffered intents on
-   * top of it, and replays their archive side effects. Runs inside
-   * `writeFlushService.flushThenRunExclusive` — no other op-log writer can
-   * interleave.
-   */
+  /** Read-only cutoff callback may retry; projection starts only after the cutoff is stable. */
   async applyNativeSnapshot(
     prepare: () => Promise<{
       snapshotState: Record<string, unknown>;
       nativeBaseline: { id: string; data: unknown };
     }>,
+    readBeforeCutoff: () => Promise<void>,
   ): Promise<void> {
-    await this.writeFlushService.flushThenRunExclusive(async () => {
-      const initial = new Set(
-        (await this.opLogStore.getUnsynced()).map((entry) => entry.op.id),
-      );
-      await this._hydrateSnapshotExclusive({}, initial, [], null, undefined, prepare);
-    });
+    let initial = new Set<string>();
+    await this.writeFlushService.flushThenRunExclusive(
+      () => this._hydrateSnapshotExclusive({}, initial, [], null, undefined, prepare),
+      async () => {
+        initial = new Set(
+          (await this.opLogStore.getUnsynced()).map((entry) => entry.op.id),
+        );
+        await readBeforeCutoff();
+      },
+    );
   }
   private async _hydrateSnapshotExclusive(
     result: {

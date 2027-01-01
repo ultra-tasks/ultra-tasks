@@ -36,7 +36,7 @@ export type PlannedTaskSlice = Pick<
  * parent is already in Today, which the action cannot know), for bulk plans, or
  * when the plan changes nothing.
  */
-const declarePlanForToday = (
+export const declarePlanForToday = (
   task: PlannedTaskSlice | undefined,
   props: {
     taskIds: string[];
@@ -509,6 +509,8 @@ export const TaskSharedActions = createActionGroup({
       parentTaskMap?: { [taskId: string]: string | undefined };
       isShowSnack?: boolean;
       isClearScheduledTime?: boolean;
+      /** Replay-only insertion anchor captured when a single root task was planned. */
+      planBeforeTaskId?: string;
       /**
        * Pass the planned root task (single-task intents only) to also state the
        * fields this plan writes as a readable `{ id, changes }`. The reducer

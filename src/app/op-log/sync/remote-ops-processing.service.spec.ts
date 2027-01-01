@@ -33,6 +33,7 @@ import {
   mergeVectorClocks,
   VectorClockComparison,
 } from '../../core/util/vector-clock';
+import { CLIENT_ID_PROVIDER } from '../util/client-id.provider';
 import { toEntityKey } from '../util/entity-key.util';
 import { T } from '../../t.const';
 import { OpLog } from '../../core/log';
@@ -97,6 +98,7 @@ describe('RemoteOpsProcessingService', () => {
       'hasOp',
       'append',
       'appendBatchSkipDuplicates',
+      'appendMixedSourceBatchSkipDuplicates',
       'mergeRemoteOpClocks',
       'markReducersCommittedAndMergeClocks',
       'markApplied',
@@ -156,7 +158,9 @@ describe('RemoteOpsProcessingService', () => {
     conflictResolutionServiceSpy = jasmine.createSpyObj('ConflictResolutionService', [
       'autoResolveConflictsLWW',
       'checkOpForConflicts',
+      'getCurrentEntityState',
     ]);
+    conflictResolutionServiceSpy.getCurrentEntityState.and.resolveTo(undefined);
     // Simplified mock that implements core conflict detection logic.
     // NOTE: Does not replicate the CONCURRENT + no-pending-ops entity-exists check
     // from the real service (that check calls getCurrentEntityState to block ops for
@@ -288,6 +292,7 @@ describe('RemoteOpsProcessingService', () => {
     TestBed.configureTestingModule({
       providers: [
         RemoteOpsProcessingService,
+        { provide: CLIENT_ID_PROVIDER, useValue: { loadClientId: async () => null } },
         { provide: BackupService, useValue: backupServiceSpy },
         { provide: RecoveryPointBannerService, useValue: recoveryPointBannerSpy },
         { provide: Store, useValue: storeSpy },

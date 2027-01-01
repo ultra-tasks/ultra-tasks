@@ -19,9 +19,6 @@ import {
 } from '../global-config.model';
 import { ProjectCfgFormKey } from '../../project/project.model';
 import { IS_ELECTRON } from '../../../app.constants';
-import { MatFormField, MatLabel } from '@angular/material/form-field';
-import { MatInput } from '@angular/material/input';
-import { FormsModule } from '@angular/forms';
 import { DialogClipboardImagesManagerComponent } from './dialog-clipboard-images-manager/dialog-clipboard-images-manager.component';
 import { getDefaultClipboardImagesPath } from '../../../util/get-default-clipboard-images-path';
 import { Log } from '../../../core/log';
@@ -31,15 +28,7 @@ import { Log } from '../../../core/log';
   templateUrl: './clipboard-images-cfg.component.html',
   styleUrls: ['./clipboard-images-cfg.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
-    MatButton,
-    MatIcon,
-    TranslatePipe,
-    MatFormField,
-    MatLabel,
-    MatInput,
-    FormsModule,
-  ],
+  imports: [MatButton, MatIcon, TranslatePipe],
 })
 export class ClipboardImagesCfgComponent implements OnInit {
   private readonly _matDialog = inject(MatDialog);
@@ -87,39 +76,5 @@ export class ClipboardImagesCfgComponent implements OnInit {
 
   openImageManager(): void {
     this._matDialog.open(DialogClipboardImagesManagerComponent);
-  }
-
-  getImagePath(): string {
-    return this.imagePath || this.defaultImagePath;
-  }
-
-  async selectImagePath(): Promise<void> {
-    if (!IS_ELECTRON) return;
-
-    const path = await window.ea.showOpenDialog({
-      properties: ['openDirectory', 'createDirectory'],
-      title: this.T.GCF.CLIPBOARD_IMAGES.SELECT_PATH_TITLE,
-      defaultPath: this.getImagePath(),
-    });
-
-    if (path && path.length > 0) {
-      this.imagePath = path[0];
-      this.saveConfig();
-    }
-  }
-
-  onImagePathChange(): void {
-    this.saveConfig();
-  }
-
-  private saveConfig(): void {
-    if (!this.section) return;
-
-    this.save.emit({
-      sectionKey: this.section.key,
-      config: {
-        imagePath: this.imagePath,
-      },
-    });
   }
 }

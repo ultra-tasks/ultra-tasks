@@ -862,6 +862,60 @@ describe('operation-converter utility', () => {
         expect(action.meta.recreatesEntityAfterDelete).toBeTrue();
       });
 
+      it('only surfaces recreation placement from the marked authenticated payload', () => {
+        const placement = {
+          projectId: 'p1',
+          project: { list: 'taskIds' as const, anchor: { previous: 'left', next: null } },
+        };
+        const op = createMockOperation({
+          actionType: '[TASK] LWW Update' as ActionType,
+          payload: {
+            actionPayload: { id: 'task-456', projectId: 'p1' },
+            entityChanges: [],
+            lwwUpdateMode: 'replace',
+            recreatesEntityAfterDelete: true,
+            taskRecreationPlacement: placement,
+          },
+        });
+        expect(convertOpToAction(op).meta.taskRecreationPlacement).toEqual(placement);
+        const unmarked = createMockOperation({
+          ...op,
+          payload: {
+            actionPayload: { id: 'task-456', projectId: 'p1' },
+            entityChanges: [],
+            lwwUpdateMode: 'replace',
+            taskRecreationPlacement: placement,
+          },
+        });
+        expect(convertOpToAction(unmarked).meta.taskRecreationPlacement).toBeUndefined();
+      });
+
+      it('surfaces Today placement only from an authenticated dueDay patch', () => {
+        const placement = { previous: null, next: 'peer' };
+        const op = createMockOperation({
+          actionType: '[TASK] LWW Update' as ActionType,
+          entityType: 'TASK',
+          payload: {
+            actionPayload: { id: 'task-456', dueDay: '2026-12-25' },
+            entityChanges: [],
+            lwwUpdateMode: 'patch',
+            taskTodayPlacement: placement,
+          },
+        });
+        expect(convertOpToAction(op).meta.taskTodayPlacement).toEqual(placement);
+        expect(
+          convertOpToAction({
+            ...op,
+            payload: {
+              actionPayload: { id: 'task-456', title: 'edit' },
+              entityChanges: [],
+              lwwUpdateMode: 'patch',
+              taskTodayPlacement: placement,
+            },
+          }).meta.taskTodayPlacement,
+        ).toBeUndefined();
+      });
+
       it('carries LWW entity fields that the action envelope shadows in meta', () => {
         const op = createMockOperation({
           actionType: '[SIMPLE_COUNTER] LWW Update' as ActionType,
