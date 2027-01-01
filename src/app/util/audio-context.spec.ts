@@ -37,6 +37,8 @@ describe('audio-context', () => {
   });
 
   afterEach(() => {
+    // Drops the pending idle suspend, which would hit a mock without suspend().
+    closeAudioContext();
     (window as any).AudioContext = originalAudioContext;
     (window as any).fetch = originalFetch;
   });

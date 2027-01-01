@@ -283,6 +283,8 @@ describe('TaskShortcutService', () => {
     let row: HTMLElement;
 
     beforeEach(() => {
+      // Another spec's field can still have the focus; the keys would go to it.
+      (document.activeElement as HTMLElement | null)?.blur();
       row = document.createElement('task');
       row.tabIndex = 0;
       row.setAttribute('data-task-id', 'some-task');
