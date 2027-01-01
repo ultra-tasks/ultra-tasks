@@ -21,6 +21,8 @@ test('worklog export lists the time per project for the range', async ({
 
   const dialog = page.locator('dialog-worklog-export');
   const header = dialog.locator('.collapsible-header', { hasText: 'Time per project' });
+  // The opening dialog focuses its first control, which would take the Enter below.
+  await expect(page.locator('mat-dialog-container :focus')).toBeVisible();
   await header.focus();
   await page.keyboard.press('Enter');
 

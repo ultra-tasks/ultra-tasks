@@ -6,7 +6,6 @@ import {
   createSimulatedClient,
   closeClient,
   waitForTask,
-  handleEncryptionWarningDialog,
   type SimulatedE2EClient,
 } from '../../utils/supersync-helpers';
 import * as fs from 'fs';
@@ -121,13 +120,14 @@ const importBackup = async (
   backupPath: string,
 ): Promise<void> => {
   // Navigate to settings/import page
-  await new ImportPage(page).navigateToImportPage();
+  const importPage = new ImportPage(page);
+  await importPage.navigateToImportPage();
 
   // Set file on hidden input
   const fileInput = page.locator('file-imex input[type="file"]');
   await fileInput.setInputFiles(backupPath);
 
-  await handleEncryptionWarningDialog(page, '[importBackup]');
+  await importPage.confirmRestore();
 
   // Wait for import to complete (app navigates to TODAY tag)
   const startTime = Date.now();

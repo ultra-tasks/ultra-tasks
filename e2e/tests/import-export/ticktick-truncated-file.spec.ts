@@ -10,8 +10,9 @@ test.describe('TickTick malformed file import', () => {
     await workViewPage.waitForTaskList();
     await new ImportPage(page).navigateToImportPage();
     const importer = page.locator('file-imex');
-    await importer.getByRole('combobox').click();
-    await page.getByRole('option', { name: 'TickTick', exact: true }).click();
+    await importer
+      .getByRole('button', { name: 'Import from TickTick', exact: true })
+      .click();
     const csv =
       'List Name,Title,Content,Status\nWork,Valid task,Notes,0\nWork,"Truncated task\nWork,Another task,Notes,0';
     await importer.locator('input[type="file"]').setInputFiles({

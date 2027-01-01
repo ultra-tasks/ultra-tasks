@@ -50,6 +50,7 @@ test.describe('@supersync @encryption Import preserves mandatory encryption', ()
       await clientA.page
         .locator('file-imex input[type="file"]')
         .setInputFiles(ImportPage.getFixturePath('test-backup.json'));
+      await importPage.confirmRestore();
       await importCompletePromise;
 
       await expect(

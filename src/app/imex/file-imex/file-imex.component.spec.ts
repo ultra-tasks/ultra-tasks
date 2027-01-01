@@ -4,12 +4,13 @@ import {
   provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import { provideHttpClient, withXhr } from '@angular/common/http';
-import { MatDialog } from '@angular/material/dialog';
+import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { ActivatedRoute, Router } from '@angular/router';
 import { of } from 'rxjs';
 import { TranslateModule } from '@ngx-translate/core';
 
 import { FileImexComponent } from './file-imex.component';
+import { GlobalThemeService } from '../../core/theme/global-theme.service';
 import { SnackService } from '../../core/snack/snack.service';
 import { BackupService } from '../../op-log/backup/backup.service';
 import { LocalDraftService } from '../../core/draft/local-draft.service';
@@ -18,9 +19,15 @@ import { BackupRepairFailedError } from '../../op-log/core/errors/sync-errors';
 import { TODAY_TAG } from '../../features/tag/tag.const';
 import { ConfirmUrlImportDialogComponent } from '../dialog-confirm-url-import/dialog-confirm-url-import.component';
 import { DialogImportFromUrlComponent } from '../dialog-import-from-url/dialog-import-from-url.component';
+import { DialogImportEncryptionWarningComponent } from '../sync/dialog-import-encryption-warning/dialog-import-encryption-warning.component';
+import { DialogConfirmComponent } from '../../ui/dialog-confirm/dialog-confirm.component';
 import { createAppDataCompleteMock } from '../../util/app-data-mock';
 import { ImportEncryptionHandlerService } from '../sync/import-encryption-handler.service';
-import { BuiltinImportService } from '../importers/builtin-import.service';
+import {
+  BuiltinImportPreview,
+  BuiltinImportService,
+} from '../importers/builtin-import.service';
+import { ImportResult } from '../../../../packages/plugin-dev/todoist-import/src/map/run-import';
 import { DIALOG_AUTO_FOCUS_TYPING } from '../../util/dialog-auto-focus';
 
 describe('FileImexComponent', () => {
@@ -86,6 +93,10 @@ describe('FileImexComponent', () => {
         { provide: ActivatedRoute, useValue: mockActivatedRoute },
         { provide: MatDialog, useValue: matDialogSpy },
         { provide: ImportEncryptionHandlerService, useValue: importEncryptionHandlerSpy },
+        {
+          provide: GlobalThemeService,
+          useValue: jasmine.createSpyObj('GlobalThemeService', ['registerSvgIcon']),
+        },
         {
           provide: BuiltinImportService,
           useValue: jasmine.createSpyObj('BuiltinImportService', ['preview', 'run']),
@@ -334,6 +345,69 @@ describe('FileImexComponent', () => {
   });
 
   describe('_processAndImportData', () => {
+    const answerDialogWith = (result: unknown): void => {
+      mockMatDialog.open.and.returnValue({
+        afterClosed: () => of(result),
+      } as MatDialogRef<unknown>);
+    };
+
+    beforeEach(() => answerDialogWith(true));
+
+    it('should say what a backup holds and keep the workspace when that is declined', async () => {
+      answerDialogWith(false);
+      const timestamp = new Date(2026, 11, 24, 18, 30).getTime();
+
+      await component['_processAndImportData'](
+        JSON.stringify({
+          timestamp,
+          lastUpdate: timestamp,
+          crossModelVersion: 4.5,
+          data: {
+            task: { ids: ['a', 'b'], entities: {} },
+            archiveYoung: { task: { ids: ['c'], entities: {} } },
+          },
+        }),
+      );
+
+      expect(mockMatDialog.open).toHaveBeenCalledOnceWith(
+        DialogConfirmComponent,
+        jasmine.objectContaining({
+          data: jasmine.objectContaining({
+            message: T.GCF.AUTO_BACKUPS.D_LIST.CONFIRM_MSG,
+            translateParams: {
+              timestamp: new Date(timestamp).toLocaleString(),
+              tasks: 3,
+            },
+          }),
+        }),
+      );
+      expect(mockBackupService.importCompleteBackup).not.toHaveBeenCalled();
+      expect(mockLocalDraftService.deleteAllDrafts).not.toHaveBeenCalled();
+      expect(mockRouter.navigate).not.toHaveBeenCalled();
+    });
+
+    it('should ask only once when the encryption warning is shown', async () => {
+      const handler = TestBed.inject(
+        ImportEncryptionHandlerService,
+      ) as jasmine.SpyObj<ImportEncryptionHandlerService>;
+      handler.checkEncryptionStateChange.and.resolveTo({
+        willChange: true,
+        currentEnabled: false,
+        importedEnabled: true,
+        currentHasKey: false,
+        importedHasKey: true,
+      });
+      answerDialogWith({ confirmed: true });
+
+      await component['_processAndImportData'](JSON.stringify(mockAppData));
+
+      expect(mockMatDialog.open).toHaveBeenCalledOnceWith(
+        DialogImportEncryptionWarningComponent,
+        jasmine.any(Object),
+      );
+      expect(mockBackupService.importCompleteBackup).toHaveBeenCalledTimes(1);
+    });
+
     it('should process valid JSON data', async () => {
       const validData = JSON.stringify(mockAppData);
 
@@ -432,6 +506,59 @@ describe('FileImexComponent', () => {
       await component.privacyAppDataDownload();
 
       expect(mockBackupService.loadCompleteBackup).toHaveBeenCalled();
+    });
+  });
+
+  describe('choosing a source', () => {
+    const row = (source: string): HTMLButtonElement | null =>
+      fixture.nativeElement.querySelector(`[data-source="${source}"]`);
+
+    it('lists what only adds tasks apart from what replaces the workspace', () => {
+      fixture.detectChanges();
+      const sections: HTMLElement[] = [
+        ...fixture.nativeElement.querySelectorAll('.import-section section'),
+      ];
+      const tones = sections.map((section) =>
+        [...section.querySelectorAll('.action-row')].map((el) =>
+          el.classList.contains('action-row--warning'),
+        ),
+      );
+
+      expect(tones.length).toBe(2);
+      expect(tones[0]).not.toContain(true);
+      expect(tones[1]).not.toContain(false);
+    });
+
+    it('opens one source at a time, moves focus to it and comes back to its row', () => {
+      document.body.appendChild(fixture.nativeElement);
+      fixture.detectChanges();
+      row('ticktick')?.click();
+      fixture.detectChanges();
+
+      expect(component.importSource).toBe('ticktick');
+      expect(row('ticktick')).toBeNull();
+      expect(document.activeElement?.id).toBe('imex-step-title');
+
+      fixture.nativeElement.querySelector('.step-actions button:last-child').click();
+      fixture.detectChanges();
+
+      expect(document.activeElement).toBe(row('ticktick'));
+    });
+
+    it('goes from a preview back to the instructions, and from a result to the list', () => {
+      component.openSource('todoist');
+      component.importPreview = { taskCount: 1 } as BuiltinImportPreview;
+      component.back();
+
+      expect(component.isSourceOpen).toBe(true);
+      expect(component.importPreview).toBeNull();
+
+      component.importPreview = { taskCount: 1 } as BuiltinImportPreview;
+      component.importResult = { imported: [] } as unknown as ImportResult;
+      component.back();
+
+      expect(component.isSourceOpen).toBe(false);
+      expect(component.importResult).toBeNull();
     });
   });
 

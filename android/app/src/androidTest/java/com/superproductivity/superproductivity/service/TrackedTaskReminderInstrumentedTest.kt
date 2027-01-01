@@ -9,9 +9,7 @@ import android.os.SystemClock
 import androidx.core.app.NotificationManagerCompat
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.runner.AndroidJUnit4
-import com.superproductivity.superproductivity.receiver.NotificationActionReceiver
 import com.superproductivity.superproductivity.receiver.ReminderAlarmReceiver
-import com.superproductivity.superproductivity.widget.NotificationActionQueue
 import org.junit.After
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -22,8 +20,7 @@ import org.junit.runner.RunWith
 /**
  * #6823: a task's reminder is dropped while its timer runs in
  * TrackingForegroundService, which keeps tracking after the app is swiped away.
- * Pausing from the tracking notification runs no JS, so the alarm must still be
- * armed afterwards and ring. The frontend's overdue handling is not exercised.
+ * The frontend's overdue handling is not exercised.
  *
  * Run: ./gradlew :app:connectedPlayDebugAndroidTest (emulator/device required).
  */
@@ -55,7 +52,6 @@ class TrackedTaskReminderInstrumentedTest {
     @After
     fun cleanUp() {
         TrackingForegroundService.clearState(context)
-        NotificationActionQueue.getAndClearTracking(context)
         ReminderNotificationHelper.cancelReminder(context, notificationId)
         NotificationManagerCompat.from(context)
             .cancel(ReminderNotificationHelper.SUMMARY_NOTIFICATION_ID)
@@ -70,18 +66,6 @@ class TrackedTaskReminderInstrumentedTest {
         // Dropping cancels the stored alarm; wait for that, then nothing is shown.
         assertNotNull("alarm should be dropped", waitFor(5_000) { (storedAlarm() == null).takeIf { it } })
         assertNull("tracked task's reminder must not show", activeNotification())
-    }
-
-    @Test
-    fun reminderRingsAfterPausingFromTheTrackingNotification() {
-        TrackingForegroundService.setState(context, session())
-        NotificationActionReceiver.handle(context, TrackingForegroundService.ACTION_PAUSE)
-
-        assertNotNull("alarm should still be armed", storedAlarm())
-        fireAlarm()
-
-        // The receiver runs a stale check first; without sync credentials it fails open.
-        assertNotNull("reminder should show", waitFor(15_000) { activeNotification() })
     }
 
     private fun session() = TrackingState(

@@ -104,3 +104,5 @@ Designers, testers, accessibility reviewers, translators, and developers are wel
 Ultra Tasks began as a UX-focused fork of [Super Productivity](https://github.com/super-productivity/super-productivity), created by Johannes Millan and its contributors. It builds on their task management, planning, time-tracking, and integration foundation, with an independent direction focused on a calmer everyday experience. It is not affiliated with or endorsed by Super Productivity. Please bring fork-specific support to this repository.
 
 The combined Ultra Tasks distribution is licensed under [GNU AGPL-3.0-only](LICENSE). Inherited Super Productivity code retains its [MIT rights and notices](LICENSES/MIT-UPSTREAM.txt); third-party components retain their own licenses. See the [licensing policy](LICENSING.md) and [Contributor License Agreement](CONTRIBUTOR_LICENSE_AGREEMENT.md).
+
+[![As seen on Open Source Alternatives](https://www.opensourcealternatives.to/badge-osa.svg)](https://www.opensourcealternatives.to)

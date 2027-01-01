@@ -1,7 +1,4 @@
 import { FormsModule } from '@angular/forms';
-import { MatFormField, MatLabel } from '@angular/material/form-field';
-import { MatSelect } from '@angular/material/select';
-import { MatOption } from '@angular/material/core';
 import { MatSlideToggle } from '@angular/material/slide-toggle';
 import { SettingHelpComponent } from '../../ui/setting-help/setting-help.component';
 import { BackupPassphraseDialogComponent } from './backup-passphrase-dialog.component';
@@ -11,6 +8,7 @@ import {
   ENCRYPTED_BACKUP_FORMAT,
 } from './encrypted-backup.util';
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
@@ -18,6 +16,7 @@ import {
   inject,
   Injector,
   viewChild,
+  viewChildren,
   OnInit,
 } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
@@ -36,7 +35,6 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { privacyExport } from './privacy-export';
 import { MatIcon } from '@angular/material/icon';
 import { MatButton } from '@angular/material/button';
-import { MatTooltip } from '@angular/material/tooltip';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AppDataComplete } from '../../op-log/model/model-config';
 import { BackupService } from '../../op-log/backup/backup.service';
@@ -53,6 +51,11 @@ import {
   ImportEncryptionWarningData,
   ImportEncryptionWarningResult,
 } from '../sync/dialog-import-encryption-warning/dialog-import-encryption-warning.component';
+import {
+  DialogConfirmComponent,
+  DialogConfirmData,
+} from '../../ui/dialog-confirm/dialog-confirm.component';
+import { countAllTasks } from '../local-backup/backup-ring.util';
 import {
   ConfirmUrlImportDialogComponent,
   DialogConfirmUrlImportData,
@@ -72,11 +75,28 @@ import {
 import { ImportResult } from '../../../../packages/plugin-dev/todoist-import/src/map/run-import';
 import { DIALOG_AUTO_FOCUS_TYPING } from '../../util/dialog-auto-focus';
 
+import { GlobalThemeService } from '../../core/theme/global-theme.service';
 import { PluginService } from '../../plugins/plugin.service';
 import {
   MS_TODO_IMPORT_PLUGIN_ID,
   MS_TODO_OAUTH_CONFIG,
 } from '../../plugins/oauth/ms-todo-import-oauth';
+
+type BackupSource = 'ultra' | 'super-productivity' | 'url';
+type ImportSource = BuiltinImportSource | BackupSource | 'ms-todo';
+
+interface ImportGuide {
+  title: string;
+  /** What picking this source does, under its name in the list. */
+  rowHelp: string;
+  icon: string;
+  isSvgIcon?: boolean;
+  /** Restoring replaces the workspace; everything else only adds to it. */
+  isReplacing?: boolean;
+  steps: readonly string[];
+  help: string;
+  url?: string;
+}
 
 @Component({
   selector: 'file-imex',
@@ -86,13 +106,8 @@ import {
   imports: [
     MatIcon,
     MatButton,
-    MatTooltip,
     TranslatePipe,
     FormsModule,
-    MatFormField,
-    MatLabel,
-    MatSelect,
-    MatOption,
     MatSlideToggle,
     SettingHelpComponent,
     ProfileMigrationComponent,
@@ -113,45 +128,97 @@ export class FileImexComponent implements OnInit {
   readonly isMsTodoImportAvailable = !!MS_TODO_OAUTH_CONFIG;
 
   readonly fileInputRef = viewChild<ElementRef>('fileInput');
+  readonly stepTitleRef = viewChild<ElementRef<HTMLElement>>('stepTitle');
+  readonly sourceRowRefs = viewChildren<ElementRef<HTMLButtonElement>>('sourceRow');
   readonly hasProfileMigration = IS_ELECTRON || (IS_TAURI && !IS_TAURI_ACCOUNT_SYNC);
   T: typeof T = T;
-  importSource = 'ultra';
+  importSource: ImportSource = 'ultra';
+  /** One step at a time: the list of sources, or the one that was picked. */
+  isSourceOpen = false;
   encryptExport = false;
   importPreview: BuiltinImportPreview | null = null;
   importResult: ImportResult | null = null;
   importError = '';
   isImporting = false;
-  readonly importGuides = {
-    ultra: {
-      title: T.PS.REFINEMENT.NATIVE,
-      steps: [T.PS.IMPORTER.ULTRA_STEP_1, T.PS.IMPORTER.NATIVE_STEP_2],
-      help: T.PS.IMPORTER.NATIVE_WARNING,
+  readonly sourceGroups: readonly {
+    title: string;
+    sources: readonly ImportSource[];
+  }[] = [
+    {
+      title: T.ONBOARDING.SETUP.IMPORT,
+      sources: [
+        'todoist',
+        'ticktick',
+        ...(this.isMsTodoImportAvailable ? (['ms-todo'] as const) : []),
+      ],
     },
-    ['super-productivity']: {
-      title: T.PS.REFINEMENT.UPSTREAM,
-      steps: [T.PS.IMPORTER.SP_STEP_1, T.PS.IMPORTER.NATIVE_STEP_2],
-      help: T.PS.IMPORTER.NATIVE_WARNING,
+    {
+      title: T.ONBOARDING.SETUP.RESTORE,
+      sources: ['ultra', 'super-productivity', 'url'],
     },
+  ];
+  readonly importGuides: Record<ImportSource, ImportGuide> = {
     todoist: {
-      title: T.PS.REFINEMENT.TODOIST,
+      title: T.FILE_IMEX.IMPORT_FROM_TODOIST,
+      rowHelp: T.PS.IMPORTER.TODOIST_ROW,
+      icon: 'todoist',
+      isSvgIcon: true,
       steps: [T.PS.IMPORTER.TODOIST_STEP_1, T.PS.IMPORTER.CSV_STEP_2],
       help: T.PS.IMPORTER.TODOIST_LIMITS,
       url: 'https://www.todoist.com/help/account-and-billing/security/import-or-export-a-project-as-a-csv-file-in-todoist-YC8YvN',
     },
     ticktick: {
-      title: T.PS.REFINEMENT.TICKTICK,
+      title: T.FILE_IMEX.IMPORT_FROM_TICKTICK,
+      rowHelp: T.PS.IMPORTER.TICKTICK_ROW,
+      icon: 'ticktick',
+      isSvgIcon: true,
       steps: [T.PS.IMPORTER.TICKTICK_STEP_1, T.PS.IMPORTER.CSV_STEP_2],
       help: T.PS.IMPORTER.TICKTICK_LIMITS,
       url: 'https://help.ticktick.com/articles/7055781405648748544',
     },
+    // Opens the importer's own page, so it has no step here.
+    ['ms-todo']: {
+      title: T.FILE_IMEX.IMPORT_FROM_MS_TODO,
+      rowHelp: T.PS.IMPORTER.MS_TODO_ROW,
+      icon: 'task_alt',
+      steps: [],
+      help: '',
+    },
+    ultra: {
+      title: T.PS.REFINEMENT.NATIVE,
+      rowHelp: T.PS.IMPORTER.REPLACE_ROW,
+      icon: 'settings_backup_restore',
+      isReplacing: true,
+      steps: [T.PS.IMPORTER.ULTRA_STEP_1, T.PS.IMPORTER.NATIVE_STEP_2],
+      help: T.PS.IMPORTER.NATIVE_WARNING,
+    },
+    ['super-productivity']: {
+      title: T.PS.REFINEMENT.UPSTREAM,
+      rowHelp: T.PS.IMPORTER.REPLACE_ROW,
+      icon: 'settings_backup_restore',
+      isReplacing: true,
+      steps: [T.PS.IMPORTER.SP_STEP_1, T.PS.IMPORTER.NATIVE_STEP_2],
+      help: T.PS.IMPORTER.NATIVE_WARNING,
+    },
     url: {
       title: T.FILE_IMEX.OPEN_IMPORT_FROM_URL_DIALOG,
+      rowHelp: T.PS.IMPORTER.REPLACE_ROW,
+      icon: 'cloud_download',
+      isReplacing: true,
       steps: [T.PS.IMPORTER.URL_STEP_1, T.PS.IMPORTER.URL_STEP_2],
       help: T.PS.IMPORTER.NATIVE_WARNING,
     },
   };
-  get selectedGuide(): { title: string; steps: string[]; help: string; url?: string } {
-    return this.importGuides[this.importSource as keyof typeof this.importGuides];
+
+  constructor() {
+    const theme = inject(GlobalThemeService);
+    for (const source of ['todoist', 'ticktick']) {
+      theme.registerSvgIcon(source, `assets/bundled-plugins/${source}-import/icon.svg`);
+    }
+  }
+
+  get selectedGuide(): ImportGuide {
+    return this.importGuides[this.importSource];
   }
   get isCsvImport(): boolean {
     return this.importSource === 'todoist' || this.importSource === 'ticktick';
@@ -163,10 +230,35 @@ export class FileImexComponent implements OnInit {
     if (input) input.value = '';
   }
 
-  selectCsvSource(source: BuiltinImportSource): void {
-    if (this.importSource === source) return;
+  openSource(source: ImportSource): void {
+    if (source === 'ms-todo') {
+      void this.openMsTodoImport();
+      return;
+    }
     this.importSource = source;
+    this.isSourceOpen = true;
     this.resetImport();
+    this._focusAfterRender(() => this.stepTitleRef());
+  }
+
+  /** From a preview back to the instructions, from anywhere else back to the list. */
+  back(): void {
+    const isPreview = !!this.importPreview && !this.importResult;
+    this.resetImport();
+    if (isPreview) {
+      this._focusAfterRender(() => this.stepTitleRef());
+      return;
+    }
+    this.isSourceOpen = false;
+    this._focusAfterRender(() =>
+      this.sourceRowRefs().find(
+        (row) => row.nativeElement.dataset['source'] === this.importSource,
+      ),
+    );
+  }
+
+  private _focusAfterRender(target: () => ElementRef<HTMLElement> | undefined): void {
+    afterNextRender(() => target()?.nativeElement.focus(), { injector: this._injector });
   }
 
   async importSelected(): Promise<void> {
@@ -388,7 +480,8 @@ export class FileImexComponent implements OnInit {
           data as AppDataComplete,
         );
 
-      // If encryption state will change, warn the user first
+      // Ask once before replacing the workspace. The encryption warning says that
+      // the data is replaced too, so it stands in for the plain confirmation.
       if (encryptionCheck.willChange) {
         const dialogRef = this._matDialog.open<
           DialogImportEncryptionWarningComponent,
@@ -408,6 +501,8 @@ export class FileImexComponent implements OnInit {
           Log.normal('Import cancelled by user due to encryption state change warning');
           return;
         }
+      } else if (!(await this._confirmRestore(data))) {
+        return;
       }
 
       // Import first, then navigate (no page reload, state updates inline)
@@ -456,6 +551,32 @@ export class FileImexComponent implements OnInit {
         });
       }
     }
+  }
+
+  private async _confirmRestore(backup: object): Promise<boolean> {
+    const { timestamp, data } = backup as { timestamp?: unknown; data?: unknown };
+    return !!(await firstValueFrom(
+      this._matDialog
+        .open<DialogConfirmComponent, DialogConfirmData, boolean>(
+          DialogConfirmComponent,
+          {
+            data: {
+              title: T.GCF.AUTO_BACKUPS.D_LIST.CONFIRM_TITLE,
+              message: T.GCF.AUTO_BACKUPS.D_LIST.CONFIRM_MSG,
+              translateParams: {
+                timestamp:
+                  typeof timestamp === 'number'
+                    ? new Date(timestamp).toLocaleString()
+                    : '—',
+                tasks: countAllTasks(data ?? backup),
+              },
+              okTxt: T.GCF.AUTO_BACKUPS.D_LIST.BTN_RESTORE,
+              titleIcon: 'warning',
+            },
+          },
+        )
+        .afterClosed(),
+    ));
   }
 
   async downloadBackup(): Promise<void> {

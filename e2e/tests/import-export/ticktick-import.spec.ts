@@ -76,8 +76,9 @@ test.describe('TickTick import', () => {
     const importPage = new ImportPage(page);
     await importPage.navigateToImportPage();
     const importer = page.locator('file-imex');
-    await importer.getByRole('combobox').click();
-    await page.getByRole('option', { name: 'TickTick', exact: true }).click();
+    await importer
+      .getByRole('button', { name: 'Import from TickTick', exact: true })
+      .click();
     await importer.locator('input[type="file"]').setInputFiles({
       name: 'ticktick-backup.csv',
       mimeType: 'text/csv',
@@ -91,8 +92,8 @@ test.describe('TickTick import', () => {
       timeout: 30000,
     });
     await expect(
-      importer.locator('.import-preview').getByText(`${list} · 4`, { exact: true }),
-    ).toBeVisible();
+      importer.locator('.import-preview li').filter({ hasText: list }),
+    ).toContainText('Tasks and subtasks: 4');
     await page
       .getByRole('dialog', { name: 'Settings' })
       .getByRole('button', { name: 'Close', exact: true })

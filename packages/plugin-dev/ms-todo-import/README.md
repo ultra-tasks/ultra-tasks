@@ -21,6 +21,8 @@ live Microsoft To Do integration.
 3. For hosted web, if releasing the importer there, register the exact browser callback `https://app.ultratasks.app/assets/oauth-callback.html` on the Single-page application platform. The importer reuses the current plugin OAuth asset, not the account or planned per-provider OAuth route. Verify that the final deployment serves that exact static file and a real Microsoft personal account can sign in before enabling it. Do not register arbitrary preview origins.
 4. Set `ULTRA_MS_TODO_OAUTH_CLIENT_ID` to the public application (client) ID when building. Set `ULTRA_MS_TODO_WEB_ORIGIN` to the registered origin (e.g. `https://app.ultratasks.app`) only for a build that will support hosted web. The build embeds those public values via `npm run env`; no application secret belongs in client builds.
 
+The official registration is set in the desktop, store and web release workflows, next to the other public OAuth client IDs. Preview builds leave it out because their addresses are not registered.
+
 Publisher verification may be required by some work/school tenants. For Android and iOS, register `app.ultratasks://plugin-oauth-callback` exactly on the public mobile/desktop Entra platform, then set `ULTRA_MS_TODO_NATIVE_ENABLED=true` in the native build environment. Until configured, the importer remains hidden on native; use desktop or browser and sync. Confirm a real Microsoft sign-in and import on both native platforms before enabling production builds.
 
 ## Mapping and deliberate losses

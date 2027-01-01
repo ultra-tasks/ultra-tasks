@@ -1,7 +1,7 @@
 {
   "TITLE": {
     "IMPORT": "Import from Microsoft To Do",
-    "PREVIEW": "Preview",
+    "PREVIEW": "Import preview",
     "IMPORTING": "Importing…",
     "FINISHED": "Import finished",
     "INCOMPLETE": "Import incomplete"
@@ -26,19 +26,23 @@
     "BACK": "Back"
   },
   "PREVIEW": {
-    "CHOOSE_PROJECTS": "Choose the lists to import — each becomes a project:",
-    "PROJECT_COUNTS": "{{title}} — tasks: {{taskCount}}, steps: {{subTaskCount}}",
-    "ALREADY_EXISTS": "already exists — possibly imported before",
-    "TAG_IMPORTANT": "Tag important (starred) tasks with “important”",
-    "LOSS_HEADING": "What will not survive the move",
+    "INTRO": "This adds new projects and keeps your existing tasks. Importing the same list again creates duplicates.",
+    "CHOOSE_PROJECTS": "Lists to import",
+    "LISTS": "Lists: {{count}}",
+    "TASKS": "Tasks: {{count}}",
+    "STEPS": "Steps: {{count}}",
+    "ALREADY_EXISTS": "A project with this name already exists. It may be from an earlier import.",
+    "TAG_IMPORTANT": "Tag important tasks",
+    "TAG_IMPORTANT_HELP": "Starred tasks get the tag “important”.",
     "SELECT_PROJECT": "Select at least one list to import."
   },
   "LOSS": {
+    "HEADING": "Not carried over",
     "RECURRING": "Repeats that Ultra Tasks cannot express (the rule is noted in task notes): {{count}}.",
     "REMINDERS": "Reminders not imported (past, unsupported timezone, repeating task, or different day from the due date): {{count}}.",
     "ATTACHMENTS": "Tasks with file attachments, imported without the files: {{count}}.",
     "TRUNCATED_FIELDS": "Unusually long values shortened to safe import limits: {{count}}.",
-    "ALWAYS": "Completed tasks, My Day and linked emails or files are not imported."
+    "ALWAYS": "Completed tasks, My Day, and linked emails or files."
   },
   "IMPORT": {
     "STARTING": "Starting…",
@@ -48,15 +52,16 @@
     "PROGRESS": "List {{current}} of {{total}}: {{title}} — {{detail}}"
   },
   "SUMMARY": {
-    "PROJECT_RESULT": "{{title}}: {{landedTasks}} of {{plannedTasks}} tasks, {{landedSubTasks}} of {{plannedSubTasks}} steps",
-    "SHORTFALL": "some items did not land; please review",
+    "PROJECTS": "Imported projects",
+    "TASKS": "{{landed}} of {{planned}} tasks",
+    "STEPS": "{{landed}} of {{planned}} steps",
+    "SHORTFALL": "Some items did not arrive. Please check this project.",
     "UNVERIFIED": "Could not verify the imported counts — the numbers above may show 0 even for tasks that landed.",
     "REPEATS_FAILED": "Recurring tasks that could not be set to repeat (the rule is noted in task notes): {{count}}.",
     "CREATED_TAGS": "Created tags: {{tags}}",
-    "NOT_CARRIED_OVER": "Not carried over",
     "SNACK_FINISHED": "Microsoft To Do import finished",
     "OPEN_PROJECT": "Open “{{title}}”",
-    "UNDO": "The import is additive — to undo it, delete the created projects."
+    "UNDO": "Nothing that was already here changed. To undo the import, delete the projects it created."
   },
   "PARSE": {
     "UNTITLED_LIST": "Untitled list",

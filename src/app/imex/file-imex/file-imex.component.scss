@@ -1,32 +1,136 @@
+@use '../../../styles/_globals.scss' as *;
+
 :host {
   display: block;
 }
+
 section {
   margin-bottom: var(--s4);
 }
-mat-form-field {
-  width: 100%;
-}
+
 .setting-row {
   align-items: center;
-  margin-bottom: var(--s2);
+  margin-bottom: var(--s);
 }
+
 h3 {
   margin: 0;
   font: var(--type-heading);
 }
-button {
-  margin-inline-end: var(--s);
-  margin-bottom: var(--s);
+
+h4 {
+  margin: 0;
+  font: var(--type-body-strong);
 }
+
+p {
+  margin: 0;
+}
+
+ul.action-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.quiet {
+  color: var(--text-color-muted);
+}
+
+// The picked source: one card, one step at a time, like the account page.
+.step-card,
 .import-guide,
 .import-preview {
-  margin-block: var(--s2);
-  h4 {
-    font: var(--type-body-strong);
-    margin: 0 0 var(--s);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+}
+
+.step-card {
+  padding: var(--s3);
+  border: 1px solid var(--palette-border);
+  border-radius: var(--r-md);
+  background: var(--card-bg);
+
+  @include mq(xs, max) {
+    padding: var(--s2);
   }
+}
+
+.step-head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s2);
+
+  .icon-tile {
+    --tile-c: var(--palette-accent-text);
+  }
+
+  .icon-tile--replacing {
+    --tile-c: var(--color-warning);
+  }
+
+  h3 {
+    font: var(--type-title);
+    letter-spacing: var(--track-title);
+  }
+
+  // Focused when the step opens, so a screen reader starts here; not interactive.
+  h3:focus {
+    outline: none;
+  }
+}
+
+.step-head__text,
+.status__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--s-half);
+  min-width: 0;
+}
+
+.import-guide ol {
+  margin: 0;
+  padding-inline-start: var(--s3);
+
   li + li {
     margin-top: var(--s);
   }
+}
+
+.limits {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-half);
+  padding-block-start: var(--s2);
+  border-block-start: 1px solid var(--palette-separator);
+}
+
+.status {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s1-5);
+}
+
+.status__text {
+  flex: 1 1 12rem;
+}
+
+.status__label {
+  font: var(--type-body-strong);
+}
+
+.status__action {
+  flex: none;
+
+  @include mq(xs, max) {
+    width: 100%;
+  }
+}
+
+.step-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s);
 }
