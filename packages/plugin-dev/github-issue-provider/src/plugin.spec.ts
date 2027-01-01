@@ -153,23 +153,6 @@ describe('GitHub connection boundaries', () => {
   });
 });
 
-import type {
-  IssueProviderPluginDefinition,
-  PluginHttp,
-} from '@super-productivity/plugin-api';
-
-let definition: IssueProviderPluginDefinition;
-
-beforeAll(async () => {
-  (globalThis as unknown as { PluginAPI: unknown }).PluginAPI = {
-    registerIssueProvider: vi.fn((def: IssueProviderPluginDefinition) => {
-      definition = def;
-    }),
-    translate: (key: string) => key,
-  };
-  await import('./plugin');
-});
-
 interface GithubIssueFixture {
   id: number;
   number: number;

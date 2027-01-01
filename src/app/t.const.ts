@@ -3475,7 +3475,6 @@ const T = {
       VI: 'GCF.LANG.VI',
       ZH: 'GCF.LANG.ZH',
       ZH_TW: 'GCF.LANG.ZH_TW',
-      HE: 'GCF.LANG.HE',
     },
     MISC: {
       APPEARANCE: 'GCF.MISC.APPEARANCE',
@@ -4628,6 +4627,9 @@ const T = {
       isPauseTrackingDuringBreak: 'PS.OPTION_HELP.isPauseTrackingDuringBreak',
       isShowPreparation: 'PS.OPTION_HELP.isShowPreparation',
       isManualBreakStart: 'PS.OPTION_HELP.isManualBreakStart',
+      isNotifyOnSessionEnd: 'PS.OPTION_HELP.isNotifyOnSessionEnd',
+      isFocusWindowOnSessionEnd: 'PS.OPTION_HELP.isFocusWindowOnSessionEnd',
+      isHideNavTaskCount: 'PS.OPTION_HELP.isHideNavTaskCount',
       isLoopBreakEndAlarm: 'PS.OPTION_HELP.isLoopBreakEndAlarm',
       isTakeABreakEnabled: 'PS.OPTION_HELP.isTakeABreakEnabled',
       isLockScreen: 'PS.OPTION_HELP.isLockScreen',

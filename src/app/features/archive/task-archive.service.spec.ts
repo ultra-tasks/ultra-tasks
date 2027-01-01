@@ -721,6 +721,7 @@ describe('TaskArchiveService', () => {
           {
             id: 'task1',
             changes: {
+              integration: undefined,
               issueId: undefined,
               issueProviderId: undefined,
               issueType: undefined,
@@ -735,6 +736,7 @@ describe('TaskArchiveService', () => {
           {
             id: 'task2',
             changes: {
+              integration: undefined,
               issueId: undefined,
               issueProviderId: undefined,
               issueType: undefined,

@@ -1,4 +1,8 @@
 import { DEFAULT_TASK, Task } from '../../../../features/tasks/task.model';
+import { DEFAULT_JIRA_CFG } from '../../../../features/issue/providers/jira/jira.const';
+import { ISSUE_PROVIDER_DEFAULT_COMMON_CFG } from '../../../../features/issue/issue.const';
+import { IssueProviderJira } from '../../../../features/issue/issue.model';
+import { IssueProviderActions } from '../../../../features/issue/store/issue-provider.actions';
 import { WorkContextType } from '../../../../features/work-context/work-context.model';
 import { TaskSharedActions } from '../../../../root-store/meta/task-shared.actions';
 import { FuzzDevice, SyncFuzzHarness } from './sync-fuzz-harness';
@@ -32,6 +36,19 @@ describe('linked task priority undo across two clients', () => {
     harness = await SyncFuzzHarness.create();
     a = await harness.addDevice('A');
     b = await harness.addDevice('B');
+    // A link to a provider that does not exist is repaired away (#11690).
+    await harness.as(a, () =>
+      harness.dispatch(
+        IssueProviderActions.addIssueProvider({
+          issueProvider: {
+            ...ISSUE_PROVIDER_DEFAULT_COMMON_CFG,
+            ...DEFAULT_JIRA_CFG,
+            id: 'provider-1',
+            issueProviderKey: 'JIRA',
+          } as IssueProviderJira,
+        }),
+      ),
+    );
     await harness.as(a, () =>
       harness.dispatch(
         TaskSharedActions.addTask({
