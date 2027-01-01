@@ -28,11 +28,15 @@
   ></div>
 }
 
-@if (!isMobile() || showMobileMenuOverlay()) {
+<!-- On mobile the drawer is rendered on first open and then kept: rebuilding its
+     rows on every open is what made the menu button feel unresponsive (#10820). -->
+@if (!isMobile() || isMobileNavRendered()) {
   <!-- Main Navigation Sidebar -->
   <nav
     class="nav-sidenav"
-    [@mobileNavRight]="isMobile() ? 'visible' : 'desktop'"
+    [@mobileNavRight]="
+      isMobile() ? (showMobileMenuOverlay() ? 'visible' : 'hidden') : 'desktop'
+    "
     [class.fullMode]="isExpanded() || isMobile()"
     [class.compactMode]="!isExpanded() && !isMobile()"
     [class.mobile]="isMobile()"
@@ -41,12 +45,14 @@
     [class.resizing]="isResizing()"
     [style.width.px]="sidenavWidth()"
     [attr.aria-label]="T.MH.MAIN_NAVIGATION | translate"
-    [cdkTrapFocus]="isMobile()"
-    [cdkTrapFocusAutoCapture]="isMobile()"
+    [attr.aria-hidden]="isMobile() && !showMobileMenuOverlay() ? 'true' : null"
+    [cdkTrapFocus]="isMobileNavOpen()"
+    [cdkTrapFocusAutoCapture]="isMobileNavOpen()"
     (keydown)="onNavKeyDown($event)"
     (swiperight)="onMobileNavSwipeRight()"
     swipeGesture
-    [swipeEnabled]="swipeEnabled()"
+    [swipeEnabled]="!isOpeningMobileNav()"
+    [style.pointer-events]="isOpeningMobileNav() ? 'none' : null"
   >
     <!-- One row on the phone, stuck to the top of the scroll so Close never scrolls
          away; a plain wrapper (display: contents) on desktop. -->

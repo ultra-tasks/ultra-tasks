@@ -655,6 +655,14 @@ describe('WorkContextService - getDoneTodayInArchive', () => {
     jasmine.clock().uninstall();
   });
 
+  it('doneTodayArchived$ falls back to 0 when the archive read fails', async () => {
+    taskArchiveServiceMock.loadYoung.and.returnValue(Promise.reject(new Error('idb')));
+
+    const result = await firstValueFrom(service.doneTodayArchived$);
+
+    expect(result).toBe(0);
+  });
+
   it('does not count a task done yesterday (different logical day)', async () => {
     dateServiceMock.isToday.and.returnValue(false);
     taskArchiveServiceMock.loadYoung.and.returnValue(

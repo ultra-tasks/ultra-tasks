@@ -19,10 +19,8 @@ import {
   PluginShortcutCfg,
   PluginSidePanelBtnCfg,
   PluginWorkContextHeaderBtnCfg,
-  ActiveWorkContext,
   Task,
 } from './plugin-api.model';
-import { toActiveWorkContext } from './util/active-work-context.util';
 import {
   assertPluginPersistenceKey,
   composeId,
@@ -48,8 +46,12 @@ import { TaskService } from '../features/tasks/task.service';
 import { TaskMoveToProjectService } from '../features/tasks/task-move-to-project.service';
 import { getDomFocusedTaskId } from '../features/tasks/get-dom-focused-task-id';
 import { addSubTask } from '../features/tasks/store/task.actions';
-import { selectTaskFeatureState } from '../features/tasks/store/task.selectors';
+import {
+  selectTaskFeatureState,
+  selectTaskByIdWithSubTaskData,
+} from '../features/tasks/store/task.selectors';
 import { parseTimeSpentChanges } from '../features/tasks/short-syntax';
+import { toPluginTaskCopy } from './util/to-plugin-task-copy.util';
 import { toPluginTaskDefaults } from './util/to-plugin-task-defaults.util';
 import { GlobalConfigService } from '../features/config/global-config.service';
 import { DEFAULT_GLOBAL_CONFIG } from '../features/config/default-global-config.const';
@@ -60,12 +62,11 @@ import { WorkContextService } from '../features/work-context/work-context.servic
 import { ProjectService } from '../features/project/project.service';
 import { INBOX_PROJECT } from '../features/project/project.const';
 import { TagService } from '../features/tag/tag.service';
-import { distinctUntilChanged, first, map, take, timeout } from 'rxjs/operators';
+import { distinctUntilChanged, first, map, take } from 'rxjs/operators';
 import { firstValueFrom } from 'rxjs';
 import { selectProjectFeatureState } from '../features/project/store/project.selectors';
 import { selectNoteFeatureState } from '../features/note/store/note.reducer';
 import { selectTagFeatureState } from '../features/tag/store/tag.reducer';
-import { selectTaskByIdWithSubTaskData } from '../features/tasks/store/task.selectors';
 import { PluginUserPersistenceService } from './plugin-user-persistence.service';
 import { listPluginDataKeys, loadPluginPersistedData } from './plugin-data-reader';
 import { PluginConfigService } from './plugin-config.service';
@@ -96,24 +97,16 @@ import { ISSUE_PROVIDER_TYPES } from '../features/issue/issue.const';
 import { PluginService } from './plugin.service';
 import { PluginI18nService } from './plugin-i18n.service';
 import { pluginAssert } from './plugin-bridge-asserts';
+import {
+  PluginBridgeContextService,
+  PluginContextBoundMethods,
+} from './plugin-bridge-context.service';
 import { PluginTaskContextMenuRegistryService } from './plugin-task-context-menu-registry.service';
 import { formatDateForPlugin } from './plugin-i18n-date.util';
 
 // Relational fields corrupt parent<->child links when applied as plain values (mirrors
 // `REJECTED_TASK_FIELDS` in the local REST API); `wontDoOn` isn't in the plugin API yet.
 const REJECTED_UPDATE_FIELDS = ['parentId', 'subTaskIds', 'wontDoOn'] as const;
-
-const toPluginTaskCopy = (
-  task: (TaskCopy & { subTasks?: unknown }) | null | undefined,
-): TaskCopy | null => {
-  if (!task) {
-    return null;
-  }
-
-  const taskCopy = { ...task };
-  delete taskCopy.subTasks;
-  return taskCopy;
-};
 
 // New imports for simple counters
 import { selectAllSimpleCounters } from '../features/simple-counter/store/simple-counter.reducer';
@@ -173,6 +166,7 @@ export class PluginBridgeService implements OnDestroy {
   private _globalConfigService = inject(GlobalConfigService);
   private _dateService = inject(DateService);
   private _taskContextMenuRegistry = inject(PluginTaskContextMenuRegistryService);
+  private _contextBridge = inject(PluginBridgeContextService);
   readonly #nodeExecutionGrantTokens = new Map<string, string>();
   readonly #nodeExecutionApi = this._consumeNodeExecutionApi();
 
@@ -243,7 +237,7 @@ export class PluginBridgeService implements OnDestroy {
   createBoundMethods(
     pluginId: string,
     manifest?: PluginManifest,
-  ): {
+  ): PluginContextBoundMethods & {
     persistDataSynced: (dataStr: string, key?: string) => Promise<void>;
     loadPersistedData: (key?: string) => Promise<string | null>;
     listSyncedDataKeys: (prefix?: string) => Promise<string[]>;
@@ -261,7 +255,6 @@ export class PluginBridgeService implements OnDestroy {
     showIndexHtmlAsView: () => void;
     showInWorkContext: () => void;
     closeWorkContextView: () => void;
-    getActiveWorkContext: () => Promise<ActiveWorkContext | null>;
     getSelectedTask: () => Promise<TaskCopy | null>;
     getFocusedTask: () => Promise<TaskCopy | null>;
     triggerSync: () => Promise<void>;
@@ -336,7 +329,7 @@ export class PluginBridgeService implements OnDestroy {
       showIndexHtmlAsView: () => this._showIndexHtmlAsView(pluginId),
       showInWorkContext: () => this._showInWorkContext(pluginId),
       closeWorkContextView: () => this._closeWorkContextView(pluginId),
-      getActiveWorkContext: () => this.getActiveWorkContext(),
+      ...this._contextBridge.createBoundMethods(),
       getSelectedTask: () => this.getSelectedTask(),
       getFocusedTask: () => this.getFocusedTask(),
 
@@ -729,29 +722,6 @@ export class PluginBridgeService implements OnDestroy {
   private _closeWorkContextView(pluginId: string): void {
     if (this._workContextEmbedPluginId() === pluginId) {
       this._workContextEmbedPluginId.set(null);
-    }
-  }
-
-  /**
-   * Snapshot of the active work context for plugins. A context is always
-   * active once the app has loaded — it stays set even on non-work-view
-   * routes — so this normally resolves to that context. It resolves to
-   * null only if the initial data load has not completed within the
-   * timeout (e.g. a plugin calling this very early from its init hook),
-   * which is preferable to a Promise that never resolves.
-   */
-  async getActiveWorkContext(): Promise<ActiveWorkContext | null> {
-    try {
-      const ctx = await firstValueFrom(
-        this._workContextService.activeWorkContext$.pipe(
-          // 10s is well past normal data-load time but still bounded so
-          // a plugin can fall back to other behaviour instead of hanging.
-          timeout({ first: 10_000 }),
-        ),
-      );
-      return toActiveWorkContext(ctx);
-    } catch {
-      return null;
     }
   }
 

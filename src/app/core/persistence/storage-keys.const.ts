@@ -54,6 +54,14 @@ export enum LS {
   // Epoch ms the iOS reminder-limit notice was last shown (device-local).
   IOS_REMINDER_LIMIT_NOTICE_AT = 'SUP_IOS_REMINDER_LIMIT_NOTICE_AT',
 
+  // Notification ids each mobile reminder effect has armed natively. Native
+  // alarms outlive the app, so the next run needs these to cancel alarms for
+  // tasks completed or deleted (e.g. via sync) while it was closed.
+  MOBILE_ARMED_REMINDER_IDS = 'SUP_MOBILE_ARMED_REMINDER_IDS',
+  MOBILE_ARMED_REPEAT_REMINDER_IDS = 'SUP_MOBILE_ARMED_REPEAT_REMINDER_IDS',
+  MOBILE_ARMED_DUE_DATE_IDS = 'SUP_MOBILE_ARMED_DUE_DATE_IDS',
+  MOBILE_ARMED_DEADLINE_IDS = 'SUP_MOBILE_ARMED_DEADLINE_IDS',
+
   // Epoch ms until which the "encrypt your SuperSync account" migration banner
   // stays hidden. Set when the user picks "Later" (or opens the flow), so — unlike
   // a permanent dismiss — an unencrypted E2EE-intended account is re-nudged calmly
@@ -132,6 +140,10 @@ export enum LS {
 
   // Task view customizer
   TASK_VIEW_CUSTOMIZER_BY_CONTEXT = 'SUP_TASK_VIEW_CUSTOMIZER_BY_CONTEXT',
+
+  // Tracked work sessions not yet added to the calendar. Device-local, never
+  // synced: only the device that tracked the time adds the event.
+  WORK_SESSION_LOG = 'SUP_WORK_SESSION_LOG',
 }
 
 // Prefix for device-local, never-synced note drafts (see LocalDraftService).

@@ -68,6 +68,8 @@
         cdkDrag
         [cdkDragData]="task"
         [cdkDragStartDelay]="{ touch: DRAG_DELAY_FOR_TOUCH, mouse: 0 }"
+        (cdkDragStarted)="onDragStarted(task, $event)"
+        (cdkDragEnded)="onDragEnded()"
         [cdkDragDisabled]="multiSelect.isTouchSelectionMode()"
         [cdkDragLockAxis]="isXs() ? 'y' : ''"
         [task]="task"
@@ -159,6 +161,8 @@
               [focusable]="true"
               [cdkDragData]="scheduledItem.task"
               [cdkDragStartDelay]="{ touch: DRAG_DELAY_FOR_TOUCH, mouse: 0 }"
+              (cdkDragStarted)="onDragStarted(scheduledItem.task, $event)"
+              (cdkDragEnded)="onDragEnded()"
               [cdkDragDisabled]="multiSelect.isTouchSelectionMode()"
               [cdkDragLockAxis]="isXs() ? 'y' : ''"
             ></planner-task>

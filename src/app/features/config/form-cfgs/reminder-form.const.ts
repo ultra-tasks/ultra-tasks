@@ -59,7 +59,7 @@ export const REMINDER_FORM_CFG: ConfigFormSection<ReminderConfig> = {
           },
         ] as LimitedFormlyFieldConfig<ReminderConfig>[])
       : []),
-    ...(IS_ANDROID_WEB_VIEW
+    ...(IS_ANDROID_WEB_VIEW || IS_ELECTRON
       ? [
           {
             key: 'useAlarmStyleReminders' as const,
