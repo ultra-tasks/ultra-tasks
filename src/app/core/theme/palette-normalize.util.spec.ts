@@ -277,6 +277,11 @@ describe('normalizePalette', () => {
       it(`${key}/${mode}: every pair passes`, () => {
         expect(failingPairs(normalizePalette(colors[mode], mode))).toEqual([]);
       });
+
+      it(`${key}/${mode}: every pair passes over macOS vibrancy`, () => {
+        const roles = normalizePalette(colors[mode], mode, 'vibrancy');
+        expect(failingPairs(roles)).toEqual([]);
+      });
     }
   }
 
@@ -300,6 +305,15 @@ describe('normalizePalette', () => {
           .withContext(context)
           .toEqual({ ...GLASS_DESIGN_ALPHA });
       }
+    }
+  });
+
+  it('lets more of the desktop through over macOS vibrancy', () => {
+    for (const mode of MODES) {
+      const { alpha } = normalizePalette(DEFAULT_PALETTE[mode], mode, 'vibrancy').glass;
+      expect(alpha)
+        .withContext(mode)
+        .toEqual({ panel: 0.5, canvas: 0.65, overlay: 0.95 });
     }
   });
 

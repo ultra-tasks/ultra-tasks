@@ -1,0 +1,125 @@
+// A bordered group of actions, one per row: an icon tile, what it does, one line on what
+// happens, and a trailing glyph when the row leads somewhere. For a surface with several
+// actions of different weight (the account screens), where a line of text buttons says nothing
+// about which one is which. See docs/styling-guide.md § Action lists.
+//
+// Markup:
+//   <div class="action-list">
+//     <button class="action-row action-row--accent" type="button"
+//             aria-labelledby="x-title" aria-describedby="x-help">
+//       <span class="icon-tile"><mat-icon aria-hidden="true">manage_accounts</mat-icon></span>
+//       <span class="action-row__text">
+//         <span class="action-row__title" id="x-title">…</span>
+//         <span class="action-row__help" id="x-help">…</span>
+//       </span>
+//       <mat-icon class="action-row__go" aria-hidden="true">chevron_right</mat-icon>
+//     </button>
+//   </div>
+//
+// One tone token (`--tile-c`) drives the tile, like `--callout-c` does for the callout.
+.icon-tile {
+  --tile-c: var(--text-color-muted);
+
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: var(--ctl-md);
+  height: var(--ctl-md);
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--tile-c) 14%, transparent);
+  color: var(--tile-c);
+
+  mat-icon {
+    width: var(--icon-md);
+    height: var(--icon-md);
+    font-size: var(--icon-md);
+  }
+}
+
+.action-list {
+  overflow: hidden;
+  background: var(--card-bg);
+  border: 1px solid var(--palette-border);
+  border-radius: var(--r-md);
+
+  // Two classes, so the row's own `border: 0` below does not win.
+  > .action-row + .action-row {
+    border-block-start: 1px solid var(--palette-separator);
+  }
+}
+
+.action-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  padding: var(--s1-5) var(--s2);
+  border: 0;
+  background: transparent;
+  color: var(--text-color);
+  font: var(--type-body);
+  text-align: start;
+
+  &--accent .icon-tile {
+    --tile-c: var(--palette-accent-text);
+  }
+
+  &--warning .icon-tile {
+    --tile-c: var(--color-warning);
+  }
+
+  &--danger .icon-tile {
+    --tile-c: var(--color-danger);
+  }
+
+  // Only what deletes something has a coloured name too.
+  &--danger .action-row__title {
+    color: var(--color-danger);
+  }
+
+  &__text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: var(--s-quarter);
+    min-width: 0;
+  }
+
+  &__title {
+    font: var(--type-body-strong);
+  }
+
+  &__help {
+    color: var(--text-color-muted);
+    font: var(--type-meta);
+  }
+
+  &__go {
+    flex: none;
+    width: var(--icon-md);
+    height: var(--icon-md);
+    color: var(--text-color-muted);
+    font-size: var(--icon-md);
+  }
+}
+
+button.action-row {
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: var(--state-hover);
+  }
+
+  // Inside the row: the list clips what is drawn outside it.
+  &:focus-visible {
+    outline: var(--focus-ring-width) solid var(--focus-ring-color);
+    outline-offset: calc(-1 * var(--focus-ring-width));
+  }
+
+  &:disabled {
+    cursor: default;
+    opacity: var(--state-disabled-alpha);
+  }
+}

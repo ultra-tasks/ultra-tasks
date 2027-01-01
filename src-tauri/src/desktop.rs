@@ -3,7 +3,7 @@ use std::time::Duration;
 
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::TrayIconBuilder;
-use tauri::{AppHandle, Emitter, Manager, State};
+use tauri::{AppHandle, Emitter, Manager, State, Theme, WebviewWindow};
 
 pub(crate) const MAIN_WINDOW: &str = "main";
 const ADD_TASK: &str = "desktop:add-task";
@@ -88,6 +88,13 @@ pub(crate) fn show_main_window(app: &AppHandle) -> Result<(), String> {
 #[tauri::command]
 pub(crate) fn show_or_focus(app: AppHandle) -> Result<(), String> {
     show_main_window(&app)
+}
+
+/// Keeps the window material in step with the app's light or dark choice. No theme
+/// follows the system again.
+#[tauri::command]
+pub(crate) fn set_window_theme(window: WebviewWindow, theme: Option<Theme>) -> tauri::Result<()> {
+    window.set_theme(theme)
 }
 
 #[tauri::command]

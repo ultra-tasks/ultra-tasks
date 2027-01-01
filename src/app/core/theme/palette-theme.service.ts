@@ -1,7 +1,7 @@
 import { DOCUMENT } from '@angular/common';
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { LS } from '../persistence/storage-keys.const';
-import { normalizePalette, PaletteRoles } from './palette-normalize.util';
+import { GlassBehind, normalizePalette, PaletteRoles } from './palette-normalize.util';
 import {
   colorChannels,
   contrastingInk,
@@ -11,6 +11,7 @@ import {
   PaletteColors,
   PalettePair,
 } from './palette.util';
+import { UltraTasksAppearanceService } from './ultra-tasks-appearance.service';
 
 const readPalette = (): PalettePair => {
   try {
@@ -134,6 +135,10 @@ export const paletteCssVars = (r: PaletteRoles): Map<string, string> => {
 @Injectable({ providedIn: 'root' })
 export class PaletteThemeService {
   private readonly _document = inject(DOCUMENT);
+  private readonly _glassBehind: GlassBehind =
+    inject(UltraTasksAppearanceService).nativeMaterial === 'vibrancy'
+      ? 'vibrancy'
+      : 'backdrop';
   private readonly _palettes = signal<PalettePair>(readPalette());
   /** Raw chosen colours, as stored. The UI paints with `roles()`. */
   readonly palettes = this._palettes.asReadonly();
@@ -147,10 +152,10 @@ export class PaletteThemeService {
     equal: samePaletteColors,
   });
   private readonly _lightRoles = computed(() =>
-    normalizePalette(this._lightColors(), 'light'),
+    normalizePalette(this._lightColors(), 'light', this._glassBehind),
   );
   private readonly _darkRoles = computed(() =>
-    normalizePalette(this._darkColors(), 'dark'),
+    normalizePalette(this._darkColors(), 'dark', this._glassBehind),
   );
 
   /** The normalised roles the UI paints with in that mode. */

@@ -476,12 +476,32 @@ come from a `::before`. Its warning tone is `info-panel--warning` (the generic
 WebDAV and local-folder notes of the sync forms use it; the old local
 `.sync-warning` box is gone).
 
+## Action lists
+
+A surface with several actions of different weight (the account screens) lists them
+as rows instead of a line of look-alike text buttons: the global `.action-list` and
+`.action-row` from `src/styles/components/_action-list.scss`. A row is an icon tile, the
+action's name, one line on what happens, and a trailing glyph only when it leads somewhere
+(`chevron_right` in the app, `open_in_new` for the browser). The surface's single filled
+button stays outside the list.
+
+| Modifier    | Tone token              | Use for                                                 |
+| ----------- | ----------------------- | ------------------------------------------------------- |
+| _(none)_    | `--text-color-muted`    | Secondary choices                                       |
+| `--accent`  | `--palette-accent-text` | The main place to go from here                          |
+| `--warning` | `--color-warning`       | Ends something but loses no data (sign out)             |
+| `--danger`  | `--color-danger`        | Permanent deletion; the only tone that colours the name |
+
+Put an action that ends something in a list of its own or last in its list. Name the button
+with `aria-labelledby` on the title and `aria-describedby` on the help line, so it is not
+announced as one long sentence.
+
 ## Sync status
 
 One read-only status, `AccountSyncStatusService`, says where sync is for the Ultra Tasks account and for a legacy provider (OneDrive, WebDAV, SuperSync). Every surface reads it, so the same words and the same state appear everywhere, and a connected account is never presented as "Set up sync".
 
 - **Header button:** icon, accessible name and tooltip are the status label, plus the last sync when it is known; never an icon alone. A click does what the status asks (Sync now, Finish connecting, or the account page). A hidden `role="status"` live region (`.cdk-visually-hidden`, included from the CDK in the component that needs it) announces meaningful changes only: nothing at first render, nothing for the routine syncing that repeats every minute, and "Up to date" only when it ends something that was not.
-- **Summary** (`account-sync-summary`): the Account window and the provider dialog. A card with the status, who the account is, the support **Account ID** (monospace, read-only, with a Copy button that confirms through the app's shared live announcer, so the summary adds no live region to a dialog) and its hint, then the primary action (the status's own button label), **Open Ultra Tasks account**, and a collapsed **Other sync options** disclosure. `compact` (the dialog, which has its own primary action) shows the primary action outlined, so a surface has one filled button.
+- **Summary** (`account-sync-summary`): the Account window and the provider dialog. A card with who the account is (email, server and the support **Account ID**: monospace, read-only, with a Copy button whose tooltip says what the ID is for and which confirms through the app's shared live announcer, so the summary adds no live region to a dialog) and a status band (a `.callout` in the severity's tone, which holds the primary action with the status's own button label), then an [action list](#action-lists) with **Open Ultra Tasks account** and **Other sync options**, then **Sign out of this device** in a list of its own. `compact` (the dialog, which has its own primary action) shows the primary action outlined, so a surface has one filled button, and leaves signing out to the Account window. The full account page (`native-sync`) has the same header, band and rows.
 - **Attention badge** (`account-attention-badge`): a small "!" circle plus a visually hidden "Needs attention" (`.cdk-visually-hidden`), on the rows that lead to the account (Account, Settings in the phone drawer, the Account row in the phone's Settings, Browse in the bottom nav). It draws nothing while sync is fine and while it only waits (offline, syncing): colour is never the only cue, and only states that need the user earn it.
 - **Banner** (`AccountAttentionBannerService`): one durable banner for sign in again, unlock, or an unfinished data connection, after the state has lasted a few seconds, removed when it clears. Never for offline, syncing or a failure that recovers by itself, never a toast per background attempt, and not on the account page, which already shows the same state and its action.
 
@@ -588,6 +608,7 @@ normaliser, never from component SCSS.
 | Canvas  | The content sheet behind the task list (`.route-wrapper`) | 84%                 | none, tint only       |
 | Overlay | Full-width phone right panel (the phone drawer is solid)  | 95%                 | none                  |
 
+- **macOS window:** the system material already evens out the desktop, so the frame is 50% and the canvas 65% there (`VIBRANCY_DESIGN_ALPHA`), in both the Electron and the Tauri app.
 - The canvas sits one step denser than the frame around it, so the focus area stands out while the frame stays see-through.
 - **Only the frame blurs:** the side nav, the header, the right panel and the phone's pill. Behind the canvas is the drawn backdrop, already blurred into a small canvas, so a live blur there changed at most 3/255 per channel and was about half of the GPU work of the phone's three blur layers. The sheet is `contain: layout` instead (glass on only), which keeps what the blur used to give it: it is the containing block of `position: fixed` descendants, so the multi-select bar centres on the content column and not on the window, and a stacking context, so their z-index stays scoped. `container-type` (the sheet is the `main-content` container) does neither in current Chromium. Keep `backdrop-filter` off the sheet and off the routed page inside it.
 - **Opaque on purpose:** task cards, dialogs, menus, popovers and the add-task bar. Content the user reads and edits never sits on a translucent fill.

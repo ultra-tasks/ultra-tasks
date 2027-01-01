@@ -12,6 +12,7 @@
     "allow-open-external",
     "allow-request-attention",
     "allow-save-text-file",
+    "allow-set-window-theme",
     "allow-show-notification",
     "allow-show-or-focus"
   ]

@@ -103,6 +103,18 @@ export class AccountSyncActionsService {
     await this._router.navigateByUrl(ACCOUNT_PAGE_ROUTE);
   }
 
+  /** Signs this device out of the account. Tasks stay here; the encrypted copy stays there. */
+  async signOut(): Promise<void> {
+    try {
+      await this._native.disconnect();
+    } catch (error) {
+      this._snack.open({
+        type: 'ERROR',
+        msg: error instanceof Error ? error.message : T.NATIVE_SYNC.ERROR_SYNC,
+      });
+    }
+  }
+
   /** The provider dialog: sign in to the account, or switch this device to another provider. */
   async openSetup(): Promise<void> {
     const { DialogSyncCfgComponent } =
