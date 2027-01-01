@@ -1,15 +1,18 @@
 {
   "CFG": {
-    "HOST": "Host (organization or collection URL)",
-    "HOST_DESC": "Use the full Azure DevOps URL, for example https://dev.azure.com/your-org or https://server:8080/tfs/DefaultCollection.",
-    "PROJECT": "Project",
-    "TOKEN": "Personal Access Token",
-    "SCOPE": "Scope (Auto Import only)",
-    "SCOPE_ALL": "All",
-    "SCOPE_CREATED": "Created by me",
-    "SCOPE_ASSIGNED": "Assigned to me",
-    "AUTO_IMPORT_LIMIT": "Auto import limit",
-    "AUTO_IMPORT_LIMIT_DESC": "Maximum number of Azure DevOps work items to fetch for automatic backlog import. Max {{max}}."
+    "HOST": "Hôte (URL de l'organisation ou de la collection)",
+    "HOST_DESC": "Utilisez l'URL Azure DevOps complète, par exemple https://dev.azure.com/your-org ou https://server:8080/tfs/DefaultCollection.",
+    "PROJECT": "Projet",
+    "TOKEN": "Jeton d'accès personnel",
+    "HOW_TO_GET_TOKEN": "Comment créer un jeton (nécessite Work Items: Read & write)",
+    "SCOPE": "Périmètre (importation automatique uniquement)",
+    "SCOPE_ALL": "Tout",
+    "SCOPE_CREATED": "Créé par moi",
+    "SCOPE_ASSIGNED": "Attribués à moi",
+    "AUTO_IMPORT_LIMIT": "Limite d'importation automatique",
+    "AUTO_IMPORT_LIMIT_DESC": "Nombre maximal d'éléments de travail Azure DevOps à récupérer lors de l'importation automatique dans le backlog. Max. {{max}}.",
+    "AUTO_IMPORT_WIQL": "Requête WIQL d'importation automatique (importation automatique uniquement)",
+    "AUTO_IMPORT_WIQL_DESC": "Facultatif. Si elle est définie, cette requête WIQL remplace entièrement la requête d'importation automatique : vous contrôlez le périmètre, le filtre d'état et le tri (le périmètre ci-dessus est ignoré). Utile pour filtrer par Iteration Path, Area Path ou type d'élément de travail, ou pour des noms d'état terminé personnalisés. Laissez vide pour utiliser le réglage Périmètre. Utilisez une requête WorkItems plate, p. ex. Select [System.Id] From WorkItems Where [System.TeamProject] = 'MyProject' AND [System.IterationPath] = 'MyProject\\Sprint 1' AND [System.State] <> 'Closed'."
   },
   "DISPLAY": {
     "SUMMARY": "Résumé",
@@ -17,7 +20,12 @@
     "ASSIGNEE": "Bénéficiaire",
     "DUE_DATE": "Date d'échéance",
     "PRIORITY": "Priorité",
-    "DESCRIPTION": "Description"
+    "DESCRIPTION": "Description",
+    "ACCEPTANCE_CRITERIA": "Critères d'acceptation",
+    "SYSTEM_INFO": "Informations système"
   },
-  "FORM_HELP": "<p>Here you can configure Super Productivity to list Azure DevOps work items for a project in the task creation panel. They are shown as suggestions and link back to the work item.</p><p>In addition, you can automatically import open work items. Provide a Personal Access Token with work-item read access.</p>"
+  "FORM_HELP": "<p>Here you can configure Super Productivity to list Azure DevOps work items for a project in the task creation panel. They are shown as suggestions and link back to the work item.</p><p>In addition, you can automatically import open work items. Provide a Personal Access Token with work-item read access.</p>",
+  "ERRORS": {
+    "NO_TARGET_STATE": "Le type d'élément de travail Azure DevOps « {{type}} » n'a pas d'état vers lequel le déplacer."
+  }
 }

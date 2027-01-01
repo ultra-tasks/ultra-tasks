@@ -1,0 +1,18 @@
+{
+  "SETTINGS": {
+    "TITLE": "Impostazioni del promemoria vocale",
+    "ENABLE": "Attiva promemoria vocale",
+    "TEXT_LABEL": "Testo (usa ${currentTaskTitle} per il nome dell'attività)",
+    "INTERVAL_LABEL": "Intervallo (secondi)",
+    "VOLUME_LABEL": "Volume",
+    "VOICE_LABEL": "Voce",
+    "VOICE_DEFAULT": "-- Predefinita --",
+    "TEST": "Prova",
+    "SAVE": "Salva",
+    "CANCEL": "Annulla",
+    "SAVED_MSG": "Impostazioni del promemoria vocale salvate",
+    "TEST_NO_TEXT": "Nessun testo configurato per il promemoria vocale",
+    "TEST_PLACEHOLDER": "titolo dell'attività corrente",
+    "DESCRIPTION": "Ripete la frase configurata a intervalli regolari mentre registri il tempo di un'attività."
+  }
+}

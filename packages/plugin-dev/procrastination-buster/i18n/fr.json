@@ -1,0 +1,108 @@
+{
+  "HOME": {
+    "TITLE": "Qu'est-ce qui vous retient ?",
+    "SUBTITLE": "Choisissez ce qui correspond le mieux à votre ressenti actuel :",
+    "LEARN_MORE_BUTTON": "En savoir plus sur la procrastination →"
+  },
+  "NAVIGATION": {
+    "BACK": "← Retour"
+  },
+  "STRATEGIES": {
+    "TITLE": "Stratégies recommandées :",
+    "ACTION_BUTTON": "🎯 Démarrer une session de concentration",
+    "ACTION_BUTTON_TITLE": "Démarrer une session de concentration"
+  },
+  "TYPES": {
+    "OVERWHELM": {
+      "TITLE": "Surcharge",
+      "EMOTION": "Trop de choses à la fois",
+      "STRATEGY_1": "Créer des micro-tâches (étapes de 5 min)",
+      "STRATEGY_2": "Intentions de mise en œuvre (si X, alors Y)",
+      "STRATEGY_3": "Choisir une seule chose",
+      "STRATEGY_4": "Démarrer une session de concentration"
+    },
+    "PERFECTIONISM": {
+      "TITLE": "Perfectionnisme",
+      "EMOTION": "Ce n'est pas assez parfait",
+      "STRATEGY_1": "Limiter le temps du premier jet (30 min)",
+      "STRATEGY_2": "Journal : qu'est-ce qui est « assez bien » ?",
+      "STRATEGY_3": "Pratiquer la bienveillance envers soi-même",
+      "STRATEGY_4": "Le progrès plutôt que la perfection"
+    },
+    "UNCLEAR": {
+      "TITLE": "Pas clair",
+      "EMOTION": "Je ne sais pas quoi faire",
+      "STRATEGY_1": "Définir la prochaine étape concrète",
+      "STRATEGY_2": "En parler à quelqu'un",
+      "STRATEGY_3": "Créer une carte mentale",
+      "STRATEGY_4": "Noter ses questions"
+    },
+    "BORING": {
+      "TITLE": "Ennui",
+      "EMOTION": "C'est ennuyeux",
+      "STRATEGY_1": "Ajouter une dimension ludique",
+      "STRATEGY_2": "Associer à de la musique ou un podcast",
+      "STRATEGY_3": "Prévoir une récompense",
+      "STRATEGY_4": "Diviser en plus petites parties"
+    },
+    "FEAR": {
+      "TITLE": "Peur",
+      "EMOTION": "Je pourrais échouer",
+      "STRATEGY_1": "Imaginer le pire scénario",
+      "STRATEGY_2": "Mener de petites expériences",
+      "STRATEGY_3": "Solliciter son entourage",
+      "STRATEGY_4": "Noter ses réussites"
+    },
+    "ENERGY": {
+      "TITLE": "Manque d'énergie",
+      "EMOTION": "Je suis trop fatigué",
+      "STRATEGY_1": "Pause mouvement de 5 minutes",
+      "STRATEGY_2": "Boire de l'eau",
+      "STRATEGY_3": "La tâche la plus facile d'abord",
+      "STRATEGY_4": "Sieste courte (20 min)"
+    },
+    "DISTRACTION": {
+      "TITLE": "Distraction",
+      "EMOTION": "D'autres choses sont plus intéressantes",
+      "STRATEGY_1": "Bloquer les distractions",
+      "STRATEGY_2": "Planifier une plage de travail en profondeur",
+      "STRATEGY_3": "Dégager son espace de travail",
+      "STRATEGY_4": "Commencer un rituel de concentration"
+    },
+    "RESISTANCE": {
+      "TITLE": "Résistance",
+      "EMOTION": "Je n'ai pas envie de faire ça",
+      "STRATEGY_1": "Pourquoi est-ce important ?",
+      "STRATEGY_2": "Associer à quelque chose d'agréable",
+      "STRATEGY_3": "Envisager de déléguer",
+      "STRATEGY_4": "Recadrer : qu'est-ce que je vais apprendre ?"
+    }
+  },
+  "INFO": {
+    "TITLE": "Comprendre la procrastination",
+    "INTRO": "La procrastination est un problème de régulation des émotions, pas de gestion du temps.",
+    "CYCLE_TITLE": "Le cycle de la procrastination",
+    "CYCLE_INTRO": "Face à des tâches qui déclenchent des émotions désagréables, nous entrons dans un cercle vicieux :",
+    "CYCLE_STEP_1": "Peur de l'échec",
+    "CYCLE_STEP_2": "Éviter la tâche",
+    "CYCLE_STEP_3": "Soulagement temporaire",
+    "CYCLE_STEP_4": "Anxiété accrue",
+    "BREAKING_TITLE": "Briser le cycle",
+    "BREAKING_INTRO": "L'essentiel est d'aborder la procrastination avec curiosité et bienveillance, sans jugement. Demandez-vous :",
+    "BREAKING_Q1": "Quelles émotions apparaissent quand je pense à cette tâche ?",
+    "BREAKING_Q2": "Quel aspect précis me semble le plus difficile ?",
+    "BREAKING_Q3": "Qu'est-ce que je crains qu'il arrive si je commence ?",
+    "STRATEGIES_TITLE": "Stratégies pratiques",
+    "STRATEGY_START_SMALL": "Commencer petit :",
+    "STRATEGY_START_SMALL_DESC": "Quel est le plus petit premier pas possible ?",
+    "STRATEGY_TIMEBOX": "Limiter le temps :",
+    "STRATEGY_TIMEBOX_DESC": "Travaillez seulement 10 à 25 minutes, puis faites une pause",
+    "STRATEGY_REFRAME": "Recadrer :",
+    "STRATEGY_REFRAME_DESC": "Privilégiez le progrès plutôt que la perfection",
+    "STRATEGY_COMPASSION": "Bienveillance envers soi-même :",
+    "STRATEGY_COMPASSION_DESC": "Parlez-vous comme à un bon ami",
+    "TRIGGERS_TITLE": "Déclencheurs courants",
+    "TRIGGERS_TEXT": "La procrastination est souvent déclenchée par le perfectionnisme, la peur de l'échec, le sentiment d'être dépassé, des attentes floues ou une tâche jugée ennuyeuse. Identifier votre déclencheur est le premier pas pour avancer.",
+    "BACK_TO_WORK": "Au travail !"
+  }
+}

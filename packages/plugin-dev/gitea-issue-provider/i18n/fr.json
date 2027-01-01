@@ -9,6 +9,7 @@
     "SCOPE_ASSIGNED": "Attribués à moi",
     "FILTER_LABELS": "Filtrer par étiquettes (facultatif)",
     "EXCLUDE_LABELS": "Exclure des étiquettes (facultatif)",
+    "INCLUDE_PULL_REQUESTS": "Inclure les pull requests (la recherche et le backlog renvoient les PR avec les tickets)",
     "HOW_TO_GET_TOKEN": "Comment obtenir un jeton ?"
   },
   "DISPLAY": {

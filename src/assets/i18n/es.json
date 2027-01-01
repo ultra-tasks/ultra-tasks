@@ -3113,7 +3113,7 @@
       "FILTER_INCLUDE_REGEX": "Incluir eventos que coincidan con la expresión regular (opcional)",
       "FILTER_INCLUDE_REGEX_DESCRIPTION": "Solo se mostrarán los eventos cuyo título coincida con esta expresión regular. Déjalo vacío para incluir todos los eventos. Ejemplo: reunión|diaria",
       "INVALID_REGEX": "Expresión regular no válida",
-      "HELP": "Puedes integrar calendarios para que te los recuerden y añadirlos como tareas dentro de Superproductividad. La integración funciona utilizando el formato iCal. Para que funcione, sus calendarios deben ser accesibles a través de Internet o mediante un sistema de archivos.",
+      "HELP": "Puedes integrar calendarios para que te los recuerden y añadirlos como tareas dentro de Ultra Tasks. La integración funciona utilizando el formato iCal. Para que funcione, sus calendarios deben ser accesibles a través de Internet o mediante un sistema de archivos.",
       "REFERENCE_CALENDAR": "Calendario de referencia (solo visualización, sin creación de tareas)",
       "SHOW_BANNER_THRESHOLD": "Mostrar una notificación X antes del evento (en blanco para desactivado)"
     },

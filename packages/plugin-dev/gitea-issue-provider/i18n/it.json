@@ -9,6 +9,7 @@
     "SCOPE_ASSIGNED": "Assegnate a me",
     "FILTER_LABELS": "Filtra per etichette (facoltativo)",
     "EXCLUDE_LABELS": "Escludi etichette (facoltativo)",
+    "INCLUDE_PULL_REQUESTS": "Includi pull request (ricerca e backlog restituiscono le PR insieme alle issue)",
     "HOW_TO_GET_TOKEN": "Come ottenere un token?"
   },
   "DISPLAY": {
