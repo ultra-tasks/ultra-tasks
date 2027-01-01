@@ -19,6 +19,9 @@ env:
   GITLAB_OAUTH_CLIENT_ID: ${{ vars.OAUTH_GITLAB_CLIENT_ID || 'e2e-gitlab-public-client' }}
   LINEAR_OAUTH_CLIENT_ID: ${{ vars.OAUTH_LINEAR_CLIENT_ID || 'e2e-linear-public-client' }}
   TRELLO_OAUTH_CLIENT_ID: ${{ vars.OAUTH_TRELLO_CLIENT_ID || 'e2e-trello-public-client' }}
+  # Fixture values, so the mocked Microsoft To Do import test runs instead of being skipped.
+  ULTRA_MS_TODO_OAUTH_CLIENT_ID: 00000000-0000-4000-8000-000000000001
+  ULTRA_MS_TODO_WEB_ORIGIN: http://localhost:4242
 
 permissions:
   contents: read

@@ -19,6 +19,9 @@ env:
   GITLAB_OAUTH_CLIENT_ID: ${{ vars.OAUTH_GITLAB_CLIENT_ID }}
   LINEAR_OAUTH_CLIENT_ID: ${{ vars.OAUTH_LINEAR_CLIENT_ID }}
   TRELLO_OAUTH_CLIENT_ID: ${{ vars.OAUTH_TRELLO_CLIENT_ID }}
+  # Public id of the Microsoft Entra app behind "Import from Microsoft To Do"; setup in packages/plugin-dev/ms-todo-import/README.md.
+  ULTRA_MS_TODO_OAUTH_CLIENT_ID: c2eb6b0d-8c19-4740-a12c-3403ae6a9044
+  ULTRA_MS_TODO_WEB_ORIGIN: https://app.ultratasks.app
 
 jobs:
   upload-ultra-tasks-web:
