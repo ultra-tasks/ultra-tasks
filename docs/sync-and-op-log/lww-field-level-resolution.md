@@ -743,3 +743,25 @@ client already receives for this type, so it recreates the config whole
 
 Admitting another type needs a reported loss (fix intake), an adapter
 entity, and no derived upkeep on LWW apply (NOTE stays out, decision 4).
+
+## Two creates of one repeat copy
+
+**The report.** A weekly task completed on one device returned to pending after
+another device synced. Each device creates the copy of a repeat day itself, under
+the same id (`getRepeatableTaskId`). A device that had not synced yet made a blank
+copy hours later, and that create won by time.
+
+**The rule.** Two creates of one repeat copy are not edits. Only what was done to
+the copies afterwards competes:
+
+- Op-log providers (`resolveRepeatCopyCrossings`): a device that only created its
+  copy takes the other device's. If it also edited the copy, its edits are resolved
+  as for any other task, and the other device's create counts as older than they
+  are. That create is applied as a patch of the fields in which the two differ.
+- UltraSync (`pristineRepeatCopy`): a completed copy the account has not seen is
+  merged from its state before the completion, not from nothing.
+
+**Limits.** A device on a release without this still sends its blank copy as the
+newer one. On UltraSync only the completion has a known earlier state, so another
+edit of a copy that has not synced, such as a note, still gives way to a copy that
+another device uploaded first, and is kept as a conflict draft.

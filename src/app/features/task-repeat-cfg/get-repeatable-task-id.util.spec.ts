@@ -1,4 +1,9 @@
-import { getRepeatInstanceDay, getRepeatableTaskId } from './get-repeatable-task-id.util';
+import {
+  getRepeatInstanceDay,
+  getRepeatableSubTaskId,
+  getRepeatableTaskId,
+  isRepeatableTaskId,
+} from './get-repeatable-task-id.util';
 
 describe('getRepeatableTaskId', () => {
   describe('valid inputs', () => {
@@ -108,5 +113,18 @@ describe('getRepeatInstanceDay', () => {
     for (const id of ['old-task', 'rpt_other_2026-06-18', 'rpt_cfg_2026-06-18_sub_0']) {
       expect(getRepeatInstanceDay({ id, created }, 'cfg')).toBe('2026-06-15');
     }
+  });
+});
+
+describe('isRepeatableTaskId', () => {
+  it('recognizes a copy and the subtasks its series gave it', () => {
+    const id = getRepeatableTaskId('a_b', '2026-06-22');
+    expect(isRepeatableTaskId(id)).toBeTrue();
+    expect(isRepeatableTaskId(getRepeatableSubTaskId(id, 12))).toBeTrue();
+  });
+
+  it('rejects other task ids', () => {
+    for (const id of ['abc', 'rpt_cfg', 'x_rpt_cfg_2026-06-22', 'rpt_cfg_2026-06-22_x'])
+      expect(isRepeatableTaskId(id)).withContext(id).toBeFalse();
   });
 });

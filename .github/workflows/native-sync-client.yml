@@ -182,6 +182,7 @@ jobs:
           else
             specs=(first-sync-both-populated first-sync-discovery-failure first-sync-empty-device
               first-sync-interrupted personal-sync-cutoff personal-sync-edits personal-sync-tabs personal-sync-upload-size
+              personal-sync-weekly-repeat-done
               session-database-outage)
             # The outage spec disables the fixture database for every account.
             workers=1

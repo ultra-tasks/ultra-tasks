@@ -28,7 +28,7 @@ index daef70b..57e81d9 100644
      harness.app.put<{ Body: { available: boolean } }>(
        '/provider-database-availability',
        async (request, reply) => {
-@@ -74,6 +84,24 @@ it('serves synthetic accounts to the provider migration browser tests', async ()
+@@ -74,6 +84,25 @@ it('serves synthetic accounts to the provider migration browser tests', async ()
        'sessionoutage',
      ])
        await harness.register(`${username}@example.test`, username);
@@ -42,6 +42,7 @@ index daef70b..57e81d9 100644
 +      }
 +    } else {
 +      await harness.register('personaleditcompletion@example.test', 'personaleditcompletion');
++      await harness.register('personalweekly@example.test', 'personalweekly');
 +      await harness.register('recoverysettings@example.test', 'recoverysettings');
 +      await harness.register('personalcutoffqueue@example.test', 'personalcutoffqueue');
 +      await harness.register('personalcutofffrontier@example.test', 'personalcutofffrontier');
