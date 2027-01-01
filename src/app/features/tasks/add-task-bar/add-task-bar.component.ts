@@ -48,7 +48,15 @@ import {
 import { IS_ANDROID_WEB_VIEW_TOKEN } from '../../../util/is-android-web-view';
 import { IosKeyboardService } from '../../../core/theme/ios-keyboard.service';
 import { DateTimeFormatService } from '../../../core/date-time-format/date-time-format.service';
-import { BehaviorSubject, combineLatest, firstValueFrom, from, Observable } from 'rxjs';
+import {
+  BehaviorSubject,
+  combineLatest,
+  firstValueFrom,
+  from,
+  merge,
+  Observable,
+  Subject,
+} from 'rxjs';
 import { MatDialog } from '@angular/material/dialog';
 import { DialogConfirmComponent } from '../../../ui/dialog-confirm/dialog-confirm.component';
 import {
@@ -420,6 +428,10 @@ export class AddTaskBarComponent implements AfterViewInit, OnInit, OnDestroy {
     time?: string;
   } | null = null;
 
+  // `inputTxt$` waits for the next render. Enter can come before it, and the
+  // task would miss the last letters. So typed text goes to the parser at once.
+  private readonly _typedTxt$ = new Subject<string>();
+
   ngOnInit(): void {
     const isAddToBottomInitially = this.isAddToBottomInitially();
     if (isAddToBottomInitially !== undefined) {
@@ -489,7 +501,7 @@ export class AddTaskBarComponent implements AfterViewInit, OnInit, OnDestroy {
 
   private _setupTextParsing(): void {
     combineLatest([
-      this.stateService.inputTxt$.pipe(distinctUntilChanged()),
+      merge(this.stateService.inputTxt$, this._typedTxt$).pipe(distinctUntilChanged()),
       this._globalConfigService.shortSyntax$,
       this.tags$,
       this.projects$,
@@ -935,6 +947,7 @@ export class AddTaskBarComponent implements AfterViewInit, OnInit, OnDestroy {
       target.value = value;
     }
     this.stateService.updateInputTxt(value);
+    this._typedTxt$.next(value);
   }
 
   onPaste(event: ClipboardEvent): void {
@@ -1204,7 +1217,8 @@ export class AddTaskBarComponent implements AfterViewInit, OnInit, OnDestroy {
 
   private _resetAfterAdd(): void {
     this.stateService.resetAfterAdd();
-    // Clear synchronously so the next keystroke cannot append to the old title.
+    // The binding empties the field with the next render. It is too late for the
+    // next letter, and does nothing if this text was never rendered.
     this._inputModel()?.control.setValue('');
     if (this._defaultTagIds.length > 0) {
       this.stateService.updateTagIds(this._defaultTagIds);

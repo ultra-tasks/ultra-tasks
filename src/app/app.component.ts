@@ -517,9 +517,7 @@ export class AppComponent implements OnDestroy, AfterViewInit {
   onTaskAdded({ taskId }: TaskAddEvent): void {
     this.layoutService.setPendingFocusTaskId(taskId);
     this.layoutService.scrollToNewTask(taskId);
-    if (this.onboardingHintService.shouldAutoCloseFirstTaskComposer(taskId)) {
-      this.layoutService.hideAddTaskBar(taskId);
-    }
+    this.onboardingHintService.autoCloseFirstTaskComposer(taskId);
   }
 
   async openSettings(): Promise<void> {

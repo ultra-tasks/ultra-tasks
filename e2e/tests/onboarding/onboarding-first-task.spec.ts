@@ -94,7 +94,7 @@ const addTaskViaComposer = async (page: Page, title: string): Promise<void> => {
   const input = composer.locator('.main-input');
   await input.fill(title);
   await input.press('Enter');
-  // The first task closes the composer, so the task and its tip show.
+  // The first task closes the composer after a pause, so the task and its tip show.
   await expect(composer).toBeHidden();
 };
 
@@ -196,6 +196,36 @@ test.describe('First-run onboarding', () => {
     await expect(page.locator('snack-custom')).toContainText('Call dentist');
     await expect(page.locator('task')).toHaveCount(0);
     assertNoRuntimeBrowserErrors(runtimeErrors, 'onboarding tomorrow');
+    await page.close();
+  });
+
+  // Typing on after the first Enter used to land on the new task's row, where
+  // each letter is a shortcut: "Do laundry" marked the first task done.
+  test('keeps the composer open for someone who types the next task right away', async ({
+    isolatedContext,
+  }) => {
+    const page = await isolatedContext.newPage();
+    const runtimeErrors = attachPageErrorCollector(page, 'onboarding rapid add');
+    installDevErrorDialogHandler(page, 'onboarding rapid add');
+    await openFreshApp(page, { withExamples: false });
+    await page.locator('.tour-addBtn').click();
+    const composer = page.locator('add-task-bar.global');
+    await composer.locator('.main-input').fill('Buy milk');
+    await page.keyboard.press('Enter');
+    await expect(page.locator('task')).toHaveCount(1);
+    await page.keyboard.type('Do laundry');
+    await page.keyboard.press('Enter');
+
+    await expect(page.locator('task task-title')).toHaveText(['Do laundry', 'Buy milk']);
+    await expect(page.locator('task.isDone')).toHaveCount(0);
+    await expect(page.locator('mat-dialog-container')).toHaveCount(0);
+    await expect(composer).toBeVisible();
+
+    // The tip waits until the user closes the composer.
+    await page.keyboard.press('Escape');
+    await expect(composer).toBeHidden();
+    await expect(page.locator('onboarding-hint')).toContainText(MODEL_TIP);
+    assertNoRuntimeBrowserErrors(runtimeErrors, 'onboarding rapid add');
     await page.close();
   });
 
