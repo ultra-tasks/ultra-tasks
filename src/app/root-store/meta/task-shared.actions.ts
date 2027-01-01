@@ -654,6 +654,11 @@ export const TaskSharedActions = createActionGroup({
       };
       autoPlanToday?: string;
       autoPlanStartOfNextDayDiffMs?: number;
+      /**
+       * Where a new task was added, so it gets the same position in the lists its
+       * title puts it into. Not set for a title edit.
+       */
+      isAddToBottom?: boolean;
     }) => ({
       ...props,
       meta: {

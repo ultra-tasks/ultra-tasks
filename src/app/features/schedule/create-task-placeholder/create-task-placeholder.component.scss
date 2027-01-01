@@ -67,7 +67,8 @@
     padding: 0 var(--s);
     display: flex;
     flex-direction: column;
-    overflow: hidden;
+    // No overflow: hidden. It would clip the #tag/+project suggestion list,
+    // which is positioned inside this container.
 
     @include mq(xs, max) {
       padding: var(--s-half);

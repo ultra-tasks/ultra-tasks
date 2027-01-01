@@ -79,7 +79,7 @@ import { getAnchorFromDragDrop } from '../work-context/store/work-context-meta.h
 import { Router } from '@angular/router';
 import { unique } from '../../util/unique';
 import { ImexViewService } from '../../imex/imex-meta/imex-view.service';
-import { remindOptionToMilliseconds } from './util/remind-option-to-milliseconds';
+import { getRemindAtForPickedTime } from './util/remind-option-to-milliseconds';
 import {
   moveProjectTaskDownInBacklogList,
   moveProjectTaskInBacklogList,
@@ -1147,7 +1147,7 @@ export class TaskService {
       TaskSharedActions.scheduleTaskWithTime({
         task,
         dueWithTime: due,
-        remindAt: remindOptionToMilliseconds(due, remindCfg),
+        remindAt: getRemindAtForPickedTime(due, remindCfg),
         isMoveToBacklog,
       }),
     );
@@ -1168,7 +1168,7 @@ export class TaskService {
       TaskSharedActions.reScheduleTaskWithTime({
         task,
         dueWithTime: due,
-        remindAt: remindOptionToMilliseconds(due, remindCfg),
+        remindAt: getRemindAtForPickedTime(due, remindCfg),
         isMoveToBacklog,
       }),
     );
@@ -1229,8 +1229,9 @@ export class TaskService {
   }
 
   /**
-   * Toggle done state with checkmark animation. `record` lets a user gesture enter
-   * a history; when it declines (returns false) the ordinary update runs.
+   * Toggle done state, skipping the checkmark animation when animations are off.
+   * `record` lets a user gesture enter a history; when it declines (returns false)
+   * the ordinary update runs.
    * Returns the timeout handle so callers can clear it on destroy.
    */
   toggleDoneWithAnimation(
@@ -1239,9 +1240,13 @@ export class TaskService {
     setAnimation: (animate: boolean) => void,
     record?: (expected: boolean, value: boolean) => boolean,
   ): number | undefined {
-    if (isDone) {
+    if (
+      isDone ||
+      this._globalConfigService.misc()?.isDisableAnimations ||
+      globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches
+    ) {
       setAnimation(false);
-      if (!record?.(true, false)) this.setUnDone(taskId);
+      if (!record?.(isDone, !isDone)) this.update(taskId, { isDone: !isDone });
       return undefined;
     }
     setAnimation(true);

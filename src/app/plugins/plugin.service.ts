@@ -220,6 +220,8 @@ export class PluginService implements OnDestroy {
           if (icon) {
             state.icon = icon;
             this._pluginIcons.set(manifest.id, icon);
+            // Also register it as `plugin-<id>-icon`, as both uploaded paths do.
+            this._registerPluginIcon(manifest.id, icon);
             this._updatePluginIcons();
           }
         }
