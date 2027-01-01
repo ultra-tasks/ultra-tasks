@@ -62,6 +62,8 @@ const searchAndOpen = async (page: Page, term: string): Promise<void> => {
 
 const expectRevealed = async (page: Page, row: Locator): Promise<void> => {
   await expect(row).toBeVisible();
+  // The jump ends with the focus. Until then it reopens a section closed by hand.
+  await expect(row).toBeFocused();
   await expect(page.getByText(ERROR_TEXT)).toHaveCount(0);
 };
 
