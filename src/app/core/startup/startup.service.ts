@@ -24,7 +24,7 @@ import { OperationLogSyncService } from '../../op-log/sync/operation-log-sync.se
 import { OperationWriteFlushService } from '../../op-log/sync/operation-write-flush.service';
 import { LegacyPfDbService } from '../persistence/legacy-pf-db.service';
 import { LegacySupDbService } from '../persistence/legacy-sup-db.service';
-import { confirmDialog } from '../../util/native-dialogs';
+import { confirmDialog, alertDialog } from '../../util/native-dialogs';
 import { download } from '../../util/download';
 import { BannerId } from '../banner/banner.model';
 import { isOnline$ } from '../../util/is-online';
@@ -45,7 +45,6 @@ import { environment } from '../../../environments/environment';
 import { TrackingReminderService } from '../../features/tracking-reminder/tracking-reminder.service';
 import { CapacitorPlatformService } from '../platform/capacitor-platform.service';
 import { tauriDesktop } from '../platform/tauri-desktop';
-import { alertDialog } from '../../util/native-dialogs';
 import { DataInitStateService } from '../data-init/data-init-state.service';
 // eslint-disable-next-line @typescript-eslint/no-restricted-imports -- grandfathered layer-boundary debt
 import { OnboardingHintService } from '../../features/onboarding/onboarding-hint.service';
@@ -100,6 +99,7 @@ export class StartupService {
   private _paletteThemeService = inject(PaletteThemeService);
   private _jiraElectronBridge = inject(JiraElectronBridgeService);
   private _tauriClosePrompt?: TauriClosePrompt;
+  private _matDialog = inject(MatDialog);
 
   constructor() {
     // Claim the privileged Jira IPC capability here, in trusted startup code,
@@ -598,7 +598,17 @@ export class StartupService {
             !OnboardingHintService.isOnboardingInProgress()
           ) {
             Log.warn('Persistence not allowed');
-            this._snackService.open({ msg: T.GLOBAL_SNACK.PERSISTENCE_DISALLOWED });
+            // WARNING keeps it up long enough to read and reach the action.
+            this._snackService.open({
+              type: 'WARNING',
+              msg: T.GLOBAL_SNACK.PERSISTENCE_DISALLOWED,
+              actionStr: T.GLOBAL_SNACK.PERSISTENCE_DISALLOWED_SET_UP_SYNC,
+              actionFn: async () => {
+                const { DialogSyncCfgComponent } =
+                  await import('../../imex/sync/dialog-sync-cfg/dialog-sync-cfg.component');
+                this._matDialog.open(DialogSyncCfgComponent);
+              },
+            });
           }
         });
       })

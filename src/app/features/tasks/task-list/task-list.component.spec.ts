@@ -12,13 +12,12 @@ import { TaskExternalDragService } from '../task-external-drag.service';
 import { DropListService } from '../../../core-ui/drop-list/drop-list.service';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { of } from 'rxjs';
-import { TaskWithSubTasks } from '../task.model';
+import { TaskWithSubTasks, Task } from '../task.model';
 import { SectionService } from '../../section/section.service';
 import { moveSubTask } from '../store/task.actions';
 import { moveTaskInTodayList } from '../../work-context/store/work-context-meta.actions';
 import { WorkContextType } from '../../work-context/work-context.model';
 import { TaskSharedActions } from '../../../root-store/meta/task-shared.actions';
-import { Task } from '../task.model';
 import { Section } from '../../section/section.model';
 import { TaskDoneOrderService } from '../task-done-order.service';
 
@@ -98,6 +97,7 @@ describe('TaskListComponent', () => {
             previewTasks: () => [],
             selectionSize: () => 0,
             isListGroupDrag: () => false,
+            isCancelled: () => false,
             start: () => {},
             clear: () => {},
             finish: () => {},

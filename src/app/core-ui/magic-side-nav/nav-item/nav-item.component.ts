@@ -25,7 +25,7 @@ import { WorkContextMenuComponent } from '../../work-context-menu/work-context-m
 import { FolderContextMenuComponent } from '../../folder-context-menu/folder-context-menu.component';
 import { ContextMenuComponent } from '../../../ui/context-menu/context-menu.component';
 import { MagicNavConfigService } from '../magic-nav-config.service';
-import { TranslateService } from '@ngx-translate/core';
+import { TranslateService, TranslatePipe } from '@ngx-translate/core';
 import { T } from '../../../t.const';
 import { CdkDragPlaceholder } from '@angular/cdk/drag-drop';
 import { MatIconButton } from '@angular/material/button';
@@ -34,11 +34,10 @@ import { MatMenuItem, MatMenuModule, MatMenuPanel } from '@angular/material/menu
 import { MatTooltip } from '@angular/material/tooltip';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import {
-  selectAllDoneIds,
   selectDueTaskCounts,
+  selectOpenTaskIds,
 } from '../../../features/tasks/store/task.selectors';
 import { Store } from '@ngrx/store';
-import { TranslatePipe } from '@ngx-translate/core';
 import { isSingleEmoji } from '../../../util/extract-first-emoji';
 import { MenuTreeKind } from '../../../features/menu-tree/store/menu-tree.model';
 import { PluginIconComponent } from '../../../plugins/ui/plugin-icon/plugin-icon.component';
@@ -143,8 +142,8 @@ export class NavItemComponent {
   // Events
   clicked = output<void>();
 
-  private readonly _allDoneTaskIds = toSignal(this._store.select(selectAllDoneIds), {
-    initialValue: [],
+  private readonly _openTaskIds = toSignal(this._store.select(selectOpenTaskIds), {
+    initialValue: new Set<string>(),
   });
 
   readonly isTodayContext = computed(
@@ -169,10 +168,8 @@ export class NavItemComponent {
     if (this.isTodayContext()) return this.dueTaskCounts().total;
     if (!wc || wc.taskIds.length === 0) return 0;
 
-    const allDoneTaskIds = this._allDoneTaskIds();
-    const undoneTaskCount = wc.taskIds.filter(
-      (tid) => !allDoneTaskIds.includes(tid),
-    ).length;
+    const openTaskIds = this._openTaskIds();
+    const undoneTaskCount = wc.taskIds.filter((tid) => openTaskIds.has(tid)).length;
     return undoneTaskCount;
   });
 

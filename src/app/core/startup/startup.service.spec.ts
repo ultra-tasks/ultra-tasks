@@ -34,6 +34,7 @@ import { JiraElectronBridgeService } from '../../features/issue/providers/jira/j
 import { OperationWriteFlushService } from '../../op-log/sync/operation-write-flush.service';
 import { tauriDesktop } from '../platform/tauri-desktop';
 import { DialogConfirmComponent } from '../../ui/dialog-confirm/dialog-confirm.component';
+import { OnboardingHintService } from '../../features/onboarding/onboarding-hint.service';
 
 describe('StartupService', () => {
   let service: StartupService;
@@ -84,6 +85,7 @@ describe('StartupService', () => {
       misc: signal({
         isShowProductivityTipLonger: false,
       }),
+      sync: signal(undefined),
     });
 
     const snackServiceSpy = jasmine.createSpyObj('SnackService', ['open']);
@@ -149,6 +151,7 @@ describe('StartupService', () => {
         { provide: LocalBackupService, useValue: localBackupServiceSpy },
         { provide: GlobalConfigService, useValue: globalConfigServiceSpy },
         { provide: SnackService, useValue: snackServiceSpy },
+        { provide: MatDialog, useValue: jasmine.createSpyObj('MatDialog', ['open']) },
         { provide: RatePromptService, useValue: ratePromptServiceSpy },
         { provide: PluginService, useValue: pluginServiceSpy },
         {
@@ -854,6 +857,25 @@ describe('StartupService', () => {
 
       flush();
     }));
+
+    it('should offer to open the sync settings when persistence is denied', async () => {
+      spyOn(OnboardingHintService, 'isOnboardingInProgress').and.returnValue(false);
+      stubStorage({
+        persisted: () => Promise.resolve(false),
+        persist: () => Promise.resolve(false),
+      });
+      const snackService = TestBed.inject(SnackService) as jasmine.SpyObj<SnackService>;
+      const matDialog = TestBed.inject(MatDialog) as jasmine.SpyObj<MatDialog>;
+
+      (service as any)._requestPersistence();
+      await new Promise((resolve) => setTimeout(resolve));
+
+      const params = snackService.open.calls.mostRecent().args[0] as SnackParams;
+      expect(params.msg).toBe(T.GLOBAL_SNACK.PERSISTENCE_DISALLOWED);
+      expect(params.actionStr).toBe(T.GLOBAL_SNACK.PERSISTENCE_DISALLOWED_SET_UP_SYNC);
+      await params.actionFn!();
+      expect(matDialog.open).toHaveBeenCalled();
+    });
   });
 
   describe('_initOfflineBanner (private)', () => {

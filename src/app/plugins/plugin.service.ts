@@ -1,6 +1,6 @@
 /* eslint-disable max-len */
 import { inject, Injectable, Injector, signal, OnDestroy } from '@angular/core';
-import { BehaviorSubject, Observable, of } from 'rxjs';
+import { BehaviorSubject, Observable, of, firstValueFrom } from 'rxjs';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { environment } from '../../environments/environment';
 import { PluginRunner } from './plugin-runner';
@@ -23,7 +23,6 @@ import {
   sameLinkedPluginSource,
 } from './plugin-cache.service';
 import { take } from 'rxjs/operators';
-import { firstValueFrom } from 'rxjs';
 import { PluginCleanupService } from './plugin-cleanup.service';
 import { PluginSecretService } from './secret/plugin-secret.service';
 import { PluginLoaderService } from './plugin-loader.service';
@@ -773,11 +772,8 @@ export class PluginService implements OnDestroy {
       platform = 'android';
     }
 
-    const darkModeValue = this._globalThemeService.darkMode();
-    const isDark = darkModeValue === 'dark';
-
     return {
-      theme: isDark ? 'dark' : 'light',
+      theme: this._globalThemeService.isDarkTheme() ? 'dark' : 'light',
       appVersion: environment.version,
       platform,
       isDev: !environment.production,
