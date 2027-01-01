@@ -4,7 +4,7 @@ import {
   provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import { provideHttpClient, withXhr } from '@angular/common/http';
-import { MatDialog } from '@angular/material/dialog';
+import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { ActivatedRoute, Router } from '@angular/router';
 import { of } from 'rxjs';
 import { TranslateModule } from '@ngx-translate/core';
@@ -19,6 +19,8 @@ import { BackupRepairFailedError } from '../../op-log/core/errors/sync-errors';
 import { TODAY_TAG } from '../../features/tag/tag.const';
 import { ConfirmUrlImportDialogComponent } from '../dialog-confirm-url-import/dialog-confirm-url-import.component';
 import { DialogImportFromUrlComponent } from '../dialog-import-from-url/dialog-import-from-url.component';
+import { DialogImportEncryptionWarningComponent } from '../sync/dialog-import-encryption-warning/dialog-import-encryption-warning.component';
+import { DialogConfirmComponent } from '../../ui/dialog-confirm/dialog-confirm.component';
 import { createAppDataCompleteMock } from '../../util/app-data-mock';
 import { ImportEncryptionHandlerService } from '../sync/import-encryption-handler.service';
 import {
@@ -343,6 +345,69 @@ describe('FileImexComponent', () => {
   });
 
   describe('_processAndImportData', () => {
+    const answerDialogWith = (result: unknown): void => {
+      mockMatDialog.open.and.returnValue({
+        afterClosed: () => of(result),
+      } as MatDialogRef<unknown>);
+    };
+
+    beforeEach(() => answerDialogWith(true));
+
+    it('should say what a backup holds and keep the workspace when that is declined', async () => {
+      answerDialogWith(false);
+      const timestamp = new Date(2026, 11, 24, 18, 30).getTime();
+
+      await component['_processAndImportData'](
+        JSON.stringify({
+          timestamp,
+          lastUpdate: timestamp,
+          crossModelVersion: 4.5,
+          data: {
+            task: { ids: ['a', 'b'], entities: {} },
+            archiveYoung: { task: { ids: ['c'], entities: {} } },
+          },
+        }),
+      );
+
+      expect(mockMatDialog.open).toHaveBeenCalledOnceWith(
+        DialogConfirmComponent,
+        jasmine.objectContaining({
+          data: jasmine.objectContaining({
+            message: T.GCF.AUTO_BACKUPS.D_LIST.CONFIRM_MSG,
+            translateParams: {
+              timestamp: new Date(timestamp).toLocaleString(),
+              tasks: 3,
+            },
+          }),
+        }),
+      );
+      expect(mockBackupService.importCompleteBackup).not.toHaveBeenCalled();
+      expect(mockLocalDraftService.deleteAllDrafts).not.toHaveBeenCalled();
+      expect(mockRouter.navigate).not.toHaveBeenCalled();
+    });
+
+    it('should ask only once when the encryption warning is shown', async () => {
+      const handler = TestBed.inject(
+        ImportEncryptionHandlerService,
+      ) as jasmine.SpyObj<ImportEncryptionHandlerService>;
+      handler.checkEncryptionStateChange.and.resolveTo({
+        willChange: true,
+        currentEnabled: false,
+        importedEnabled: true,
+        currentHasKey: false,
+        importedHasKey: true,
+      });
+      answerDialogWith({ confirmed: true });
+
+      await component['_processAndImportData'](JSON.stringify(mockAppData));
+
+      expect(mockMatDialog.open).toHaveBeenCalledOnceWith(
+        DialogImportEncryptionWarningComponent,
+        jasmine.any(Object),
+      );
+      expect(mockBackupService.importCompleteBackup).toHaveBeenCalledTimes(1);
+    });
+
     it('should process valid JSON data', async () => {
       const validData = JSON.stringify(mockAppData);
 

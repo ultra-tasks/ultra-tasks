@@ -118,6 +118,7 @@ test('encrypted native export unlocks and restores through the normal import pat
     predicate: (msg) => msg.text().includes('Load(import) all data'),
   });
   await passphrase.getByRole('button', { name: 'Continue', exact: true }).click();
+  await new ImportPage(page).confirmRestore();
   await imported;
   await dialog.getByRole('button', { name: 'Close', exact: true }).click();
   await expect(

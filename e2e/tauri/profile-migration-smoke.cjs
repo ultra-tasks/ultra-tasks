@@ -435,6 +435,7 @@ async function runSmoke() {
         timeout: 30_000,
       });
       await page.locator('file-imex input#file').setInputFiles(seededBackup);
+      await page.locator('dialog-confirm [e2e="confirmBtn"]').click();
       await imported;
       await closeSettings(page);
       await addTask(page, activeTitle);

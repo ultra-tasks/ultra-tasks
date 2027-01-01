@@ -81,37 +81,11 @@ test.describe('@supersync @encryption Import with Encryption Preservation', () =
 
       await fileInput.setInputFiles(backupPath);
 
-      // Since both current and imported states have encryption enabled,
-      // the "Encryption Settings Will Change" dialog should NOT appear.
-      // Handle both cases defensively with Promise.race.
-      const encryptionChangeDialog = clientA.page.locator(
-        'mat-dialog-container:has-text("Encryption Settings Will Change")',
-      );
-
-      const importOutcome = await Promise.race([
-        encryptionChangeDialog
-          .waitFor({ state: 'visible', timeout: 10000 })
-          .then(() => 'encryption_dialog' as const),
-        importCompletePromise.then(() => 'import_completed' as const),
-      ]).catch(() => 'timeout' as const);
-
-      if (importOutcome === 'encryption_dialog') {
-        console.log(
-          '[EncPreserve] Encryption change dialog appeared (unexpected but handled)',
-        );
-        const importAndChangeBtn = encryptionChangeDialog.locator(
-          'button:has-text("Import and Change Encryption")',
-        );
-        await importAndChangeBtn.click();
-        await encryptionChangeDialog.waitFor({ state: 'hidden', timeout: 15000 });
-        await importCompletePromise;
-      } else if (importOutcome === 'import_completed') {
-        console.log(
-          '[EncPreserve] Import completed without encryption dialog (expected)',
-        );
-      } else {
-        throw new Error('Import timed out waiting for completion');
-      }
+      // Both states have encryption enabled, so the plain confirmation is shown
+      // and not the "Encryption Settings Will Change" warning.
+      await expect(clientA.page.locator('dialog-confirm')).toBeVisible();
+      await importPage.confirmRestore();
+      await importCompletePromise;
 
       // Navigate to work view
       await clientA.page.goto('/#/work-view');
@@ -227,28 +201,8 @@ test.describe('@supersync @encryption Import with Encryption Preservation', () =
 
       await fileInput.setInputFiles(backupPath);
 
-      // Handle dialog or wait for completion
-      const encryptionChangeDialog = clientA.page.locator(
-        'mat-dialog-container:has-text("Encryption Settings Will Change")',
-      );
-
-      const importOutcome = await Promise.race([
-        encryptionChangeDialog
-          .waitFor({ state: 'visible', timeout: 10000 })
-          .then(() => 'encryption_dialog' as const),
-        importCompletePromise.then(() => 'import_completed' as const),
-      ]).catch(() => 'timeout' as const);
-
-      if (importOutcome === 'encryption_dialog') {
-        const importBtn = encryptionChangeDialog.locator(
-          'button:has-text("Import and Change Encryption")',
-        );
-        await importBtn.click();
-        await encryptionChangeDialog.waitFor({ state: 'hidden', timeout: 15000 });
-        await importCompletePromise;
-      } else if (importOutcome === 'timeout') {
-        throw new Error('Import timed out waiting for completion');
-      }
+      await importPage.confirmRestore();
+      await importCompletePromise;
 
       await clientA.page.goto('/#/work-view');
       await clientA.page.waitForLoadState('networkidle');

@@ -52,6 +52,11 @@ import {
   ImportEncryptionWarningResult,
 } from '../sync/dialog-import-encryption-warning/dialog-import-encryption-warning.component';
 import {
+  DialogConfirmComponent,
+  DialogConfirmData,
+} from '../../ui/dialog-confirm/dialog-confirm.component';
+import { countAllTasks } from '../local-backup/backup-ring.util';
+import {
   ConfirmUrlImportDialogComponent,
   DialogConfirmUrlImportData,
 } from '../dialog-confirm-url-import/dialog-confirm-url-import.component';
@@ -475,7 +480,8 @@ export class FileImexComponent implements OnInit {
           data as AppDataComplete,
         );
 
-      // If encryption state will change, warn the user first
+      // Ask once before replacing the workspace. The encryption warning says that
+      // the data is replaced too, so it stands in for the plain confirmation.
       if (encryptionCheck.willChange) {
         const dialogRef = this._matDialog.open<
           DialogImportEncryptionWarningComponent,
@@ -495,6 +501,8 @@ export class FileImexComponent implements OnInit {
           Log.normal('Import cancelled by user due to encryption state change warning');
           return;
         }
+      } else if (!(await this._confirmRestore(data))) {
+        return;
       }
 
       // Import first, then navigate (no page reload, state updates inline)
@@ -543,6 +551,32 @@ export class FileImexComponent implements OnInit {
         });
       }
     }
+  }
+
+  private async _confirmRestore(backup: object): Promise<boolean> {
+    const { timestamp, data } = backup as { timestamp?: unknown; data?: unknown };
+    return !!(await firstValueFrom(
+      this._matDialog
+        .open<DialogConfirmComponent, DialogConfirmData, boolean>(
+          DialogConfirmComponent,
+          {
+            data: {
+              title: T.GCF.AUTO_BACKUPS.D_LIST.CONFIRM_TITLE,
+              message: T.GCF.AUTO_BACKUPS.D_LIST.CONFIRM_MSG,
+              translateParams: {
+                timestamp:
+                  typeof timestamp === 'number'
+                    ? new Date(timestamp).toLocaleString()
+                    : '—',
+                tasks: countAllTasks(data ?? backup),
+              },
+              okTxt: T.GCF.AUTO_BACKUPS.D_LIST.BTN_RESTORE,
+              titleIcon: 'warning',
+            },
+          },
+        )
+        .afterClosed(),
+    ));
   }
 
   async downloadBackup(): Promise<void> {
