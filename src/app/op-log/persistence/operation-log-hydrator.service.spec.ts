@@ -1,6 +1,9 @@
 import { TestBed } from '@angular/core/testing';
-import { Store } from '@ngrx/store';
-import { OperationLogHydratorService } from './operation-log-hydrator.service';
+import { Store, Action } from '@ngrx/store';
+import {
+  OperationLogHydratorService,
+  IDB_OPEN_ERROR_RELOAD_KEY,
+} from './operation-log-hydrator.service';
 import { OperationLogStoreService } from './operation-log-store.service';
 import { MigratableStateCache } from './schema-migration.service';
 import { OperationLogMigrationService } from './operation-log-migration.service';
@@ -33,13 +36,16 @@ import { MAX_VECTOR_CLOCK_SIZE } from '../core/operation-log.const';
 import { IndexedDBOpenError } from '../core/errors/indexed-db-open.error';
 import { environment } from '../../../environments/environment';
 import { getAppVersionStr } from '../../util/get-app-version-str';
-import { IDB_OPEN_ERROR_RELOAD_KEY } from './operation-log-hydrator.service';
 import { SyncProviderId } from '../sync-providers/provider.const';
 import { OperationLogEffects } from '../capture/operation-log.effects';
 import { reportBulkReplayReducerFailure } from '../apply/bulk-replay-failure-collector';
 import { reportLoadAllDataReducerFailure } from '../apply/load-all-data-failure-guard.meta-reducer';
-import { Action } from '@ngrx/store';
 import { T } from '../../t.const';
+import {
+  globalConfigReducer,
+  initialGlobalConfigState,
+} from '../../features/config/store/global-config.reducer';
+import { bulkOperationsMetaReducer } from '../apply/bulk-hydration.meta-reducer';
 
 describe('OperationLogHydratorService', () => {
   let service: OperationLogHydratorService;
@@ -796,6 +802,74 @@ describe('OperationLogHydratorService', () => {
     });
 
     describe('full state operations optimization', () => {
+      for (const importClientId of ['test-client', 'other-client']) {
+        it(`keeps the provider selected before a full-state op from ${importClientId}`, async () => {
+          const previousConfig = {
+            ...initialGlobalConfigState,
+            sync: {
+              ...initialGlobalConfigState.sync,
+              syncProvider: SyncProviderId.SuperSync,
+            },
+          };
+          const selectedSync = {
+            ...previousConfig.sync,
+            syncProvider: SyncProviderId.WebDAV,
+            isEnabled: true,
+            isEncryptionEnabled: true,
+            isManualSyncOnly: true,
+            syncInterval: 123456,
+          };
+          const importedConfig = {
+            ...previousConfig,
+            sync:
+              importClientId === 'test-client'
+                ? selectedSync
+                : { ...previousConfig.sync, syncProvider: SyncProviderId.Dropbox },
+          };
+          const configOp = createMockOperation('provider-change', OpType.Update, {
+            actionType: ActionType.GLOBAL_CONFIG_UPDATE_SECTION,
+            entityType: 'GLOBAL_CONFIG',
+            entityId: 'sync',
+            clientId: 'test-client',
+            payload: {
+              actionPayload: {
+                sectionKey: 'sync',
+                sectionCfg: selectedSync,
+              },
+              entityChanges: [],
+            },
+          });
+          const fullStateOp = createMockOperation('provider-import', OpType.SyncImport, {
+            entityType: 'ALL',
+            clientId: importClientId,
+            payload: { appDataComplete: { ...mockState, globalConfig: importedConfig } },
+          });
+          mockOpLogStore.loadStateCache.and.resolveTo(
+            createMockSnapshot({
+              state: { ...mockState, globalConfig: previousConfig },
+              lastAppliedOpSeq: 5,
+            }),
+          );
+          mockOpLogStore.getOpsAfterSeq.and.resolveTo([
+            createMockEntry(6, configOp),
+            createMockEntry(7, fullStateOp),
+          ]);
+          const reducer = bulkOperationsMetaReducer(globalConfigReducer);
+          let config = initialGlobalConfigState;
+          mockStore.dispatch.and.callFake(((action: Action): void => {
+            config = reducer(config, action);
+          }) as Store['dispatch']);
+
+          await service.hydrateStore();
+
+          expect(config.sync.syncProvider).toBe(SyncProviderId.WebDAV);
+          expect(config.sync.isEnabled).toBe(true);
+          expect(config.sync.isEncryptionEnabled).toBe(true);
+          expect(config.sync.isManualSyncOnly).toBe(true);
+          expect(config.sync.syncInterval).toBe(123456);
+        });
+      }
+
       it('should not direct-load a full-state op while an earlier replay row is pending', async () => {
         const snapshot = createMockSnapshot({ lastAppliedOpSeq: 5 });
         const pendingOp = createMockOperation('pending-op');
