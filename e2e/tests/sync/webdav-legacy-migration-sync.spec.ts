@@ -217,6 +217,17 @@ test.describe('@webdav @migration WebDAV Legacy Migration Sync', () => {
       await expect(clientA.page.locator('task', { hasText: 'Task B2' })).toBeVisible();
       await expect(clientA.page.locator('task', { hasText: 'Task B3' })).toBeVisible();
 
+      // === B's next change reaches A like any other ===
+      // A must not filter it with its own import, which B replaced, nor take itself
+      // for a migrated device that has never synced, once that import is gone.
+      await workViewB.addTask('Task B4 - After Keep local');
+      await waitForStatePersistence(clientB.page);
+      await syncPageB.triggerSync();
+      expect(await waitForSyncComplete(clientB.page, syncPageB)).toBe('success');
+      await syncPageA.triggerSync();
+      expect(await waitForSyncComplete(clientA.page, syncPageA)).toBe('success');
+      await expect(clientA.page.locator('task', { hasText: 'Task B4' })).toBeVisible();
+
       console.log(
         '[Test] PASSED: Legacy migration sync with conflict resolution completed',
       );

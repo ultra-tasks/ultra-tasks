@@ -220,3 +220,16 @@
   max-height: 70dvh;
   min-height: 0;
 }
+
+.is-repeat-result .task-icons {
+  flex-wrap: wrap;
+  min-width: 0;
+  max-width: 100%;
+
+  .repeat-rule,
+  .repeat-next {
+    font-size: var(--font-size-sm);
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}

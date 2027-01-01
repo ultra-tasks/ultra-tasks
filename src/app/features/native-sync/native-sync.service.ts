@@ -16,6 +16,7 @@ import {
   type Transport,
 } from '@sp/sync-providers/ultra-tasks';
 import { NativePersonalBridgeService } from './native-personal-bridge.service';
+import { NativeSyncStorageRetry } from './native-sync-storage-retry';
 import {
   detachPersonal,
   HISTORY_CHANGED,
@@ -471,7 +472,7 @@ export class NativeSyncService {
     try {
       this.client = new SyncClient(
         account,
-        new EncryptedSyncStorage(account.unlocked!.masterKey, account.identity()),
+        new NativeSyncStorageRetry(account.unlocked!.masterKey, account.identity()),
       );
       await this.client.init();
       const client = this.client;

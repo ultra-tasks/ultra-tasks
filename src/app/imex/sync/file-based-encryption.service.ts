@@ -60,21 +60,52 @@ export class FileBasedEncryptionService {
     if (!isFileBasedProvider(provider)) {
       throw new Error('This operation is only supported for file-based providers.');
     }
-    if (!(await (provider as FileSyncProvider<SyncProviderId>).isReady())) {
-      throw new Error('Sync provider is not ready. Please configure sync first.');
-    }
-    await this._syncBeforeReplacingRemote.syncOrThrow();
-    await this._syncWrapper.runWithSyncBlocked(() => {
-      if (this._providerManager.getActiveProvider() !== provider) {
+    const fileProvider = provider as FileSyncProvider<SyncProviderId>;
+    const configEpoch = this._providerManager.configEpoch;
+    const assertCurrentTarget = (): void => {
+      if (
+        this._providerManager.getActiveProvider() !== provider ||
+        this._providerManager.configEpoch !== configEpoch
+      ) {
         throw new Error('Sync provider changed. Nothing was changed.');
       }
-      return this._applyEncryption(encryptKey, action);
+    };
+    if (!(await fileProvider.isReady())) {
+      throw new Error('Sync provider is not ready. Please configure sync first.');
+    }
+    assertCurrentTarget();
+    let rejectedPlaintext = false;
+    if (action === 'disable') {
+      rejectedPlaintext =
+        (await this._syncBeforeReplacingRemote.syncForExplicitDisable()) ===
+        'rejected-plaintext';
+    } else {
+      await this._syncBeforeReplacingRemote.syncOrThrow();
+    }
+    assertCurrentTarget();
+    await this._syncWrapper.runWithSyncBlocked(async () => {
+      // The lock bumps syncEpoch, not configEpoch. A provider/config change while
+      // waiting for it must never apply this decision to another remote.
+      assertCurrentTarget();
+      if (rejectedPlaintext) {
+        // A peer already turned encryption off. This device refuses plaintext until
+        // the user explicitly disables encryption. Do NOT upload its stale snapshot.
+        const cfg = await fileProvider.privateCfg.load();
+        assertCurrentTarget();
+        await this._writeDisabledConfig(fileProvider, cfg, configEpoch);
+        clearSessionKeyCache();
+        this._providerManager.setSyncStatus('UNKNOWN_OR_CHANGED');
+        return;
+      }
+      await this._applyEncryption(encryptKey, action, assertCurrentTarget, configEpoch);
     });
   }
 
   private async _applyEncryption(
     encryptKey: string | undefined,
     action: 'enable' | 'change' | 'disable',
+    assertCurrentTarget: () => void,
+    configEpoch: number,
   ): Promise<void> {
     SyncLog.normal(`${LOG_PREFIX}: Starting ${action} for file-based provider...`);
 
@@ -121,6 +152,7 @@ export class FileBasedEncryptionService {
       isDisable ? undefined : encryptKey,
     );
 
+    assertCurrentTarget();
     const result = await adapter.uploadSnapshot(
       state,
       clientId,
@@ -135,30 +167,17 @@ export class FileBasedEncryptionService {
       throw new Error(`Snapshot upload failed: ${result.error}`);
     }
 
+    assertCurrentTarget();
     try {
       if (isDisable) {
-        // Use providerManager.setProviderConfig() instead of direct setPrivateCfg()
-        // to ensure the currentProviderPrivateCfg$ observable is updated.
-        // GHSA-9544: write the intent flag ATOMICALLY with the key removal in the
-        // single privateCfg write, so a crash before the global updateSection
-        // below cannot leave the durable per-provider state at "encryption on,
-        // key gone" — which would then (correctly) block all uploads for a
-        // provider the user deliberately switched to plaintext.
-        await this._providerManager.setProviderConfig(provider.id, {
-          ...existingCfg,
-          encryptKey: undefined,
-          isEncryptionEnabled: false,
-        });
-        this._globalConfigService.updateSection('sync', {
-          isEncryptionEnabled: false,
-          encryptKey: '',
-        });
+        await this._writeDisabledConfig(fileProvider, existingCfg, configEpoch);
       } else {
         await this._providerManager.setProviderConfig(provider.id, {
           ...existingCfg,
           encryptKey,
           isEncryptionEnabled: true,
         });
+        this._assertConfigWriteCurrent(fileProvider, configEpoch);
         this._globalConfigService.updateSection('sync', {
           isEncryptionEnabled: true,
         });
@@ -182,5 +201,43 @@ export class FileBasedEncryptionService {
     SyncLog.normal(
       `${LOG_PREFIX}: Encryption ${action} for file-based provider complete.`,
     );
+  }
+
+  private async _writeDisabledConfig(
+    provider: FileSyncProvider<SyncProviderId>,
+    existingCfg: Awaited<
+      ReturnType<FileSyncProvider<SyncProviderId>['privateCfg']['load']>
+    >,
+    configEpoch: number,
+  ): Promise<void> {
+    // Use providerManager.setProviderConfig() instead of direct setPrivateCfg()
+    // to ensure the currentProviderPrivateCfg$ observable is updated.
+    // GHSA-9544: write the intent flag ATOMICALLY with the key removal in the
+    // single privateCfg write, so a crash before the global updateSection
+    // below cannot leave the durable per-provider state at "encryption on,
+    // key gone" — which would then (correctly) block all uploads for a
+    // provider the user deliberately switched to plaintext.
+    await this._providerManager.setProviderConfig(provider.id, {
+      ...existingCfg,
+      encryptKey: undefined,
+      isEncryptionEnabled: false,
+    });
+    this._assertConfigWriteCurrent(provider, configEpoch);
+    this._globalConfigService.updateSection('sync', {
+      isEncryptionEnabled: false,
+      encryptKey: '',
+    });
+  }
+
+  private _assertConfigWriteCurrent(
+    provider: FileSyncProvider<SyncProviderId>,
+    previousConfigEpoch: number,
+  ): void {
+    if (
+      this._providerManager.getActiveProvider() !== provider ||
+      this._providerManager.configEpoch !== previousConfigEpoch + 1
+    ) {
+      throw new Error('Sync provider changed while saving encryption settings.');
+    }
   }
 }

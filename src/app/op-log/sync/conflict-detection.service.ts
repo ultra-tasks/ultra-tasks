@@ -20,10 +20,12 @@ import { devError } from '../../util/dev-error';
 import { SYNC_LOGGER } from '../core/sync-logger.adapter';
 import {
   isCommutingTimeDeltaCrossing,
+  isPlanForTodayBesideDisjointUpdates,
   isDisjointMergeEligible,
   isNoiseOnlySide,
 } from './conflict-disjoint-merge.util';
 import { nonCommutingPendingOps } from './reorder-conflict.util';
+import { isCrossSectionMoveDeclaring } from './section-conflict-commutativity.util';
 import { ConflictEntityStateService } from './conflict-entity-state.service';
 
 /**
@@ -160,6 +162,12 @@ export class ConflictDetectionService {
           entityId,
         );
         if (entityState === undefined || entityState === null) {
+          // A cross-section move commutes with the delete of its section
+          // (#11139): its reducer skips the missing section and still applies
+          // the other half, as on devices that applied the move first.
+          if (isCrossSectionMoveDeclaring(remoteOp, entityId)) {
+            return { isSupersededOrDuplicate: false, conflict: null };
+          }
           OpLog.normal(
             `ConflictResolutionService: Skipping CONCURRENT remote op ${remoteOp.id} ` +
               `for ${remoteOp.entityType}:${entityId} - entity no longer in state ` +
@@ -201,7 +209,11 @@ export class ConflictDetectionService {
       // so entity-level LWW would discard one side's time or edit (#10214).
       const payloadKey = this.entityState._resolvePayloadKey(remoteOp.entityType);
       const sides = { localOps, remoteOps: [remoteOp] };
-      if (isCommutingTimeDeltaCrossing({ ...sides, payloadKey, entityId })) {
+      // An auto-plan beside edits of other fields commutes too (#11883).
+      if (
+        isCommutingTimeDeltaCrossing({ ...sides, payloadKey, entityId }) ||
+        isPlanForTodayBesideDisjointUpdates({ ...sides, payloadKey, entityId })
+      ) {
         return { isSupersededOrDuplicate: false, conflict: null };
       }
 
@@ -307,7 +319,11 @@ export class ConflictDetectionService {
     // that tracking an unscheduled task emits: a local win here would emit a
     // snapshot whose clock claims the remote delta without its time.
     const sides = { localOps, remoteOps: [remoteOp], payloadKey, entityId };
-    if (isDisjointMergeEligible(sides) || isCommutingTimeDeltaCrossing(sides)) {
+    if (
+      isDisjointMergeEligible(sides) ||
+      isCommutingTimeDeltaCrossing(sides) ||
+      isPlanForTodayBesideDisjointUpdates(sides)
+    ) {
       return null;
     }
 

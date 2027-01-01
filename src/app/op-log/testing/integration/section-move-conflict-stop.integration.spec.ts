@@ -37,13 +37,13 @@ import { resetTestUuidCounter, TestClient } from './helpers/test-client.helper';
  * sectionId`) declares two SECTION ids. A concurrent edit of either section
  * that writes no task list (collapse, rename) commutes with it and stays out of
  * the conflict (`areCommutingReorderAndContentOperations`), as do a section
- * reorder and the removal of the same task from the move's source
+ * reorder, deletion of either declared section, and removal of the same task
+ * from the move's source
  * (`areCommutingSectionOperations`). Convergence of the admitted crossings is
  * covered end to end by `e2e/tests/sync/supersync-section-move-vs-section-edit.spec.ts`.
  *
  * The `stops` cases pin what is still NOT resolved, not desired behaviour:
- * another task's placement or removal in the same section lists, and a delete
- * of either section, still throw `UnsupportedMultiEntityConflictError` (the
+ * another task's placement or removal in the same section lists still throws `UnsupportedMultiEntityConflictError` (the
  * whole-dataset "Keep local / Keep remote" dialog). Two placements of
  * different tasks in one list do not commute by order, so these need an order
  * merge (#10393 D5), not this rule.
@@ -206,11 +206,6 @@ describe('cross-section task move vs concurrent section edit (#10969)', () => {
           workContextType: WorkContextType.PROJECT,
           workContextAfterTaskId: null,
         }) as PersistentAction,
-    },
-    {
-      name: 'delete of the destination section S2',
-      userFlow: 'section menu → delete',
-      action: () => deleteSection({ id: S2 }) as PersistentAction,
     },
   ];
 
@@ -410,6 +405,14 @@ describe('cross-section task move vs concurrent section edit (#10969)', () => {
             contextId: PROJECT_ID,
             ids: [S2, S1],
           }) as PersistentAction,
+      },
+      {
+        name: 'delete of the source section S1',
+        action: () => deleteSection({ id: S1 }) as PersistentAction,
+      },
+      {
+        name: 'delete of the destination section S2',
+        action: () => deleteSection({ id: S2 }) as PersistentAction,
       },
       {
         name: 'removal of the same task from S1',

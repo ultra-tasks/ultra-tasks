@@ -775,6 +775,12 @@ records only the durable format boundary and its owners.
 | **v2 monolith (default)**                   | `sync-data.json` plus recovery backup                                                                 | Downloads the changed monolith, merges its retained ops, rebuilds current state plus both archive partitions, and conditionally rewrites the complete monolith.             |
 | **v3 split files (opt-in “Surgical sync”)** | `sync-ops.json`, referenced snapshot generation, compatibility state/backup files, and a v2 tombstone | Conditionally rewrites the bounded ops commit point. A full state/archive snapshot is written only for initial bootstrap, compaction, migration, force-upload, or recovery. |
 
+Only `sync-ops.json` knows the random name of the v3 snapshot generation, and
+providers cannot list files. Code that replaces `sync-ops.json` must therefore read
+that name first and remove the old generation after the new file is committed.
+Otherwise a copy stays on the remote for good, readable without the password if
+encryption was turned on in between (#12729).
+
 Both formats carry a vector clock, schema version, synthetic `syncVersion`, and
 a bounded `recentOps` buffer. That common adapter and envelope do not themselves
 provide physical compare-and-swap. The provider interface calls its
@@ -1165,7 +1171,8 @@ twice (the rejected original still replays, or a snapshot already holds it), and
 an LWW snapshot would turn the delta into an absolute write over a third
 device's concurrent time. The applied row is the causal proof, so no seq-0
 re-download is needed. The snapshot path runs instead unless every condition
-below holds:
+below holds. That snapshot leaves out the time if no op it replaces wrote any
+(`preserveTaskSnapshotTime`), as it would replace what other devices tracked:
 
 - **Every moved op was rejected by this upload**, which stored none of them on
   the server. Any other pending op may be one that another tab uploaded and has
@@ -1187,7 +1194,10 @@ below holds:
   `dueWithTime`** (`touchesCrossEntityTaskFields`). Ops of other entity types
   write those fields in their reducers without declaring the task (deleting a
   tag rewrites every task's `tagIds`), so no check here sees them. A moved tag
-  assignment would land after a tag deletion and revive the deleted tag.
+  assignment would land after a tag deletion and revive the deleted tag. An op
+  that plans the task or clears its plan (`isTimelessPlanOp`, #12050) is the
+  exception: it moves if no planner or full-state op follows it in this log and
+  every later op of the task commutes with it.
 
 A raised counter of an op the state cache covers is written into the cache clock
 too, because boot rebuilds the durable clock from that clock plus the op tail.

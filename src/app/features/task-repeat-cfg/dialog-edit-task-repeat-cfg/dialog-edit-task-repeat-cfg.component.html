@@ -187,6 +187,19 @@
           T.F.TASK_REPEAT.F.REMOVE_RECURRENCE | translate
         }}</span>
       </button>
+      @if (canCompleteInstance()) {
+        <button
+          (click)="completeInstance()"
+          [disabled]="isCompleteInstanceDisabled()"
+          [attr.aria-label]="completeInstanceButtonText()"
+          class="icon-on-small"
+          mat-stroked-button
+          type="button"
+        >
+          <mat-icon>check</mat-icon>
+          <span class="hide-on-small">{{ completeInstanceButtonText() }}</span>
+        </button>
+      }
       @if (canRemoveInstance()) {
         <button
           (click)="deleteInstance()"

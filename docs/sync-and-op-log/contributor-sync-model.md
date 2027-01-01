@@ -226,7 +226,19 @@ added (measured 2026-09 in
    content preservation in **both** conflict directions (the change pending
    locally against the remote edit, and the reverse) with an E2E, and check
    both timestamp winners. Also run `npm run sync-fuzz:compare` and put its
-   output in the PR. A seed that newly shows a failure signature against the
+   output in the PR.
+
+   **UltraTasks harness compatibility:** the current integration
+   `SyncFuzzHarness` exercises multiple devices, operation logs, the
+   reducer, and restarted state through its `FakeSuperSyncServer`. When
+   transplanting upstream regression fixtures, use its actual
+   `server.latestSeq` API. Retain both timestamp winners and sync orders;
+   do not label a SuperSync run as a Dropbox run. Upstream generic
+   `wire` and file-provider configuration options are not yet available in
+   this fork. File-provider cases require real provider coverage separately;
+   passing the SuperSync harness alone is not WebDAV or Dropbox acceptance.
+
+   A seed that newly shows a failure signature against the
    base is a regression until its original seed shows otherwise: first
    compare that seed's executed steps and final field values on both
    revisions (the tool prints both for every newly failing seed). The values
