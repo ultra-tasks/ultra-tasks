@@ -1,4 +1,5 @@
 import localeEnGB from '@angular/common/locales/en-GB';
+import localeEnUS from '@angular/common/locales/en';
 
 /**
  * All of available app languages
@@ -90,8 +91,8 @@ export type DateTimeLocale = (typeof DateTimeLocales)[keyof typeof DateTimeLocal
 
 /**
  * Maps locale keys to dynamic import functions for lazy loading.
- * Only the default locale (en-GB) is statically imported; all others
- * are loaded together in a lazy chunk during idle startup, avoiding one request per locale.
+ * Both English locales are already registered at bootstrap. The remaining
+ * selectable locales load together in a lazy chunk during idle startup.
  */
 const loadSelectableLocale =
   (
@@ -107,7 +108,9 @@ export const LocaleImportFns: Record<
 > = {
   en: () => Promise.resolve({ default: localeEnGB }),
   en_gb: () => Promise.resolve({ default: localeEnGB }),
-  en_us: () => import('@angular/common/locales/en'),
+  // The same en-US data is statically loaded by registerDefaultLocale();
+  // importing it again emits a redundant network-only re-export chunk.
+  en_us: () => Promise.resolve({ default: localeEnUS }),
   tr_tr: loadSelectableLocale('tr'),
   de_de: loadSelectableLocale('de'),
   de: loadSelectableLocale('de'),
