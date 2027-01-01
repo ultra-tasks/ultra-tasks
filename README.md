@@ -58,7 +58,7 @@ Screenshots use sample tasks. Appearance may vary by release.
 - **Local first.** Core tasks, planning, and time tracking work on your device, offline, without an account.
 - **Quiet by default.** No ads, analytics, or telemetry in the app. Reminders are there when you choose to enable them.
 - **Your data stays yours.** Export a backup, protect it with a password, or browse local recovery points.
-- **Sync is optional.** Connect a provider when you need it. Provider support and encryption options are explained in the [sync guide](docs/wiki/3.08-Sync-Integration-Comparison.md). UltraSync, our end-to-end encrypted sync, is in beta: [create an account](https://app.ultratasks.app/account?view=signup) on the official service or host it yourself.
+- **Sync is optional.** Connect a provider when you need it. Provider support and encryption options are explained in the [sync guide](docs/wiki/3.08-Sync-Integration-Comparison.md). Ultra Tasks sync, our end-to-end encrypted sync, is in beta: [create an account](https://app.ultratasks.app/account?view=signup) on the official service or host it yourself.
 - **Open source.** Read the code, run it yourself, and help improve it.
 
 ## And the details you would hope for

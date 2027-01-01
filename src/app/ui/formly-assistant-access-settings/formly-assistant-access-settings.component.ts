@@ -19,6 +19,10 @@ import { MatCheckbox } from '@angular/material/checkbox';
 import { MatDialog } from '@angular/material/dialog';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { firstValueFrom } from 'rxjs';
+import {
+  AssistantAccessApi,
+  getAssistantAccessApi,
+} from '../../core/platform/assistant-access-api';
 import { T } from '../../t.const';
 import { Log } from '../../core/log';
 import { SnackService } from '../../core/snack/snack.service';
@@ -481,14 +485,15 @@ export class AssistantAccessSettingsComponent implements OnInit {
   }
 
   private async _run(
-    action: (ea: NonNullable<typeof window.ea>) => Promise<AssistantAccessState>,
+    action: (api: AssistantAccessApi) => Promise<AssistantAccessState>,
   ): Promise<void> {
-    if (this.isBusy() || !window.ea?.getAssistantAccessState) {
+    const api = getAssistantAccessApi();
+    if (this.isBusy() || !api) {
       return;
     }
     this.isBusy.set(true);
     try {
-      this.state.set(await action(window.ea));
+      this.state.set(await action(api));
     } catch {
       // Never log the key — the app has a user-visible log export.
       Log.err('Assistant access settings: IPC call failed');

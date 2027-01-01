@@ -33,11 +33,39 @@ export const IS_TAURI = tauriApi?.core?.isTauri?.() === true;
 export const IS_TAURI_ACCOUNT_SYNC =
   IS_TAURI && desktopWindow?.__ULTRA_TASKS_TAURI_ACCOUNT_SYNC__ === true;
 
-const getTauriApi = (): TauriApi => {
+export const getTauriApi = (): TauriApi => {
   if (!tauriApi || !IS_TAURI) {
     throw new Error('Tauri desktop APIs are unavailable');
   }
   return tauriApi;
+};
+
+export interface TauriAssistantRequest {
+  requestId: number;
+  connectionId: string;
+  /** What the user granted this connection, as stored. */
+  grant: unknown;
+  body: string;
+  mcpMethod: string | null;
+  protocolVersion: string | null;
+}
+
+/** Requests from AI assistants that the host accepted (see assistant_server.rs). */
+export const tauriAssistantBridge = {
+  listen: (callback: (request: TauriAssistantRequest) => void): Promise<() => void> =>
+    getTauriApi().event.listen<TauriAssistantRequest>(
+      'assistant:request',
+      ({ payload }) => callback(payload),
+    ),
+  ready: (): Promise<void> => getTauriApi().core.invoke('assistant_bridge_ready'),
+  isAllowed: (requestId: number): Promise<boolean> =>
+    getTauriApi().core.invoke('assistant_request_allowed', { requestId }),
+  respond: (reply: {
+    requestId: number;
+    status: number;
+    body: string | null;
+    isUse: boolean;
+  }): Promise<void> => getTauriApi().core.invoke('assistant_respond', reply),
 };
 
 export const tauriDesktop = {

@@ -49,7 +49,12 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ProjectCfgFormKey } from '../../features/project/project.model';
 import { T } from '../../t.const';
 import { versions } from '../../../environments/versions';
-import { HISTORY_STATE, IS_ELECTRON, IS_SYNC_AVAILABLE } from '../../app.constants';
+import {
+  HISTORY_STATE,
+  IS_DESKTOP,
+  IS_ELECTRON,
+  IS_SYNC_AVAILABLE,
+} from '../../app.constants';
 import { IS_ANDROID_WEB_VIEW_TOKEN } from '../../util/is-android-web-view';
 import { IS_TOUCH_PRIMARY } from '../../util/is-mouse-primary';
 import { getAutomaticBackUpFormCfg } from '../../features/config/form-cfgs/automatic-backups-form.const';
@@ -506,7 +511,7 @@ export class ConfigPageComponent implements OnInit {
     (this._dialogData ? of(this._dialogData) : this._route.queryParams)
       .pipe(takeUntilDestroyed(this._destroyRef))
       .subscribe((params) => {
-        if (IS_ELECTRON && params['section'] === ASSISTANT_ACCESS_SETTING_ID) {
+        if (IS_DESKTOP && params['section'] === ASSISTANT_ACCESS_SETTING_ID) {
           this.goToSearchResult(SETTINGS_ASSISTANT_ACCESS_TARGET);
           return;
         }

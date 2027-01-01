@@ -1,6 +1,6 @@
 # Tauri v2 desktop evaluation
 
-This branch adds a separate desktop host for the existing Angular app. Its name is **Ultra Tasks Tauri** and its application identifier is `app.ultratasks.tauri`. The default local trial uses its own WebView profile and runs with sync disabled. An opt-in mode in the packaged Windows and macOS builds opens a separate profile for UltraSync account use.
+This branch adds a separate desktop host for the existing Angular app. Its name is **Ultra Tasks Tauri** and its application identifier is `app.ultratasks.tauri`. The default local trial uses its own WebView profile and runs with sync disabled. An opt-in mode in the packaged Windows and macOS builds opens a separate profile for Ultra Tasks account use.
 
 ## Build and test
 
@@ -17,6 +17,8 @@ npm run quiet -- tauri:smoke:windows
 `tauri:dev` serves the renderer on `127.0.0.1:1420`. The packaged build embeds the Angular output from `dist/tauri/browser`, with Angular's service worker disabled. Development and packaged builds use different web origins and have separate site storage. Cargo writes to `src-tauri/.target` so Angular's development watcher ignores transient native build files. Run the Windows smoke with the packaged executable after closing any other Ultra Tasks Tauri instance. To use a different build, pass its executable path after the script name. The test uses an isolated profile and a temporary loopback-only debugging port.
 
 The host provides a native window, a single app instance, a tray menu with task capture, external web and email links, system notifications, and a native dialog for text exports. Closing through the window or tray waits for pending local writes. On macOS the window shows the same blurred desktop behind Glass surfaces as the Electron app. That needs WebKit's private transparency switch, so this build can't go to the Mac App Store. The renderer uses the existing IndexedDB implementation. Most app logic, including tasks, projects, and the sync data model, lives in the shared Angular app and packages. The regular release commands continue to produce the Electron desktop app and the Capacitor mobile apps.
+
+Assistant access (MCP) works as in Electron. The Rust host in `assistant_server.rs` checks each request and its key, then hands it to the renderer, which runs the protocol and tools from `electron/mcp`. Quit any app that uses port 3876 and run `npm run quiet -- tauri:smoke:assistant-access <executable>` to check a build with an isolated profile. Linux needs a display, for example through `xvfb-run`.
 
 The Windows x64 gauntlet produced a standalone executable and an unsigned NSIS installer. The actual packaged WebView2 smoke covers startup, confirmation cancellation, rejected native requests, task creation, clean exit, and task persistence after relaunch. The Angular and Rust suites cover the desktop close handshake and local write ordering, the notification adapter, platform detection, URL and path validation, and atomic file writes. Chromium and Linux-hosted Playwright WebKit exercised the shared renderer in desktop and phone layouts.
 
@@ -45,7 +47,7 @@ Quit Tauri and reopen Electron with the original profile. The export leaves the 
 
 Tauri changes made after export stay in the trial profile. Create an ordinary encrypted backup in Tauri if you need to preserve them before switching back. Reconcile those changes in Electron before syncing. A full backup restore replaces the receiving app's dataset and can propagate that replacement to other devices when sync is active.
 
-## Test cutover with an existing UltraSync account
+## Test cutover with an existing Ultra Tasks account
 
 Use the packaged app on Windows or on macOS 14 or later. Close any open Tauri window first, then launch the account mode from PowerShell or the macOS Terminal.
 
@@ -61,7 +63,7 @@ Use `--account-profile-dir <absolute folder>` to select a new directory for a di
 
 Plugins are unavailable in this mode. Synced plugin preferences still belong to the account and apply when you reopen Electron.
 
-1. In Electron, connect to an UltraSync test account and wait for the workspace to finish syncing. Keep the original Electron profile signed in so it can receive changes when you return to it. Confirm any changes from a second device have arrived before leaving Electron.
+1. In Electron, connect to an Ultra Tasks test account and wait for the workspace to finish syncing. Keep the original Electron profile signed in so it can receive changes when you return to it. Confirm any changes from a second device have arrived before leaving Electron.
 2. Open the fresh Tauri account-mode profile. Sign in to the same account again, complete its verification steps, and wait for the existing account workspace to download. Compare representative tasks, project membership, and any recent edits with Electron. Quit and relaunch Tauri with the same account-mode arguments to check that the protected session is restored.
 3. For a two-device check, make a distinct task edit in each app and confirm both edits arrive in the other app. Wait for Tauri to report **Up to date** before closing it. Reopen the original Electron profile and wait for it to sync. The server carries the Tauri edits back to Electron. If Tauri is offline or still has pending edits, reopen it and let it sync before returning to Electron.
 
@@ -85,7 +87,7 @@ Start with an opt-in trial before broad desktop adoption. Keep an Electron downl
 
 The [candidate workflow](../.github/workflows/tauri-release-candidate.yml) packages Windows x64 and ARM64, macOS Intel and Apple Silicon, and Linux x64 when the pilot branch is pushed. It uploads test artifacts to GitHub Actions. Windows runs the installed-app smoke, with migration and rollback on x64. Linux checks the packaged GTK window under X11. macOS verifies the disk image and app bundle. Device testing still needs to cover native macOS behavior, Linux Wayland, accessibility, and production signing and upgrade paths.
 
-For a first public Windows preview, verify the signed installer on a clean machine and keep its separate app identity. Try an encrypted backup from the current Electron release and reopen the original Electron profile afterward. If the preview enables UltraSync, verify its packaged origin and password and browser sign-in with a disposable account on the actual target server. Browser sign-in runs through the system browser. Keep Tauri open until sign-in completes. If Tauri quits while waiting, start sign-in again.
+For a first public Windows preview, verify the signed installer on a clean machine and keep its separate app identity. Try an encrypted backup from the current Electron release and reopen the original Electron profile afterward. If the preview enables Ultra Tasks sync, verify its packaged origin and password and browser sign-in with a disposable account on the actual target server. Browser sign-in runs through the system browser. Keep Tauri open until sign-in completes. If Tauri quits while waiting, start sign-in again.
 
 ## Desktop release gates
 
@@ -93,7 +95,7 @@ For a first public Windows preview, verify the signed installer on a clean machi
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Existing user data     | Extend the encrypted local trial to cover attachments and remaining device-local data. Verify active tasks, archives, settings, and plugin data against a disposable Electron profile. Prove rollback with edits entered in Tauri and reauthenticate securely for live use on the new host.                              |
 | Accounts and providers | Verify passkeys, system-browser OAuth including cold and warm callbacks, origin allowlists, credential persistence, local-file sync, OneDrive, WebDAV, and issue integrations. Electron rewrites request headers and handles some preflights in `electron/main-window.ts`. Tauri currently relies on WebView networking. |
-| Desktop integrations   | Port and exercise the local REST and MCP services, Node-backed plugins, idle and suspend handling, global shortcuts, taskbar or Dock badges, native attachment paths, automatic backups, and existing tray and window settings. The Angular feature gates still distinguish these Electron services.                     |
+| Desktop integrations   | Port and exercise the local REST service, Node-backed plugins, idle and suspend handling, global shortcuts, taskbar or Dock badges, native attachment paths, automatic backups, and existing tray and window settings. The Angular feature gates still distinguish these Electron services.                              |
 | Packaging              | Exercise a signed update from the last shipped Electron build on every distribution channel. Include installer identity and rollback, Windows Store, Apple signing and notarization, and the Linux package formats already published. The evaluation bundles have a separate identity.                                   |
 | Plugin isolation       | Review what each renderer script or frame can invoke before broadening the native capability list. The current plugin UI still uses dynamic inline code. Native commands are limited to the main local WebView and individually allowed.                                                                                 |
 

@@ -14,7 +14,7 @@
     "macOSPrivateApi": true,
     "windows": [],
     "security": {
-      "capabilities": ["desktop", "account-vault"],
+      "capabilities": ["desktop", "account-vault", "assistant-access"],
       "dangerousDisableAssetCspModification": ["script-src", "style-src"],
       "csp": {
         "default-src": "'self'",

@@ -2,7 +2,7 @@ import { FormlyFieldConfig } from '@ngx-formly/core';
 import { GenericConfigFormSection } from './global-config.model';
 import { T } from '../../t.const';
 import { IMEX_FORM } from './form-cfgs/imex-form.const';
-import { IS_ELECTRON } from '../../app.constants';
+import { IS_DESKTOP } from '../../app.constants';
 import { ASSISTANT_ACCESS_SETTING_ID } from './settings-form.util';
 import { MS_TODO_OAUTH_CONFIG } from '../../plugins/oauth/ms-todo-import-oauth';
 
@@ -58,7 +58,7 @@ const _soundTarget = (labelKey: string): SettingsSearchTarget => ({
  * unsearchable.
  */
 const CUSTOM_TARGETS: readonly SettingsSearchTarget[] = [
-  ...(IS_ELECTRON ? [SETTINGS_ASSISTANT_ACCESS_TARGET] : []),
+  ...(IS_DESKTOP ? [SETTINGS_ASSISTANT_ACCESS_TARGET] : []),
   ...[
     T.PS.REFINEMENT.NATIVE,
     T.PS.REFINEMENT.UPSTREAM,

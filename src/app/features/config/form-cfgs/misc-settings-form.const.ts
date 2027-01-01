@@ -4,7 +4,7 @@ import {
   MiscConfig,
 } from '../global-config.model';
 import { T } from '../../../t.const';
-import { IS_ELECTRON, IS_GNOME_WAYLAND } from '../../../app.constants';
+import { IS_DESKTOP, IS_ELECTRON, IS_GNOME_WAYLAND } from '../../../app.constants';
 import { isValidSplitTime } from '../../../util/is-valid-split-time';
 import { isUpdateCheckPossible } from '../../../core/update-check/is-update-check-possible.util';
 import { ASSISTANT_ACCESS_SETTING_ID } from '../settings-form.util';
@@ -86,8 +86,12 @@ export const MISC_SETTINGS_FORM_CFG: ConfigFormSection<MiscConfig> = {
             // config — a synced switch started the API on every desktop.
             type: 'local-rest-api-settings',
           },
+        ]
+      : []) as LimitedFormlyFieldConfig<MiscConfig>[]),
+    ...((IS_DESKTOP
+      ? [
           {
-            // Keyless for the same reason: device-local, owned by main.
+            // Keyless for the same reason: device-local, owned by the desktop host.
             type: 'assistant-access-settings',
             id: ASSISTANT_ACCESS_SETTING_ID,
           },

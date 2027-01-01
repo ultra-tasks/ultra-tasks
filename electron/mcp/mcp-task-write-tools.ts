@@ -1,4 +1,3 @@
-import { createHash } from 'crypto';
 import {
   ASSISTANT_CAPTURE_TIMEOUT_MS,
   ASSISTANT_TASK_COMMAND_PATH,
@@ -47,6 +46,17 @@ const existingTaskArgs = {
     pattern: TASK_REVISION_PATTERN.source,
     description: 'The exact revision last returned by get_task for this task.',
   },
+};
+
+// Web Crypto, because these tools also run in the Tauri renderer.
+const sha256Hex = async (text: string): Promise<string> => {
+  const digest = await globalThis.crypto.subtle.digest(
+    'SHA-256',
+    new TextEncoder().encode(text),
+  );
+  return Array.from(new Uint8Array(digest), (byte) =>
+    byte.toString(16).padStart(2, '0'),
+  ).join('');
 };
 
 const sendCommand = async (
@@ -127,7 +137,7 @@ const addTask: ToolSpec = {
     if (!connectionId) {
       return fail('NOT_PERMITTED', 'A named connection is required.');
     }
-    const id = `mcp_${createHash('sha256').update(connectionId).update(':').update(requestId).digest('hex')}`;
+    const id = `mcp_${await sha256Hex(`${connectionId}:${requestId}`)}`;
     return sendCommand(forward, { command: 'create', id, ...fields });
   },
 };

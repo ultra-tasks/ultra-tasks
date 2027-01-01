@@ -1,12 +1,15 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod account_store;
+mod assistant_server;
+mod assistant_store;
 mod desktop;
 mod native_services;
 
 use tauri::webview::{NewWindowResponse, PageLoadEvent, PermissionResponse};
 use tauri::{Manager, RunEvent, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 
+use assistant_server::AssistantServer;
 use desktop::{request_close, show_main_window, DesktopState, MAIN_WINDOW};
 use native_services::{is_renderer_url, open_url};
 
@@ -23,6 +26,15 @@ fn main() {
         }))
         .manage(DesktopState::default())
         .invoke_handler(tauri::generate_handler![
+            assistant_server::assistant_access_create,
+            assistant_server::assistant_access_revoke,
+            assistant_server::assistant_access_rotate,
+            assistant_server::assistant_access_set_enabled,
+            assistant_server::assistant_access_state,
+            assistant_server::assistant_access_update,
+            assistant_server::assistant_bridge_ready,
+            assistant_server::assistant_request_allowed,
+            assistant_server::assistant_respond,
             desktop::complete_close,
             desktop::desktop_ready,
             desktop::set_window_theme,
@@ -51,6 +63,15 @@ fn main() {
                 .map(|launch| launch.configure(app))
                 .transpose()?;
             let account_sync = account_window.is_some();
+            // Each profile has its own tasks, so a key for one never opens the other.
+            let assistant_settings = match &account_window {
+                Some(account_window) => account_window.assistant_settings.clone(),
+                None => app
+                    .path()
+                    .app_local_data_dir()?
+                    .join("assistant-access.json"),
+            };
+            app.manage(AssistantServer::new(assistant_settings));
             let mut window =
                 WebviewWindowBuilder::new(app, MAIN_WINDOW, WebviewUrl::App("index.html".into()));
             if let Some(account_window) = account_window {
@@ -98,10 +119,12 @@ fn main() {
                 .on_page_load(|window, payload| {
                     if matches!(payload.event(), PageLoadEvent::Started) {
                         window.state::<DesktopState>().renderer_loading();
+                        window.state::<AssistantServer>().renderer_loading();
                     }
                 })
                 .build()?;
 
+            assistant_server::start(app.handle());
             if desktop::create_tray(app.handle()).is_err() {
                 eprintln!("The desktop tray is unavailable");
             }

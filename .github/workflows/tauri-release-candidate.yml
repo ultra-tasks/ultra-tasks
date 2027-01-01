@@ -87,7 +87,9 @@ jobs:
           $installer = Start-Process -FilePath $installers[0].FullName -ArgumentList "/S /D=$installDir" -Wait -PassThru -WindowStyle Hidden
           if ($installer.ExitCode -ne 0) { throw "NSIS installer exited with code $($installer.ExitCode)" }
           $app = (Resolve-Path -LiteralPath (Join-Path $installDir 'ultra-tasks-tauri.exe')).Path
+          $PSNativeCommandUseErrorActionPreference = $true
           npm run quiet -- tauri:smoke:windows "$app"
+          npm run quiet -- tauri:smoke:assistant-access "$app"
       - name: Verify migration and rollback with a disposable Electron profile
         if: matrix.platform == 'windows-x64'
         shell: pwsh
@@ -114,6 +116,7 @@ jobs:
           trap 'kill "$app" 2>/dev/null || true; wait "$app" 2>/dev/null || true; cat "$RUNNER_TEMP/tauri-linux-smoke.log"' EXIT
           timeout 45s xdotool search --sync --onlyvisible --pid "$app" --name '^Ultra Tasks Tauri$'
           SMOKE
+          dbus-run-session -- xvfb-run --auto-servernum npm run quiet -- tauri:smoke:assistant-access "$TAURI_LINUX_EXE"
       - name: Verify the macOS disk image and app bundle
         if: runner.os == 'macOS'
         shell: bash
@@ -145,6 +148,9 @@ jobs:
           sleep 15
           kill -0 "$pid"
           test "$(stat -f %z "$profile/webview/store-id")" -eq 16
+          kill "$pid"
+          wait "$pid" || true
+          npm run quiet -- tauri:smoke:assistant-access "$app/Contents/MacOS/$executable"
       - name: Upload candidate packages
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

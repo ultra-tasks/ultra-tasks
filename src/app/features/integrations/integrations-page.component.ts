@@ -36,7 +36,7 @@ import { T } from '../../t.const';
 import { PlainspaceReconnectNoticeComponent } from '../plainspace/reconnect-notice/plainspace-reconnect-notice.component';
 import { PluginService } from '../../plugins/plugin.service';
 import { integrationPluginProviders } from './integration-provider-catalog';
-import { IS_ELECTRON } from '../../app.constants';
+import { IS_DESKTOP } from '../../app.constants';
 import { ASSISTANT_ACCESS_SETTING_ID } from '../config/settings-form.util';
 
 type IntegrationFilter = 'all' | 'sync' | 'import' | 'hidden' | 'stopped';
@@ -60,7 +60,7 @@ export class IntegrationsPageComponent {
   readonly T = T;
   readonly I = T.F.INTEGRATIONS;
   readonly assistantAccess = T.GCF.MISC.ASSISTANT_ACCESS;
-  readonly isElectron = IS_ELECTRON;
+  readonly isDesktop = IS_DESKTOP;
   readonly providerScope = getIssueProviderTooltip;
   readonly data = inject(IntegrationService);
   readonly capabilities = inject(IntegrationCapabilityService);

@@ -6,8 +6,6 @@ import { timingSafeEqualLenient } from '../crypto-utils';
 import { IPC } from '../shared-with-frontend/ipc-events.const';
 import { SimpleStoreKey } from '../shared-with-frontend/simple-store.const';
 import {
-  ASSISTANT_ACCESS_SCOPES,
-  ASSISTANT_ACCESS_CLIENTS,
   LEGACY_ASSISTANT_ACCESS_SCOPES,
   AssistantAccessConnection,
   AssistantAccessConnectionCredentialResult,
@@ -15,10 +13,17 @@ import {
   AssistantAccessCredentialResult,
   AssistantAccessScope,
   AssistantAccessState,
-  AssistantProjectAccess,
 } from '../shared-with-frontend/assistant-access.model';
 import { loadSimpleStoreAll, saveSimpleStore } from '../simple-store';
 import { readSecretFile, writeSecretFile } from '../secure-file';
+import {
+  AssistantAuthorization,
+  authorizeConnection,
+  isRecord,
+  normalizeScopes,
+  parseConnectionInput,
+  validatedConnectionInput,
+} from './assistant-access-policy';
 
 /**
  * Device-local settings and credential for assistant (MCP) access.
@@ -35,18 +40,11 @@ const CONNECTION_CREDENTIAL_PREFIX = 'sp_mcp_connection_';
 const CONNECTION_CREDENTIAL_PATTERN =
   /^sp_mcp_connection_([0-9a-f]{24})_[A-Za-z0-9_-]{43}$/;
 const CONNECTION_ID_PATTERN = /^[0-9a-f]{24}$/;
-const ENTITY_ID_PATTERN = /^[A-Za-z0-9_-]{1,200}$/;
 const CONNECTIONS_LABEL = 'assistant access connections';
 
 interface StoredConnection extends AssistantAccessConnectionInput {
   id: string;
   verifier: string;
-}
-
-export interface AssistantAuthorization {
-  scopes: readonly AssistantAccessScope[];
-  connectionId?: string;
-  projectAccess?: AssistantProjectAccess;
 }
 
 interface PersistedSettings {
@@ -80,23 +78,6 @@ const getConnectionsFilePath = (): string =>
 const hashCredential = (credential: string): Buffer =>
   createHash('sha256').update(credential, 'utf8').digest();
 
-/**
- * Keeps only known scopes, in canonical order. Task notes and revision-based
- * writes depend on read access.
- */
-const normalizeScopes = (
-  input: unknown,
-  allowedScopes: readonly AssistantAccessScope[],
-): AssistantAccessScope[] => {
-  if (!Array.isArray(input)) {
-    return [];
-  }
-  const requested = allowedScopes.filter((scope) => input.includes(scope));
-  return requested.includes('tasks:read')
-    ? requested
-    : requested.filter((scope) => scope === 'tasks:capture' || scope === 'tasks:create');
-};
-
 const toPersisted = (): PersistedSettings => ({ isEnabled, scopes: [...scopes] });
 
 const persist = async (next: PersistedSettings): Promise<void> => {
@@ -124,16 +105,7 @@ export const authenticateAssistantCredential = (
     ) {
       return undefined;
     }
-    const projectAccess: AssistantProjectAccess = {
-      scopes: connection.scopes,
-      projectIds: connection.projectIds,
-    };
-    // An Inbox-only permission is useful only when the connection can use Inbox.
-    const effectiveScopes =
-      connection.projectIds === null || connection.projectIds.includes('INBOX_PROJECT')
-        ? connection.scopes
-        : connection.scopes.filter((scope) => scope !== 'tasks:capture');
-    return { scopes: effectiveScopes, connectionId, projectAccess };
+    return authorizeConnection(connectionId, connection);
   }
   return verifier && timingSafeEqualLenient(hashCredential(candidate), verifier)
     ? { scopes }
@@ -210,49 +182,6 @@ const rotateCredential = (): Promise<AssistantAccessCredentialResult> =>
     verifier = nextVerifier;
     return { credential, state: getAssistantAccessState() };
   });
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
-const isProjectSelection = (value: unknown): value is string[] | null =>
-  value === null ||
-  (Array.isArray(value) &&
-    value.every((id) => typeof id === 'string' && ENTITY_ID_PATTERN.test(id)));
-
-const parseConnectionInput = (
-  input: unknown,
-): AssistantAccessConnectionInput | undefined => {
-  if (!isRecord(input)) {
-    return undefined;
-  }
-  const { name, client, scopes: connectionScopes, projectIds } = input;
-  const clientId = ASSISTANT_ACCESS_CLIENTS.find((value) => value === client);
-  if (
-    typeof name !== 'string' ||
-    !name.trim() ||
-    name.length > 100 ||
-    (client !== undefined && clientId === undefined) ||
-    !Array.isArray(connectionScopes) ||
-    connectionScopes.some((scope) => !ASSISTANT_ACCESS_SCOPES.includes(scope)) ||
-    !isProjectSelection(projectIds)
-  ) {
-    return undefined;
-  }
-  return {
-    name: name.trim(),
-    ...(clientId ? { client: clientId } : {}),
-    scopes: normalizeScopes(connectionScopes, ASSISTANT_ACCESS_SCOPES),
-    projectIds: projectIds === null ? null : [...new Set<string>(projectIds)],
-  };
-};
-
-const validatedConnectionInput = (input: unknown): AssistantAccessConnectionInput => {
-  const parsed = parseConnectionInput(input);
-  if (!parsed) {
-    throw new Error('Invalid assistant connection');
-  }
-  return parsed;
-};
 
 const findConnection = (id: unknown): StoredConnection => {
   const connection = typeof id === 'string' ? connections.get(id) : undefined;
