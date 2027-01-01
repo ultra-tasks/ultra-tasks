@@ -125,12 +125,14 @@ describe('TaskDuplicateService', () => {
     });
     expect(store.dispatch).toHaveBeenCalledWith(
       addSubTask({
+        isIgnoreShortSyntax: true,
         task: newSubTask,
         parentId: 'new-parent-task',
       }),
     );
     expect(store.dispatch).toHaveBeenCalledWith(
       addSubTask({
+        isIgnoreShortSyntax: true,
         task: newTimedSubTask,
         parentId: 'new-parent-task',
       }),
@@ -197,6 +199,7 @@ describe('TaskDuplicateService', () => {
     expect(additional?.dueWithTime).toBeUndefined();
     expect(store.dispatch).toHaveBeenCalledOnceWith(
       addSubTask({
+        isIgnoreShortSyntax: true,
         task: newSubTask,
         parentId: 'new-parent-task',
       }),

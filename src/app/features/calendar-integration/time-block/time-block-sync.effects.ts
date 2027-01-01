@@ -15,7 +15,6 @@ import {
   map,
   mergeMap,
   pairwise,
-  tap,
   withLatestFrom,
 } from 'rxjs/operators';
 import { LOCAL_ACTIONS } from '../../../util/local-actions.token';
@@ -112,7 +111,6 @@ export class TimeBlockSyncEffects {
   private readonly _snackService = inject(SnackService);
   private readonly _deletesSidecar = inject(TimeBlockDeleteSidecarService);
   private readonly _dateService = inject(DateService);
-  private readonly _backfilledProviderIds = new Set<string>();
   private readonly _taskWriteQueues = new Map<string, TimeBlockTaskQueue>();
 
   /**
@@ -300,23 +298,32 @@ export class TimeBlockSyncEffects {
   );
 
   /**
-   * When a provider config is updated and isAutoTimeBlock is now enabled,
-   * backfill all existing tasks with dueWithTime within the sync range.
-   * This ensures existing scheduled tasks appear as calendar events immediately.
+   * Backfill only the kinds of blocks that this local edit switched on.
    */
   backfillOnAutoTimeBlockEnabled$: Observable<unknown> = createEffect(
     () =>
       this._actions$.pipe(
-        ofType(IssueProviderActions.updateIssueProvider),
-        filter((action) => 'pluginConfig' in (action.issueProvider.changes ?? {})),
-        concatMap((action) =>
+        ofType(
+          IssueProviderActions.addIssueProvider,
+          IssueProviderActions.updateIssueProvider,
+        ),
+        filter(
+          (action) =>
+            action.type === IssueProviderActions.addIssueProvider.type ||
+            'pluginConfig' in action.issueProvider.changes,
+        ),
+        withLatestFrom(this._store.select(selectEnabledIssueProviders).pipe(pairwise())),
+        concatMap(([action, [before]]) =>
           this._withTimeBlockContext$((ctx) => {
-            const allDayBackfillKey = `${ctx.providerId}:allDay`;
-            const isTimedDone = this._backfilledProviderIds.has(ctx.providerId);
+            // Only backfill the calendar that later edits and deletes maintain.
+            if (ctx.providerId !== action.issueProvider.id) return EMPTY;
+            const previous = before.find((p) => p.id === ctx.providerId);
+            const config =
+              previous && 'pluginConfig' in previous ? previous.pluginConfig : undefined;
+            const wasTimed = !!config?.['isAutoTimeBlock'];
             const isAllDayDue =
-              this._isAllDayEnabled(ctx) &&
-              !this._backfilledProviderIds.has(allDayBackfillKey);
-            if (isTimedDone && !isAllDayDue) return EMPTY;
+              this._isAllDayEnabled(ctx) && (!wasTimed || !config?.[ALL_DAY_CONFIG_KEY]);
+            if (wasTimed && !isAllDayDue) return EMPTY;
 
             const syncRangeWeeks =
               parseInt(
@@ -335,12 +342,8 @@ export class TimeBlockSyncEffects {
             ]).pipe(
               first(),
               concatMap(([timedTasks, dayTasks]) => {
-                const markDone = (): void => {
-                  this._backfilledProviderIds.add(ctx.providerId);
-                  if (isAllDayDue) this._backfilledProviderIds.add(allDayBackfillKey);
-                };
                 const tasksInRange: { id: string }[] = [
-                  ...(isTimedDone
+                  ...(wasTimed
                     ? []
                     : timedTasks.filter(
                         (t) => t.dueWithTime >= now && t.dueWithTime <= rangeEnd,
@@ -354,10 +357,7 @@ export class TimeBlockSyncEffects {
                       )
                     : []),
                 ];
-                if (!tasksInRange.length) {
-                  markDone();
-                  return EMPTY;
-                }
+                if (!tasksInRange.length) return EMPTY;
                 Log.log(
                   `[TimeBlock] Backfilling ${tasksInRange.length} existing scheduled tasks`,
                 );
@@ -372,12 +372,10 @@ export class TimeBlockSyncEffects {
                       ),
                     MAX_PARALLEL_TIME_BLOCK_HTTP,
                   ),
-                  // Mark as backfilled only after all upserts complete successfully
-                  tap({ complete: markDone }),
                 );
               }),
             );
-          }, action.issueProvider.id as string),
+          }),
         ),
       ),
     { dispatch: false },
@@ -578,7 +576,15 @@ export class TimeBlockSyncEffects {
       this._taskService.getByIdOnce$(taskId).pipe(
         concatMap((task) => {
           if (!allowsIntegrationWrites(task)) return EMPTY;
-          return this._isAllDayEnabled(ctx) && task && !task.dueWithTime && task.dueDay
+          const isAllDay = this._isAllDayEnabled(ctx);
+          if (isAllDay && task?.issueId && task.issueProviderId === ctx.providerId) {
+            return EMPTY;
+          }
+          return isAllDay &&
+            task &&
+            !task.dueWithTime &&
+            task.dueDay &&
+            !this._isCalendarEventTask(task, ctx)
             ? from(this._upsertAllDayEvent(ctx, task, task.dueDay)).pipe(
                 catchError((err) => this._handleError(err, ctx)),
               )
@@ -621,10 +627,12 @@ export class TimeBlockSyncEffects {
     isAllDayHandled: boolean,
   ): Observable<unknown> {
     return this._withTimeBlockContext$((ctx) => {
-      if (isAllDayHandled && this._isAllDayEnabled(ctx)) return EMPTY;
+      const replacesTimedBlock = isAllDayHandled && this._isAllDayEnabled(ctx);
       tasks
         // A task imported from this calendar has no block of its own.
         .filter((task) => !(task.issueId && task.issueProviderId === ctx.providerId))
+        // Imports from other calendars can have a timed mirror but never an all-day one.
+        .filter((task) => !replacesTimedBlock || this._isCalendarEventTask(task, ctx))
         .forEach(
           (task) => void this._queueTimeBlockOperation(task.id, { type: 'delete', ctx }),
         );
@@ -657,12 +665,10 @@ export class TimeBlockSyncEffects {
   /**
    * Find an enabled plugin provider with timeBlock support and
    * isAutoTimeBlock config, create an authenticated HTTP helper, and run the callback.
-   * When filterProviderId is given, only that provider is considered.
    * Returns EMPTY if no matching provider is configured.
    */
   private _withTimeBlockContext$<T>(
     fn: (ctx: TimeBlockContext) => Observable<T>,
-    filterProviderId?: string,
   ): Observable<T> {
     return this._store.select(selectEnabledIssueProviders).pipe(
       first(),
@@ -672,7 +678,6 @@ export class TimeBlockSyncEffects {
           configKey: 'isAutoTimeBlock',
           registry: this._pluginRegistry,
           httpService: this._pluginHttpService,
-          filterProviderId,
         });
         return ctx ? fn(ctx) : EMPTY;
       }),

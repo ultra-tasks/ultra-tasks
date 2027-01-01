@@ -618,6 +618,33 @@ describe('taskSharedCrudMetaReducer', () => {
       );
     });
 
+    it('clears an older appointment when replaying an untimed promotion to Today', () => {
+      const { action, testState } = createConvertAction(
+        {},
+        { isPlanForToday: true, today: '2026-12-23' },
+      );
+      const stored = { ...action.task, dueWithTime: 5, remindAt: 4 };
+      const tasks = testState[TASK_FEATURE_NAME];
+      const state = {
+        ...testState,
+        [TASK_FEATURE_NAME]: {
+          ...tasks,
+          entities: { ...tasks.entities, [stored.id]: stored },
+        },
+      };
+      metaReducer(state, action);
+      expectStateUpdate(
+        expectTaskUpdate(stored.id, {
+          dueDay: '2026-12-23',
+          dueWithTime: undefined,
+          remindAt: undefined,
+        }),
+        action,
+        mockReducer,
+        state,
+      );
+    });
+
     it('should keep own tags instead of inheriting the parent tags (#9651)', () => {
       const { action, testState: baseTestState } = createConvertAction({
         tagIds: ['tag2'],

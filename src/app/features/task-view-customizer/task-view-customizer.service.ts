@@ -19,6 +19,7 @@ import { WorkContextService } from '../work-context/work-context.service';
 import { WorkContextType } from '../work-context/work-context.model';
 import { ProjectService } from '../project/project.service';
 import { TagService } from '../tag/tag.service';
+import { MenuTreeKind, MenuTreeTreeNode } from '../menu-tree/store/menu-tree.model';
 import { MenuTreeService } from '../menu-tree/menu-tree.service';
 import {
   SortOption,
@@ -82,6 +83,12 @@ export interface CustomizedUndoneTasks {
   groupTagIdByKey?: Record<string, string | null>;
 }
 
+export interface ProjectFolderFilter {
+  id: string;
+  path: string;
+  projectIds: string[];
+}
+
 @Injectable({ providedIn: 'root' })
 export class TaskViewCustomizerService {
   private store = inject(Store);
@@ -121,6 +128,32 @@ export class TaskViewCustomizerService {
   availableGroupOptions = computed(() =>
     this._isInProject() ? GROUP_OPTIONS_NO_PROJECT : OPTIONS.group.list,
   );
+
+  readonly projectFolders = computed(() => {
+    const folders: ProjectFolderFilter[] = [];
+    const walk = (nodes: MenuTreeTreeNode[], parent?: ProjectFolderFilter): void => {
+      for (const node of nodes) {
+        if (node.k === MenuTreeKind.FOLDER) {
+          const folder: ProjectFolderFilter = {
+            id: node.id,
+            path: parent ? `${parent.path} › ${node.name}` : node.name,
+            projectIds: [],
+          };
+          folders.push(folder);
+          walk(node.children, folder);
+          parent?.projectIds.push(...folder.projectIds);
+        } else if (node.k === MenuTreeKind.PROJECT) {
+          parent?.projectIds.push(node.id);
+        }
+      }
+    };
+    walk(this._menuTreeService.projectTree());
+    return folders;
+  });
+
+  private _foldersFor(filter: FilterOption): ProjectFolderFilter[] | undefined {
+    return filter.type === FILTER_OPTION_TYPE.folder ? this.projectFolders() : undefined;
+  }
 
   private _stateByContext: Record<string, CustomizerContextState> = lsGetJSON<
     Record<string, CustomizerContextState>
@@ -271,6 +304,7 @@ export class TaskViewCustomizerService {
       // Tag filtering, tag grouping and group order all read the tags; re-run
       // when their sidebar order or titles change, not only when tasks do.
       toObservable(this._tagOrderKey),
+      toObservable(computed(() => this._foldersFor(this.selectedFilter()))),
     ]).pipe(
       map(([tasks, sort, group, filter]) => {
         const normalizedFilterVal = filter.preset?.trim();
@@ -362,6 +396,13 @@ export class TaskViewCustomizerService {
             ),
           ),
         );
+      case FILTER_OPTION_TYPE.folder: {
+        // A folder deleted in the meantime no longer filters.
+        const folder = this.projectFolders().find(({ id }) => id === value);
+        return folder
+          ? tasks.filter((task) => folder.projectIds.includes(task.projectId))
+          : tasks;
+      }
       case FILTER_OPTION_TYPE.project:
         const projectIds = this._allProjects
           .filter((p) => p.title.toLowerCase().includes(value.toLowerCase().trim()))

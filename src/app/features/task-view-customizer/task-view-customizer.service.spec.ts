@@ -17,6 +17,7 @@ import { WorkContextService } from '../work-context/work-context.service';
 import { selectAllTasksWithSubTasks } from '../tasks/store/task.selectors';
 import { ProjectService } from '../project/project.service';
 import { TagService } from '../tag/tag.service';
+import { MenuTreeKind, MenuTreeTreeNode } from '../menu-tree/store/menu-tree.model';
 import { MenuTreeService } from '../menu-tree/menu-tree.service';
 import {
   DEFAULT_OPTIONS,
@@ -43,6 +44,7 @@ import { parseDbDateStr } from '../../util/parse-db-date-str';
 
 describe('TaskViewCustomizerService', () => {
   let service: TaskViewCustomizerService;
+  let projectTree: WritableSignal<MenuTreeTreeNode[]>;
   let mockWorkContextService: {
     activeWorkContextId: string | null;
     activeWorkContextType: WorkContextType | null;
@@ -185,7 +187,10 @@ describe('TaskViewCustomizerService', () => {
         },
         {
           provide: MenuTreeService,
-          useValue: { buildTagListInTreeOrder: (tags: Tag[]) => menuTreeFlattenFn(tags) },
+          useValue: {
+            projectTree: (projectTree = signal<MenuTreeTreeNode[]>([])),
+            buildTagListInTreeOrder: (tags: Tag[]) => menuTreeFlattenFn(tags),
+          },
         },
         provideMockStore({
           selectors: [{ selector: selectAllProjects, value: mockProjects }],
@@ -304,6 +309,38 @@ describe('TaskViewCustomizerService', () => {
 
       expect(await latestList()).toEqual(['Alpha(Tag A)', 'Third Task(Tag A, Tag B)']);
     });
+  });
+
+  it('filters by folder id including nested projects and follows tree changes', async () => {
+    const a = { k: MenuTreeKind.PROJECT, id: 'Project A' } as const;
+    const b = { k: MenuTreeKind.PROJECT, id: 'Project B' } as const;
+    const client = { k: MenuTreeKind.FOLDER, id: 'client', name: 'Acme' } as const;
+    const work = { k: MenuTreeKind.FOLDER, id: 'work', name: 'Work' } as const;
+    const tasks = [...mockTasks, { ...mockTasks[0], projectId: 'Personal' }];
+    projectTree.set([
+      { ...work, children: [a, { ...client, children: [b] }] },
+      { ...work, id: 'other', children: [{ k: MenuTreeKind.PROJECT, id: 'Personal' }] },
+    ]);
+    service.setFilter({ type: FILTER_OPTION_TYPE.folder, label: '', preset: 'work' });
+    let visible: string[] = [];
+    TestBed.runInInjectionContext(() =>
+      service.customizeUndoneTasks(of(tasks)),
+    ).subscribe(({ list }) => (visible = list.map((task) => task.projectId)));
+    const settle = async (): Promise<string[]> => {
+      TestBed.tick();
+      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+      return visible;
+    };
+    expect(await settle()).toEqual(['Project A', 'Project B', 'Project A']);
+    expect(service['applyFilter'](tasks, FILTER_OPTION_TYPE.folder, 'client')).toEqual([
+      mockTasks[1],
+    ]);
+    projectTree.set([{ ...work, name: 'Office', children: [a] }, b]);
+    expect(await settle()).toEqual(['Project A', 'Project A']);
+    projectTree.set([{ ...work, children: [] }]);
+    expect(await settle()).toEqual([]);
+    projectTree.set([]);
+    expect(await settle()).toEqual(tasks.map((t) => t.projectId));
   });
 
   it('should filter by project name', () => {

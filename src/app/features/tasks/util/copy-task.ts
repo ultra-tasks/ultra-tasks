@@ -117,7 +117,7 @@ export const getSubTaskCopies = (
  * Adds a copied subtask. `addSubTask` drops the tags, a copy keeps its own.
  */
 export const getAddSubTaskCopyActions = (task: Task, parentId: string): Action[] => [
-  addSubTask({ task, parentId }),
+  addSubTask({ task, parentId, isIgnoreShortSyntax: true }),
   ...(task.tagIds.length
     ? [
         TaskSharedActions.updateTask({

@@ -1,4 +1,9 @@
 import {
+  ShortSyntaxConfig,
+  LocalizationConfig,
+  MiscConfig,
+} from '../../config/global-config.model';
+import {
   ComponentFixture,
   fakeAsync,
   flush,
@@ -21,7 +26,6 @@ import { AddTaskBarIssueSearchService } from './add-task-bar-issue-search.servic
 import { SnackService } from '../../../core/snack/snack.service';
 import { WorkContextType, WorkContext } from '../../work-context/work-context.model';
 import { Project } from '../../project/project.model';
-import { LocalizationConfig, MiscConfig } from '../../config/global-config.model';
 import { first } from 'rxjs/operators';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { signal, Signal } from '@angular/core';
@@ -63,6 +67,7 @@ type TagServiceSignals = {
 describe('AddTaskBarComponent', () => {
   let component: AddTaskBarComponent;
   let fixture: ComponentFixture<AddTaskBarComponent>;
+  let mockShortSyntax$: BehaviorSubject<Partial<ShortSyntaxConfig>>;
   let mockTaskService: jasmine.SpyObj<TaskService>;
   let mockWorkContextService: jasmine.SpyObj<WorkContextService>;
   let mockProjectService: jasmine.SpyObj<ProjectService>;
@@ -227,7 +232,7 @@ describe('AddTaskBarComponent', () => {
       lang$: new BehaviorSubject<LocalizationConfig>(mockLocalizationConfig),
       misc$: new BehaviorSubject<MiscConfig>(mockMiscConfig),
       tasks$: new BehaviorSubject({ defaultProjectId: null }),
-      shortSyntax$: of({}),
+      shortSyntax$: (mockShortSyntax$ = new BehaviorSubject({})),
       localization: () => ({ timeLocale: DEFAULT_LOCALE }),
     });
     mockStore = jasmine.createSpyObj('Store', ['select', 'dispatch', 'pipe']);
@@ -861,6 +866,50 @@ describe('AddTaskBarComponent', () => {
       await component.addTask();
 
       expect(mockTaskService.add.calls.mostRecent().args[0]).toBe('Inline added task');
+    });
+
+    // #11917: cancelling the new-tag prompt must not save the task with the
+    // rest of what was typed (a schedule moved it out of view); the input stays.
+    describe('new tag prompt', () => {
+      let addTagSpy: jasmine.Spy;
+
+      beforeEach(() => {
+        addTagSpy = jasmine.createSpy('addTag').and.returnValue('tag-new');
+        (mockTagService as unknown as { addTag: jasmine.Spy }).addTag = addTagSpy;
+        mockTaskService.add.and.returnValue('task-1');
+        mockShortSyntax$.next({
+          isEnableProject: true,
+          isEnableDue: true,
+          isEnableTag: true,
+        });
+        component.stateService.updateInputTxt('Call Bob #wrok 16:00');
+        fixture.detectChanges();
+      });
+
+      it('keeps the input and adds nothing when the prompt is cancelled', async () => {
+        mockMatDialog.open.and.returnValue({
+          afterClosed: () => of(false),
+        } as ReturnType<MatDialog['open']>);
+
+        await component.addTask();
+
+        expect(mockTaskService.add).not.toHaveBeenCalled();
+        expect(addTagSpy).not.toHaveBeenCalled();
+        expect(component.stateService.inputTxt()).toBe('Call Bob #wrok 16:00');
+      });
+
+      it('creates the tag and adds the task when the prompt is confirmed', async () => {
+        mockMatDialog.open.and.returnValue({
+          afterClosed: () => of(true),
+        } as ReturnType<MatDialog['open']>);
+
+        await component.addTask();
+
+        expect(addTagSpy).toHaveBeenCalledWith({ title: 'wrok' });
+        const taskData = mockTaskService.add.calls.mostRecent()
+          .args[2] as Partial<TaskCopy>;
+        expect(taskData.tagIds).toContain('tag-new');
+      });
     });
 
     it('should pass a syntax-parsed priority to the new task and reset it after', async () => {
