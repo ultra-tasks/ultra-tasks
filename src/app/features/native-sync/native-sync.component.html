@@ -503,7 +503,16 @@
               {{ T.NATIVE_SYNC.MANAGE_ACCOUNT | translate
               }}<mat-icon aria-hidden="true">open_in_new</mat-icon>
             </button>
+            <button
+              mat-stroked-button
+              type="button"
+              (click)="runSignOut()"
+              [disabled]="native.busy() || working()"
+            >
+              {{ T.NATIVE_SYNC.SIGN_OUT | translate }}
+            </button>
           </div>
+          <p class="quiet">{{ T.ACCOUNT_PAGE.SIGN_OUT_HELP | translate }}</p>
           <details class="account-details">
             <summary>{{ T.ACCOUNT_PAGE.DETAILS | translate }}</summary>
             <div class="details-body">
@@ -589,17 +598,6 @@
                   {{ T.NATIVE_SYNC.LOCK | translate }}
                 </button>
                 <p class="quiet">{{ T.ACCOUNT_PAGE.LOCK_HELP | translate }}</p>
-              </div>
-              <div class="option">
-                <button
-                  mat-stroked-button
-                  type="button"
-                  (click)="runSignOut()"
-                  [disabled]="native.busy() || working()"
-                >
-                  {{ T.NATIVE_SYNC.SIGN_OUT | translate }}
-                </button>
-                <p class="quiet">{{ T.ACCOUNT_PAGE.SIGN_OUT_HELP | translate }}</p>
               </div>
               <div class="callout callout--danger danger-area">
                 <mat-icon aria-hidden="true">warning</mat-icon>

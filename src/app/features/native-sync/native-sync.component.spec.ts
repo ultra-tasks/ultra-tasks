@@ -969,14 +969,14 @@ describe('NativeSyncComponent', () => {
       expect(el('[role="status"].copy-status')!.textContent).toContain('Could not copy');
     });
 
-    it('keeps lock, sign out and delete in a separate, closed Account options disclosure', async () => {
+    it('keeps lock and delete in a separate, closed Account options disclosure', async () => {
       signIn();
       await render();
       const options = el<HTMLDetailsElement>('details.account-options')!;
       expect(options.open).toBeFalse();
       expect(options.querySelector('summary')!.textContent).toContain('Account options');
       expect(options.textContent).toContain('Lock');
-      expect(options.textContent).toContain('Sign out of this device');
+      expect(options.textContent).not.toContain('Sign out of this device');
       expect(options.querySelector('.danger-area')!.textContent).toContain(
         'Delete cloud account',
       );
@@ -984,6 +984,12 @@ describe('NativeSyncComponent', () => {
       button('Lock')!.click();
       await settle();
       expect(native.lock).toHaveBeenCalled();
+    });
+
+    it('offers sign out next to the other account actions', async () => {
+      signIn();
+      await render();
+      expect(el('.account-actions')!.textContent).toContain('Sign out of this device');
       button('Sign out of this device')!.click();
       await settle();
       expect(native.logout).toHaveBeenCalled();
