@@ -65,10 +65,10 @@ jobs:
           # Public Mac downloads must be notarized.
           gh api "repos/$GH_REPO/actions/runs/$TAURI_RUN/jobs?per_page=50" |
             jq -e '[.jobs[].steps[] | select(.name == "Notarize and staple the macOS disk image" and .conclusion == "success")] | length == 2'
-          # Later commits may change only automation, docs and the notes themselves.
+          # Later commits may change only automation, browser tests, docs and the notes themselves.
           gh api "repos/$GH_REPO/compare/$sha...$GITHUB_SHA" |
             jq -e '(.status == "identical" or .status == "ahead") and
-              all(.files[]?.filename; startswith(".github/workflows/") or startswith("docs/") or . == "build/desktop-release-notes.md")'
+              all(.files[]?.filename; startswith(".github/workflows/") or startswith("docs/") or startswith("e2e/") or . == "build/desktop-release-notes.md")'
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:

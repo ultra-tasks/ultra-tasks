@@ -9,6 +9,11 @@ on:
         description: Sign the macOS packages with the Developer ID certificate and notarize them. Needed for public downloads.
         type: boolean
         default: false
+      mac_arm64_runner:
+        description: Machine for the Apple silicon build. The Intel one cross-builds it without starting it; use it only when GitHub has no Apple silicon machine free.
+        type: choice
+        options: [macos-15, macos-15-intel]
+        default: macos-15
 
 permissions:
   contents: read
@@ -31,7 +36,7 @@ jobs:
             target: aarch64-pc-windows-msvc
             bundles: nsis
           - platform: macos-arm64
-            runner: macos-15
+            runner: ${{ inputs.mac_arm64_runner || 'macos-15' }}
             target: aarch64-apple-darwin
             bundles: dmg
           - platform: macos-x64
@@ -46,6 +51,8 @@ jobs:
       HUSKY: '0'
       RUSTUP_TOOLCHAIN: stable
       TAURI_TARGET: ${{ matrix.target }}
+      # An Intel Mac can build the Apple silicon app but not run it.
+      CAN_RUN: ${{ !(matrix.platform == 'macos-arm64' && inputs.mac_arm64_runner == 'macos-15-intel') }}
       TAURI_RELEASE_DIR: src-tauri/.target/${{ matrix.target }}/release
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v6
@@ -117,6 +124,7 @@ jobs:
           fi
           xcrun stapler staple "${images[0]}"
       - name: Run native unit tests
+        if: env.CAN_RUN == 'true'
         shell: bash
         run: npm run quiet -- tauri:test --release --target "$TAURI_TARGET"
       - name: Install and smoke-test the packaged Windows app
@@ -186,7 +194,7 @@ jobs:
           fi
           ditto "$app" "$RUNNER_TEMP/Ultra Tasks Tauri.app"
       - name: Open the packaged macOS app in account mode
-        if: runner.os == 'macOS'
+        if: runner.os == 'macOS' && env.CAN_RUN == 'true'
         shell: bash
         run: |
           app="$RUNNER_TEMP/Ultra Tasks Tauri.app"
@@ -202,7 +210,7 @@ jobs:
           wait "$pid" || true
           npm run quiet -- tauri:smoke:assistant-access "$app/Contents/MacOS/$executable"
       - name: Reopen the macOS account profile from a plain launch
-        if: runner.os == 'macOS'
+        if: runner.os == 'macOS' && env.CAN_RUN == 'true'
         shell: bash
         run: |
           app="$RUNNER_TEMP/Ultra Tasks Tauri.app"

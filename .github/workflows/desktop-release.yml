@@ -10,6 +10,11 @@ on:
         description: Publish after validation and packaging. Disable to review all platform artifacts first.
         type: boolean
         default: true
+      mac_runner:
+        description: Mac build machine. Use the Intel one when GitHub has no Apple silicon machine free; it builds the same packages and starts the Intel app.
+        type: choice
+        options: [macos-15, macos-15-intel]
+        default: macos-15
 permissions:
   contents: read
 env:
@@ -44,7 +49,7 @@ jobs:
       fail-fast: false
       matrix:
         # A dry run builds only the macOS packages.
-        include: ${{ fromJSON(inputs.dry_run && '[{"os":"macos-15","platform":"mac"}]' || '[{"os":"windows-latest","platform":"win"},{"os":"macos-15","platform":"mac"},{"os":"ubuntu-latest","platform":"linux"}]') }}
+        include: ${{ fromJSON(format(inputs.dry_run && '[{{"os":"{0}","platform":"mac"}}]' || '[{{"os":"windows-latest","platform":"win"}},{{"os":"{0}","platform":"mac"}},{{"os":"ubuntu-latest","platform":"linux"}}]', inputs.mac_runner)) }}
     runs-on: ${{ matrix.os }}
     # Three notarizations plus the DMG submissions can take a long time.
     timeout-minutes: ${{ matrix.platform == 'mac' && 90 || 40 }}

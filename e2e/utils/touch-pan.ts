@@ -8,6 +8,10 @@ import type { Locator, Page } from '@playwright/test';
  * `beforeRelease` runs with the finger still down, e.g. to assert what is
  * visible mid-pan. `holdMs` keeps the finger still before moving, which turns
  * the gesture into a long-press drag; `start` pins where the finger lands.
+ *
+ * Each event carries its intended time. The app tells a swipe from a long press by
+ * those times, and on a busy machine rendering the neighbour page during the first
+ * touch can hold back the next event long enough to look like a long press.
  */
 export const touchPan = async (
   page: Page,
@@ -31,8 +35,13 @@ export const touchPan = async (
   const startY = opts.start?.y ?? box.y + Math.min(box.height / 2, 300);
 
   const cdp = await page.context().newCDPSession(page);
+  let timeMs = Date.now();
   const send = (type: string, points: { x: number; y: number }[]): Promise<unknown> =>
-    cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points } as never);
+    cdp.send('Input.dispatchTouchEvent', {
+      type,
+      touchPoints: points,
+      timestamp: timeMs / 1000,
+    } as never);
   try {
     await cdp.send('Emulation.setTouchEmulationEnabled', {
       enabled: true,
@@ -41,15 +50,19 @@ export const touchPan = async (
     await send('touchStart', [{ x: startX, y: startY }]);
     if (holdMs) {
       await page.waitForTimeout(holdMs);
+      timeMs += holdMs;
     }
     for (let i = 1; i <= steps; i++) {
       await page.waitForTimeout(16);
+      timeMs += 16;
       const stepX = (deltaX * i) / steps;
       const stepY = (deltaY * i) / steps;
       await send('touchMove', [{ x: startX + stepX, y: startY + stepY }]);
     }
     if (beforeRelease) {
+      const heldFrom = Date.now();
       await beforeRelease();
+      timeMs += Date.now() - heldFrom;
     }
     await send('touchEnd', []);
   } finally {
