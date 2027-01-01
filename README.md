@@ -9,9 +9,9 @@
 A calm, free and open-source to-do list, planner and time tracker.<br />
 Make room for your work, your plans, and everything in between.
 
-**[Download Ultra Tasks](#download)** · [▶ Watch the demo](docs/brand/ultra-tasks-demo.mp4) · [Explore the website](https://ultratasks.app) · [Give feedback](https://github.com/ultra-tasks/ultra-tasks/issues/new/choose)
+**[Download Ultra Tasks](#download)** · [Try it in your browser](https://app.ultratasks.app/) · [▶ Watch the demo](docs/brand/ultra-tasks-demo.mp4) · [Explore the website](https://ultratasks.app) · [Give feedback](https://github.com/ultra-tasks/ultra-tasks/issues/new/choose)
 
-Windows · macOS · Linux · Android<br />
+Windows · macOS · Linux · Android · Web<br />
 **Works offline. No account needed. No ads or tracking in the app.**
 
 </div>
@@ -58,14 +58,14 @@ Screenshots use sample tasks. Appearance may vary by release.
 - **Local first.** Core tasks, planning, and time tracking work on your device, offline, without an account.
 - **Quiet by default.** No ads, analytics, or telemetry in the app. Reminders are there when you choose to enable them.
 - **Your data stays yours.** Export a backup, protect it with a password, or browse local recovery points.
-- **Sync is optional.** Connect a provider when you need it. Provider support and encryption options are explained in the [sync guide](docs/wiki/3.08-Sync-Integration-Comparison.md). UltraSync is in beta: self-hosting is available, and new sign-ups on the official service are temporarily closed.
+- **Sync is optional.** Connect a provider when you need it. Provider support and encryption options are explained in the [sync guide](docs/wiki/3.08-Sync-Integration-Comparison.md). UltraSync, our end-to-end encrypted sync, is in beta: [create an account](https://app.ultratasks.app/account?view=signup) on the official service or host it yourself.
 - **Open source.** Read the code, run it yourself, and help improve it.
 
 ## And the details you would hope for
 
 - **Repeating tasks and reminders.** Keep everyday routines in reach.
 - **Keyboard shortcuts.** Capture, navigate, and start working without reaching for the mouse.
-- **Todoist and TickTick imports.** Preview a file import before bringing your tasks over.
+- **Todoist and TickTick imports.** Preview a file import before bringing your tasks over. Follow the guide for [Todoist](https://ultratasks.app/guides/move-from-todoist/).
 - **Optional integrations.** Connect tools such as Jira, GitHub, GitLab, and Linear. Setup and capabilities vary by provider; see the [integration guide](docs/wiki/3.07-Issue-Integration-Comparison.md).
 
 ## Download
@@ -77,14 +77,15 @@ Ultra Tasks is free and in beta. Choose your platform:
 - **[Windows](https://ultratasks.app/download/#windows):** installer or portable app for x64 and ARM64.
 - **[macOS](https://ultratasks.app/download/#macos):** Apple Silicon, Intel, and universal downloads.
 - **[Linux](https://ultratasks.app/download/#linux):** x64 AppImage, DEB, and RPM.
-- **[Android](https://ultratasks.app/download/#android):** signed direct-download APK, with a variant without Google Play services.
+- **[Android](https://ultratasks.app/download/#android):** [Google Play](https://ultratasks.app/download/android-play), or a signed APK, with a variant without Google Play services.
+- **[Web](https://app.ultratasks.app/):** no install or account. Tasks stay in that browser and do not sync yet.
 
-The platform links lead to the maintained download page, so they do not point to an older release when a new version ships. The Android app is not in an app store yet; iOS and the hosted web app are coming soon. Linux AppImages may need FUSE. Updates are installed manually; the optional update check tells you when a new release is available.
+The platform links lead to the maintained download page, so they do not point to an older release when a new version ships. The iOS beta is open to invited TestFlight testers. Linux AppImages may need FUSE. Updates are installed manually; the optional update check tells you when a new release is available.
 
 <details>
 <summary>Installing an early release</summary>
 
-Windows downloads are unsigned, so SmartScreen may ask for confirmation. macOS downloads are ad-hoc signed and are not Apple-notarized; you may need to approve the app under **System Settings → Privacy & Security → Open Anyway**.
+Windows downloads are unsigned, so SmartScreen may ask for confirmation. macOS downloads are signed with a Developer ID and notarized by Apple from 0.4.0 onward.
 
 Keep a backup before trying a development build or upgrading. Ultra Tasks installs separately from Super Productivity; existing tasks are transferred through an explicit backup export/import. Mixed-client and provider-by-provider sync validation is still in progress. See the [installation and compatibility notes](docs/ultra-tasks-builds.md).
 

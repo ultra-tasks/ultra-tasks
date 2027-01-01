@@ -9,6 +9,7 @@ const { pathToFileURL } = require('node:url');
 const { promisify } = require('node:util');
 const { _electron, chromium, expect } = require('@playwright/test');
 const { decrypt } = require('@sp/sync-core');
+const { overrideWebView2 } = require('./webview2-overrides.cjs');
 
 const execFileAsync = promisify(execFile);
 const repo = path.resolve(__dirname, '../..');
@@ -205,20 +206,15 @@ async function closeTauri(child) {
 
 async function withTauri(executable, profile, run, { accountSync = false } = {}) {
   const port = await reservePort();
-  const env = {
-    ...process.env,
-    WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${port}`,
-  };
-  const args = [];
-  if (accountSync) {
-    delete env.WEBVIEW2_USER_DATA_FOLDER;
-    args.push('--account-sync', '--account-profile-dir', profile);
-  } else {
-    env.WEBVIEW2_USER_DATA_FOLDER = profile;
-  }
-  const child = spawn(executable, args, { env, stdio: 'inherit' });
+  const args = accountSync ? ['--account-sync', '--account-profile-dir', profile] : [];
+  const webView2 = await overrideWebView2(executable, {
+    port,
+    userDataFolder: accountSync ? undefined : profile,
+  });
+  let child;
   let browser;
   try {
+    child = spawn(executable, args, { env: webView2.env, stdio: 'inherit' });
     await once(child, 'spawn');
     browser = await connectToTauri(child, port);
     const [context] = browser.contexts();
@@ -233,10 +229,14 @@ async function withTauri(executable, profile, run, { accountSync = false } = {})
     try {
       await browser?.close();
     } finally {
-      if (child.pid && child.exitCode === null && child.signalCode === null) {
-        const exited = once(child, 'exit');
-        child.kill();
-        await exited;
+      try {
+        if (child?.pid && child.exitCode === null && child.signalCode === null) {
+          const exited = once(child, 'exit');
+          child.kill();
+          await exited;
+        }
+      } finally {
+        await webView2.restore();
       }
     }
   }

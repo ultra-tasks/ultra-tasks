@@ -115,7 +115,8 @@ Linux x64 download each in AppImage, DEB, and RPM format.
 For Ultra Tasks desktop downloads, dispatch **Desktop GitHub Release**
 (`desktop-release.yml`) from the reviewed `main` commit. It validates the app,
 builds Windows x64/ARM64 executables, macOS Intel/Apple Silicon DMG/ZIP files,
-and Linux x64 AppImage/DEB/RPM packages,
+Linux x64 AppImage/DEB/RPM packages, and the Claude Desktop extension
+(`ultra-tasks.mcpb`),
 and smoke-tests the native packaged app on each runner. Only after every job
 passes does it create `ultra-tasks-v<package version>` and publish the GitHub
 release with SHA-256 checksums and `build/desktop-release-notes.md`.

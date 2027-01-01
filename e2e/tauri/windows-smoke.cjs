@@ -7,6 +7,7 @@ const path = require('node:path');
 const { setTimeout: delay } = require('node:timers/promises');
 const { promisify } = require('node:util');
 const { chromium, expect } = require('@playwright/test');
+const { overrideWebView2 } = require('./webview2-overrides.cjs');
 
 const execFileAsync = promisify(execFile);
 
@@ -80,14 +81,11 @@ async function closeMainWindow(child, handleClose) {
 
 async function withApp(executable, profile, run) {
   const port = await reservePort();
-  const env = {
-    ...process.env,
-    WEBVIEW2_USER_DATA_FOLDER: profile,
-    WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${port}`,
-  };
-  const child = spawn(executable, { env, stdio: 'inherit' });
+  const webView2 = await overrideWebView2(executable, { port, userDataFolder: profile });
+  let child;
   let browser;
   try {
+    child = spawn(executable, { env: webView2.env, stdio: 'inherit' });
     await once(child, 'spawn');
     browser = await connectToWebView(child, port);
     const [context] = browser.contexts();
@@ -103,10 +101,14 @@ async function withApp(executable, profile, run) {
     try {
       await browser?.close();
     } finally {
-      if (child.pid && child.exitCode === null && child.signalCode === null) {
-        const exited = once(child, 'exit');
-        child.kill();
-        await exited;
+      try {
+        if (child?.pid && child.exitCode === null && child.signalCode === null) {
+          const exited = once(child, 'exit');
+          child.kill();
+          await exited;
+        }
+      } finally {
+        await webView2.restore();
       }
     }
   }

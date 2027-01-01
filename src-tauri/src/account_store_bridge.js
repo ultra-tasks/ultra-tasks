@@ -1,6 +1,6 @@
 (() => {
-  // WebView2 installs initialization scripts in subframes as well.
-  if (window !== window.top || location.origin !== 'http://tauri.localhost') return;
+  // Initialization scripts can reach subframes as well.
+  if (window !== window.top || location.origin !== '__RENDERER_ORIGIN__') return;
 
   const capability = '__VAULT_CAPABILITY__';
   const invoke = window.__TAURI_INTERNALS__.invoke;

@@ -205,7 +205,8 @@ const RENDERER_ERRORS: Record<string, string> = {
   TIMER_BUSY: 'Stop the running task timer in Ultra Tasks before performing this action.',
   APPROVAL_REQUIRED:
     'Open Ultra Tasks and finish any existing approval before requesting this task change.',
-  APPROVAL_DECLINED: 'The desktop user did not approve this task change.',
+  APPROVAL_DECLINED:
+    'The change was not approved in Ultra Tasks. It was declined or not answered in time. Ask the user before requesting it again.',
 };
 
 /**

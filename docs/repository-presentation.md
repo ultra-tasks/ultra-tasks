@@ -6,19 +6,19 @@ The README follows the [Ultra Tasks website](https://ultratasks.app): a calm eve
 
 Use this description:
 
-> A calm, free and open-source to-do list, planner and time tracker for desktop and Android. Local-first and private. Based on Super Productivity.
+> A calm, free and open-source to-do list, planner and time tracker for desktop, Android and the web. Local-first and private. Based on Super Productivity.
 
 Website: `https://ultratasks.app`
 
-Topics: `productivity`, `task-manager`, `todo`, `daily-planner`, `time-tracking`, `local-first`, `offline-first`, `privacy`, `open-source`, `desktop-app`, `windows`, `macos`, `linux`, `android`.
+Topics: `productivity`, `task-manager`, `todo`, `daily-planner`, `time-tracking`, `local-first`, `offline-first`, `privacy`, `open-source`, `desktop-app`, `windows`, `macos`, `linux`, `android`, `todo-app`, `time-tracker`, `self-hosted`, `end-to-end-encryption`, `todoist-alternative`, `ticktick-alternative`.
 
 These are GitHub repository settings; committing this document does not apply them. With an authenticated GitHub CLI that has repository administration access, apply the description, website, and topics with:
 
 ```sh
 gh repo edit ultra-tasks/ultra-tasks \
-  --description 'A calm, free and open-source to-do list, planner and time tracker for desktop and Android. Local-first and private. Based on Super Productivity.' \
+  --description 'A calm, free and open-source to-do list, planner and time tracker for desktop, Android and the web. Local-first and private. Based on Super Productivity.' \
   --homepage https://ultratasks.app \
-  --add-topic productivity,task-manager,todo,daily-planner,time-tracking,local-first,offline-first,privacy,open-source,desktop-app,windows,macos,linux,android
+  --add-topic productivity,task-manager,todo,daily-planner,time-tracking,local-first,offline-first,privacy,open-source,desktop-app,windows,macos,linux,android,todo-app,time-tracker,self-hosted,end-to-end-encryption,todoist-alternative,ticktick-alternative
 ```
 
 The command adds topics and preserves any existing ones. No repository visibility, branch, security, or fork-network setting needs to change for this presentation refresh.
