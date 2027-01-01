@@ -1095,9 +1095,14 @@ describe('TaskViewCustomizerService', () => {
 
       const result = sink.emissions[sink.emissions.length - 1];
       expect(result.groups).toEqual([
-        { key: 'Tag A', tasks: result.grouped!['Tag A'], tagId: 'Tag A' },
-        { key: 'Tag B', tasks: result.grouped!['Tag B'], tagId: 'Tag B' },
-        { key: 'No tag', tasks: result.grouped!['No tag'], tagId: NO_TAG_GROUP_ID },
+        { key: 'Tag A', title: 'Tag A', tasks: result.grouped!['Tag A'], tagId: 'Tag A' },
+        { key: 'Tag B', title: 'Tag B', tasks: result.grouped!['Tag B'], tagId: 'Tag B' },
+        {
+          key: 'No tag',
+          title: T.F.TASK_VIEW.CUSTOMIZER.GROUP_TAG_NONE,
+          tasks: result.grouped!['No tag'],
+          tagId: NO_TAG_GROUP_ID,
+        },
       ]);
     });
 

@@ -455,7 +455,7 @@ export class NativeSyncComponent implements OnInit {
   async copyAccountId(): Promise<void> {
     const id = this.identity()?.id;
     if (!id) return;
-    const result = await this.share.copyToClipboard(id, 'Account ID');
+    const result = await this.share.copyToClipboard(id);
     this.copyResult.set(result.success ? 'copied' : 'failed');
     clearTimeout(this.copyTimer);
     this.copyTimer = setTimeout(() => this.copyResult.set(''), COPY_CONFIRMATION_MS);

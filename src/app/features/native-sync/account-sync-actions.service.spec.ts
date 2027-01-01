@@ -289,7 +289,7 @@ describe('AccountSyncActionsService', () => {
   describe('copyAccountId', () => {
     it('copies the ID under its own name', async () => {
       expect(await service.copyAccountId('id-1')).toBeTrue();
-      expect(share.copyToClipboard).toHaveBeenCalledOnceWith('id-1', 'Account ID');
+      expect(share.copyToClipboard).toHaveBeenCalledOnceWith('id-1');
       expect(snack.open).not.toHaveBeenCalled();
     });
 

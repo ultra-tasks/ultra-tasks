@@ -47,6 +47,7 @@ import { KeyboardConfig } from '@sp/keyboard-config';
 import { isTouchActive } from '../../../util/input-intent';
 import { MenuTouchFixDirective } from '../task-context-menu/menu-touch-fix.directive';
 import { IS_ELECTRON_TOKEN } from '../../../app.constants';
+import { ProjectTitlePipe } from '../../../ui/pipes/project-title.pipe';
 
 const EMPTY_KB = {} as KeyboardConfig;
 
@@ -63,6 +64,7 @@ const EMPTY_KB = {} as KeyboardConfig;
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     TagIconPipe,
+    ProjectTitlePipe,
     MatMenu,
     MatMenuContent,
     MatMenuItem,

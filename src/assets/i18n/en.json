@@ -118,7 +118,8 @@
       "ERROR": "Could not check for updates. Please try again later.",
       "UP_TO_DATE": "You are on the latest version ({{version}})."
     },
-    "UPDATE_WEB_APP": "New version available. Load new version?"
+    "UPDATE_WEB_APP": "New version available. Load new version?",
+    "LOW_DISK_SPACE": "There is only very little storage space available ({{mib}} MiB). This might affect how the app runs."
   },
   "BL": {
     "NO_TASKS": "Your backlog is empty. Add tasks here to plan them later."
@@ -192,7 +193,8 @@
       "OPEN_NOTIFICATION_SETTINGS": "Open settings",
       "WIDGET_TASKS_UPDATED": "{{count}} task(s) updated from widget",
       "CAPTURES_IMPORTED": "{{count}} task(s) added from quick add",
-      "CAPTURE_IMPORT_ERROR": "Some quick-add tasks could not be added yet. They are kept and will be retried."
+      "CAPTURE_IMPORT_ERROR": "Some quick-add tasks could not be added yet. They are kept and will be retried.",
+      "TIME_SAVE_FAILED": "Could not save the tracked time. Please try again."
     },
     "ATTACHMENT": {
       "LOCAL_FILE_UNAVAILABLE": "This attachment is only available on the device where it was added.",
@@ -284,6 +286,9 @@
         "TASK_COUNT": "Tasks: {{count}}",
         "NO_PANELS_BTN": "Configure Board",
         "NO_PANELS_MSG": "This board has no panels configured. Add some panels to it."
+      },
+      "EDITOR": {
+        "PLANNED_NO_DATE": "No date"
       }
     },
     "CALDAV": {
@@ -395,7 +400,6 @@
     "DROPBOX": {
       "S": {
         "OFFLINE": "Dropbox: Unable to sync because offline",
-        "SYNC_ERROR": "Sync before closing failed. Your changes are saved on this device, and sync will try again the next time you open the app.",
         "UNABLE_TO_GENERATE_PKCE_CHALLENGE": "Dropbox sync requires a secure connection (HTTPS). Please ensure you're using the app over HTTPS or try the stable release."
       }
     },
@@ -723,7 +727,9 @@
     "ISSUE_PANEL": {
       "CALENDAR_AGENDA": {
         "OFFLINE_BANNER_MSG": "Showing cached calendar results. Data may be outdated."
-      }
+      },
+      "ICAL_HELP_GOOGLE": "How to get the iCal URL for Google Calendar (view only)?",
+      "ICAL_HELP_OUTLOOK": "How to get the iCal URL for Outlook 365 (ICS)?"
     },
     "JIRA": {
       "BANNER": {
@@ -894,7 +900,14 @@
         "TIME_SPENT": "Time Spent",
         "YEAR": "Year",
         "ENABLE_DAILY_SUMMARY": "Turn on daily summary",
-        "OPEN_DAILY_SUMMARY": "Open daily summary"
+        "OPEN_DAILY_SUMMARY": "Open daily summary",
+        "CHART_ENERGY": "Energy (1-3)",
+        "CHART_FOCUS_MINUTES": "Focus minutes",
+        "CHART_IMPACT": "Impact (1-4)",
+        "CHART_LOADING": "Loading chart...",
+        "CHART_SAVED_TO_DEVICE": "Chart image saved to device storage",
+        "CHART_SAVED_TO_PATH": "Chart image saved to {{path}}",
+        "CHART_SHARE_TAGLINE": "With the Ultra Tasks App"
       },
       "EVAL_FORM": {
         "ENERGY_LEVEL": "How's your energy?",
@@ -903,7 +916,9 @@
         "IMPACT_OF_WORK_HINT": "1: No meaningful progress – 4: Significant impact",
         "ENERGY_LOW": "Low energy",
         "ENERGY_MEDIUM": "Medium energy",
-        "ENERGY_HIGH": "High energy"
+        "ENERGY_HIGH": "High energy",
+        "IMPACT_HIGH": "High impact",
+        "IMPACT_LOW": "Low impact"
       },
       "FOCUS_SESSION_DIALOG": {
         "ADD_BTN": "Add",
@@ -1165,7 +1180,8 @@
         "S_BACKGROUND_IMAGE_RESELECT_REQUIRED": "Local background image files need to be selected again after a security update.",
         "S_BACKGROUND_IMAGE_TOO_LARGE": "Selected image is too large. Please choose a file smaller than {{maxSizeKb}} KB.",
         "L_THEME_COLOR": "Theme color",
-        "TITLE": "Theme"
+        "TITLE": "Theme",
+        "LOAD_FROM_UNSPLASH": "Load from Unsplash"
       },
       "LAYOUT": {
         "BOARD": "Board",
@@ -1235,7 +1251,8 @@
       "EXACT_ALARM_OPEN_SETTINGS": "Open settings",
       "S_ACTIVE_TASK_DUE": "The task you are currently working on is now due!<br/> ({{title}})",
       "S_IOS_LIMIT": "iOS limits how many reminders an app can set. Yours are set for the next {{days}} days. Later ones follow as you keep using the app.",
-      "S_REMINDER_ERR": "Error for reminder interface"
+      "S_REMINDER_ERR": "Error for reminder interface",
+      "PERMISSION_MISSING": "Reminders need permission to show notifications. Please allow notifications for the app in your device settings."
     },
     "SCHEDULE": {
       "ANY_TIME": "Any time",
@@ -1292,7 +1309,8 @@
       "TRAY_OVER": "{{time}} over",
       "TRAY_PLANNED": "{{time}} planned",
       "TRAY_SET_TIME": "Set a time",
-      "TRAY_SHOW_LESS": "Show less"
+      "TRAY_SHOW_LESS": "Show less",
+      "CREATE_TASK_FAILED": "Failed to create or schedule task"
     },
     "SEARCH_BAR": {
       "ACTIONS": "Actions",
@@ -1318,7 +1336,8 @@
         "DAYS": "Days",
         "L_COUNTER": "Count",
         "GOAL_MET": "Goal met",
-        "GOAL_NOT_MET": "Goal not met"
+        "GOAL_NOT_MET": "Goal not met",
+        "EDIT_FOR": "Edit for {{date}}"
       },
       "FORM": {
         "ADD_NEW": "Add simple counter / habit",
@@ -1353,7 +1372,9 @@
         "GOAL_REACHED_1": "You reached your goal for today!",
         "GOAL_REACHED_2": "Current streak duration: "
       },
-      "CONSECUTIVE_DAYS": "consecutive days"
+      "CONSECUTIVE_DAYS": "consecutive days",
+      "COUNTDOWN_FINISHED": "<i>{{title}}</i> is finished!",
+      "COUNT_UP_AND_RESTART": "Count up and restart"
     },
     "SYNC": {
       "A": {
@@ -1846,7 +1867,6 @@
         "SERVER_MIGRATION_VALIDATION_FAILED": "Could not migrate data to server - local data validation failed. Please try importing a backup.",
         "SERVER_STORAGE_FULL": "Sync storage is full. Changes on this device are saved but no longer sync. Freeing up space keeps everything on this device and clears the old sync history on the server.",
         "SPLIT_FORMAT_ENABLE_SETTING": "This sync folder was upgraded to the split-file format. Turn on Surgical sync in Sync settings to continue.",
-        "STORAGE_QUOTA_EXCEEDED": "This device has run out of storage space for the app, so your latest change was not saved. Free up disk space or browser storage, then reload.",
         "STORAGE_RECOVERED_AFTER_COMPACTION": "Storage was running low. Old data cleaned up successfully.",
         "SUCCESS_DOWNLOAD": "Synced data from remote",
         "SUCCESS_VIA_BUTTON": "Data successfully synced",
@@ -1861,7 +1881,9 @@
         "VECTOR_CLOCK_LIMIT_REACHED": "Sync tidied up old device entries ({{originalSize}} → {{maxSize}}). This is normal. To clear them for good: sync all devices, then export and re-import a backup (Settings → Import/Export).",
         "VERSION_TOO_OLD": "Your app version is too old for the synced data. Please update!",
         "VERSION_UNSUPPORTED": "Cannot sync: some synced data is from an app version that is no longer supported. Sync is paused before it; updating the app on your other devices may help.",
-        "WEB_CRYPTO_NOT_AVAILABLE": "Encryption is not available on this device. On Android, encryption requires a secure context (HTTPS) which is not available. Please disable encryption in sync settings or sync from a desktop web browser."
+        "WEB_CRYPTO_NOT_AVAILABLE": "Encryption is not available on this device. On Android, encryption requires a secure context (HTTPS) which is not available. Please disable encryption in sync settings or sync from a desktop web browser.",
+        "DEVICE_STORAGE_FULL": "This device has run out of storage space for the app, so your latest change was not saved. Free up disk space or browser storage, then reload.",
+        "SYNC_BEFORE_CLOSE_FAILED": "Sync before closing failed. Your changes are saved on this device, and sync will try again the next time you open the app."
       },
       "SAFETY_BACKUP": {
         "BTN_CLEAR_ALL": "Clear All",
@@ -2561,7 +2583,9 @@
         "TIME_2HOUR": "> 2 Hours",
         "TIME_10MIN": "> 10 Minutes",
         "TIME_30MIN": "> 30 Minutes",
-        "TIME_SPENT": "Time Spent"
+        "TIME_SPENT": "Time Spent",
+        "GROUP_TAG_NONE": "No tag",
+        "GROUP_TAG_UNKNOWN": "Unknown tag"
       }
     },
     "TIME_TRACKING": {
@@ -2869,6 +2893,46 @@
       "MORE": "More actions",
       "REFRESH": "Refresh selected",
       "Q_LINEAR": "Linear can receive and send completion, title and description changes. Completing uses the team’s completed state, not its cancelled state. Creating an issue requires a team; an optional project is selected separately. Other workflow states and project membership stay intact."
+    },
+    "TOUR": {
+      "CLOSE_BAR_TITLE": "Close the Add Task Bar",
+      "CLOSE_BAR_TXT": "Press the <kbd>Escape</kbd> key to close the Add Task Bar.",
+      "CREATE_TITLE": "Create a task",
+      "CREATE_TRY": "Try creating a task with a planned date and time estimate:",
+      "CREATE_TRY_ENTER": "Type it into the Add Task Bar and press <kbd>Enter</kbd>.",
+      "CREATE_TRY_EXAMPLE": "Prepare demo",
+      "CREATE_TXT": "Tasks can be created from the Add Task Bar. It also understands short syntax, so you can set useful details while typing the task title.",
+      "END": "End tour",
+      "KB_ADD": "Let's add a couple of tasks. Press {{key}}.",
+      "KB_DETAILS_TITLE": "Open, close and navigate the task details",
+      "KB_DETAILS_TXT": "<p>You can open the task details panel for a task by pressing <kbd>→</kbd> while it is focused.</p><p>You can close it again by pressing <kbd>←</kbd>.</p><p>You can also navigate and activate its items by using the arrow keys <kbd>→</kbd> <kbd>↑</kbd> and <kbd>↓</kbd>.</p><p>You can leave most contexts that open up this way by pressing <kbd>Escape</kbd>.</p>",
+      "KB_DONE_TITLE": "🎉 Congratulations! 🎉",
+      "KB_DONE_TXT": "<p>This concludes the keyboard navigation tour. Remember that you can always start it again via the Help button in the menu.</p><p>The best way to get familiar with the app is to play around with it. Have fun! 😄</p>",
+      "KB_EDIT_TITLE": "Edit the task title",
+      "KB_EDIT_TXT": "You can edit the task by pressing <kbd>Enter</kbd>.",
+      "KB_ENTER_TITLE": "Enter a title!",
+      "KB_ENTER_TXT": "Enter the title you want to give your task and hit the <kbd>Enter</kbd> key. <strong>Do this a couple of times until you have at least 4 tasks with different titles</strong>.",
+      "KB_FOCUSED_TITLE": "A focused task",
+      "KB_FOCUSED_TXT": "Do you see the <span class=\"shepherd-colored-border\">colored border</span> around the first task? This means the task is focused. To unfocus it, click somewhere else.",
+      "KB_INTRO": "<p>The most efficient way to use Ultra Tasks is with its keyboard shortcuts. Don't worry, there are just a handful of important ones :)</p><p>You can configure most of them under {{path}}, but let's start with something more practical.</p>",
+      "KB_LOST_TITLE": "Focusing tasks",
+      "KB_LOST_TXT": "If you lose focus, you can always use the {{key}} key to go to the main list view and focus the first task.",
+      "KB_MORE_TITLE": "More task shortcuts",
+      "KB_MORE_TXT": "There are more shortcuts for a focused task. You find them all under {{path}}. The most useful are probably:",
+      "KB_MOVE_TITLE": "Moving tasks around",
+      "KB_MOVE_TXT": "You can move the focused task itself around by pressing {{up}} and {{down}}.",
+      "KB_NAVIGATE_TITLE": "Moving around",
+      "KB_NAVIGATE_TXT": "When a task is focused, you can navigate to other tasks by pressing the arrow keys <kbd>↑</kbd> and <kbd>↓</kbd>.",
+      "KB_TITLE": "Keyboard navigation",
+      "OPEN_ADD_TASK_BAR": "Open Add Task Bar",
+      "SYNTAX_ALSO": "You can also use:",
+      "SYNTAX_DEADLINE": "<code>!friday</code> or <code>!14:30</code> to set a deadline",
+      "SYNTAX_PLAN": "<code>@friday</code> or <code>@16:00</code> to plan a task",
+      "SYNTAX_PROJECT": "<code>+project</code> to assign a project",
+      "SYNTAX_RESULT": "The example title is cleaned up automatically. With the default short syntax settings, <code>@tomorrow</code> plans the task for tomorrow and <code>30m</code> sets a 30 minute estimate.",
+      "SYNTAX_SETTINGS_TITLE": "Short syntax settings",
+      "SYNTAX_SETTINGS_TXT": "<p>You can enable or disable the individual short syntax options under {{path}}.</p><p>This how-to stays available from the Help menu whenever you want to try it again.</p>",
+      "SYNTAX_TAG": "<code>#tag</code> to add a tag"
     }
   },
   "FILE_IMEX": {
@@ -2921,7 +2985,8 @@
     "S_ERR_MS_TODO_IMPORT_OPEN": "Could not open the Microsoft To Do importer",
     "S_ERR_TODOIST_IMPORT_OPEN": "Could not open the Todoist importer",
     "S_IMPORT_FROM_URL_ERR_DECODE": "Error: Could not decode the URL parameter for import. Please ensure it is correctly formatted.",
-    "URL_PLACEHOLDER": "Enter URL to import from"
+    "URL_PLACEHOLDER": "Enter URL to import from",
+    "S_BACKUP_SAVED_TO": "Backup saved to {{path}}"
   },
   "G": {
     "ADD": "Add",
@@ -2984,7 +3049,9 @@
     "YESTERDAY": "Yesterday",
     "OPEN_EMOJI_PICKER": "Open system emoji picker",
     "MOVE_UP": "Move up",
-    "MOVE_DOWN": "Move down"
+    "MOVE_DOWN": "Move down",
+    "PANEL_CLOSE_OR_RESIZE": "Close panel or drag to resize",
+    "PANEL_RESIZE": "Resize panel"
   },
   "GCF": {
     "APP_FEATURES": {
@@ -3659,7 +3726,9 @@
     "SHARE_FAILED_FALLBACK": "Sharing failed. Copied to clipboard instead.",
     "SHARE_UNAVAILABLE_FALLBACK": "Copied to clipboard.",
     "UNPLANNED_TODAY_TASKS": "Unplanned all tasks from Today",
-    "PERSISTENCE_DISALLOWED_SET_UP_SYNC": "Set up sync"
+    "PERSISTENCE_DISALLOWED_SET_UP_SYNC": "Set up sync",
+    "SHARED": "Shared successfully!",
+    "SHARE_OPENING": "Opening share window..."
   },
   "GPB": {
     "JIRA_LOAD_ISSUE": "Jira: Load issue data...",
@@ -4604,7 +4673,8 @@
     "E_MAX_LENGTH": "Must be max {{val}} characters long",
     "E_MIN": "Must not be smaller than {{val}}",
     "E_MIN_LENGTH": "Must be at least {{val}} characters long",
-    "E_REQUIRED": "This field is required"
+    "E_REQUIRED": "This field is required",
+    "E_PATTERN": "Invalid input"
   },
   "WW": {
     "ADD_MORE": "Add more",
@@ -4866,5 +4936,10 @@
     "ERROR_EMAIL": "The verification email could not be sent. Try again.",
     "ERROR_RESEND_SOON": "Wait a moment before asking for another code.",
     "ERROR_RESEND_LIMIT": "No more codes can be sent for this sign-in. Use the latest code, or go back and sign in again."
+  },
+  "DIALOG_SHARE": {
+    "COPY_TEXT": "Copy text",
+    "MASTODON_INSTANCE": "Mastodon instance",
+    "SYSTEM_SHARE": "System share"
   }
 }

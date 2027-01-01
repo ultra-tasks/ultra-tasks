@@ -50,6 +50,8 @@ import { HISTORY_STATE } from '../../app.constants';
 // popstate that never comes.
 const HISTORY_SETTLE_TIMEOUT_MS = 250;
 
+import { TranslatePipe } from '@ngx-translate/core';
+import { T } from '../../t.const';
 // Right panel resize constants
 const RIGHT_PANEL_CONFIG = {
   DEFAULT_WIDTH: 320,
@@ -94,7 +96,13 @@ const clampWidth = (width: number, maxWidth: number | string): number => {
   styleUrls: ['./right-panel.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
   animations: [fadeAnimation, slideRightPanelAni],
-  imports: [SwipeDirective, MatIconModule, MatRippleModule, RightPanelContentComponent],
+  imports: [
+    SwipeDirective,
+    MatIconModule,
+    MatRippleModule,
+    RightPanelContentComponent,
+    TranslatePipe,
+  ],
   host: {
     // eslint-disable-next-line @typescript-eslint/naming-convention
     '[class.isOpen]': 'isOpen()',
@@ -108,6 +116,7 @@ const clampWidth = (width: number, maxWidth: number | string): number => {
   standalone: true,
 })
 export class RightPanelComponent implements AfterViewInit, OnDestroy {
+  readonly T = T;
   private _layoutService = inject(LayoutService);
   private _domSanitizer = inject(DomSanitizer);
   private _languageService = inject(LanguageService);

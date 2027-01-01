@@ -40,7 +40,8 @@
     justify-content: center;
     gap: var(--s-quarter);
     margin: 0;
-    padding: 0 var(--s-half);
+    // No side padding: longer translations of a label need the full width.
+    padding: 0;
     border: 0;
     border-radius: var(--r-full);
     background: transparent;

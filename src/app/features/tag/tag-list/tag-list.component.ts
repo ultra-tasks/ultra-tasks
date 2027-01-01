@@ -28,6 +28,7 @@ import { TranslateService } from '@ngx-translate/core';
 import { TagListStateService } from './tag-list-state.service';
 import { DateTimeFormatService } from '../../../core/date-time-format/date-time-format.service';
 import { isTouchActive } from '../../../util/input-intent';
+import { withProjectDisplayTitle } from '../../../util/get-project-display-title.util';
 
 /**
  * Structural contract of what tag-list actually reads from its input. Both
@@ -103,7 +104,7 @@ export class TagListComponent {
 
     if (project && project.id) {
       const projectTag: Tag = {
-        ...project,
+        ...withProjectDisplayTitle(project, this._translateService),
         color: project.theme?.primary || DEFAULT_PROJECT_COLOR,
         created: 0,
         icon: project.icon || DEFAULT_PROJECT_ICON,

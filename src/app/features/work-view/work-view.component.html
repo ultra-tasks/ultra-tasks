@@ -176,7 +176,7 @@
                   #groupPanel
                   class="task-section"
                   [title]="
-                    (group.key | scheduledDateGroup: todayStr()) +
+                    (group.title | scheduledDateGroup: todayStr()) +
                     (isCollapsed ? ' (' + group.tasks.length + ')' : '')
                   "
                   [isIconBefore]="true"
@@ -388,7 +388,7 @@
                         <collapsible
                           class="task-section"
                           [title]="
-                            (group.key | scheduledDateGroup: todayStr()) +
+                            (group.title | scheduledDateGroup: todayStr()) +
                             (isCollapsed ? ' (' + group.tasks.length + ')' : '')
                           "
                           [isIconBefore]="true"
@@ -448,7 +448,7 @@
                       <collapsible
                         class="task-section"
                         [title]="
-                          (group.key | scheduledDateGroup: todayStr()) +
+                          (group.title | scheduledDateGroup: todayStr()) +
                           (isCollapsed ? ' (' + group.tasks.length + ')' : '')
                         "
                         [isIconBefore]="true"

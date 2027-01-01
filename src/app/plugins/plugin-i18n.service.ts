@@ -27,7 +27,7 @@ export class PluginI18nService {
   readonly currentLanguage = this._currentLanguage.asReadonly();
 
   constructor() {
-    // Follow the language applied to the UI, including fresh-install autoswitching.
+    // Follow the language applied to the UI.
     effect(() => {
       const lng = this._languageService.currentLanguage();
       if (lng && lng !== this._currentLanguage()) {

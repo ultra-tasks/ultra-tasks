@@ -121,6 +121,7 @@ import { IssueSyncStateService } from '../../../issue/two-way-sync/issue-sync-st
 import { PlainspaceHandoffService } from '../../../issue/providers/plainspace/plainspace-handoff.service';
 import { PlainspaceMember } from '../../../issue/providers/plainspace/plainspace-api.service';
 import { DIALOG_AUTO_FOCUS_TYPING } from '../../../../util/dialog-auto-focus';
+import { ProjectTitlePipe } from '../../../../ui/pipes/project-title.pipe';
 
 /** One project in the move menu, with the sections the task can be put in. */
 export interface MoveTarget {
@@ -136,6 +137,7 @@ export interface MoveTarget {
   selector: 'task-context-menu-inner',
   imports: [
     TagIconPipe,
+    ProjectTitlePipe,
     AsyncPipe,
     MatIcon,
     MatMenu,

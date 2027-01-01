@@ -52,6 +52,8 @@ import {
   isRecentlyDeletedTrashable,
   RECENTLY_DELETED_RETENTION_DAYS,
 } from '../recently-deleted/recently-deleted.util';
+import { TranslateService } from '@ngx-translate/core';
+import { getProjectDisplayTitle } from '../../../util/get-project-display-title.util';
 
 @Injectable()
 export class TaskUiEffects {
@@ -60,6 +62,7 @@ export class TaskUiEffects {
   private _notifyService = inject(NotifyService);
   private _taskService = inject(TaskService);
   private _router = inject(Router);
+  private _translateService = inject(TranslateService);
   private _bannerService = inject(BannerService);
   private _snackService = inject(SnackService);
   private _globalConfigService = inject(GlobalConfigService);
@@ -106,7 +109,9 @@ export class TaskUiEffects {
             type: 'SUCCESS',
             translateParams: {
               taskTitle: truncate(task.title),
-              projectTitle: project ? truncate(project.title) : '',
+              projectTitle: project
+                ? truncate(getProjectDisplayTitle(project, this._translateService))
+                : '',
             },
             msg: task.projectId
               ? T.F.TASK.S.CREATED_FOR_PROJECT
@@ -279,7 +284,9 @@ export class TaskUiEffects {
             type: 'SUCCESS',
             translateParams: {
               taskTitle: truncate(task.title),
-              projectTitle: truncate(project.title),
+              projectTitle: truncate(
+                getProjectDisplayTitle(project, this._translateService),
+              ),
             },
             msg: T.F.TASK.S.MOVED_TO_PROJECT,
             ico: 'add',

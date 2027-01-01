@@ -27,7 +27,7 @@ import { MatTooltip } from '@angular/material/tooltip';
 import { MatIcon } from '@angular/material/icon';
 import { MatProgressSpinner } from '@angular/material/progress-spinner';
 import { MatRadioButton, MatRadioChange, MatRadioGroup } from '@angular/material/radio';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ChartLazyLoaderService } from '../chart-lazy-loader.service';
 import { ShareService } from '../../../core/share/share.service';
 import { SnackService } from '../../../core/snack/snack.service';
@@ -102,6 +102,7 @@ export class LazyChartComponent implements OnDestroy {
   readonly isSharing = signal(false);
   readonly timeframeOptions = TIMEFRAME_OPTIONS;
   readonly T = T;
+  private readonly _translateService = inject(TranslateService);
 
   readonly selectedTimeframe = signal<LazyChartTimeframe>('max');
   private readonly activeTimeframe = computed<LazyChartTimeframe>(() =>
@@ -202,14 +203,11 @@ export class LazyChartComponent implements OnDestroy {
         filename: shareFile,
         shareTitle: shareFile,
         tagline: {
-          text: 'With the Ultra Tasks App',
+          text: this._translateService.instant(T.F.METRIC.CMP.CHART_SHARE_TAGLINE),
         },
       });
 
       if (result.success && result.target === 'download') {
-        const message = result.path
-          ? `Chart image saved to ${result.path}`
-          : 'Chart image saved to device storage';
         const canOpen = this.shareService.canOpenDownloadResult(result);
         const actionConfig = canOpen
           ? {
@@ -222,8 +220,10 @@ export class LazyChartComponent implements OnDestroy {
 
         this.snackService.open({
           type: 'SUCCESS',
-          msg: message,
-          isSkipTranslate: true,
+          msg: result.path
+            ? T.F.METRIC.CMP.CHART_SAVED_TO_PATH
+            : T.F.METRIC.CMP.CHART_SAVED_TO_DEVICE,
+          translateParams: result.path ? { path: result.path } : {},
           ...actionConfig,
         });
       }

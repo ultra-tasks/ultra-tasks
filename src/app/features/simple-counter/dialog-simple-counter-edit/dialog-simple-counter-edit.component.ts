@@ -70,13 +70,13 @@ export class DialogSimpleCounterEditComponent {
   private readonly _counterService = inject(SimpleCounterService);
   private readonly _dateService = inject(DateService);
   private readonly _dateTimeFormatService = inject(DateTimeFormatService);
-  private readonly _translateService = inject(TranslateService);
 
   readonly dialogData = inject<{
     simpleCounter: SimpleCounterCopy;
     selectedDate?: string;
   }>(MAT_DIALOG_DATA);
   readonly T = T;
+  private readonly _translateService = inject(TranslateService);
   readonly SimpleCounterType = SimpleCounterType;
   readonly todayStr = this._dateService.todayStr();
   private readonly _settingsKeys: (keyof SimpleCounterCfgFields)[] = [
@@ -142,7 +142,11 @@ export class DialogSimpleCounterEditComponent {
     const datasets: LineChartData['datasets'] = [
       {
         data: values,
-        label: counter.type === SimpleCounterType.StopWatch ? 'Duration' : 'Count',
+        label: this._translateService.instant(
+          counter.type === SimpleCounterType.StopWatch
+            ? T.F.TASK.D_TIME.TITLE
+            : T.F.SIMPLE_COUNTER.D_EDIT.L_COUNTER,
+        ),
         fill: false,
         borderColor: CHART_COLOR,
       },
@@ -151,7 +155,7 @@ export class DialogSimpleCounterEditComponent {
     if (goalValue != null) {
       datasets.push({
         data: dates.map(() => goalValue),
-        label: 'Daily goal',
+        label: this._translateService.instant(T.F.SIMPLE_COUNTER.D_EDIT.DAILY_GOAL),
         fill: false,
         borderColor: GOAL_LINE_COLOR,
         borderDash: [6, 6],

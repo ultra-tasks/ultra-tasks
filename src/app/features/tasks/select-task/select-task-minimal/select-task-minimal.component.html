@@ -1,7 +1,7 @@
 <input
   #input
   [formControl]="taskSelectCtrl"
-  [placeholder]="placeholder() || 'Enter task name...'"
+  [placeholder]="placeholder()"
   [matAutocomplete]="auto"
   [mentionConfig]="(mentionCfg$ | async) ?? {}"
   (listShownChange)="onMentionListShownChange($event)"
