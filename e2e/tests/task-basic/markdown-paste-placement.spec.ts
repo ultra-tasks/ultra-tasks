@@ -167,8 +167,7 @@ for (const placement of ['top', 'bottom'] as const) {
     await workViewPage.waitForTaskList();
     await openGlobalAddTaskBar(page);
     if (placement === 'bottom') {
-      await page.locator('[data-test="add-task-bar-more-btn"]').click();
-      await page.locator('[data-test="add-task-bar-choice-ADD_TO"]').click();
+      await page.locator('add-task-bar.global .switch-add-to-bot-btn').click();
     }
     await page.locator('add-task-bar.global .main-input').evaluate((element, project) => {
       const clipboardData = new DataTransfer();

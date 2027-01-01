@@ -1,3 +1,4 @@
+import { SettingsPage } from '../../pages/settings.page';
 import type { Store } from '@ngrx/store';
 import type { Page } from '@playwright/test';
 import type { RootState } from '../../../src/app/root-store/root-state';
@@ -17,22 +18,9 @@ const { DETAIL_PANEL } = cssSelectors;
  */
 
 const disableMarkdownFormatting = async (page: Page): Promise<void> => {
-  // Tab 1 is "Tasks"; the section class comes from the form cfg key.
-  await page.goto('/#/config?tab=1');
-  await page.waitForURL(/config/);
-
-  const section = page.locator('.section-tasks collapsible').first();
-  await section.waitFor({ state: 'visible', timeout: 10000 });
-  await section.scrollIntoViewIfNeeded();
-  const isExpanded = await section.evaluate((el: Element) =>
-    el.classList.contains('isExpanded'),
-  );
-  if (!isExpanded) {
-    await section.locator('.collapsible-header').click();
-    await section
-      .locator('.collapsible-panel')
-      .waitFor({ state: 'visible', timeout: 5000 });
-  }
+  const settingsPage = new SettingsPage(page);
+  await settingsPage.openSettingsSection('tasks');
+  const section = page.locator('.section-tasks');
 
   const toggle = section
     .locator('mat-checkbox, mat-slide-toggle')
@@ -42,6 +30,7 @@ const disableMarkdownFormatting = async (page: Page): Promise<void> => {
   await expect(toggle).toHaveClass(/checked/, { timeout: 5000 });
   await toggle.click();
   await expect(toggle).not.toHaveClass(/checked/, { timeout: 5000 });
+  await settingsPage.closeSettings();
 };
 
 const readNotes = (page: Page): Promise<(string | undefined)[]> =>
@@ -64,6 +53,11 @@ for (const isFullscreen of [false, true]) {
     await workViewPage.addTask('IME note');
     await taskPage.openTaskDetail(taskPage.getTaskByText('IME note'));
 
+    await page
+      .locator(DETAIL_PANEL)
+      .locator('mat-expansion-panel-header')
+      .filter({ hasText: 'Description' })
+      .click();
     const notes = page.locator(DETAIL_PANEL).locator('inline-markdown').first();
     if (isFullscreen) {
       await notes

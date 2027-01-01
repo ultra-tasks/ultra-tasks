@@ -82,7 +82,7 @@ test.describe('Dragging a scheduled task keeps its reminder option', () => {
       .click();
     await dialog.locator('[data-test-id="schedule-submit-btn"]').click();
     await expect(dialog).toBeHidden();
-    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Close', exact: true }).click();
     await expect(page.locator('task-detail-panel')).toBeHidden();
     const before = await readSchedule(page, 'Reminder lead task');
     expect(leadOf(before)).toBe(THIRTY_MINUTES_MS);

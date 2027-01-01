@@ -152,6 +152,7 @@ test.describe('First-run onboarding', () => {
     const runtimeErrors = attachPageErrorCollector(page, 'onboarding rapid add');
     installDevErrorDialogHandler(page, 'onboarding rapid add');
     await openFreshApp(page, { withExamples: false });
+    await expect(page.locator(ADD_TASK_ROW).first()).toBeVisible();
     await openGlobalAddTaskBar(page);
     const composer = page.locator('add-task-bar.global');
     await composer.locator('.main-input').fill('Buy milk');
@@ -457,7 +458,7 @@ test.describe('First-run onboarding', () => {
         'none',
       );
       await page.locator('.mobile-menu-close').tap();
-      await expect(page.locator('.nav-sidenav.mobile')).toBeHidden();
+      await expect(page.locator('.nav-sidenav.mobile')).not.toBeInViewport();
       await expect(hint).toContainText(INBOX_TIP);
       await hint.getByRole('button', { name: 'Close tip' }).tap();
       await expect(hint).toHaveCount(0);

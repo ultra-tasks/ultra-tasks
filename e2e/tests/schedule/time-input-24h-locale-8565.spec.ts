@@ -28,7 +28,7 @@ const selectDateTimeLocale = async (
   await settingsPage.expandSection(LOCALIZATION);
   await page
     .locator(`${LOCALIZATION} mat-form-field`)
-    .filter({ hasText: 'Datetime format locale' })
+    .filter({ hasText: 'Regional date & time format' })
     .locator('mat-select')
     .click();
   await page.locator('mat-option').filter({ hasText: optionText }).click();
@@ -180,9 +180,7 @@ test.describe('24h datetime locale on a 12h browser (#8565)', () => {
     await workViewPage.waitForTaskList();
     await selectDateTimeLocale(page, settingsPage, /ISO 8601/);
     const section = '.section-schedule';
-    await page.goto('/#/config?tab=2');
-    await page.locator(`${section} collapsible`).waitFor({ state: 'visible' });
-    await settingsPage.expandSection(section);
+    await settingsPage.openSettingsSection('schedule');
 
     const input = page.locator(`${section} input.mat-timepicker-input`).first();
     await expect(input).toHaveValue(NO_AM_PM);
@@ -195,8 +193,7 @@ test.describe('24h datetime locale on a 12h browser (#8565)', () => {
     await waitForStatePersistence(page);
 
     await page.reload();
-    await page.locator(`${section} collapsible`).waitFor({ state: 'visible' });
-    await settingsPage.expandSection(section);
+    await settingsPage.openSettingsSection('schedule');
     await expect(
       page.locator(`${section} input.mat-timepicker-input`).first(),
     ).toHaveValue('18:30');

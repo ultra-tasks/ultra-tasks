@@ -4,7 +4,7 @@ import { expect } from '../fixtures/test.fixture';
 /** Cells of a task's row in the time sheet exported from History: date, start, end, … */
 export const timeSheetRow = async (page: Page, title: string): Promise<string[]> => {
   await page.goto('/#/tag/TODAY/history');
-  await page.locator('history .year .level-header button').first().click();
+  await page.locator('history .export-all').click();
   const dialog = page.locator('dialog-worklog-export');
   const row = dialog.locator('.table-wrapper tr', { hasText: title });
   await expect(row).toBeVisible();

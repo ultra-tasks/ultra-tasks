@@ -258,7 +258,7 @@ test('a block drawn after a day-planned one keeps its time', async ({
   await page.keyboard.up('Control');
 
   await expect(input).toBeFocused();
-  await expect(placeholder.locator('.time mat-icon')).toHaveText('alarm');
+  await expect(placeholder.locator('.time mat-icon')).toHaveText('schedule');
   await input.fill('Timed block');
   await input.press('Enter');
   const saved = day.locator('schedule-event').filter({ hasText: 'Timed block' });

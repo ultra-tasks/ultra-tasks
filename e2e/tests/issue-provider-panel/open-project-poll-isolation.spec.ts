@@ -81,6 +81,7 @@ test('a missing OpenProject work package does not block other updates in the sam
     'OpenProject audit 2',
   ]);
   await leaveIntegrations(page);
+  await page.goto('/#/project/INBOX_PROJECT/tasks');
   for (const id of [1, 2]) {
     await expect(
       page.locator('task-title', { hasText: `#${id} OpenProject audit ${id}` }),

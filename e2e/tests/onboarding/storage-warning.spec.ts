@@ -57,6 +57,6 @@ test('asks to keep the data after the first task and warns once, on a later visi
   await page.waitForTimeout(1000);
   await expect(warning).toBeHidden();
 
-  await page.goto('/#/config?tab=5');
-  await expect(page.locator('.sync-summary')).toContainText(WARNING);
+  await page.goto('/#/config?tab=9');
+  await expect(page.locator('.page-settings')).toContainText(WARNING);
 });

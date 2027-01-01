@@ -50,8 +50,8 @@ test.describe('Add subtask to Today when its parent is overdue (#12313)', () => 
       .first();
     await openSub.click({ button: 'right' });
     const todayBtn = page
-      .locator('.mat-mdc-menu-content .quick-access .quick-option')
-      .filter({ has: page.locator('mat-icon', { hasText: 'wb_sunny' }) })
+      .locator('.mat-mdc-menu-content .quick-access button')
+      .filter({ has: page.locator('mat-icon', { hasText: 'today' }) })
       .first();
     // Hovering waits until the menu is done opening and takes pointer input.
     await todayBtn.hover();

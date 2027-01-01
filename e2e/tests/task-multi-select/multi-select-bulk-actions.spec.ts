@@ -107,6 +107,8 @@ test.describe('Task multi-select bulk actions', () => {
     await move('Left');
     await expect(left.locator('task')).toHaveCount(2);
     await expect(left.locator('task .task-title')).toHaveText(ordered);
+    // Escape closes a menu that is still on its way out before it ends the selection.
+    await expect(page.locator('.mat-mdc-menu-panel')).toHaveCount(0);
     await page.keyboard.press('Escape');
     await expect(page.locator(BAR)).toBeHidden();
     await ctrlSelect(taskPage, [titles[0], titles[1]]);
@@ -126,6 +128,7 @@ test.describe('Task multi-select bulk actions', () => {
     await destination.press('Enter');
     await expect(left.locator('task')).toHaveCount(0);
     await expect(right.locator('task .task-title')).toHaveText(ordered);
+    await expect(page.locator('.mat-mdc-menu-panel')).toHaveCount(0);
     await page.keyboard.press('Escape');
     await expect(page.locator(BAR)).toBeHidden();
     await ctrlSelect(taskPage, [titles[0], titles[1]]);

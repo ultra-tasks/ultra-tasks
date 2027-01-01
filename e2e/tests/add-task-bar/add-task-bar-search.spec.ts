@@ -53,10 +53,8 @@ test.describe('Add-task-bar search', () => {
 
     await expect(taskPage.getTaskByText('Sample Task Charlie')).toBeVisible();
 
-    // The click closed the bar: the search text must not start the next task.
+    // The bar stays open for another pick: the search text must not stay in it.
     const bar = page.locator('add-task-bar.global');
-    await expect(bar).toBeHidden();
-    await openGlobalAddTaskBar(page);
     await expect(bar.locator('.main-input')).toHaveValue('');
 
     // moved, not copied: the task is gone from its source project

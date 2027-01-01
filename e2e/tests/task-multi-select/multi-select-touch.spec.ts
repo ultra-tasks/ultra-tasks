@@ -179,7 +179,7 @@ test.describe('Task multi-select (touch)', () => {
 
     await bar.getByRole('button', { name: 'Actions' }).tap();
     await waitForMenuSettled(page);
-    await page.locator('.mat-mdc-menu-content button', { hasText: 'Toggle tags' }).tap();
+    await page.locator('.mat-mdc-menu-content button', { hasText: /\bTags\b/ }).tap();
     await waitForMenuSettled(page);
     const tagButton = (title: string): Locator =>
       page.locator('.mat-mdc-menu-content button', { hasText: title });
@@ -227,9 +227,12 @@ test.describe('Task multi-select (touch)', () => {
         window.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch' })),
       );
       await expect(page.locator('body')).toHaveClass(/isTouchPrimary/);
-      await taskPage.getTaskByText(first).focus();
-      await page.keyboard.press('q');
-      await waitForMenuSettled(page);
+      // The list may still re-render after the route change and drop the focus.
+      await expect(async () => {
+        await taskPage.getTaskByText(first).focus();
+        await page.keyboard.press('q');
+        await waitForMenuSettled(page, 1500);
+      }).toPass();
       await page
         .locator('.mat-mdc-menu-content button', { hasText: 'Select several tasks' })
         .tap();
@@ -246,7 +249,7 @@ test.describe('Task multi-select (touch)', () => {
     await enterTouchSelection();
     await bar.getByRole('button', { name: 'Actions' }).tap();
     await waitForMenuSettled(page);
-    await page.locator('.mat-mdc-menu-content button', { hasText: 'Toggle tags' }).tap();
+    await page.locator('.mat-mdc-menu-content button', { hasText: /\bTags\b/ }).tap();
     await waitForMenuSettled(page);
 
     // The tag is removed from both tasks, so they leave the view, the selection

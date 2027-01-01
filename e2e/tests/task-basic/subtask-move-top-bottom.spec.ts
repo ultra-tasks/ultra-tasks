@@ -132,7 +132,7 @@ test.describe('Subtask move to top/bottom', () => {
     );
     const subB = subTasks.filter({ hasText: 'Sub B' });
     await subB.focus();
-    await page.keyboard.press('Shift+T');
+    await page.keyboard.press('Alt+T');
 
     await page.goto('/#/tag/TODAY/tasks');
     await workViewPage.waitForTaskList();
