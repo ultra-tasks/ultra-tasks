@@ -6,6 +6,7 @@ import type {
 import {
   AdditionalLogErrorBase as PackageAdditionalLogErrorBase,
   extractErrorMessage as packageExtractErrorMessage,
+  WebPageResponseSPError as PackageWebPageResponseSPError,
 } from '@sp/sync-providers/errors';
 import { FILE_BASED_SYNC_CONSTANTS } from '../../sync-providers/file-based/file-based-sync.types';
 import { KNOWN_ACTION_TYPES } from '../action-types.enum';
@@ -35,6 +36,7 @@ export {
   TooManyRequestsAPIError,
   UploadRevToMatchMismatchAPIError,
   WebDavNativeRequestError,
+  WebPageResponseSPError,
 } from '@sp/sync-providers/errors';
 
 export const extractErrorMessage = packageExtractErrorMessage;
@@ -532,6 +534,11 @@ export class InvalidFilePrefixError extends AdditionalLogErrorBase {
     this.headShape = details.headShape;
   }
 }
+
+/** A bad server response is not evidence of a missing or corrupt stored file. */
+export const isBadServerResponseError = (error: unknown): boolean =>
+  error instanceof PackageWebPageResponseSPError ||
+  (error instanceof InvalidFilePrefixError && error.headShape === 'markup');
 
 export class DataRepairNotPossibleError extends AdditionalLogErrorBase {
   override name = 'DataRepairNotPossibleError';

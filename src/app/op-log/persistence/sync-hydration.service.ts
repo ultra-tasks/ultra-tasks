@@ -274,8 +274,9 @@ export class SyncHydrationService {
           ...(hooks?.nativeBaseline ? { nativeBaseline: hooks.nativeBaseline } : {}),
           ...(rejectOpIds.length ? { rejectOpIds } : {}),
           ...(keepOpIds.length ? { keepOpIds } : {}),
-          ...(downloadedArchiveYoung ? { archiveYoung: downloadedArchiveYoung } : {}),
-          ...(downloadedArchiveOld ? { archiveOld: downloadedArchiveOld } : {}),
+          // Store repaired archives only for partitions supplied by the file (#12190).
+          ...(downloadedArchiveYoung ? { archiveYoung: dataToLoad.archiveYoung } : {}),
+          ...(downloadedArchiveOld ? { archiveOld: dataToLoad.archiveOld } : {}),
         });
         if (downloadedArchiveYoung || downloadedArchiveOld) {
           hooks?.afterArchiveReplacement?.();
