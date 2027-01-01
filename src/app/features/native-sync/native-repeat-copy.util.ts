@@ -24,6 +24,7 @@ export const pristineRepeatCopy = (change: RecordChange): TaskDocument | undefin
     !isRepeatableTaskId(path[2])
   )
     return undefined;
-  const { doneOn: _doneOn, ...rest } = data;
-  return { path, data: { ...rest, isDone: false } };
+  const pristine: Record<string, unknown> = { ...data, isDone: false };
+  delete pristine['doneOn'];
+  return { path, data: pristine };
 };
