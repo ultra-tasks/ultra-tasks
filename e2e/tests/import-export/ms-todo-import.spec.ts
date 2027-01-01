@@ -102,13 +102,17 @@ test.describe('Microsoft To Do import plugin', () => {
       await expect(page.locator('config-page')).toBeHidden();
       const frame = page.frameLocator('plugin-index iframe');
       await frame.getByRole('button', { name: 'Sign in with Microsoft' }).click();
-      await expect(frame.getByText(`${list} — tasks: 1, steps: 2`)).toBeVisible();
+      const listRow = frame.locator('label').filter({ hasText: list });
+      await expect(listRow).toContainText('Tasks: 1 · Steps: 2');
+      await expect(listRow.getByRole('checkbox')).toBeChecked();
       expect(graphAuth).toEqual(['Bearer fake-token', 'Bearer fake-token']);
       await frame.getByRole('button', { name: 'Import' }).click();
       await expect(frame.getByRole('heading', { name: 'Import finished' })).toBeVisible({
         timeout: 30000,
       });
-      await expect(frame.getByText(`${list}: 1 of 1 tasks, 2 of 2 steps`)).toBeVisible();
+      await expect(frame.locator('li').filter({ hasText: list })).toContainText(
+        '1 of 1 tasks · 2 of 2 steps',
+      );
 
       // the summary hands the user straight to the imported tasks
       await frame.getByRole('button', { name: `Open “${list}”` }).click();

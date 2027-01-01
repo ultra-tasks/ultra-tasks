@@ -58,9 +58,14 @@ test('Todoist and TickTick files preview and import directly inside Settings', a
   // The icon and the label share one navigation row at desktop width.
   expect(label).toBe(1);
   for (const source of ['Todoist', 'TickTick']) {
-    await dialog.getByRole('combobox', { name: 'Import from', exact: true }).click();
-    await page.getByRole('option', { name: source, exact: true }).click();
-    await expect(dialog.locator('.import-guide h4')).toHaveText(source);
+    const row = dialog.getByRole('button', {
+      name: `Import from ${source}`,
+      exact: true,
+    });
+    await row.click();
+    await expect(
+      dialog.getByRole('heading', { name: `Import from ${source}`, exact: true }),
+    ).toBeFocused();
     await expect(dialog.locator('.import-guide')).toContainText(
       source === 'Todoist' ? 'Export to CSV' : 'Generate Backup',
     );
@@ -78,10 +83,14 @@ test('Todoist and TickTick files preview and import directly inside Settings', a
     );
     await page.screenshot({ path: `.tmp/settings-${source.toLowerCase()}-import.png` });
     await dialog.getByRole('button', { name: 'Import tasks', exact: true }).click();
-    await expect(dialog.locator('.import-preview h4')).toHaveText('Imported projects');
+    await expect(
+      dialog.getByRole('heading', { name: 'Imported projects', exact: true }),
+    ).toBeVisible();
     await expect(dialog.locator('.import-preview .callout--danger')).toHaveCount(0);
     await expect(dialog.locator('.import-preview li')).toContainText('2');
     await expect(page).not.toHaveURL(/plugins/);
+    await dialog.getByRole('button', { name: 'Back', exact: true }).click();
+    await expect(row).toBeFocused();
   }
   await dialog.getByRole('button', { name: 'Close', exact: true }).click();
   await expect(

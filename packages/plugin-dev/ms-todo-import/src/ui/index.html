@@ -31,26 +31,213 @@ SOFTWARE.
       href="data:,"
     />
     <style>
+      /* The account page's pattern on the host's tokens: one card per step, a status
+         band that holds the only filled button, and rows with a leading tile. */
+      body {
+        font: var(--type-body);
+      }
+      main {
+        max-width: 36rem;
+        margin: 0 auto;
+        padding: var(--s3) var(--s2);
+      }
+      .card-step,
+      .block {
+        display: flex;
+        flex-direction: column;
+        gap: var(--s2);
+      }
+      .card-step {
+        padding: var(--s3);
+        border: 1px solid var(--palette-border);
+        border-radius: var(--r-md);
+        background: var(--card-bg);
+      }
+      .block {
+        gap: var(--s);
+      }
+      .ruled {
+        padding-top: var(--s2);
+        border-top: 1px solid var(--palette-separator);
+      }
+      h1,
+      h2,
+      h3,
+      p,
+      ul {
+        margin: 0;
+      }
+      h1 {
+        font: var(--type-title);
+      }
+      h1:focus {
+        outline: none;
+      }
+      h2,
+      h3 {
+        font: var(--type-body-strong);
+      }
+      p {
+        line-height: inherit;
+      }
+      ul {
+        padding-inline-start: var(--s2);
+      }
+      li + li {
+        margin-top: var(--s-half);
+      }
+      a {
+        text-decoration: underline;
+      }
+      svg {
+        flex: none;
+        width: var(--icon-md);
+        height: var(--icon-md);
+      }
+      .quiet,
+      .ruled ul {
+        color: var(--text-color-muted);
+      }
+      .meta {
+        font: var(--type-meta);
+      }
       .warn {
         color: var(--color-warning);
       }
-      ul {
-        padding-left: var(--s3);
-      }
-      li {
-        margin: var(--s-half) 0;
-      }
-      /* One list / option per line; the kit's checkbox labels are inline */
-      label {
+      .head,
+      .row,
+      .band {
         display: flex;
+        align-items: center;
+      }
+      .head {
+        align-items: flex-start;
+        gap: var(--s2);
+      }
+      .text {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        gap: var(--s-half);
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+      .tile {
+        --tile-c: var(--text-color-muted);
+
+        display: inline-grid;
+        flex: none;
+        place-items: center;
+        width: var(--ctl-md);
+        height: var(--ctl-md);
+        border-radius: var(--r-md);
+        background: color-mix(in srgb, var(--tile-c) 14%, transparent);
+        color: var(--tile-c);
+      }
+      .head .tile {
+        --tile-c: var(--palette-accent-text);
+      }
+      .rows {
+        overflow: hidden;
+        margin: 0;
+        padding: 0;
+        border: 1px solid var(--palette-border);
+        border-radius: var(--r-md);
+        list-style: none;
+      }
+      .row {
+        gap: var(--s2);
+        margin: 0;
+        padding: var(--s1-5) var(--s2);
+        color: var(--text-color);
+        font: var(--type-body);
+      }
+      .rows > * + * {
+        margin-top: 0;
+        border-top: 1px solid var(--palette-separator);
+      }
+      label.row:hover {
+        background: var(--select-hover-bg);
+      }
+      .row .text {
+        gap: var(--s-quarter);
+      }
+      .row .title {
+        font: var(--type-body-strong);
+      }
+      .row input {
+        flex: none;
+        width: 18px;
+        height: 18px;
+        margin: 0 11px;
+      }
+      .band {
+        --band-c: var(--c-primary);
+
+        flex-wrap: wrap;
+        gap: var(--s1-5);
+        padding: var(--s2);
+        border: 1px solid color-mix(in srgb, var(--band-c) 30%, transparent);
+        border-radius: var(--r-md);
+        background: color-mix(in srgb, var(--band-c) 10%, transparent);
+      }
+      .band > svg {
+        width: var(--icon-lg);
+        height: var(--icon-lg);
+        color: var(--band-c);
+      }
+      .band .text {
+        flex: 1 1 8rem;
+      }
+      .band--success {
+        --band-c: var(--color-success);
+      }
+      .band--warning {
+        --band-c: var(--color-warning);
+      }
+      .band--danger {
+        --band-c: var(--color-danger);
+      }
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--s);
+      }
+      button {
+        max-width: 100%;
+        min-height: var(--ctl-md);
+        padding: var(--s) var(--s2);
+        border-color: var(--palette-border);
+        border-radius: var(--r-md);
+        font: var(--type-body-strong);
+      }
+      :is(button, a, input):focus-visible {
+        outline: 2px solid var(--focus-ring-color);
+        outline-offset: 2px;
+      }
+      label.row input:focus-visible {
+        outline-offset: 1px;
+      }
+      progress {
+        width: 100%;
+        height: var(--s-half);
+        accent-color: var(--c-primary);
+      }
+      @media (max-width: 480px) {
+        main {
+          padding: var(--s2);
+        }
+        .card-step {
+          padding: var(--s2);
+        }
+        .band button {
+          width: 100%;
+        }
       }
     </style>
   </head>
   <body>
-    <main
-      id="app"
-      class="page"
-    ></main>
+    <main id="app"></main>
     <!-- BUILD:SCRIPT -->
   </body>
 </html>

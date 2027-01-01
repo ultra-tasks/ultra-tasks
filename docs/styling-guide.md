@@ -496,6 +496,12 @@ Put an action that ends something in a list of its own or last in its list. Name
 with `aria-labelledby` on the title and `aria-describedby` on the help line, so it is not
 announced as one long sentence.
 
+The same rows carry the import sources in Settings (`file-imex`): `--accent` for what only
+adds tasks, `--warning` for what replaces the workspace. Picking one swaps the list for a
+single step card (title, then a `.callout` band with the filled button, **Back** outlined).
+The Microsoft To Do importer runs in a plugin iframe, which has no global styles, so its
+`index.html` repeats the pattern on the injected tokens: change the two together.
+
 ## Sync status
 
 One read-only status, `AccountSyncStatusService`, says where sync is for the Ultra Tasks account and for a legacy provider (OneDrive, WebDAV, SuperSync). Every surface reads it, so the same words and the same state appear everywhere, and a connected account is never presented as "Set up sync".

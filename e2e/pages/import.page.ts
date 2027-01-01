@@ -8,7 +8,7 @@ import * as path from 'path';
  * Handles navigation to import settings and file import functionality.
  */
 export class ImportPage extends BasePage {
-  /** Import from file button */
+  /** The list row that restores an Ultra Tasks backup file */
   readonly importFromFileBtn: Locator;
   /** Hidden file input element */
   readonly fileInput: Locator;
@@ -19,14 +19,9 @@ export class ImportPage extends BasePage {
 
   constructor(page: Page) {
     super(page);
-    // The import button contains text "Import from file" and has the upload icon
-    this.importFromFileBtn = page.locator(
-      'file-imex button:has(mat-icon:text-is("upload_file"))',
-    );
+    this.importFromFileBtn = page.locator('file-imex [data-source="ultra"]');
     this.fileInput = page.locator('file-imex input[type="file"]');
-    this.importFromUrlBtn = page.locator(
-      'file-imex button:has(mat-icon:has-text("cloud_download"))',
-    );
+    this.importFromUrlBtn = page.locator('file-imex [data-source="url"]');
     // "Export data" is the first download-icon button (privacy export is the second)
     this.exportBackupBtn = page
       .locator('file-imex button:has(mat-icon:text-is("download"))')
