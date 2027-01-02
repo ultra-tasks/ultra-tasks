@@ -18,6 +18,13 @@ const addToBox = async (task: Locator, text: string): Promise<void> => {
   await expect(box).toHaveValue('');
 };
 
+/**
+ * The editor re-applies its caret 10ms after it takes the focus. Keys typed at
+ * machine speed can fall into that, and one then lands behind the later ones.
+ */
+const waitForEditor = (task: Locator): Promise<void> =>
+  expect(task.locator('task-context .cm-editor')).toHaveClass(/cm-focused/);
+
 const shot = (page: Page, name: string): Promise<Buffer> =>
   page.screenshot({ path: `.tmp/e2e-test-results/unfold-${name}.png` });
 
@@ -38,6 +45,7 @@ test.describe('Unfolding a task', () => {
     await task.locator('.edit-description-btn').click();
     const editor = task.locator('task-context .cm-content');
     await expect(editor).toBeFocused();
+    await waitForEditor(task);
     await page.keyboard.type('Bring the mockups');
 
     await addToBox(task, 'First comment');
@@ -120,7 +128,7 @@ test.describe('Unfolding a task', () => {
     const task = taskPage.getTaskByText('Phone task').first();
     await task.hover();
     await task.locator('.edit-description-btn').click();
-    await expect(task.locator('task-context .cm-content')).toBeFocused();
+    await waitForEditor(task);
     await page.keyboard.type('Note on the phone');
     await addToBox(task, 'A comment that is long enough to be cut on a narrow screen');
     await addToBox(task, 'https://example.com/a');

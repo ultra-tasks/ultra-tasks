@@ -78,18 +78,19 @@
       (keydown)="onDraftKeydown($event)"
       (paste)="onPaste($event)"
     ></textarea>
-    <!-- Keeps what the field holds on a desktop click, which would blur it. -->
-    <button
-      type="button"
-      mat-icon-button
-      class="submit-btn e2e-comment-submit"
-      [disabled]="!draft().trim()"
-      [attr.aria-label]="T.F.TASK.CONTEXT.ADD | translate"
-      (mousedown)="$event.preventDefault()"
-      (click)="submit()"
-    >
-      <mat-icon>send</mat-icon>
-    </button>
+    @if (draft().trim()) {
+      <!-- Keeps what the field holds on a desktop click, which would blur it. -->
+      <button
+        type="button"
+        mat-icon-button
+        class="submit-btn e2e-comment-submit"
+        [attr.aria-label]="T.F.TASK.CONTEXT.ADD | translate"
+        (mousedown)="$event.preventDefault()"
+        (click)="submit()"
+      >
+        <mat-icon>send</mat-icon>
+      </button>
+    }
     <ng-content></ng-content>
   </div>
 }

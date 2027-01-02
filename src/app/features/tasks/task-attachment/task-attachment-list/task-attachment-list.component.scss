@@ -339,6 +339,8 @@
 
     .controls {
       align-items: center;
+      // The line above the strip of a full-size card.
+      box-shadow: none;
     }
   }
 }
