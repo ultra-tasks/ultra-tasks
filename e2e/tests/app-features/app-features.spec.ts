@@ -1,5 +1,6 @@
 import { Page } from 'playwright/test';
 import { test, expect } from '../../fixtures/test.fixture';
+import { cssSelectors } from '../../constants/selectors';
 import { SettingsPage } from '../../pages/settings.page';
 import { waitForAngularStability } from '../../utils/waits';
 
@@ -13,6 +14,9 @@ const goToAppFeatures = async (settingsPage: SettingsPage): Promise<void> => {
 // Navigate to main view and wait for it to be ready
 const goToMainView = async (page: Page): Promise<void> => {
   await page.goto('/#/tag/TODAY/tasks');
+  // The settings window fades out. Opened again before it is gone, the closing
+  // window would be found instead of the new one.
+  await expect(page.locator(cssSelectors.PAGE_SETTINGS)).toHaveCount(0);
   await waitForAngularStability(page);
 };
 
