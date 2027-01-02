@@ -56,9 +56,10 @@
 
 .date {
   flex: 0 0 auto;
-  min-width: 120px;
+  min-width: calc(120px * var(--text-scale));
   font: var(--type-meta);
-  line-height: 20px;
+  // The line height of the text next to it.
+  line-height: calc(20px * var(--text-scale));
   color: var(--text-color-muted);
 
   @include mq(xs, max) {

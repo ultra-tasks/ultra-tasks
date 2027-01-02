@@ -766,7 +766,7 @@ export class ConfigPageComponent implements OnInit {
   /** The rows that leave Settings, so "sync" or "plugins" is not a dead end. */
   private _windowSearchTargets(): SettingsSearchTarget[] {
     return this.windowLinks
-      .filter((link) => IS_SYNC_AVAILABLE || link.path !== '/account')
+      .filter((link) => IS_ACCOUNT_AVAILABLE || link.path !== '/account')
       .map((link) => ({
         labelKey: link.label,
         descriptionKey: link.searchHint,

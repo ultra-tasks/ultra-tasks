@@ -129,11 +129,12 @@
   }
 }
 
-// Starts under the title text. On a phone it takes the width of the card.
+// Starts under the title text, which the spacing level moves. On a phone it takes
+// the width of the card.
 task-context {
   display: flex;
   position: relative;
-  margin: 0 var(--s1-5) var(--s1-5) calc(var(--s6) + var(--s));
+  margin: 0 var(--s1-5) var(--s1-5) calc(var(--task-icon-size) + var(--s2));
 
   @include mq(xs, max) {
     margin-left: var(--s1-5);

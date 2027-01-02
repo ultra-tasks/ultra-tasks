@@ -1,4 +1,5 @@
 import { expect, test } from '../../fixtures/test.fixture';
+import { waitForMenuSettled } from '../../utils/waits';
 
 /**
  * Bug: https://github.com/super-productivity/super-productivity/issues/12313
@@ -53,8 +54,10 @@ test.describe('Add subtask to Today when its parent is overdue (#12313)', () => 
       .locator('.mat-mdc-menu-content .quick-access button')
       .filter({ has: page.locator('mat-icon', { hasText: 'today' }) })
       .first();
-    // Hovering waits until the menu is done opening and takes pointer input.
+    // The menu ignores the pointer until it has settled, and a stopped clock
+    // would keep it that way.
     await todayBtn.hover();
+    await waitForMenuSettled(page);
 
     // Midnight passes, but no app timer has run since: the parent is overdue
     // while still in the stored Today order. Choose "Today" in that state.
