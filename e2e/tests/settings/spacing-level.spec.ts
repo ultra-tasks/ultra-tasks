@@ -22,7 +22,9 @@ test('the spacing level resizes task and navigation rows and persists', async ({
   };
 
   await expect(html).not.toHaveAttribute('data-density');
-  const defaultTask = await heightOf('task');
+  // A new row animates in and overshoots, so wait until it settles.
+  const defaultTask = 48;
+  await expect.poll(() => heightOf('task')).toBe(defaultTask);
   const defaultNav = await heightOf('nav-item .nav-link');
 
   await choose('Comfy');
