@@ -114,26 +114,38 @@ async function withApp(executable, profile, run) {
   }
 }
 
-const isWindowShown = async (child) => {
+// Not MainWindowHandle: once the app window hides, that finds the event loop's
+// helper window, which Windows also counts as visible.
+const isWindowShown = async () => {
   const { stdout } = await execFileAsync(
     'powershell.exe',
     [
       '-NoProfile',
       '-NonInteractive',
       '-Command',
-      `(Get-Process -Id ${child.pid} -ErrorAction Stop).MainWindowHandle -ne 0`,
+      `
+      $user32 = Add-Type -PassThru -Name User32 -Namespace Smoke -MemberDefinition '
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+        public static extern IntPtr FindWindow(IntPtr className, string title);
+        [DllImport("user32.dll")]
+        public static extern bool IsWindowVisible(IntPtr window);'
+      $window = $user32::FindWindow([IntPtr]::Zero, 'Ultra Tasks Tauri')
+      if ($window -eq [IntPtr]::Zero) { throw 'The app window is gone' }
+      $user32::IsWindowVisible($window)
+    `,
     ],
-    { windowsHide: true, timeout: 10_000 },
+    { windowsHide: true, timeout: 20_000 },
   );
   return stdout.trim() === 'True';
 };
 
 async function checkCloseToTray(page, child) {
+  expect(await isWindowShown()).toBe(true);
   await requestWindowClose(child);
-  await expect.poll(() => isWindowShown(child), { timeout: 10_000 }).toBe(false);
+  await expect.poll(() => isWindowShown(), { timeout: 30_000 }).toBe(false);
   expect(child.exitCode).toBe(null);
   await page.evaluate(() => window.__TAURI__.core.invoke('show_or_focus'));
-  await expect.poll(() => isWindowShown(child), { timeout: 10_000 }).toBe(true);
+  await expect.poll(() => isWindowShown(), { timeout: 30_000 }).toBe(true);
 }
 
 async function setSetting(page, label, isOn) {
