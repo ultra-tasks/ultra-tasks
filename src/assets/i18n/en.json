@@ -133,7 +133,7 @@
     "REASON": "Unlock Ultra Tasks",
     "REASON_MAC": "unlock your tasks",
     "SEARCH_HINT": "Lock the app with Touch ID, Face ID, fingerprint, Windows Hello or biometrics",
-    "SET_UP_FIRST": "Set up a fingerprint, face or PIN in your device's settings first.",
+    "SET_UP_FIRST": "Set up fingerprint or face unlock, or Windows Hello, in your device's settings first.",
     "TITLE": "App lock",
     "UNLOCK": "Unlock",
     "WITH_BIOMETRICS": "Unlock with biometrics",

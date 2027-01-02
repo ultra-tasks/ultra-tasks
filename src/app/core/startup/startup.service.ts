@@ -45,6 +45,7 @@ import { CapacitorPlatformService } from '../platform/capacitor-platform.service
 import { tauriDesktop } from '../platform/tauri-desktop';
 import { DataInitStateService } from '../data-init/data-init-state.service';
 import { LocalRestApiRouterService } from '../electron/local-rest-api-router.service';
+import { AppLockService } from '../app-lock/app-lock.service';
 import { PaletteThemeService } from '../theme/palette-theme.service';
 import { UpdateCheckService } from '../update-check/update-check.service';
 import { StartupQuoteService } from '../startup-quote/startup-quote.service';
@@ -77,6 +78,7 @@ export class StartupService {
   private _translateService = inject(TranslateService);
   private _localBackupService = inject(LocalBackupService);
   private _globalConfigService = inject(GlobalConfigService);
+  private _appLock = inject(AppLockService);
   private _snackService = inject(SnackService);
   private _ratePromptService = inject(RatePromptService);
   private _pluginService = inject(PluginService);
@@ -288,9 +290,11 @@ export class StartupService {
   private async _prepareTauriClose(requestId: number): Promise<void> {
     let allow = false;
     try {
+      // Behind the lock screen nobody could see or answer the question.
       const shouldConfirm =
-        this._globalConfigService.cfg()?.misc.isConfirmBeforeExit ||
-        this._syncWrapperService.isSyncInProgressSync();
+        !this._appLock.isLocked() &&
+        (this._globalConfigService.cfg()?.misc.isConfirmBeforeExit ||
+          this._syncWrapperService.isSyncInProgressSync());
       if (!shouldConfirm || (await this._confirmTauriClose(requestId))) {
         // A just-dispatched edit may still be queued for IndexedDB.
         await this._operationWriteFlushService.flushPendingWrites();

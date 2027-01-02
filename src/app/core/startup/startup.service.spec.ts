@@ -1,4 +1,5 @@
 import { TestBed, fakeAsync, tick, flush } from '@angular/core/testing';
+import { AppLockService } from '../app-lock/app-lock.service';
 import { MatDialog } from '@angular/material/dialog';
 import { StartupQuoteService } from '../startup-quote/startup-quote.service';
 import { StartupService } from './startup.service';
@@ -36,6 +37,7 @@ import { DialogConfirmComponent } from '../../ui/dialog-confirm/dialog-confirm.c
 import { StoragePersistenceService } from '../../imex/storage-persistence/storage-persistence.service';
 
 describe('StartupService', () => {
+  let isAppLocked = false;
   let service: StartupService;
   let pluginService: jasmine.SpyObj<PluginService>;
   let ratePromptService: jasmine.SpyObj<RatePromptService>;
@@ -164,6 +166,7 @@ describe('StartupService', () => {
         { provide: SyncWrapperService, useValue: syncWrapperServiceSpy },
         { provide: BannerService, useValue: bannerServiceSpy },
         { provide: UiHelperService, useValue: uiHelperServiceSpy },
+        { provide: AppLockService, useValue: { isLocked: () => isAppLocked } },
         {
           provide: ChromeExtensionInterfaceService,
           useValue: chromeExtensionInterfaceServiceSpy,
@@ -320,6 +323,23 @@ describe('StartupService', () => {
 
       expect(flushWrites).toHaveBeenCalledOnceWith();
       expect(finishClose).toHaveBeenCalledOnceWith(18, true);
+    }));
+
+    it('quits a locked app without a question nobody could answer', fakeAsync(() => {
+      (
+        TestBed.inject(SyncWrapperService) as jasmine.SpyObj<SyncWrapperService>
+      ).isSyncInProgressSync.and.returnValue(true);
+      flushWrites.and.resolveTo();
+      isAppLocked = true;
+      void service['_initTauriDesktop']();
+      flush();
+      requestClose(21);
+      flush();
+      isAppLocked = false;
+
+      expect(TestBed.inject(MatDialog).open).not.toHaveBeenCalled();
+      expect(flushWrites).toHaveBeenCalledOnceWith();
+      expect(finishClose).toHaveBeenCalledOnceWith(21, true);
     }));
 
     it('stays open if the app dialog is dismissed', fakeAsync(() => {

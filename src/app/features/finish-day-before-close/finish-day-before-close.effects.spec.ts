@@ -1,3 +1,4 @@
+import { AppLockService } from '../../core/app-lock/app-lock.service';
 import { TestBed } from '@angular/core/testing';
 import { TranslateService } from '@ngx-translate/core';
 import { Router } from '@angular/router';
@@ -31,7 +32,10 @@ describe('FinishDayBeforeCloseEffects._handleCloseDecision()', () => {
     isDone: false,
   };
 
+  let isAppLocked: boolean;
+
   beforeEach(() => {
+    isAppLocked = false;
     const execBeforeCloseServiceSpy = jasmine.createSpyObj('ExecBeforeCloseService', [
       'schedule',
       'unschedule',
@@ -70,6 +74,7 @@ describe('FinishDayBeforeCloseEffects._handleCloseDecision()', () => {
         { provide: TranslateService, useValue: translateServiceSpy },
         { provide: Router, useValue: routerSpy },
         { provide: UiHelperService, useValue: uiHelperServiceSpy },
+        { provide: AppLockService, useValue: { isLocked: () => isAppLocked } },
       ],
     });
 
@@ -178,6 +183,13 @@ describe('FinishDayBeforeCloseEffects._handleCloseDecision()', () => {
     ]);
 
     expect(showDialogSpy).toHaveBeenCalledWith(1);
+  });
+
+  it('lets a locked app quit: nobody could answer the prompt', async () => {
+    isAppLocked = true;
+    await effects._handleCloseDecision([doneTask]);
+    expect(showDialogSpy).not.toHaveBeenCalled();
+    expect(execBeforeCloseService.setDone).toHaveBeenCalledTimes(1);
   });
 
   describe('when there are no done tasks', () => {
