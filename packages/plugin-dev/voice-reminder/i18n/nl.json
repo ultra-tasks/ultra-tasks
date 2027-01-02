@@ -1,0 +1,18 @@
+{
+  "SETTINGS": {
+    "TITLE": "Instellingen voor gesproken herinnering",
+    "ENABLE": "Gesproken herinnering inschakelen",
+    "TEXT_LABEL": "Tekst (gebruik ${currentTaskTitle} voor de taaknaam)",
+    "INTERVAL_LABEL": "Interval (seconden)",
+    "VOLUME_LABEL": "Volume",
+    "VOICE_LABEL": "Stem",
+    "VOICE_DEFAULT": "-- Standaard --",
+    "TEST": "Testen",
+    "SAVE": "Opslaan",
+    "CANCEL": "Annuleren",
+    "SAVED_MSG": "Instellingen voor gesproken herinnering opgeslagen",
+    "TEST_NO_TEXT": "Geen tekst ingesteld voor gesproken herinnering",
+    "TEST_PLACEHOLDER": "titel van huidige taak",
+    "DESCRIPTION": "Herhaalt de ingestelde zin met een vaste interval terwijl je tijd voor een taak bijhoudt."
+  }
+}

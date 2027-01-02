@@ -14,6 +14,10 @@ on:
         type: choice
         options: [macos-15, macos-15-intel]
         default: macos-15
+      own_mac_label:
+        description: Only for a build on our own Mac. The one-time label that tools/mac-builder/build.sh made; it replaces the machine above.
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -36,7 +40,7 @@ jobs:
             target: aarch64-pc-windows-msvc
             bundles: nsis
           - platform: macos-arm64
-            runner: ${{ inputs.mac_arm64_runner || 'macos-15' }}
+            runner: ${{ inputs.own_mac_label || inputs.mac_arm64_runner || 'macos-15' }}
             target: aarch64-apple-darwin
             bundles: dmg
           - platform: macos-x64
@@ -52,7 +56,7 @@ jobs:
       RUSTUP_TOOLCHAIN: stable
       TAURI_TARGET: ${{ matrix.target }}
       # An Intel Mac can build the Apple silicon app but not run it.
-      CAN_RUN: ${{ !(matrix.platform == 'macos-arm64' && inputs.mac_arm64_runner == 'macos-15-intel') }}
+      CAN_RUN: ${{ !(matrix.platform == 'macos-arm64' && inputs.mac_arm64_runner == 'macos-15-intel' && !inputs.own_mac_label) }}
       TAURI_RELEASE_DIR: src-tauri/.target/${{ matrix.target }}/release
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v6

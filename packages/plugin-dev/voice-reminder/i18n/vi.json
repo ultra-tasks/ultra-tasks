@@ -1,0 +1,18 @@
+{
+  "SETTINGS": {
+    "TITLE": "Cài đặt nhắc nhở bằng giọng nói",
+    "ENABLE": "Bật nhắc nhở bằng giọng nói",
+    "TEXT_LABEL": "Văn bản (dùng ${currentTaskTitle} cho tên công việc)",
+    "INTERVAL_LABEL": "Khoảng thời gian (giây)",
+    "VOLUME_LABEL": "Âm lượng",
+    "VOICE_LABEL": "Giọng nói",
+    "VOICE_DEFAULT": "-- Mặc định --",
+    "TEST": "Thử",
+    "SAVE": "Lưu",
+    "CANCEL": "Hủy",
+    "SAVED_MSG": "Đã lưu cài đặt nhắc nhở bằng giọng nói",
+    "TEST_NO_TEXT": "Chưa cấu hình văn bản cho nhắc nhở bằng giọng nói",
+    "TEST_PLACEHOLDER": "tiêu đề công việc hiện tại",
+    "DESCRIPTION": "Lặp lại câu đã cấu hình theo khoảng thời gian định sẵn khi đang theo dõi thời gian cho công việc."
+  }
+}

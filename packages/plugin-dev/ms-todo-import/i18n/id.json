@@ -1,0 +1,71 @@
+{
+  "TITLE": {
+    "IMPORT": "Impor dari Microsoft To Do",
+    "PREVIEW": "Pratinjau impor",
+    "IMPORTING": "Mengimpor…",
+    "FINISHED": "Impor selesai",
+    "INCOMPLETE": "Impor tidak lengkap"
+  },
+  "SIGN_IN": {
+    "INTRO": "Membawa daftar, tugas, langkah, catatan, tanggal jatuh tempo, pengingat, dan pengulangan Microsoft To Do yang belum selesai ke Ultra Tasks. Impor hanya menambahkan data — tidak ada yang diubah atau dihapus di Ultra Tasks.",
+    "HELP": "Anda masuk dengan Microsoft di jendela browser. Impor hanya meminta izin membaca tugas Anda; akses digunakan untuk impor ini lalu dilupakan.",
+    "LOADING": "Memuat data Microsoft To Do Anda…",
+    "NO_LISTS": "Tidak ada daftar untuk akun Microsoft ini.",
+    "NOT_CONFIGURED": "Build ini tidak memiliki konfigurasi masuk Microsoft.",
+    "LEGAL": "Microsoft menyimpan izin Anda sampai Anda mencabutnya di akun Microsoft. Tidak berafiliasi dengan atau didukung oleh Microsoft; Microsoft tidak memberikan jaminan dan tidak bertanggung jawab atas impor ini.",
+    "PRIVACY_LINK": "Detail privasi"
+  },
+  "ERROR": {
+    "LOAD_FAILED": "Tidak dapat memuat data dari Microsoft To Do: {{error}} — coba masuk lagi dan periksa koneksi Anda.",
+    "IMPORT_FAILED": "Impor gagal: {{error}}",
+    "IMPORT_STOPPED": "Impor berhenti di “{{project}}”: {{error}}. Proyek tersebut hanya dibuat sebagian — hapus “{{project}}” sebelum menjalankan ulang, lalu pilih lagi proyek itu dan daftar yang tersisa."
+  },
+  "BUTTON": {
+    "SIGN_IN": "Masuk dengan Microsoft",
+    "IMPORT": "Impor",
+    "BACK": "Kembali"
+  },
+  "PREVIEW": {
+    "INTRO": "Ini menambahkan proyek baru dan mempertahankan tugas Anda yang ada. Mengimpor daftar yang sama lagi akan membuat duplikat.",
+    "CHOOSE_PROJECTS": "Daftar yang akan diimpor",
+    "LISTS": "Daftar: {{count}}",
+    "TASKS": "Tugas: {{count}}",
+    "STEPS": "Langkah: {{count}}",
+    "ALREADY_EXISTS": "Proyek dengan nama ini sudah ada. Mungkin dari impor sebelumnya.",
+    "TAG_IMPORTANT": "Beri tag pada tugas penting",
+    "TAG_IMPORTANT_HELP": "Tugas berbintang mendapatkan tag “important”.",
+    "SELECT_PROJECT": "Pilih setidaknya satu daftar untuk diimpor."
+  },
+  "LOSS": {
+    "HEADING": "Tidak ikut dibawa",
+    "RECURRING": "Pengulangan yang tidak dapat dinyatakan di Ultra Tasks (aturannya dicatat di catatan tugas): {{count}}.",
+    "REMINDERS": "Pengingat yang tidak diimpor (sudah lewat, zona waktu tidak didukung, tugas berulang, atau hari berbeda dari tanggal jatuh tempo): {{count}}.",
+    "ATTACHMENTS": "Tugas dengan lampiran file, diimpor tanpa filenya: {{count}}.",
+    "TRUNCATED_FIELDS": "Nilai yang sangat panjang dipersingkat ke batas impor yang aman: {{count}}.",
+    "ALWAYS": "Tugas selesai, Hari Saya, serta email atau file yang tertaut."
+  },
+  "IMPORT": {
+    "STARTING": "Memulai…",
+    "PHASE_PROJECT": "membuat proyek",
+    "PHASE_TASKS": "membuat tugas",
+    "PHASE_DETAILS": "menerapkan tanggal, pengingat, tag, dan pengulangan {{current}}/{{total}}",
+    "PROGRESS": "Daftar {{current}} dari {{total}}: {{title}} — {{detail}}"
+  },
+  "SUMMARY": {
+    "PROJECTS": "Proyek yang diimpor",
+    "TASKS": "{{landed}} dari {{planned}} tugas",
+    "STEPS": "{{landed}} dari {{planned}} langkah",
+    "SHORTFALL": "Beberapa item tidak berhasil masuk. Harap periksa proyek ini.",
+    "UNVERIFIED": "Tidak dapat memverifikasi jumlah yang diimpor — angka di atas mungkin menampilkan 0 meskipun tugasnya berhasil masuk.",
+    "REPEATS_FAILED": "Tugas berulang yang pengulangannya tidak dapat diatur (aturannya dicatat di catatan tugas): {{count}}.",
+    "CREATED_TAGS": "Tag yang dibuat: {{tags}}",
+    "SNACK_FINISHED": "Impor Microsoft To Do selesai",
+    "OPEN_PROJECT": "Buka “{{title}}”",
+    "UNDO": "Tidak ada yang berubah pada data yang sudah ada. Untuk membatalkan impor, hapus proyek yang dibuatnya."
+  },
+  "PARSE": {
+    "UNTITLED_LIST": "Daftar tanpa judul",
+    "UNTITLED_TASK": "Tugas tanpa judul",
+    "REPEATS": "Pengulangan: {{rule}}"
+  }
+}

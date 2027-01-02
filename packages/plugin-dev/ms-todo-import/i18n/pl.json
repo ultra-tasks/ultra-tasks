@@ -1,0 +1,71 @@
+{
+  "TITLE": {
+    "IMPORT": "Importuj z Microsoft To Do",
+    "PREVIEW": "Podgląd importu",
+    "IMPORTING": "Importowanie…",
+    "FINISHED": "Import zakończony",
+    "INCOMPLETE": "Import niekompletny"
+  },
+  "SIGN_IN": {
+    "INTRO": "Przenosi do Ultra Tasks otwarte listy, zadania, kroki, notatki, terminy, przypomnienia i powtórzenia z Microsoft To Do. Import tylko dodaje dane — nic w Ultra Tasks nie zostanie zmienione ani usunięte.",
+    "HELP": "Logujesz się przez Microsoft w oknie przeglądarki. Import prosi tylko o odczyt zadań; dostęp jest używany na potrzeby tego importu, a potem zapominany.",
+    "LOADING": "Wczytywanie danych Microsoft To Do…",
+    "NO_LISTS": "Nie znaleziono list dla tego konta Microsoft.",
+    "NOT_CONFIGURED": "W tej kompilacji nie skonfigurowano logowania Microsoft.",
+    "LEGAL": "Microsoft zachowuje udzielone uprawnienie, dopóki nie cofniesz go na koncie Microsoft. Narzędzie nie jest powiązane z firmą Microsoft ani przez nią polecane; Microsoft nie udziela gwarancji i nie ponosi odpowiedzialności za ten import.",
+    "PRIVACY_LINK": "Informacje o prywatności"
+  },
+  "ERROR": {
+    "LOAD_FAILED": "Nie udało się wczytać danych z Microsoft To Do: {{error}} — zaloguj się ponownie i sprawdź połączenie.",
+    "IMPORT_FAILED": "Import nie powiódł się: {{error}}",
+    "IMPORT_STOPPED": "Import zatrzymał się na „{{project}}”: {{error}}. Ten projekt utworzono tylko częściowo — przed ponownym uruchomieniem usuń „{{project}}”, a następnie zaznacz go ponownie razem z pozostałymi listami."
+  },
+  "BUTTON": {
+    "SIGN_IN": "Zaloguj się przez Microsoft",
+    "IMPORT": "Import",
+    "BACK": "Wstecz"
+  },
+  "PREVIEW": {
+    "INTRO": "Dodaje nowe projekty i zachowuje istniejące zadania. Ponowny import tej samej listy tworzy duplikaty.",
+    "CHOOSE_PROJECTS": "Listy do zaimportowania",
+    "LISTS": "Listy: {{count}}",
+    "TASKS": "Zadania: {{count}}",
+    "STEPS": "Kroki: {{count}}",
+    "ALREADY_EXISTS": "Projekt o tej nazwie już istnieje. Może pochodzić z wcześniejszego importu.",
+    "TAG_IMPORTANT": "Oznacz ważne zadania tagiem",
+    "TAG_IMPORTANT_HELP": "Zadania z gwiazdką otrzymują tag „important”.",
+    "SELECT_PROJECT": "Zaznacz co najmniej jedną listę do zaimportowania."
+  },
+  "LOSS": {
+    "HEADING": "Nieprzeniesione",
+    "RECURRING": "Powtórzenia, których Ultra Tasks nie może odwzorować (reguła jest zapisana w notatkach zadania): {{count}}.",
+    "REMINDERS": "Niezaimportowane przypomnienia (przeszłe, nieobsługiwana strefa czasowa, zadanie cykliczne lub dzień inny niż termin): {{count}}.",
+    "ATTACHMENTS": "Zadania z załączonymi plikami, zaimportowane bez plików: {{count}}.",
+    "TRUNCATED_FIELDS": "Nietypowo długie wartości skrócone do bezpiecznych limitów importu: {{count}}.",
+    "ALWAYS": "Ukończone zadania, Mój dzień oraz powiązane e-maile lub pliki."
+  },
+  "IMPORT": {
+    "STARTING": "Rozpoczynanie…",
+    "PHASE_PROJECT": "tworzenie projektu",
+    "PHASE_TASKS": "tworzenie zadań",
+    "PHASE_DETAILS": "ustawianie dat, przypomnień, tagów i powtórzeń {{current}}/{{total}}",
+    "PROGRESS": "Lista {{current}} z {{total}}: {{title}} — {{detail}}"
+  },
+  "SUMMARY": {
+    "PROJECTS": "Zaimportowane projekty",
+    "TASKS": "Zadania: {{landed}} z {{planned}}",
+    "STEPS": "Kroki: {{landed}} z {{planned}}",
+    "SHORTFALL": "Niektóre elementy nie dotarły. Sprawdź ten projekt.",
+    "UNVERIFIED": "Nie udało się sprawdzić liczby zaimportowanych elementów — powyższe liczby mogą pokazywać 0 nawet dla zadań, które dotarły.",
+    "REPEATS_FAILED": "Zadania cykliczne, dla których nie udało się ustawić powtarzania (reguła jest zapisana w notatkach zadania): {{count}}.",
+    "CREATED_TAGS": "Utworzone tagi: {{tags}}",
+    "SNACK_FINISHED": "Zakończono import z Microsoft To Do",
+    "OPEN_PROJECT": "Otwórz „{{title}}”",
+    "UNDO": "Nic, co już tu było, się nie zmieniło. Aby cofnąć import, usuń utworzone przez niego projekty."
+  },
+  "PARSE": {
+    "UNTITLED_LIST": "Lista bez tytułu",
+    "UNTITLED_TASK": "Zadanie bez tytułu",
+    "REPEATS": "Powtarzanie: {{rule}}"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "SETTINGS": {
+    "TITLE": "Sesli Hatırlatıcı Ayarları",
+    "ENABLE": "Sesli Hatırlatıcıyı Etkinleştir",
+    "TEXT_LABEL": "Metin (görev adı için ${currentTaskTitle} kullanın)",
+    "INTERVAL_LABEL": "Aralık (saniye)",
+    "VOLUME_LABEL": "Ses Seviyesi",
+    "VOICE_LABEL": "Ses",
+    "VOICE_DEFAULT": "-- Varsayılan --",
+    "TEST": "Test et",
+    "SAVE": "Kaydet",
+    "CANCEL": "İptal",
+    "SAVED_MSG": "Sesli hatırlatıcı ayarları kaydedildi",
+    "TEST_NO_TEXT": "Sesli hatırlatıcı için metin ayarlanmamış",
+    "TEST_PLACEHOLDER": "geçerli görev başlığı",
+    "DESCRIPTION": "Bir görev için zaman takibi yapılırken ayarlanan ifadeyi belirli aralıklarla yineler."
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "SETTINGS": {
+    "TITLE": "Setări memento vocal",
+    "ENABLE": "Activează mementoul vocal",
+    "TEXT_LABEL": "Text (folosește ${currentTaskTitle} pentru numele sarcinii)",
+    "INTERVAL_LABEL": "Interval (secunde)",
+    "VOLUME_LABEL": "Volum",
+    "VOICE_LABEL": "Voce",
+    "VOICE_DEFAULT": "-- Implicit --",
+    "TEST": "Testează",
+    "SAVE": "Salvează",
+    "CANCEL": "Anulează",
+    "SAVED_MSG": "Setările mementoului vocal au fost salvate",
+    "TEST_NO_TEXT": "Niciun text configurat pentru mementoul vocal",
+    "TEST_PLACEHOLDER": "titlul sarcinii curente",
+    "DESCRIPTION": "Repetă fraza configurată la un interval stabilit cât timp contorizezi o sarcină."
+  }
+}

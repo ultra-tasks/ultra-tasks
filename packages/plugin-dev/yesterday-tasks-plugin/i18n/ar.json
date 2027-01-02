@@ -1,0 +1,19 @@
+{
+  "PLUGIN": {
+    "NAME": "مهام الأمس",
+    "DESCRIPTION": "يعرض كل المهام التي عملت عليها أمس مع الوقت المستغرق في كل منها."
+  },
+  "SHORTCUT": {
+    "SHOW_YESTERDAY_TASKS": "إظهار مهام الأمس"
+  },
+  "DATE": {
+    "YESTERDAY": "أمس",
+    "DAYS_AGO": "منذ {{count}} يوم"
+  },
+  "MESSAGES": {
+    "LOADING_TASKS": "جارٍ تحميل المهام...",
+    "NO_RECENT_TASKS_FOUND": "لم يُعثر على مهام حديثة",
+    "NO_TASKS_LAST_30_DAYS": "لم يتم تتبع أي مهام في آخر 30 يومًا.",
+    "ERROR_LOADING_TASKS": "خطأ في تحميل المهام. يُرجى المحاولة مجددًا."
+  }
+}

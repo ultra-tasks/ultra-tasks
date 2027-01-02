@@ -1,23 +1,28 @@
 {
   "CFG": {
     "REPO": "username/repositoryName",
-    "TOKEN": "Token de acesso",
+    "TOKEN": "Token de acesso pessoal (obrigatório para repositórios privados/opcional para repositórios públicos)",
+    "API_BASE_URL": "URL base da API do GitHub (predefinição: https://api.github.com)",
     "FILTER_USERNAME": "Nome de usuário (ex.: para filtrar as alterações sozinho)",
-    "BACKLOG_QUERY": "Backlog query (default: \"sort:updated state:open assignee:@me\")",
-    "HOW_TO_GET_TOKEN": "How to get a token"
+    "BACKLOG_QUERY": "Consulta do backlog (predefinição: \"sort:updated state:open assignee:@me\" com token; caso contrário, \"sort:updated state:open\" — sem token, todas as issues abertas são importadas, não só as suas)",
+    "INCLUDE_PULL_REQUESTS": "Incluir pull requests (a pesquisa e o backlog retornam PRs junto com as issues)",
+    "HOW_TO_GET_TOKEN": "Como obter um token"
   },
   "DISPLAY": {
     "SUMMARY": "Índice",
-    "STATE": "Status",
+    "STATE": "Estado",
     "ASSIGNEE": "Responsável",
     "LABELS": "Etiquetas",
-    "MILESTONE": "Milestone",
-    "CREATOR": "Created by",
+    "MILESTONE": "Marco",
+    "CREATOR": "Criado por",
     "DESCRIPTION": "Descrição"
   },
-  "FORM_HELP": "<p>Aqui você pode configurar o SuperProductivity para listar os problemas abertos do GitHub para um repositório específico no painel de criação de tarefas na visualização de planejamento diário. Eles serão listados como sugestões e fornecerão um link para o problema, além de mais informações sobre ele. </p> <p> Além disso, você pode adicionar e sincronizar automaticamente todos os problemas em aberto no seu log de tarefas.</p>",
+  "FORM_HELP": "<p>Aqui pode configurar o Ultra Tasks para listar issues abertas do GitHub de um repositório específico no painel de criação de tarefas na vista de planeamento diário. Serão listadas como sugestões e fornecerão uma ligação para a issue, bem como mais informações sobre ela.</p> <p>Além disso, pode importar automaticamente todas as issues abertas.</p><p>Para contornar os limites de utilização e obter acesso, pode fornecer um token de acesso. <a href='https://docs.github.com/en/free-pro-team@latest/developers/apps/scopes-for-oauth-apps'>Mais informações sobre os respetivos âmbitos aqui</a>.",
   "ERRORS": {
+    "LABEL_MUST_EXIST": "Crie a etiqueta no repositório do GitHub antes de a sincronizar pelo Ultra Tasks.",
     "CONFIG_ERROR": "GitHub: Erro ao mapear dados. O nome do seu repositório está correto?",
-    "ERR_UNKNOWN": "GitHub: Erro desconhecido {{statusCode}} {{errorMsg}}. Limite de taxa de API excedido?"
+    "ERR_UNKNOWN": "GitHub: Erro desconhecido {{statusCode}} {{errorMsg}}. Limite de taxa de API excedido?",
+    "TOKEN_REQUIRED": "GitHub: é necessário um token de acesso pessoal para criar ou atualizar issues. Adicione um token nas definições do fornecedor de issues.",
+    "INSUFFICIENT_PERMISSIONS": "GitHub: o seu token provavelmente não tem permissões suficientes. Tokens clássicos precisam do âmbito \"repo\"; tokens refinados precisam de \"Issues: Read and write\". Também pode significar que o repositório não existe ou está com as issues desativadas."
   }
 }

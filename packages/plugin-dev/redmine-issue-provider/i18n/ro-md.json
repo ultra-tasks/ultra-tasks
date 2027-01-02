@@ -2,8 +2,9 @@
   "CFG": {
     "HOST": "Host (ex: https://redmine.org)",
     "API_KEY": "Cheie de acces API",
+    "HOW_TO_GET_TOKEN": "Cum îți găsești cheia API (My account → API access key)",
     "PROJECT_ID": "Identificator proiect",
-    "PROJECT_ID_DESC": "Poate fi găsit ca parte a URL-ului atunci cînd vizualizezi proiectul în browser web.",
+    "PROJECT_ID_DESC": "Poate fi găsit ca parte a URL-ului atunci cînd vizualizezi proiectul în browser. Lasă gol pentru a căuta în întreaga instanță Redmine.",
     "SCOPE": "Interval",
     "SCOPE_ALL": "Toate",
     "SCOPE_CREATED": "Create de mine",
@@ -29,5 +30,5 @@
     "TIME_SPENT": "Timp petrecut",
     "DESCRIPTION": "Descriere"
   },
-  "FORM_HELP": "<p>Aici poți configura Super Productivity să listeze probleme Redmine deschise (fie versiunea online, fie o instanță self-hosted) pentru un proiect specific în panoul de creare a sarcinilor din vizualizarea de planificare zilnică. Vor fi listate ca sugestii și vor oferi un link către problemă, precum și informații suplimentare despre aceasta.</p><p>În plus, poți importa automat toate problemele deschise.</p>"
+  "FORM_HELP": "<p>Aici poți configura Ultra Tasks să listeze probleme Redmine deschise (fie versiunea online, fie o instanță self-hosted) pentru un proiect specific în panoul de creare a sarcinilor din vizualizarea de planificare zilnică. Vor fi listate ca sugestii și vor oferi un link către problemă, precum și informații suplimentare despre aceasta.</p><p>În plus, poți importa automat toate problemele deschise.</p>"
 }

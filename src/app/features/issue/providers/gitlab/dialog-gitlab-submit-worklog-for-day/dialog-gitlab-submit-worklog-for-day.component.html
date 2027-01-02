@@ -19,7 +19,8 @@
   }
 
   <h3>
-    For gitlab project: <strong>{{ (issueProviderCfg$ | async)?.project }}</strong>
+    {{ T.F.GITLAB.FORM.SOURCE_PROJECT | translate }}:
+    <strong>{{ (issueProviderCfg$ | async)?.project }}</strong>
   </h3>
 
   <div class="table-wrapper">
@@ -33,7 +34,7 @@
           *matHeaderCellDef
           mat-header-cell
         >
-          {{ T.F.GITLAB.DIALOG_SUBMIT_WORKLOG.T_TITLE | translate }} Title
+          {{ T.F.GITLAB.DIALOG_SUBMIT_WORKLOG.T_TITLE | translate }}
         </th>
         <td
           *matCellDef="let tmpTask"

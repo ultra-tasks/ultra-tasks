@@ -1,0 +1,19 @@
+{
+  "PLUGIN": {
+    "NAME": "Công việc hôm qua",
+    "DESCRIPTION": "Hiển thị tất cả công việc bạn đã làm hôm qua cùng thời gian dành cho từng công việc."
+  },
+  "SHORTCUT": {
+    "SHOW_YESTERDAY_TASKS": "Hiện công việc hôm qua"
+  },
+  "DATE": {
+    "YESTERDAY": "Hôm qua",
+    "DAYS_AGO": "{{count}} ngày trước"
+  },
+  "MESSAGES": {
+    "LOADING_TASKS": "Đang tải công việc...",
+    "NO_RECENT_TASKS_FOUND": "Không tìm thấy công việc gần đây",
+    "NO_TASKS_LAST_30_DAYS": "Không có công việc nào được theo dõi trong 30 ngày qua.",
+    "ERROR_LOADING_TASKS": "Lỗi khi tải công việc. Vui lòng thử lại."
+  }
+}

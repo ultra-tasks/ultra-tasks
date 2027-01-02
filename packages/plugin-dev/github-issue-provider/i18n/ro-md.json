@@ -1,23 +1,28 @@
 {
   "CFG": {
     "REPO": "username/repositoryName",
-    "TOKEN": "Access Token",
+    "TOKEN": "Jeton de acces personal (obligatoriu pentru repository-uri private/opțional pentru cele publice)",
+    "API_BASE_URL": "URL-ul de bază al API-ului GitHub (implicit: https://api.github.com)",
     "FILTER_USERNAME": "Username (e.g. to filter out changes by yourself)",
-    "BACKLOG_QUERY": "Backlog query (default: \"sort:updated state:open assignee:@me\")",
-    "HOW_TO_GET_TOKEN": "How to get a token"
+    "BACKLOG_QUERY": "Interogare backlog (implicit: \"sort:updated state:open assignee:@me\" cu token, altfel \"sort:updated state:open\" — fără token se importă toate problemele deschise, nu doar ale tale)",
+    "INCLUDE_PULL_REQUESTS": "Include pull request-uri (căutarea și backlog-ul returnează PR-uri alături de probleme)",
+    "HOW_TO_GET_TOKEN": "Cum se obține un token"
   },
   "DISPLAY": {
-    "SUMMARY": "Summary",
-    "STATE": "Status",
-    "ASSIGNEE": "Assignee",
-    "LABELS": "Labels",
+    "SUMMARY": "Sumar",
+    "STATE": "Stare",
+    "ASSIGNEE": "Persoană responsabilă",
+    "LABELS": "Etichete",
     "MILESTONE": "Milestone",
-    "CREATOR": "Created by",
-    "DESCRIPTION": "Description"
+    "CREATOR": "Creat de",
+    "DESCRIPTION": "Descriere"
   },
-  "FORM_HELP": "<p>Here you can configure Super Productivity to list open GitHub issues for a specific repository in the task creation panel in the daily planning view. They will be listed as suggestions and will provide a link to the issue as well as more information about it.</p> <p>In addition, you can automatically import all open issues.</p><p>To get by usage limits and to access you can provide a an access token. <a href='https://docs.github.com/en/free-pro-team@latest/developers/apps/scopes-for-oauth-apps'>More info about its scopes can be found here</a>.",
+  "FORM_HELP": "<p>Aici poți configura Ultra Tasks să afișeze problemele GitHub deschise ale unui repository în panoul de creare a sarcinilor din planificarea zilnică. Apar ca sugestii, cu un link către problemă și mai multe informații despre ea.</p> <p>În plus, poți importa automat toate problemele deschise.</p><p>Pentru a evita limitele de utilizare și a avea acces, poți furniza un token de acces. <a href='https://docs.github.com/en/free-pro-team@latest/developers/apps/scopes-for-oauth-apps'>Mai multe informații despre permisiunile lui găsești aici</a>.",
   "ERRORS": {
-    "CONFIG_ERROR": "GitHub: Error while mapping data. Is your repository name correct?",
-    "ERR_UNKNOWN": "GitHub: Unknown error {{statusCode}} {{errorMsg}}. API rate limit exceeded?"
+    "LABEL_MUST_EXIST": "Creează eticheta în repository-ul GitHub înainte de a o sincroniza din Ultra Tasks.",
+    "CONFIG_ERROR": "GitHub: Eroare la asocierea datelor. Este corect numele repository-ului?",
+    "ERR_UNKNOWN": "GitHub: Eroare necunoscută {{statusCode}} {{errorMsg}}. A fost depășită limita de cereri API?",
+    "TOKEN_REQUIRED": "GitHub: Este necesar un token de acces personal pentru a crea sau actualiza probleme. Adaugă un token în setările furnizorului de probleme.",
+    "INSUFFICIENT_PERMISSIONS": "GitHub: Probabil tokenul tău nu are permisiuni suficiente. Tokenurile clasice necesită domeniul „repo”; tokenurile cu permisiuni granulare necesită „Issues: Read and write”. Este posibil și ca repository-ul să nu existe sau să aibă problemele dezactivate."
   }
 }

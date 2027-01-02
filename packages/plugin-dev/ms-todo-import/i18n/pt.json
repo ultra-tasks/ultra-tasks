@@ -1,0 +1,71 @@
+{
+  "TITLE": {
+    "IMPORT": "Importar do Microsoft To Do",
+    "PREVIEW": "Pré-visualização da importação",
+    "IMPORTING": "A importar…",
+    "FINISHED": "Importação concluída",
+    "INCOMPLETE": "Importação incompleta"
+  },
+  "SIGN_IN": {
+    "INTRO": "Traz para o Ultra Tasks as suas listas, tarefas, etapas, notas, datas de vencimento, lembretes e repetições abertas do Microsoft To Do. A importação só adiciona dados — nada no Ultra Tasks é alterado ou removido.",
+    "HELP": "Inicia sessão com a Microsoft numa janela do navegador. A importação pede apenas para ler as suas tarefas; o acesso é usado nesta importação e depois esquecido.",
+    "LOADING": "A carregar os seus dados do Microsoft To Do…",
+    "NO_LISTS": "Nenhuma lista encontrada para esta conta da Microsoft.",
+    "NOT_CONFIGURED": "Este build não tem início de sessão da Microsoft configurado.",
+    "LEGAL": "A Microsoft mantém a sua permissão até a revogar na sua conta da Microsoft. Sem afiliação à Microsoft nem aprovação desta; a Microsoft não oferece garantia e não assume responsabilidade por esta importação.",
+    "PRIVACY_LINK": "Detalhes de privacidade"
+  },
+  "ERROR": {
+    "LOAD_FAILED": "Não foi possível carregar dados do Microsoft To Do: {{error}} — tente iniciar sessão novamente e verifique a sua ligação.",
+    "IMPORT_FAILED": "Falha na importação: {{error}}",
+    "IMPORT_STOPPED": "A importação parou em \"{{project}}\": {{error}}. Esse projeto foi criado apenas parcialmente — elimine \"{{project}}\" antes de executar de novo e selecione-o novamente com as listas restantes."
+  },
+  "BUTTON": {
+    "SIGN_IN": "Iniciar sessão com a Microsoft",
+    "IMPORT": "Importar",
+    "BACK": "Voltar"
+  },
+  "PREVIEW": {
+    "INTRO": "Isto adiciona novos projetos e mantém as suas tarefas existentes. Importar novamente a mesma lista cria duplicados.",
+    "CHOOSE_PROJECTS": "Listas a importar",
+    "LISTS": "Listas: {{count}}",
+    "TASKS": "Tarefas: {{count}}",
+    "STEPS": "Etapas: {{count}}",
+    "ALREADY_EXISTS": "Já existe um projeto com este nome. Ele pode ser de uma importação anterior.",
+    "TAG_IMPORTANT": "Etiquetar tarefas importantes",
+    "TAG_IMPORTANT_HELP": "Tarefas com estrela recebem a etiqueta \"important\".",
+    "SELECT_PROJECT": "Selecione pelo menos uma lista para importar."
+  },
+  "LOSS": {
+    "HEADING": "Não transferido",
+    "RECURRING": "Repetições que o Ultra Tasks não consegue expressar (a regra fica anotada nas notas da tarefa): {{count}}.",
+    "REMINDERS": "Lembretes não importados (no passado, fuso horário incompatível, tarefa repetida ou dia diferente da data de vencimento): {{count}}.",
+    "ATTACHMENTS": "Tarefas com ficheiros anexados, importadas sem os ficheiros: {{count}}.",
+    "TRUNCATED_FIELDS": "Valores invulgarmente longos encurtados para limites seguros de importação: {{count}}.",
+    "ALWAYS": "Tarefas concluídas, O meu dia e e-mails ou ficheiros associados."
+  },
+  "IMPORT": {
+    "STARTING": "A iniciar…",
+    "PHASE_PROJECT": "a criar projeto",
+    "PHASE_TASKS": "a criar tarefas",
+    "PHASE_DETAILS": "a aplicar datas, lembretes, etiquetas e repetições {{current}}/{{total}}",
+    "PROGRESS": "Lista {{current}} de {{total}}: {{title}} — {{detail}}"
+  },
+  "SUMMARY": {
+    "PROJECTS": "Projetos importados",
+    "TASKS": "{{landed}} de {{planned}} tarefas",
+    "STEPS": "{{landed}} de {{planned}} etapas",
+    "SHORTFALL": "Alguns itens não chegaram. Verifique este projeto.",
+    "UNVERIFIED": "Não foi possível verificar as contagens importadas — os números acima podem mostrar 0 mesmo para tarefas que chegaram.",
+    "REPEATS_FAILED": "Tarefas recorrentes cuja repetição não pôde ser definida (a regra fica anotada nas notas da tarefa): {{count}}.",
+    "CREATED_TAGS": "Etiquetas criadas: {{tags}}",
+    "SNACK_FINISHED": "Importação do Microsoft To Do concluída",
+    "OPEN_PROJECT": "Abrir \"{{title}}\"",
+    "UNDO": "Nada do que já existia aqui mudou. Para desfazer a importação, elimine os projetos que ela criou."
+  },
+  "PARSE": {
+    "UNTITLED_LIST": "Lista sem título",
+    "UNTITLED_TASK": "Tarefa sem título",
+    "REPEATS": "Repetição: {{rule}}"
+  }
+}

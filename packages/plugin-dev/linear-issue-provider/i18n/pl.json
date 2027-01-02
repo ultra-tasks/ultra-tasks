@@ -1,0 +1,17 @@
+{
+  "CFG": {
+    "API_KEY": "Klucz API",
+    "TEAM_ID": "Zespół (wymagany do tworzenia zgłoszeń)",
+    "PROJECT_ID": "Projekt (opcjonalnie)",
+    "HOW_TO_GET_TOKEN": "Uzyskaj klucz API"
+  },
+  "DISPLAY": {
+    "SUMMARY": "Podsumowanie",
+    "STATE": "Status",
+    "PRIORITY": "Priorytet",
+    "ASSIGNEE": "Osoba przypisana",
+    "LABELS": "Kategorie",
+    "DESCRIPTION": "Opis"
+  },
+  "FORM_HELP": "<p>Skonfiguruj Ultra Tasks, aby wyświetlać i importować przypisane do ciebie zgłoszenia Linear w panelu tworzenia zadań. Pojawią się jako propozycje z linkiem do zgłoszenia i dodatkowymi informacjami.</p>"
+}

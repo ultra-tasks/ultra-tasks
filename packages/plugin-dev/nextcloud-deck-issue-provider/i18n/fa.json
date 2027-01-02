@@ -3,11 +3,12 @@
     "BASE_URL": "آدرس پایه",
     "USERNAME": "نام کاربری",
     "PASSWORD": "رمز عبور",
-    "BOARD": "Board",
-    "IMPORT_STACKS": "Import from stacks (leave empty for all)",
-    "DONE_STACK": "Done stack (cards are moved here on completion)",
-    "STACKS_DESC": "Select a board first, then use the load button to list its stacks.",
-    "NONE": "None",
+    "HOW_TO_GET_TOKEN": "نحوهٔ ساختن رمز عبور برنامه (تنظیمات → امنیت)",
+    "BOARD": "تابلو",
+    "IMPORT_STACKS": "وارد کردن از ستون‌ها (برای همه خالی بگذارید)",
+    "DONE_STACK": "ستون انجام‌شده (کارت‌ها پس از تکمیل به اینجا منتقل می‌شوند)",
+    "STACKS_DESC": "ابتدا یک تابلو انتخاب کنید، سپس با دکمهٔ بارگیری ستون‌های آن را فهرست کنید.",
+    "NONE": "هیچ",
     "FILTER_BY_ASSIGNEE": "فیلتر بر اساس مسئول",
     "TITLE_TEMPLATE": "الگوی عنوان",
     "TITLE_TEMPLATE_DESC": "متغیرها: {CARD_TITLE}، {BOARD}، {COLUMN}، {ID}، {LABELS}. مثال: [{BOARD}: {COLUMN}] {CARD_TITLE}. برای استفاده از عنوان کارت به‌تنهایی خالی بگذار."
@@ -21,8 +22,8 @@
     "LABELS": "برچسب‌ها"
   },
   "ERRORS": {
-    "NO_BOARD": "Nextcloud Deck: No board selected",
-    "CARD_NOT_FOUND": "Nextcloud Deck: Card not found on the selected board"
+    "NO_BOARD": "Nextcloud Deck: تابلویی انتخاب نشده است",
+    "CARD_NOT_FOUND": "Nextcloud Deck: کارت در تابلوی انتخاب‌شده پیدا نشد"
   },
-  "FORM_HELP": "راهنما"
+  "FORM_HELP": "یکپارچه‌سازی Nextcloud Deck را پیکربندی کنید تا کارت‌ها به‌عنوان وظیفه وارد شوند. برای احراز هویت از رمز عبور برنامه استفاده کنید."
 }

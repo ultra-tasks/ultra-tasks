@@ -2,8 +2,9 @@
   "CFG": {
     "HOST": "Host (np.: https://redmine.org)",
     "API_KEY": "Klucz dostępu API",
+    "HOW_TO_GET_TOKEN": "Jak znaleźć klucz API (Moje konto → Klucz dostępu API)",
     "PROJECT_ID": "Identyfikator projektu",
-    "PROJECT_ID_DESC": "Można znaleźć jako część adresu URL podczas przeglądania projektu w przeglądarce.",
+    "PROJECT_ID_DESC": "Można znaleźć jako część adresu URL podczas przeglądania projektu w przeglądarce. Pozostaw puste, aby przeszukiwać całą instancję Redmine.",
     "SCOPE": "Zakres",
     "SCOPE_ALL": "Wszystkie",
     "SCOPE_CREATED": "Utworzone przeze mnie",
@@ -29,5 +30,5 @@
     "TIME_SPENT": "Czas spędzony",
     "DESCRIPTION": "Opis"
   },
-  "FORM_HELP": "<p>W tym miejscu można skonfigurować Super Productivity do wyświetlania listy otwartych zgłoszeń Redmine (w wersji online lub w instancji hostowanej samodzielnie) dla określonego projektu w panelu tworzenia zadań w widoku planowania dziennego. Będą one wymienione jako sugestie i będą zawierać link do zgłoszenia, a także więcej informacji na jego temat.</p><p>Ponadto można automatycznie importować wszystkie otwarte zgłoszenia.</p>"
+  "FORM_HELP": "<p>W tym miejscu można skonfigurować Ultra Tasks do wyświetlania listy otwartych zgłoszeń Redmine (w wersji online lub w instancji hostowanej samodzielnie) dla określonego projektu w panelu tworzenia zadań w widoku planowania dziennego. Będą one wymienione jako sugestie i będą zawierać link do zgłoszenia, a także więcej informacji na jego temat.</p><p>Ponadto można automatycznie importować wszystkie otwarte zgłoszenia.</p>"
 }

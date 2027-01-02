@@ -1,0 +1,6 @@
+{
+  "SUGGEST": "Suivre « {{title}} » ?",
+  "TRACK": "Comptabiliser",
+  "PROBE_ERROR": "App Auto Track ne peut pas lire la fenêtre active. Sous macOS, autorisez Ultra Tasks dans Confidentialité et sécurité → Automatisation et Accessibilité.",
+  "UNSUPPORTED": "App Auto Track fonctionne uniquement sous macOS et Windows."
+}

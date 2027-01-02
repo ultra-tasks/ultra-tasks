@@ -2,8 +2,9 @@
   "CFG": {
     "HOST": "Host (npr. https://redmine.org)",
     "API_KEY": "API ključ",
+    "HOW_TO_GET_TOKEN": "Kako pronaći svoj API ključ (Moj račun → API pristupni ključ)",
     "PROJECT_ID": "ID projekta",
-    "PROJECT_ID_DESC": "Može se naći u URL-u kad otvoriš projekt u browseru.",
+    "PROJECT_ID_DESC": "Može se naći u URL-u kad otvoriš projekt u pregledniku. Ostavi prazno za pretraživanje cijele Redmine instance.",
     "SCOPE": "Opseg",
     "SCOPE_ALL": "Sve",
     "SCOPE_CREATED": "Stvoreno od mene",
@@ -29,5 +30,5 @@
     "TIME_SPENT": "Utrošeno vrijeme",
     "DESCRIPTION": "Opis"
   },
-  "FORM_HELP": "<p>Ovdje možeš podesiti Super Productivity da prikazuje otvorene Redmine probleme (online ili vlastiti hosting) za određeni projekt u ploči za stvaranje zadataka u dnevnom planiranju. Prikazat će se kao prijedlozi s poveznicom i dodatnim informacijama.</p><p>Također možeš automatski uvesti sve otvorene probleme.</p>"
+  "FORM_HELP": "<p>Ovdje možeš podesiti Ultra Tasks da prikazuje otvorene Redmine probleme (online ili vlastiti hosting) za određeni projekt u ploči za stvaranje zadataka u dnevnom planiranju. Prikazat će se kao prijedlozi s poveznicom i dodatnim informacijama.</p><p>Također možeš automatski uvesti sve otvorene probleme.</p>"
 }

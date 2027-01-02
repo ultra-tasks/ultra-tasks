@@ -1,0 +1,19 @@
+{
+  "PLUGIN": {
+    "NAME": "Tareas de ayer",
+    "DESCRIPTION": "Muestra todas las tareas en las que trabajaste ayer, con el tiempo dedicado a cada una."
+  },
+  "SHORTCUT": {
+    "SHOW_YESTERDAY_TASKS": "Mostrar las tareas de ayer"
+  },
+  "DATE": {
+    "YESTERDAY": "Ayer",
+    "DAYS_AGO": "hace {{count}} días"
+  },
+  "MESSAGES": {
+    "LOADING_TASKS": "Cargando tareas...",
+    "NO_RECENT_TASKS_FOUND": "No se encontraron tareas recientes",
+    "NO_TASKS_LAST_30_DAYS": "No se registraron tareas en los últimos 30 días.",
+    "ERROR_LOADING_TASKS": "Error al cargar las tareas. Inténtalo de nuevo."
+  }
+}

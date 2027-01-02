@@ -1,23 +1,28 @@
 {
   "CFG": {
     "REPO": "„korisničko ime/ime repozitorija” za git repozitorij koji želiš pratiti",
-    "TOKEN": "Token za pristup",
+    "TOKEN": "Osobni pristupni token (obavezan za privatne repozitorije, neobavezan za javne)",
+    "API_BASE_URL": "Osnovni URL GitHub API-ja (zadano: https://api.github.com)",
     "FILTER_USERNAME": "Korisničko ime (npr. za izdvajanje vlastitih promjena)",
-    "BACKLOG_QUERY": "Backlog query (default: \"sort:updated state:open assignee:@me\")",
-    "HOW_TO_GET_TOKEN": "How to get a token"
+    "BACKLOG_QUERY": "Upit za backlog (zadano: \"sort:updated state:open assignee:@me\" s tokenom, inače \"sort:updated state:open\" — bez tokena uvoze se svi otvoreni problemi, a ne samo tvoji)",
+    "INCLUDE_PULL_REQUESTS": "Uključi pull requestove (pretraga i backlog vraćaju PR-ove uz probleme)",
+    "HOW_TO_GET_TOKEN": "Kako dobiti token"
   },
   "DISPLAY": {
     "SUMMARY": "Sažetak",
     "STATE": "Stanje",
     "ASSIGNEE": "Odgovorna osoba",
     "LABELS": "Etikete",
-    "MILESTONE": "Milestone",
-    "CREATOR": "Created by",
+    "MILESTONE": "Prekretnica",
+    "CREATOR": "Autor",
     "DESCRIPTION": "Opis"
   },
-  "FORM_HELP": "<p>Ovdje možeš konfigurirati Super Productivity za prikaz popisa nezavršenih GitHub problema (online verzija ili instanca vlastitog histinga) za određeni projekt na ploči za stvaranje zadataka u prikazu dnevnog planiranja. U popisu će se ti problemi navesti kao prijedlozi s poveznicom na problem te s daljnjim informacija o problemu.</p> <p>Osim toga, sve neriješene probleme možeš automatski dodati u odlagalište zadataka i sinkronizirati ih.</p><p>Za zaobilaženje ograničenja upotrebe i za pristupanje, možeš zadati pristupni token. <a href='https://docs.github.com/en/free-pro-team@latest/developers/apps/scopes-for-oauth-apps'>Više informacija mogu se pronaći odvje</a>.",
+  "FORM_HELP": "<p>Ovdje možeš konfigurirati Ultra Tasks za prikaz popisa nezavršenih GitHub problema (online verzija ili instanca vlastitog histinga) za određeni projekt na ploči za stvaranje zadataka u prikazu dnevnog planiranja. U popisu će se ti problemi navesti kao prijedlozi s poveznicom na problem te s daljnjim informacija o problemu.</p> <p>Osim toga, sve neriješene probleme možeš automatski dodati u odlagalište zadataka i sinkronizirati ih.</p><p>Za zaobilaženje ograničenja upotrebe i za pristupanje, možeš zadati pristupni token. <a href='https://docs.github.com/en/free-pro-team@latest/developers/apps/scopes-for-oauth-apps'>Više informacija mogu se pronaći odvje</a>.",
   "ERRORS": {
+    "LABEL_MUST_EXIST": "Izradi oznaku u GitHub repozitoriju prije nego što je sinkroniziraš iz aplikacije Ultra Tasks.",
     "CONFIG_ERROR": "GitHub: Greška tijekom mapiranja podatka. Je li ime tvog repozitorija ispravno?",
-    "ERR_UNKNOWN": "GitHub: Nepoznata greška {{statusCode}} {{errorMsg}}. Je li ograničenje API stope prekoračeno?"
+    "ERR_UNKNOWN": "GitHub: Nepoznata greška {{statusCode}} {{errorMsg}}. Je li ograničenje API stope prekoračeno?",
+    "TOKEN_REQUIRED": "GitHub: Za stvaranje ili ažuriranje problema potreban je osobni pristupni token. Dodaj token u postavkama pružatelja problema.",
+    "INSUFFICIENT_PERMISSIONS": "GitHub: Tvoj token vjerojatno nema dovoljna dopuštenja. Klasični tokeni trebaju opseg \"repo\"; precizno podešeni tokeni trebaju \"Issues: Read and write\". Moguće je i da repozitorij ne postoji ili da su problemi u njemu isključeni."
   }
 }

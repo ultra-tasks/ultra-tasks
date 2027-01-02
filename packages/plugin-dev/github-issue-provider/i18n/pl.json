@@ -1,23 +1,28 @@
 {
   "CFG": {
     "REPO": "username/repositoryName",
-    "TOKEN": "Token dostępu",
+    "TOKEN": "Osobisty token dostępu (wymagany dla prywatnych repozytoriów, opcjonalny dla publicznych)",
+    "API_BASE_URL": "Bazowy adres URL API GitHub (domyślnie: https://api.github.com)",
     "FILTER_USERNAME": "Nazwa użytkownika (e.g. to filter out changes by yourself)",
-    "BACKLOG_QUERY": "Backlog query (default: \"sort:updated state:open assignee:@me\")",
-    "HOW_TO_GET_TOKEN": "How to get a token"
+    "BACKLOG_QUERY": "Zapytanie backlogu (domyślnie: \"sort:updated state:open assignee:@me\" z tokenem, w przeciwnym razie \"sort:updated state:open\" — bez tokenu importowane są wszystkie otwarte zgłoszenia, nie tylko Twoje)",
+    "INCLUDE_PULL_REQUESTS": "Uwzględnij pull requesty (wyszukiwanie i rejestr zadań zwracają PR-y razem ze zgłoszeniami)",
+    "HOW_TO_GET_TOKEN": "Jak uzyskać token"
   },
   "DISPLAY": {
     "SUMMARY": "Podsumowanie",
     "STATE": "Status",
     "ASSIGNEE": "Przypisany",
     "LABELS": "Kategorie",
-    "MILESTONE": "Milestone",
-    "CREATOR": "Created by",
+    "MILESTONE": "Kamień milowy",
+    "CREATOR": "Autor",
     "DESCRIPTION": "Opis"
   },
-  "FORM_HELP": "<p>Here you can configure SuperProductivity to list open GitHub issues for a specific repository in the task creation panel in the daily planning view. They will be listed as suggestions and will provide a link to the issue as well as more information about it.</p> <p>In addition you can automatically add and sync all open issues to your task backlog.</p><p>To get by usage limits and to access you can provide a an access token. <a href='https://docs.github.com/en/free-pro-team@latest/developers/apps/scopes-for-oauth-apps'>More info about its scopes can be found here</a>.",
+  "FORM_HELP": "<p>Tutaj możesz skonfigurować Ultra Tasks tak, aby w panelu tworzenia zadań w widoku planowania dnia wyświetlać otwarte zgłoszenia GitHub z wybranego repozytorium. Pojawiają się jako sugestie z linkiem do zgłoszenia i dodatkowymi informacjami.</p> <p>Możesz też automatycznie importować wszystkie otwarte zgłoszenia.</p><p>Aby ominąć limity użycia i uzyskać dostęp, możesz podać token dostępu. <a href='https://docs.github.com/en/free-pro-team@latest/developers/apps/scopes-for-oauth-apps'>Więcej informacji o jego uprawnieniach znajdziesz tutaj</a>.",
   "ERRORS": {
+    "LABEL_MUST_EXIST": "Utwórz etykietę w repozytorium GitHub, zanim zsynchronizujesz ją z Ultra Tasks.",
     "CONFIG_ERROR": "GitHub: Błąd podczas mapowania danych. Czy nazwa repozytorium jest poprawna?",
-    "ERR_UNKNOWN": "GitHub: nieznany błąd {{statusCode}} {{errorMsg}}. Przekroczono limit zapytań API?"
+    "ERR_UNKNOWN": "GitHub: nieznany błąd {{statusCode}} {{errorMsg}}. Przekroczono limit zapytań API?",
+    "TOKEN_REQUIRED": "GitHub: do tworzenia i aktualizowania zgłoszeń wymagany jest osobisty token dostępu. Dodaj token w ustawieniach dostawcy zgłoszeń.",
+    "INSUFFICIENT_PERMISSIONS": "GitHub: token prawdopodobnie nie ma wystarczających uprawnień. Klasyczne tokeny wymagają zakresu \"repo\", a tokeny szczegółowe uprawnienia \"Issues: Read and write\". Może to też oznaczać, że repozytorium nie istnieje lub ma wyłączone zgłoszenia."
   }
 }

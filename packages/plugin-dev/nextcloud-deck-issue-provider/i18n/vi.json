@@ -3,14 +3,15 @@
     "BASE_URL": "URL cơ sở Nextcloud",
     "USERNAME": "Tên người dùng Nextcloud",
     "PASSWORD": "Mật khẩu ứng dụng Nextcloud",
-    "BOARD": "Board",
-    "IMPORT_STACKS": "Import from stacks (leave empty for all)",
-    "DONE_STACK": "Done stack (cards are moved here on completion)",
-    "STACKS_DESC": "Select a board first, then use the load button to list its stacks.",
-    "NONE": "None",
+    "HOW_TO_GET_TOKEN": "Cách tạo mật khẩu ứng dụng (Cài đặt → Bảo mật)",
+    "BOARD": "Bảng",
+    "IMPORT_STACKS": "Nhập từ các cột (để trống để chọn tất cả)",
+    "DONE_STACK": "Cột hoàn thành (thẻ được chuyển đến đây khi hoàn thành)",
+    "STACKS_DESC": "Chọn bảng trước, rồi dùng nút tải để liệt kê các cột của bảng.",
+    "NONE": "Không",
     "FILTER_BY_ASSIGNEE": "Chỉ nhập thẻ được giao cho tôi",
     "TITLE_TEMPLATE": "Mẫu tiêu đề công việc",
-    "TITLE_TEMPLATE_DESC": "Biến: {CARD_TITLE}, {BOARD}, {COLUMN}, {ID}, {LABELS}."
+    "TITLE_TEMPLATE_DESC": "Biến: {CARD_TITLE}, {BOARD}, {COLUMN}, {ID}, {LABELS}. Ví dụ: [{BOARD}: {COLUMN}] {CARD_TITLE}. Để trống nếu chỉ dùng tiêu đề thẻ."
   },
   "DISPLAY": {
     "SUMMARY": "Tóm tắt",
@@ -21,8 +22,8 @@
     "LABELS": "Nhãn"
   },
   "ERRORS": {
-    "NO_BOARD": "Nextcloud Deck: No board selected",
-    "CARD_NOT_FOUND": "Nextcloud Deck: Card not found on the selected board"
+    "NO_BOARD": "Nextcloud Deck: Chưa chọn bảng",
+    "CARD_NOT_FOUND": "Nextcloud Deck: Không tìm thấy thẻ trên bảng đã chọn"
   },
-  "FORM_HELP": "Cấu hình tích hợp Nextcloud Deck để nhập thẻ làm công việc."
+  "FORM_HELP": "Cấu hình tích hợp Nextcloud Deck để nhập thẻ làm công việc. Hãy dùng mật khẩu ứng dụng để xác thực."
 }

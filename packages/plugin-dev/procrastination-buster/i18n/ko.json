@@ -1,0 +1,108 @@
+{
+  "HOME": {
+    "TITLE": "무엇이 발목을 잡고 있나요?",
+    "SUBTITLE": "지금 느끼는 감정에 가장 가까운 것을 선택하세요:",
+    "LEARN_MORE_BUTTON": "미루기에 대해 알아보기 →"
+  },
+  "NAVIGATION": {
+    "BACK": "← 뒤로"
+  },
+  "STRATEGIES": {
+    "TITLE": "추천 전략:",
+    "ACTION_BUTTON": "🎯 집중 세션 시작",
+    "ACTION_BUTTON_TITLE": "집중 세션 시작"
+  },
+  "TYPES": {
+    "OVERWHELM": {
+      "TITLE": "압도감",
+      "EMOTION": "한꺼번에 너무 많아요",
+      "STRATEGY_1": "아주 작은 작업으로 나누기(5분 단위)",
+      "STRATEGY_2": "실행 의도 세우기(X라면 Y하기)",
+      "STRATEGY_3": "딱 한 가지만 고르기",
+      "STRATEGY_4": "집중 세션 시작"
+    },
+    "PERFECTIONISM": {
+      "TITLE": "완벽주의",
+      "EMOTION": "아직 완벽하지 않아요",
+      "STRATEGY_1": "초안에 시간 제한 두기(30분)",
+      "STRATEGY_2": "기록하기: \"이 정도면 충분하다\"는 어느 정도일까?",
+      "STRATEGY_3": "자신에게 너그러워지기",
+      "STRATEGY_4": "완벽함보다 진전"
+    },
+    "UNCLEAR": {
+      "TITLE": "불분명함",
+      "EMOTION": "무엇을 해야 할지 모르겠어요",
+      "STRATEGY_1": "구체적인 다음 단계 정하기",
+      "STRATEGY_2": "누군가와 이야기해 보기",
+      "STRATEGY_3": "마인드맵 만들기",
+      "STRATEGY_4": "궁금한 점 적어 보기"
+    },
+    "BORING": {
+      "TITLE": "지루함",
+      "EMOTION": "지루해요",
+      "STRATEGY_1": "게임 요소 더하기",
+      "STRATEGY_2": "음악이나 팟캐스트와 함께하기",
+      "STRATEGY_3": "보상 계획하기",
+      "STRATEGY_4": "더 작은 부분으로 나누기"
+    },
+    "FEAR": {
+      "TITLE": "두려움",
+      "EMOTION": "실패할지도 몰라요",
+      "STRATEGY_1": "최악의 경우 생각해 보기",
+      "STRATEGY_2": "작은 실험 해 보기",
+      "STRATEGY_3": "주변에 도움 청하기",
+      "STRATEGY_4": "성공 기록하기"
+    },
+    "ENERGY": {
+      "TITLE": "에너지 부족",
+      "EMOTION": "너무 피곤해요",
+      "STRATEGY_1": "5분간 몸 움직이기",
+      "STRATEGY_2": "물 마시기",
+      "STRATEGY_3": "가장 쉬운 작업부터",
+      "STRATEGY_4": "짧은 낮잠(20분)"
+    },
+    "DISTRACTION": {
+      "TITLE": "산만함",
+      "EMOTION": "다른 일이 더 재미있어요",
+      "STRATEGY_1": "방해 요소 차단하기",
+      "STRATEGY_2": "몰입 작업 시간 예약하기",
+      "STRATEGY_3": "작업 환경 정리하기",
+      "STRATEGY_4": "집중 의식 시작하기"
+    },
+    "RESISTANCE": {
+      "TITLE": "거부감",
+      "EMOTION": "하고 싶지 않아요",
+      "STRATEGY_1": "왜 중요한가요?",
+      "STRATEGY_2": "즐거운 일과 함께하기",
+      "STRATEGY_3": "위임 고려하기",
+      "STRATEGY_4": "관점 바꾸기: 무엇을 배우게 될까?"
+    }
+  },
+  "INFO": {
+    "TITLE": "미루기 이해하기",
+    "INTRO": "미루기는 시간 관리의 문제가 아니라 감정 조절의 문제입니다.",
+    "CYCLE_TITLE": "미루기의 악순환",
+    "CYCLE_INTRO": "불편한 감정을 일으키는 작업을 마주하면 다음과 같은 악순환에 빠집니다:",
+    "CYCLE_STEP_1": "실패에 대한 두려움",
+    "CYCLE_STEP_2": "작업 회피",
+    "CYCLE_STEP_3": "일시적인 안도감",
+    "CYCLE_STEP_4": "불안 증가",
+    "BREAKING_TITLE": "악순환 끊기",
+    "BREAKING_INTRO": "핵심은 미루기를 비판이 아닌 호기심과 너그러움으로 대하는 것입니다. 스스로에게 물어보세요:",
+    "BREAKING_Q1": "이 작업을 생각하면 어떤 감정이 드나요?",
+    "BREAKING_Q2": "구체적으로 어떤 부분이 가장 어렵게 느껴지나요?",
+    "BREAKING_Q3": "시작하면 어떤 일이 생길까 봐 두려운가요?",
+    "STRATEGIES_TITLE": "실천 전략",
+    "STRATEGY_START_SMALL": "작게 시작하기:",
+    "STRATEGY_START_SMALL_DESC": "할 수 있는 가장 작은 첫걸음은 무엇인가요?",
+    "STRATEGY_TIMEBOX": "시간 제한 두기:",
+    "STRATEGY_TIMEBOX_DESC": "10~25분만 작업한 후 휴식하세요",
+    "STRATEGY_REFRAME": "관점 바꾸기:",
+    "STRATEGY_REFRAME_DESC": "완벽함보다 진전에 집중하세요",
+    "STRATEGY_COMPASSION": "자신에게 너그러워지기:",
+    "STRATEGY_COMPASSION_DESC": "좋은 친구에게 말하듯 자신에게 말해 주세요",
+    "TRIGGERS_TITLE": "흔한 계기",
+    "TRIGGERS_TEXT": "미루기는 완벽주의, 실패에 대한 두려움, 압도감, 불분명한 기대, 지루한 작업 때문에 생기는 경우가 많습니다. 자신만의 계기를 파악하는 것이 앞으로 나아가는 첫걸음입니다.",
+    "BACK_TO_WORK": "다시 일하러 가기!"
+  }
+}

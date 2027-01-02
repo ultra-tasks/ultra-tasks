@@ -1,14 +1,24 @@
 {
   "CFG": {
-    "API_KEY": "Trello API key",
-    "API_KEY_DESC": "Insert the Trello API key here.",
-    "TOKEN": "Trello API token",
-    "TOKEN_DESC": "Insert the Trello API token here.",
-    "BOARD": "Trello board",
-    "BOARD_DESC": "Select the board to search and import cards from. Enter your API key and token first, then the list loads.",
-    "FILTER_USERNAME": "Filter by Trello username",
-    "FILTER_USERNAME_DESC": "If provided, only imports cards assigned to this Trello username.",
-    "HOW_TO_GET_TOKEN": "Comment obtenir un jeton ?"
+    "API_KEY": "Clé API Trello",
+    "API_KEY_DESC": "Insérez ici la clé API Trello.",
+    "TOKEN": "Jeton API Trello",
+    "TOKEN_DESC": "Insérez ici le jeton API Trello.",
+    "BOARD": "Tableau Trello",
+    "BOARD_DESC": "Connectez-vous, ou saisissez une clé et un jeton d'API puis chargez les options, et sélectionnez le tableau dans lequel rechercher et importer des cartes.",
+    "FILTER_USERNAME": "Filtrer par nom d'utilisateur Trello",
+    "FILTER_USERNAME_DESC": "Si ce champ est rempli, seules les cartes assignées à cet utilisateur Trello sont importées.",
+    "DEFAULT_LIST_ID": "Liste Trello par défaut",
+    "DEFAULT_LIST_ID_DESC": "Sélectionnez la liste où ajouter les cartes Trello créées automatiquement. Si aucune n'est définie, la première liste ouverte du tableau est utilisée. Sélectionnez un tableau et cliquez sur « Recharger les options » pour remplir cette liste déroulante.",
+    "HOW_TO_GET_TOKEN": "Comment obtenir un jeton ?",
+    "MOVE_TO_DONE_LIST": "Terminer les cartes en les déplaçant vers une liste Terminé",
+    "DONE_LIST": "Liste Terminé",
+    "COMPLETION_PREVIEW": "Aperçu : terminer une tâche déplace sa carte vers la liste Terminé sans l'archiver. La rouvrir la déplace vers la liste par défaut et la désarchive. Choisissez deux listes différentes sur ce tableau. Les modifications ne sont envoyées que pour les champs dont le sens de synchronisation autorise l'écriture."
+  },
+  "ERRORS": {
+    "DEFAULT_LIST_ID_REQUIRED": "Aucune liste ouverte trouvée sur le tableau Trello sélectionné pour créer des cartes.",
+    "COMPLETION_LISTS_REQUIRED": "Choisissez des listes par défaut et Terminé ouvertes et différentes sur le tableau sélectionné avant de synchroniser l'achèvement.",
+    "WRONG_BOARD": "Cette carte appartient à un autre tableau Trello. Aucune modification n'a été envoyée."
   },
   "DISPLAY": {
     "SUMMARY": "Résumé",
@@ -19,5 +29,5 @@
     "ATTACHMENTS": "Pièces jointes",
     "DESCRIPTION": "Description"
   },
-  "FORM_HELP": "<p>Configure Super Productivity to list and import cards from a Trello board in the task creation panel. Generate an API key and token at <a href=\"https://trello.com/power-ups/admin\">trello.com/power-ups/admin</a>, then load and select your board. See the <a href=\"https://developer.atlassian.com/cloud/trello/guides/rest-api/api-introduction/\">Trello REST API docs</a> for details.</p>"
+  "FORM_HELP": "<p>Connectez-vous pour choisir votre tableau Trello, ou utilisez une clé et un jeton d'API obtenus sur <a href=\"https://trello.com/power-ups/admin\">trello.com/power-ups/admin</a>. Rechargez les options après avoir choisi un tableau pour sélectionner ses listes. Pour en savoir plus, consultez la <a href=\"https://developer.atlassian.com/cloud/trello/guides/rest-api/api-introduction/\">documentation de l'API REST de Trello</a>.</p>"
 }

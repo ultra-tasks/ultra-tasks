@@ -1,14 +1,24 @@
 {
   "CFG": {
-    "API_KEY": "Trello API key",
-    "API_KEY_DESC": "Insert the Trello API key here.",
-    "TOKEN": "Trello API token",
-    "TOKEN_DESC": "Insert the Trello API token here.",
-    "BOARD": "Trello board",
-    "BOARD_DESC": "Select the board to search and import cards from. Enter your API key and token first, then the list loads.",
-    "FILTER_USERNAME": "Filter by Trello username",
-    "FILTER_USERNAME_DESC": "If provided, only imports cards assigned to this Trello username.",
-    "HOW_TO_GET_TOKEN": "토큰은 어떻게 받나요?"
+    "API_KEY": "Trello API 키",
+    "API_KEY_DESC": "여기에 Trello API 키를 입력하세요.",
+    "TOKEN": "Trello API 토큰",
+    "TOKEN_DESC": "여기에 Trello API 토큰을 입력하세요.",
+    "BOARD": "Trello 보드",
+    "BOARD_DESC": "로그인하거나 API 키와 토큰을 입력하고 옵션을 불러온 다음, 카드를 검색하고 가져올 보드를 선택하세요.",
+    "FILTER_USERNAME": "Trello 사용자 이름으로 필터링",
+    "FILTER_USERNAME_DESC": "입력하면 이 Trello 사용자에게 할당된 카드만 가져옵니다.",
+    "DEFAULT_LIST_ID": "기본 Trello 목록",
+    "DEFAULT_LIST_ID_DESC": "자동으로 만든 Trello 카드를 추가할 목록을 선택하세요. 설정하지 않으면 보드의 첫 번째 열린 목록을 사용합니다. 이 드롭다운을 채우려면 보드를 선택하고 \"옵션 다시 불러오기\"를 클릭하세요.",
+    "HOW_TO_GET_TOKEN": "토큰은 어떻게 받나요?",
+    "MOVE_TO_DONE_LIST": "완료 목록으로 옮겨 카드 완료하기",
+    "DONE_LIST": "완료 목록",
+    "COMPLETION_PREVIEW": "미리보기: 작업을 완료하면 카드를 보관하지 않고 완료 목록으로 옮깁니다. 다시 열면 기본 목록으로 옮기고 보관을 해제합니다. 이 보드에서 서로 다른 두 목록을 선택하세요. 변경 사항은 동기화 방향이 소스에 쓰기를 허용하는 필드에만 전송됩니다."
+  },
+  "ERRORS": {
+    "DEFAULT_LIST_ID_REQUIRED": "선택한 Trello 보드에 카드를 만들 수 있는 열린 목록이 없습니다.",
+    "COMPLETION_LISTS_REQUIRED": "완료 상태를 동기화하기 전에 선택한 보드에서 서로 다른 열린 기본 목록과 완료 목록을 선택하세요.",
+    "WRONG_BOARD": "이 카드는 다른 Trello 보드에 속해 있습니다. 변경 사항을 보내지 않았습니다."
   },
   "DISPLAY": {
     "SUMMARY": "요약",
@@ -19,5 +29,5 @@
     "ATTACHMENTS": "첨부 파일",
     "DESCRIPTION": "묘사"
   },
-  "FORM_HELP": "<p>Configure Super Productivity to list and import cards from a Trello board in the task creation panel. Generate an API key and token at <a href=\"https://trello.com/power-ups/admin\">trello.com/power-ups/admin</a>, then load and select your board. See the <a href=\"https://developer.atlassian.com/cloud/trello/guides/rest-api/api-introduction/\">Trello REST API docs</a> for details.</p>"
+  "FORM_HELP": "<p>로그인하여 Trello 보드를 선택하거나 <a href=\"https://trello.com/power-ups/admin\">trello.com/power-ups/admin</a> 페이지에서 받은 API 키와 토큰을 사용하세요. 보드를 선택한 뒤 옵션을 다시 불러오면 그 보드의 목록을 선택할 수 있습니다. 자세한 내용은 <a href=\"https://developer.atlassian.com/cloud/trello/guides/rest-api/api-introduction/\">Trello REST API 문서</a>를 참고하세요.</p>"
 }

@@ -1,0 +1,108 @@
+{
+  "HOME": {
+    "TITLE": "Vad hindrar dig?",
+    "SUBTITLE": "Välj det som bäst beskriver hur det känns just nu:",
+    "LEARN_MORE_BUTTON": "Läs mer om uppskjutande →"
+  },
+  "NAVIGATION": {
+    "BACK": "← Tillbaka"
+  },
+  "STRATEGIES": {
+    "TITLE": "Rekommenderade strategier:",
+    "ACTION_BUTTON": "🎯 Starta fokuspass",
+    "ACTION_BUTTON_TITLE": "Starta ett fokuspass"
+  },
+  "TYPES": {
+    "OVERWHELM": {
+      "TITLE": "Överväldigad",
+      "EMOTION": "För mycket på en gång",
+      "STRATEGY_1": "Skapa mikrouppgifter (steg på 5 min)",
+      "STRATEGY_2": "Om–så-planer",
+      "STRATEGY_3": "Välj bara en sak",
+      "STRATEGY_4": "Starta fokuspass"
+    },
+    "PERFECTIONISM": {
+      "TITLE": "Perfektionism",
+      "EMOTION": "Det är inte perfekt nog",
+      "STRATEGY_1": "Sätt en tidsgräns för första utkastet (30 min)",
+      "STRATEGY_2": "Dagbok: Vad är \"tillräckligt bra\"?",
+      "STRATEGY_3": "Var snäll mot dig själv",
+      "STRATEGY_4": "Framsteg framför perfektion"
+    },
+    "UNCLEAR": {
+      "TITLE": "Oklart",
+      "EMOTION": "Jag vet inte vad jag ska göra",
+      "STRATEGY_1": "Bestäm nästa konkreta steg",
+      "STRATEGY_2": "Prata med någon om det",
+      "STRATEGY_3": "Gör en tankekarta",
+      "STRATEGY_4": "Skriv ner frågor"
+    },
+    "BORING": {
+      "TITLE": "Uttråkning",
+      "EMOTION": "Det är tråkigt",
+      "STRATEGY_1": "Gör det till en lek",
+      "STRATEGY_2": "Kombinera med musik/podd",
+      "STRATEGY_3": "Planera en belöning",
+      "STRATEGY_4": "Dela upp i mindre delar"
+    },
+    "FEAR": {
+      "TITLE": "Rädsla",
+      "EMOTION": "Jag kanske misslyckas",
+      "STRATEGY_1": "Tänk igenom det värsta som kan hända",
+      "STRATEGY_2": "Gör små experiment",
+      "STRATEGY_3": "Sök stöd hos andra",
+      "STRATEGY_4": "Skriv ner framgångar"
+    },
+    "ENERGY": {
+      "TITLE": "Låg energi",
+      "EMOTION": "Jag är för trött",
+      "STRATEGY_1": "Rörelsepaus på 5 minuter",
+      "STRATEGY_2": "Drick vatten",
+      "STRATEGY_3": "Den enklaste uppgiften först",
+      "STRATEGY_4": "Kort tupplur (20 min)"
+    },
+    "DISTRACTION": {
+      "TITLE": "Distraktion",
+      "EMOTION": "Annat är mer intressant",
+      "STRATEGY_1": "Blockera distraktioner",
+      "STRATEGY_2": "Planera ett pass med djupt arbete",
+      "STRATEGY_3": "Städa arbetsplatsen",
+      "STRATEGY_4": "Börja en fokusritual"
+    },
+    "RESISTANCE": {
+      "TITLE": "Motstånd",
+      "EMOTION": "Jag vill inte göra det här",
+      "STRATEGY_1": "Varför är det viktigt?",
+      "STRATEGY_2": "Kombinera med något trevligt",
+      "STRATEGY_3": "Överväg att delegera",
+      "STRATEGY_4": "Se det på ett nytt sätt: Vad lär jag mig?"
+    }
+  },
+  "INFO": {
+    "TITLE": "Förstå uppskjutande",
+    "INTRO": "Uppskjutande handlar om att hantera känslor, inte om att hantera tid.",
+    "CYCLE_TITLE": "Uppskjutandets cirkel",
+    "CYCLE_INTRO": "När vi möter uppgifter som väcker obehagliga känslor hamnar vi i en ond cirkel:",
+    "CYCLE_STEP_1": "Rädsla för att misslyckas",
+    "CYCLE_STEP_2": "Undvika uppgiften",
+    "CYCLE_STEP_3": "Tillfällig lättnad",
+    "CYCLE_STEP_4": "Ökad oro",
+    "BREAKING_TITLE": "Bryt cirkeln",
+    "BREAKING_INTRO": "Nyckeln är att möta uppskjutandet med nyfikenhet och medkänsla, inte med fördömande. Fråga dig själv:",
+    "BREAKING_Q1": "Vilka känslor dyker upp när jag tänker på uppgiften?",
+    "BREAKING_Q2": "Vilken del känns svårast?",
+    "BREAKING_Q3": "Vad är jag rädd ska hända om jag börjar?",
+    "STRATEGIES_TITLE": "Praktiska strategier",
+    "STRATEGY_START_SMALL": "Börja i det lilla:",
+    "STRATEGY_START_SMALL_DESC": "Vilket är det allra minsta första steget du kan ta?",
+    "STRATEGY_TIMEBOX": "Sätt en tidsgräns:",
+    "STRATEGY_TIMEBOX_DESC": "Arbeta i bara 10–25 minuter och ta sedan en paus",
+    "STRATEGY_REFRAME": "Se det på ett nytt sätt:",
+    "STRATEGY_REFRAME_DESC": "Fokusera på framsteg, inte på perfektion",
+    "STRATEGY_COMPASSION": "Var snäll mot dig själv:",
+    "STRATEGY_COMPASSION_DESC": "Prata med dig själv som du skulle prata med en god vän",
+    "TRIGGERS_TITLE": "Vanliga orsaker",
+    "TRIGGERS_TEXT": "Uppskjutande utlöses ofta av perfektionism, rädsla för att misslyckas, känslan av att vara överväldigad, oklara förväntningar eller av att uppgiften är tråkig. Att hitta din egen orsak är första steget framåt.",
+    "BACK_TO_WORK": "Tillbaka till arbetet!"
+  }
+}

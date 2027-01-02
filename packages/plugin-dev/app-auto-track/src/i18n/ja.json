@@ -1,0 +1,6 @@
+{
+  "SUGGEST": "「{{title}}」を記録しますか？",
+  "TRACK": "記録",
+  "PROBE_ERROR": "App Auto Trackがアクティブなウィンドウを読み取れません。macOSでは、「プライバシーとセキュリティ → オートメーション」と「アクセシビリティ」でUltra Tasksを許可してください。",
+  "UNSUPPORTED": "App Auto TrackはmacOSとWindowsでのみ動作します。"
+}

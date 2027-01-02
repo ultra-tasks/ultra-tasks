@@ -1,0 +1,108 @@
+{
+  "HOME": {
+    "TITLE": "Cosa ti trattiene?",
+    "SUBTITLE": "Scegli ciò che descrive meglio come ti senti ora:",
+    "LEARN_MORE_BUTTON": "Scopri di più sulla procrastinazione →"
+  },
+  "NAVIGATION": {
+    "BACK": "← Indietro"
+  },
+  "STRATEGIES": {
+    "TITLE": "Strategie consigliate:",
+    "ACTION_BUTTON": "🎯 Avvia sessione di concentrazione",
+    "ACTION_BUTTON_TITLE": "Avvia una sessione di concentrazione"
+  },
+  "TYPES": {
+    "OVERWHELM": {
+      "TITLE": "Sovraccarico",
+      "EMOTION": "Troppe cose insieme",
+      "STRATEGY_1": "Crea micro-attività (passi da 5 min)",
+      "STRATEGY_2": "Intenzioni di implementazione (se X, allora Y)",
+      "STRATEGY_3": "Scegli una cosa sola",
+      "STRATEGY_4": "Avvia sessione di concentrazione"
+    },
+    "PERFECTIONISM": {
+      "TITLE": "Perfezionismo",
+      "EMOTION": "Non è abbastanza perfetto",
+      "STRATEGY_1": "Limita il tempo della prima bozza (30 min)",
+      "STRATEGY_2": "Diario: cosa è \"abbastanza buono\"?",
+      "STRATEGY_3": "Pratica l'autocompassione",
+      "STRATEGY_4": "Progresso più che perfezione"
+    },
+    "UNCLEAR": {
+      "TITLE": "Poco chiaro",
+      "EMOTION": "Non so cosa fare",
+      "STRATEGY_1": "Definisci il prossimo passo concreto",
+      "STRATEGY_2": "Parlane con qualcuno",
+      "STRATEGY_3": "Crea una mappa mentale",
+      "STRATEGY_4": "Scrivi le domande"
+    },
+    "BORING": {
+      "TITLE": "Noia",
+      "EMOTION": "È noioso",
+      "STRATEGY_1": "Aggiungi un tocco di gioco",
+      "STRATEGY_2": "Abbina musica o un podcast",
+      "STRATEGY_3": "Prevedi una ricompensa",
+      "STRATEGY_4": "Dividi in parti più piccole"
+    },
+    "FEAR": {
+      "TITLE": "Paura",
+      "EMOTION": "Potrei fallire",
+      "STRATEGY_1": "Immagina lo scenario peggiore",
+      "STRATEGY_2": "Fai piccoli esperimenti",
+      "STRATEGY_3": "Attiva la tua rete di sostegno",
+      "STRATEGY_4": "Annota i successi"
+    },
+    "ENERGY": {
+      "TITLE": "Poca energia",
+      "EMOTION": "Sono troppo stanco",
+      "STRATEGY_1": "Pausa di movimento di 5 minuti",
+      "STRATEGY_2": "Bevi acqua",
+      "STRATEGY_3": "Prima l'attività più facile",
+      "STRATEGY_4": "Pisolino breve (20 min)"
+    },
+    "DISTRACTION": {
+      "TITLE": "Distrazione",
+      "EMOTION": "Altre cose sono più interessanti",
+      "STRATEGY_1": "Blocca le distrazioni",
+      "STRATEGY_2": "Pianifica un blocco di lavoro profondo",
+      "STRATEGY_3": "Libera lo spazio di lavoro",
+      "STRATEGY_4": "Inizia un rituale di concentrazione"
+    },
+    "RESISTANCE": {
+      "TITLE": "Resistenza",
+      "EMOTION": "Non voglio farlo",
+      "STRATEGY_1": "Perché è importante?",
+      "STRATEGY_2": "Abbina qualcosa di piacevole",
+      "STRATEGY_3": "Valuta se delegare",
+      "STRATEGY_4": "Cambia prospettiva: cosa imparerò?"
+    }
+  },
+  "INFO": {
+    "TITLE": "Capire la procrastinazione",
+    "INTRO": "La procrastinazione è un problema di regolazione delle emozioni, non di gestione del tempo.",
+    "CYCLE_TITLE": "Il ciclo della procrastinazione",
+    "CYCLE_INTRO": "Quando affrontiamo attività che suscitano emozioni spiacevoli, entriamo in un circolo vizioso:",
+    "CYCLE_STEP_1": "Paura di fallire",
+    "CYCLE_STEP_2": "Evitare l'attività",
+    "CYCLE_STEP_3": "Sollievo temporaneo",
+    "CYCLE_STEP_4": "Ansia crescente",
+    "BREAKING_TITLE": "Spezzare il ciclo",
+    "BREAKING_INTRO": "La chiave è affrontare la procrastinazione con curiosità e compassione, senza giudizio. Chiediti:",
+    "BREAKING_Q1": "Quali emozioni emergono quando penso a questa attività?",
+    "BREAKING_Q2": "Quale aspetto specifico mi sembra più difficile?",
+    "BREAKING_Q3": "Cosa temo che possa succedere se inizio?",
+    "STRATEGIES_TITLE": "Strategie pratiche",
+    "STRATEGY_START_SMALL": "Inizia in piccolo:",
+    "STRATEGY_START_SMALL_DESC": "Qual è il primo passo più piccolo che potresti fare?",
+    "STRATEGY_TIMEBOX": "Limita il tempo:",
+    "STRATEGY_TIMEBOX_DESC": "Lavora solo per 10-25 minuti, poi fai una pausa",
+    "STRATEGY_REFRAME": "Cambia prospettiva:",
+    "STRATEGY_REFRAME_DESC": "Punta al progresso più che alla perfezione",
+    "STRATEGY_COMPASSION": "Autocompassione:",
+    "STRATEGY_COMPASSION_DESC": "Parla a te stesso come faresti con un buon amico",
+    "TRIGGERS_TITLE": "Cause comuni",
+    "TRIGGERS_TEXT": "La procrastinazione è spesso scatenata da perfezionismo, paura di fallire, sensazione di essere sopraffatti, aspettative poco chiare o attività noiose. Individuare la tua causa specifica è il primo passo per andare avanti.",
+    "BACK_TO_WORK": "Si torna al lavoro!"
+  }
+}

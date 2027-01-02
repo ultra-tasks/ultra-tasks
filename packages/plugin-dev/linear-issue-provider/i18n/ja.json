@@ -1,0 +1,17 @@
+{
+  "CFG": {
+    "API_KEY": "APIキー",
+    "TEAM_ID": "チーム（課題の作成に必要）",
+    "PROJECT_ID": "プロジェクト（任意）",
+    "HOW_TO_GET_TOKEN": "APIキーを取得"
+  },
+  "DISPLAY": {
+    "SUMMARY": "概要",
+    "STATE": "ステータス",
+    "PRIORITY": "優先度",
+    "ASSIGNEE": "譲受人",
+    "LABELS": "ラベル",
+    "DESCRIPTION": "説明"
+  },
+  "FORM_HELP": "<p>割り当てられたLinearの課題をタスク作成パネルに一覧表示し、インポートできるようにUltra Tasksを設定します。課題は候補として、リンクや詳細情報とともに表示されます。</p>"
+}

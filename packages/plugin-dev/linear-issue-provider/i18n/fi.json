@@ -1,0 +1,17 @@
+{
+  "CFG": {
+    "API_KEY": "API-avain",
+    "TEAM_ID": "Tiimi (vaaditaan ongelmien luomiseen)",
+    "PROJECT_ID": "Projekti (valinnainen)",
+    "HOW_TO_GET_TOKEN": "Hae API-avaimesi"
+  },
+  "DISPLAY": {
+    "SUMMARY": "Yhteenveto",
+    "STATE": "Tila",
+    "PRIORITY": "Prioriteetti",
+    "ASSIGNEE": "Vastuuhenkilö",
+    "LABELS": "Tunnisteet",
+    "DESCRIPTION": "Kuvaus"
+  },
+  "FORM_HELP": "<p>Määritä Ultra Tasks näyttämään ja tuomaan sinulle osoitetut Linear-ongelmat tehtävien luontipaneelissa. Ne näkyvät ehdotuksina, joissa on linkki ongelmaan ja lisätietoja siitä.</p>"
+}

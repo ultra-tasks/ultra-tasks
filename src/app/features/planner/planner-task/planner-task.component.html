@@ -81,7 +81,9 @@
   </div>
 </swipe-block>
 
-<ng-content select="[task-card-trailing]"></ng-content>
+<div class="trailing">
+  <ng-content select="[task-card-trailing]"></ng-content>
+</div>
 
 @if (isContextMenuLoaded()) {
   <task-context-menu

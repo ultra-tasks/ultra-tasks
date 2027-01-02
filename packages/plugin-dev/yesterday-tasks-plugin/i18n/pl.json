@@ -1,0 +1,19 @@
+{
+  "PLUGIN": {
+    "NAME": "Wczorajsze zadania",
+    "DESCRIPTION": "Pokazuje wszystkie zadania, nad którymi trwała wczoraj praca, wraz z poświęconym czasem."
+  },
+  "SHORTCUT": {
+    "SHOW_YESTERDAY_TASKS": "Pokaż wczorajsze zadania"
+  },
+  "DATE": {
+    "YESTERDAY": "Wczoraj",
+    "DAYS_AGO": "{{count}} dni temu"
+  },
+  "MESSAGES": {
+    "LOADING_TASKS": "Wczytywanie zadań...",
+    "NO_RECENT_TASKS_FOUND": "Nie znaleziono ostatnich zadań",
+    "NO_TASKS_LAST_30_DAYS": "W ciągu ostatnich 30 dni nie śledzono żadnych zadań.",
+    "ERROR_LOADING_TASKS": "Błąd podczas wczytywania zadań. Spróbuj ponownie."
+  }
+}
