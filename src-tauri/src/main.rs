@@ -84,7 +84,9 @@ fn main() {
                 ),
                 None => {
                     let root = app.path().app_local_data_dir()?;
-                    (root.join("assistant-access.json"), root.join("backups"))
+                    // Backups stay with the data they belong to.
+                    let data = account_store::webview2_override().unwrap_or_else(|| root.clone());
+                    (root.join("assistant-access.json"), data.join("backups"))
                 }
             };
             app.manage(AssistantServer::new(assistant_settings));

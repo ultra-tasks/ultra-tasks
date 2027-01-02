@@ -211,10 +211,12 @@ async function runSmoke() {
           nativeEvent: await errorFrom('plugin:event|emit', {
             event: 'desktop:add-task',
           }),
+          backupPath: await errorFrom('load_backup', { name: '../example.json' }),
         };
       });
       expect(bridge.externalLink).toContain('Unsupported external link');
       expect(bridge.exportPath).toContain('file name is invalid');
+      expect(bridge.backupPath).toContain('backup folder is unavailable');
       expect(bridge.nativeEvent).toMatch(/not allowed|denied/i);
 
       const input = page.locator('add-task-bar.global .main-input').first();
@@ -234,6 +236,18 @@ async function runSmoke() {
       });
       await saved;
       if (await input.isVisible()) await input.press('Escape');
+
+      // The app backs up half a minute after the last change.
+      const backups = path.join(profile, 'backups');
+      await expect
+        .poll(
+          async () => {
+            const [name] = await fs.readdir(backups).catch(() => []);
+            return name ? fs.readFile(path.join(backups, name), 'utf8') : '';
+          },
+          { timeout: 60_000 },
+        )
+        .toContain(title);
       await enableExitConfirmation(page);
       await closeMainWindow(child, async () => {
         const dialog = exitConfirmation(page);
@@ -254,7 +268,7 @@ async function runSmoke() {
       });
     });
     console.log(
-      '1 passed (WebView2 APIs, native permissions, task creation, cancel and confirm quit, and restart persistence)',
+      '1 passed (WebView2 APIs, native permissions, task creation, automatic backup, cancel and confirm quit, and restart persistence)',
     );
   } finally {
     await fs.rm(profile, {

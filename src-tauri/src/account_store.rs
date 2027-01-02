@@ -141,8 +141,14 @@ pub(crate) fn check_account_profile(root: &Path) -> std::io::Result<()> {
 }
 
 fn has_webview2_override() -> bool {
-    cfg!(windows)
-        && std::env::var_os("WEBVIEW2_USER_DATA_FOLDER").is_some_and(|path| !path.is_empty())
+    webview2_override().is_some()
+}
+
+/// Where WebView2 keeps the local profile's web data instead of the default folder.
+pub(crate) fn webview2_override() -> Option<PathBuf> {
+    std::env::var_os("WEBVIEW2_USER_DATA_FOLDER")
+        .filter(|path| cfg!(windows) && !path.is_empty())
+        .map(PathBuf::from)
 }
 
 fn opens_account_profile(app: &tauri::App) -> tauri::Result<bool> {
