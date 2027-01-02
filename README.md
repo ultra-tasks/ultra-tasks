@@ -86,7 +86,7 @@ Not sure which app suits you? Read the [side-by-side comparison](https://ultrata
 
 Ultra Tasks is free and in beta. Choose your platform:
 
-- **[Windows](https://ultratasks.app/download/#windows):** installer or portable app for x64 and ARM64.
+- **[Windows](https://ultratasks.app/download/#windows):** [Microsoft Store](https://apps.microsoft.com/detail/9PK998SNVCDS), or an installer or portable app for x64 and ARM64.
 - **[macOS](https://ultratasks.app/download/#macos):** Apple Silicon, Intel, and universal downloads.
 - **[Linux](https://ultratasks.app/download/#linux):** x64 AppImage, DEB, and RPM.
 - **[Android](https://ultratasks.app/download/#android):** [Google Play](https://ultratasks.app/download/android-play), or a signed APK, with a variant without Google Play services.
@@ -112,7 +112,7 @@ It is an early preview, and some features of the standard app are still missing.
 <details>
 <summary>Installing an early release</summary>
 
-Windows downloads are unsigned, so SmartScreen may ask for confirmation. macOS downloads are signed with a Developer ID and notarized by Apple from 0.4.0 onward.
+The Microsoft Store version is signed by Microsoft. The other Windows downloads are unsigned, so SmartScreen may ask for confirmation. macOS downloads are signed with a Developer ID and notarized by Apple from 0.4.0 onward.
 
 Keep a backup before trying a development build or upgrading. Ultra Tasks installs separately from Super Productivity; existing tasks are transferred through an explicit backup export/import. Mixed-client and provider-by-provider sync validation is still in progress. See the [installation and compatibility notes](docs/ultra-tasks-builds.md).
 
