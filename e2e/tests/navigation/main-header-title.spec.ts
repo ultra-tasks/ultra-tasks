@@ -220,6 +220,41 @@ test.describe('main header title and action row', () => {
   });
 
   /**
+   * Below 600px the slot that pushes the actions to the row's end leaves the
+   * row, which once left them floating right after the title.
+   */
+  test('keeps the phone actions and the options button at the right edge', async ({
+    page,
+    workViewPage,
+  }) => {
+    await workViewPage.waitForTaskList();
+    await page.setViewportSize({ width: 390, height: 844 });
+
+    const gaps = (): Promise<{ end: number; options: number | null }> =>
+      page.evaluate(() => {
+        const rect = (sel: string): DOMRect | undefined =>
+          document.querySelector(sel)?.getBoundingClientRect();
+        const nav = rect('main-header nav.action-nav-right')!;
+        const options = rect('main-header page-options-menu button');
+        return {
+          end: Math.round(window.innerWidth - nav.right),
+          options: options ? Math.round(nav.left - options.right) : null,
+        };
+      });
+
+    await expect(page.locator('main-header page-options-menu button')).toBeVisible();
+    const today = await gaps();
+    expect(today.end).toBeLessThanOrEqual(8);
+    expect(today.options).not.toBeNull();
+    expect(today.options!).toBeLessThanOrEqual(8);
+
+    // A page without an options button.
+    await page.goto('/#/schedule');
+    await expect(page.locator('main-header page-options-menu')).toHaveCount(0);
+    expect((await gaps()).end).toBeLessThanOrEqual(8);
+  });
+
+  /**
    * Counters are the one group whose length the app does not bound, so below
    * 600px they collapse behind a single trigger instead of scrolling.
    *

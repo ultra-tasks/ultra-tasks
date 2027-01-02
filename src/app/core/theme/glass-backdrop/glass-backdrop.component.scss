@@ -1,12 +1,24 @@
 :host {
-  // Fixed to the viewport inside the safe areas, so system bars keep the solid
-  // palette color their icon style was chosen for. Below the app (z -1 in the
-  // root stacking context; body is positioned without a z-index).
+  // Fixed to the viewport inside the top and side safe areas, so the status bar
+  // keeps the solid palette color its icon style was chosen for. It does run to
+  // the bottom edge: stopping above the home indicator left a darker band there.
+  // Below the app (z -1 in the root stacking context; body is positioned without
+  // a z-index).
   position: fixed;
-  inset: var(--safe-area-top) var(--safe-area-right) var(--safe-area-bottom)
-    var(--safe-area-left);
+  inset: var(--safe-area-top) var(--safe-area-right) 0 var(--safe-area-left);
   z-index: -1;
   pointer-events: none;
+}
+
+// Without the phone's bottom nav (tablet, phone in landscape) the native app's
+// body pads the bottom inset, so the content sheet ends above it. Give the strip
+// the sheet's tint, or the bare backdrop would show as a band of its own.
+:host-context(body.isNativeMobile:not(.hasMobileBottomNav))::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: var(--safe-area-bottom);
+  background: var(--glass-canvas-bg);
 }
 
 canvas {

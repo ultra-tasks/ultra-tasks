@@ -285,6 +285,17 @@ import { PluginIconComponent } from '../../../plugins/ui/plugin-icon/plugin-icon
         );
       }
 
+      /* Phone: the tracked-task slot, which pushes the actions to the row's end
+         on wider windows, is out of the row there (see .pill-slot in
+         main-header). The space after the name does it instead, so the options
+         button, sync and the rest sit on the right. 599px is the phone
+         breakpoint (mq(xs, max)), which inline styles can't include. */
+      @media screen and (max-width: 599px) {
+        .page-title {
+          margin-inline-end: auto;
+        }
+      }
+
       .page-title-text {
         overflow: hidden;
         text-overflow: ellipsis;
