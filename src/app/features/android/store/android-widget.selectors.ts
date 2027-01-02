@@ -4,10 +4,15 @@ import { selectTodayTaskIds } from '../../work-context/store/work-context.select
 import {
   selectCurrentTaskId,
   selectLaterTodayStructure,
+  selectOverdueTasks,
   selectTaskEntities,
   SnapshotStructureEntry,
 } from '../../tasks/store/task.selectors';
-import { selectProjectFeatureState } from '../../project/store/project.selectors';
+import {
+  selectProjectFeatureState,
+  selectUnarchivedVisibleProjects,
+} from '../../project/store/project.selectors';
+import { INBOX_PROJECT } from '../../project/project.const';
 import {
   selectStartOfNextDayDiffMs,
   selectTodayStr,
@@ -15,6 +20,8 @@ import {
 import {
   AndroidWidgetCurrentTask,
   AndroidWidgetData,
+  AndroidWidgetDay,
+  AndroidWidgetProject,
   AndroidWidgetTask,
 } from '../android-widget.model';
 import { Task } from '../../tasks/task.model';
@@ -32,6 +39,9 @@ import {
   PRESENCE_STALE_AFTER_MS,
   RemoteSessionView,
 } from '../../tracking-presence/tracking-presence.model';
+import { getRepeatableTaskId } from '../../task-repeat-cfg/get-repeatable-task-id.util';
+import { selectAndroidWidgetNextDayPlans } from './android-widget-next-days.selectors';
+import { selectAllTagsWithoutMyDay } from '../../tag/store/tag.reducer';
 
 /**
  * The instant the logical day `dayStr` stops being "today": local midnight after it,
@@ -177,52 +187,193 @@ const orderTodayTasksLikeTodayScreen = (
   ];
 };
 
+/** Rows a widget can show for a project or a next day; the native list's MAX_TASKS. */
+const MAX_WIDGET_PROJECT_TASKS = 20;
+
 /**
- * Projects today's tasks into the exact `widget_data` blob shape, so downstream
+ * Done tasks per project kept for the native tap grace (see selectAndroidWidgetData).
+ * Covers several checkbox taps within the five seconds; more would only be
+ * filtered out natively on every push.
+ */
+const MAX_WIDGET_PROJECT_DONE_TASKS = 5;
+
+/**
+ * A project's or tag's widget list: up to 20 open tasks in stored order, plus
+ * the few most recently done in their place (see selectAndroidWidgetData).
+ */
+const toWidgetListTasks = (
+  tasks: readonly Task[],
+  toWidgetTask: (task: Task) => AndroidWidgetTask,
+): AndroidWidgetTask[] => {
+  const listed: Task[] = [];
+  const done: Task[] = [];
+  let openCount = 0;
+  for (const task of tasks) {
+    if (task.isDone) {
+      done.push(task);
+      listed.push(task);
+    } else if (openCount < MAX_WIDGET_PROJECT_TASKS) {
+      openCount++;
+      listed.push(task);
+    }
+  }
+  const recentlyDone = new Set(
+    sortDoneTasksByDoneDate(done).slice(0, MAX_WIDGET_PROJECT_DONE_TASKS),
+  );
+  return listed
+    .filter((task) => !task.isDone || recentlyDone.has(task))
+    .map(toWidgetTask);
+};
+
+const toTasks = (taskIds: readonly string[], taskEntities: Dictionary<Task>): Task[] =>
+  taskIds.flatMap((id) => {
+    const task = taskEntities[id];
+    return task ? [task] : [];
+  });
+
+/** When a task became due, for listing overdue tasks oldest first. */
+const getDueSortKey = (task: Task): number => {
+  if (task.dueWithTime) {
+    return task.dueWithTime;
+  }
+  if (!task.dueDay) {
+    return 0;
+  }
+  // Local midnight without dateStrToUtcDate: that one reports a calendar-invalid
+  // dueDay (2024-02-30 passes selectOverdueTasks' lexical check) as an error on
+  // every recompute of this frequently recomputed selector; the Date constructor
+  // rolls it over to a real day instead.
+  const [year, month, day] = task.dueDay.split('-').map(Number);
+  return new Date(year, month - 1, day).getTime() || 0;
+};
+
+/**
+ * Projects today's tasks, plus the tasks of every project (#9518) and tag a
+ * widget can be pointed at and the overdue tasks (#12368), into the exact `widget_data` blob shape, so downstream
  * consumers get referential stability from the selector memoization and cheap
  * change detection via JSON comparison in WidgetDataService.
+ *
+ * A project list holds up to 20 open tasks in the project's own order (list, then
+ * backlog), plus its few most recently done tasks in their place. Native shows a
+ * done task only for five seconds after the widget's own checkbox tap on it, by
+ * local tap time (WidgetData.PROJECT_DONE_TASK_GRACE_MS). Such a task is among the
+ * newest done, so keeping those lets the row stay checked through the push that
+ * applies the tap. Done tasks never count against the 20 open rows.
  */
 export const selectAndroidWidgetData = createSelector(
   selectTodayTaskIds,
   selectTaskEntities,
   selectProjectFeatureState,
+  selectUnarchivedVisibleProjects,
   selectTodayStr,
   selectStartOfNextDayDiffMs,
   selectCurrentTaskId,
   selectLaterTodayStructure,
   selectSectionsByContextIdMap,
+  selectAndroidWidgetNextDayPlans,
+  selectAllTagsWithoutMyDay,
+  selectOverdueTasks,
   (
     todayTaskIds,
     taskEntities,
     projectState,
+    visibleProjects,
     dayStr,
     startOfNextDayDiffMs,
     currentTaskId,
     laterTodayStructure,
     sectionsByContextId,
+    nextDayPlans,
+    tags,
+    overdueTasks,
   ): AndroidWidgetData => {
     const tasks: AndroidWidgetTask[] = [];
     const projectColors: { [projectId: string]: string } = {};
+    const withProject = (
+      widgetTask: AndroidWidgetTask,
+      projectId?: string | null,
+    ): AndroidWidgetTask => {
+      if (projectId) {
+        widgetTask.projectId = projectId;
+        const color = projectState.entities[projectId]?.theme?.primary;
+        if (color) {
+          projectColors[projectId] = color;
+        }
+      }
+      return widgetTask;
+    };
+    const toWidgetTask = (task: Task): AndroidWidgetTask =>
+      withProject(
+        { id: task.id, title: task.title, isDone: task.isDone },
+        task.projectId,
+      );
 
     for (const task of orderTodayTasksLikeTodayScreen(todayTaskIds, taskEntities, {
       laterTodayStructure,
       todaySections: sectionsByContextId.get(TODAY_TAG.id) ?? [],
       endOfTodayTime: getEndOfTodayTime(dayStr, startOfNextDayDiffMs),
     })) {
-      const widgetTask: AndroidWidgetTask = {
-        id: task.id,
-        title: task.title,
-        isDone: task.isDone,
-      };
-      if (task.projectId) {
-        widgetTask.projectId = task.projectId;
-        const color = projectState.entities[task.projectId]?.theme?.primary;
-        if (color) {
-          projectColors[task.projectId] = color;
-        }
-      }
-      tasks.push(widgetTask);
+      tasks.push(toWidgetTask(task));
     }
+
+    const inbox = projectState.entities[INBOX_PROJECT.id];
+    const selectableProjects =
+      inbox && !inbox.isArchived && !inbox.isHiddenFromMenu
+        ? [inbox, ...visibleProjects]
+        : visibleProjects;
+    const projects: AndroidWidgetProject[] = selectableProjects.map((project) => ({
+      id: project.id,
+      title: project.title,
+      tasks: toWidgetListTasks(
+        toTasks(
+          [...(project.taskIds || []), ...(project.backlogTaskIds || [])],
+          taskEntities,
+        ),
+        toWidgetTask,
+      ),
+    }));
+    const widgetTags: AndroidWidgetProject[] = tags.map((tag) => ({
+      id: tag.id,
+      title: tag.title,
+      tasks: toWidgetListTasks(toTasks(tag.taskIds, taskEntities), toWidgetTask),
+    }));
+    // The app's own overdue rule (logical day incl. start-of-next-day offset);
+    // the sort is stable, so equal due keys keep the selector's order.
+    const overdue = toWidgetListTasks(
+      [...overdueTasks].sort((a, b) => getDueSortKey(a) - getDueSortKey(b)),
+      toWidgetTask,
+    );
+
+    const nextDays: AndroidWidgetDay[] = nextDayPlans.map((plan) => {
+      const dayTasks = plan.taskIds.flatMap((id) => {
+        const task = taskEntities[id];
+        return task ? [task] : [];
+      });
+      // The planner's rule (#8220): a config whose task is already due that day is
+      // not listed again; its lastTaskCreationDay can lag behind the task (#7923).
+      const coveredRepeatCfgIds = new Set(dayTasks.map((task) => task.repeatCfgId));
+      return {
+        dayStr: plan.dayStr,
+        validUntil: getWidgetValidUntil(plan.dayStr, startOfNextDayDiffMs),
+        tasks: [
+          ...dayTasks.map(toWidgetTask),
+          ...plan.repeatCfgs
+            .filter((cfg) => !coveredRepeatCfgIds.has(cfg.id))
+            .map((cfg) =>
+              withProject(
+                {
+                  id: getRepeatableTaskId(cfg.id, plan.dayStr),
+                  title: cfg.title as string,
+                  isDone: false,
+                  isPending: true,
+                },
+                cfg.projectId,
+              ),
+            ),
+          // The native list shows no more rows; the rest would only grow every push.
+        ].slice(0, MAX_WIDGET_PROJECT_TASKS),
+      };
+    });
 
     return {
       v: 1,
@@ -231,6 +382,10 @@ export const selectAndroidWidgetData = createSelector(
       tasks,
       projectColors,
       currentTask: buildLocalCurrentTask(currentTaskId, taskEntities),
+      projects,
+      nextDays,
+      tags: widgetTags,
+      overdue,
     };
   },
 );

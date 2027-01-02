@@ -7,7 +7,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LaunchUrlReplayGuardTest {
-    private val createTask = "com.super-productivity.app://create-task?title=dup-test"
+    private val createTask = "app.ultratasks://create-task?title=dup-test"
     private val installedAt = 1_000L
 
     /** Feeds fresh activity launches through the guard, carrying its stored state. */
