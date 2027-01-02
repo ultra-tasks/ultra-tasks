@@ -106,5 +106,20 @@ test('app lock never keeps you out of your tasks', async ({ page, workViewPage }
   await answerWith(page, 'unavailable');
   await page.reload();
   await workViewPage.waitForTaskList();
-  await expect(page.getByText('Opened without app lock')).toBeVisible();
+  const warning = page.getByText('Opened without app lock');
+  await expect(warning).toBeVisible();
+  // It stays until it is dismissed, also while the first view settles in.
+  await page.waitForTimeout(3000);
+  await expect(warning).toBeVisible();
+
+  await page.goto('/#/config?tab=0');
+  await page.reload();
+  await expect(page.getByRole('switch', { name: 'Unlock with Touch ID' })).toBeVisible();
+  await expect(warning).toBeVisible();
+  await page.goto('/#/project/INBOX_PROJECT/tasks');
+  await workViewPage.waitForTaskList();
+  await page.waitForTimeout(3000);
+  await expect(warning).toBeVisible();
+  await page.getByRole('button', { name: 'Dismiss' }).click();
+  await expect(warning).toBeHidden();
 });
