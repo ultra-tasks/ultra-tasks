@@ -153,13 +153,16 @@
 
   // Size primitives. Components set text through the six type roles below;
   // xs/2xl/3xl only survive in legacy rules and the global heading ramp.
-  --font-size-xs: 11px;
-  --font-size-sm: 12px;
-  --font-size-md: 14px; // base
-  --font-size-lg: 16px;
-  --font-size-xl: 18px;
-  --font-size-2xl: 22px;
-  --font-size-3xl: 28px;
+  // Settings → Appearance → Text size multiplies every one of them, and the
+  // line heights that go with them (see TEXT SIZES below).
+  --text-scale: 1;
+  --font-size-xs: calc(11px * var(--text-scale));
+  --font-size-sm: calc(12px * var(--text-scale));
+  --font-size-md: calc(14px * var(--text-scale)); // base
+  --font-size-lg: calc(16px * var(--text-scale));
+  --font-size-xl: calc(18px * var(--text-scale));
+  --font-size-2xl: calc(22px * var(--text-scale));
+  --font-size-3xl: calc(28px * var(--text-scale));
 
   // Font weights — 400 is the browser default, so only non-default weights
   // are declared.
@@ -187,16 +190,18 @@
   //   body-strong  task titles, button labels, values
   //   label        section and group labels (chrome around content)
   //   meta         tags, counts, hints, summary labels, badges
-  --type-title: var(--font-weight-semibold) var(--font-size-xl) / 24px
+  --type-title: var(--font-weight-semibold) var(--font-size-xl) /
+    calc(24px * var(--text-scale)) var(--font-primary-stack);
+  --type-heading: var(--font-weight-semibold) var(--font-size-lg) /
+    calc(24px * var(--text-scale)) var(--font-primary-stack);
+  --type-body: 400 var(--font-size-md) / calc(20px * var(--text-scale))
     var(--font-primary-stack);
-  --type-heading: var(--font-weight-semibold) var(--font-size-lg) / 24px
+  --type-body-strong: var(--font-weight-medium) var(--font-size-md) /
+    calc(20px * var(--text-scale)) var(--font-primary-stack);
+  --type-label: var(--font-weight-semibold) var(--font-size-sm) /
+    calc(16px * var(--text-scale)) var(--font-primary-stack);
+  --type-meta: 400 var(--font-size-sm) / calc(16px * var(--text-scale))
     var(--font-primary-stack);
-  --type-body: 400 var(--font-size-md) / 20px var(--font-primary-stack);
-  --type-body-strong: var(--font-weight-medium) var(--font-size-md) / 20px
-    var(--font-primary-stack);
-  --type-label: var(--font-weight-semibold) var(--font-size-sm) / 16px
-    var(--font-primary-stack);
-  --type-meta: 400 var(--font-size-sm) / 16px var(--font-primary-stack);
   --track-title: var(--letter-spacing-tight);
   --track-label: var(--letter-spacing-wide);
 
@@ -444,16 +449,16 @@
   // -----------------------------
   --planner-item-height: 42px;
   --planner-item-ico-size: 20px;
-  --planner-font-size: 14px;
-  --planner-font-size-mobile: 13px;
-  --planner-font-size-smaller: 11px;
-  --planner-font-size-smaller-mobile: 10px;
+  --planner-font-size: calc(14px * var(--text-scale));
+  --planner-font-size-mobile: calc(13px * var(--text-scale));
+  --planner-font-size-smaller: calc(11px * var(--text-scale));
+  --planner-font-size-smaller-mobile: calc(10px * var(--text-scale));
 
   // -----------------------------
   // Task Component
   // -----------------------------
   --task-first-line-min-height: var(--ctl-md);
-  --task-title-line-height: 20px; // 24 on touch
+  --task-title-line-height: calc(20px * var(--text-scale)); // 24 on touch
   // Width of a row's leading control slot (done-toggle, select ring, the repeat
   // icon on recurring-config rows) — shared so those rows' titles line up.
   --task-icon-size: var(--ctl-md);
@@ -577,11 +582,12 @@
     --ctl-sm: var(--ctl-md);
 
     // Body and task text 16/24 (14/20 on pointer devices), meta and labels 13/16.
-    --font-size-md: 16px;
-    --font-size-sm: 13px;
-    --type-body: 400 var(--font-size-md) / 24px var(--font-primary-stack);
-    --type-body-strong: var(--font-weight-medium) var(--font-size-md) / 24px
+    --font-size-md: calc(16px * var(--text-scale));
+    --font-size-sm: calc(13px * var(--text-scale));
+    --type-body: 400 var(--font-size-md) / calc(24px * var(--text-scale))
       var(--font-primary-stack);
+    --type-body-strong: var(--font-weight-medium) var(--font-size-md) /
+      calc(24px * var(--text-scale)) var(--font-primary-stack);
 
     // Control glyphs 24 (20 on pointer devices): the glyph still equals its box.
     --icon-md: 24px;
@@ -591,7 +597,7 @@
     // title-only row is 56 and one with a meta line 64.
     --task-first-line-min-height: var(--ctl-lg);
     --task-icon-size: var(--ctl-lg);
-    --task-title-line-height: 24px;
+    --task-title-line-height: calc(24px * var(--text-scale));
     --done-toggle-glyph-size: 24px;
 
     // Planner and Upcoming rows follow the same touch sizes (they were 13px
@@ -603,6 +609,19 @@
     --planner-font-size-smaller: var(--font-size-sm);
     --planner-font-size-smaller-mobile: var(--font-size-sm);
   }
+}
+
+// ===============================
+// TEXT SIZES
+// ===============================
+// Settings → Appearance → Text size (UltraTasksAppearanceService.textSize), an
+// attribute on <html> like the spacing level. Only text grows; icons, controls
+// and the grid stay. No attribute means Default.
+:root[data-text-size='large'] {
+  --text-scale: 1.15;
+}
+:root[data-text-size='larger'] {
+  --text-scale: 1.3;
 }
 
 // ===============================

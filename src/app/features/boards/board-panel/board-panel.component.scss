@@ -195,7 +195,7 @@ header {
 .time-badge {
   @include center;
   margin-top: 10px;
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
   z-index: 10;
   line-height: 1;
   text-align: center;
@@ -211,6 +211,6 @@ header {
   background: var(--bg-lighter);
 
   ::ng-deep span {
-    font-size: 10px;
+    font-size: calc(10px * var(--text-scale));
   }
 }

@@ -45,7 +45,7 @@ th {
 // Mobile responsiveness
 @include mq(xs, max) {
   table {
-    font-size: 0.875rem;
+    font-size: calc(0.875rem * var(--text-scale));
     width: 100%;
   }
 

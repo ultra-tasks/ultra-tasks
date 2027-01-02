@@ -8,6 +8,6 @@
   display: flex;
   gap: var(--s2);
   flex-wrap: wrap;
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale));
   margin-bottom: var(--s);
 }

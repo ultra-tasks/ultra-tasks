@@ -185,7 +185,7 @@ task-priority-indicator {
 
 .original-time-remaining {
   white-space: nowrap;
-  font-size: 10px;
+  font-size: calc(10px * var(--text-scale));
   margin-left: -6px;
 }
 

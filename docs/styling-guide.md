@@ -243,6 +243,16 @@ Text, icons and the `--s*` grid do not change.
 - A box that must stay a fixed size (the 56px nav rail's buttons, the week strip's
   days) uses the grid (`--s5`), not a control height.
 
+### Text size
+
+Settings → Appearance → Text size sets `data-text-size="large"` (1.15) or
+`"larger"` (1.3) on `<html>`, which only changes `--text-scale`. Every
+`--font-size-*` token, the type roles and the Material text tokens multiply by it.
+
+- Use the tokens or type roles. A literal text size or the line height that goes
+  with it needs `calc(13px * var(--text-scale))`; icons and emoji do not scale.
+- Calendar events keep their size: their boxes follow the Calendar's own zoom.
+
 ### Touch scale
 
 One `(pointer: coarse)` block in `_css-variables.scss` (plus the button and field
@@ -626,7 +636,7 @@ with the results.
 
 ## Glass surfaces
 
-With Glass appearance on (Settings → General → Appearance) the window reads as one
+With Glass appearance on (Settings → Appearance) the window reads as one
 pane of glass in three tiers. All values come from `_glass.scss` and the palette
 normaliser, never from component SCSS.
 
@@ -812,7 +822,7 @@ both together.
 - When migrating hardcoded durations, pick the nearest bucket; up to ~15% drift is acceptable.
 - Under touch intent (`body.isTouchPrimary`) the `-s` and `-m` durations are shorter.
 - **Ordinary view switches** fade and scale slightly (the new page settles in from 1.04, the old one leaves toward 1.02). The large "warp" is for the daily summary only. A phone, and a switch to or from a list of more than 40 rows, skip the transition ([Phone shell](#phone-shell)).
-- **Reduced motion:** animations are off when the in-app "Disable all animations" setting is on or the OS asks for reduced motion (`isAnimationDisabled`). The app follows the OS setting; it does not override it. New CSS animations need no extra work (`body.isDisableAnimations` zeroes them); JS timers that wait for an animation must use the same flag.
+- **Reduced motion:** animations are off when the in-app "Interface animations" setting is off or the OS asks for reduced motion (`isAnimationDisabled`). The app follows the OS setting; it does not override it. New CSS animations need no extra work (`body.isDisableAnimations` zeroes them); JS timers that wait for an animation must use the same flag.
 - Code that waits on a duration (the side nav's width collapse, the header's reveal pin) must be at least as long as the token it waits for; check those constants when you change a duration.
 
 ## Focus Ring

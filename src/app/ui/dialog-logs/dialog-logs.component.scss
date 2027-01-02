@@ -2,7 +2,7 @@
   margin-top: 0;
   margin-bottom: var(--s);
   opacity: 0.7;
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale));
 }
 
 .logs-textarea {
@@ -13,7 +13,7 @@
   box-sizing: border-box;
   padding: var(--s);
   font-family: var(--font-mono-stack);
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
   line-height: 1.4;
   border: 1px solid var(--separator-color);
   border-radius: 4px;

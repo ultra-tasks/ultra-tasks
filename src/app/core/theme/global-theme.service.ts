@@ -200,7 +200,7 @@ export class GlobalThemeService {
       });
       this._initHandlersForInitialBodyClasses();
       this._initGlass();
-      this._initDensity();
+      this._initDensityAndTextSize();
       this._initThemeWatchers();
 
       // Set up dark mode persistence effect
@@ -330,18 +330,17 @@ export class GlobalThemeService {
     }
   }
 
-  /** Spacing level: an attribute on <html>, where the scale's tokens live. */
-  private _initDensity(): void {
-    const applyDensity = (): void => {
-      const density = this._appearanceService.density();
-      if (density === 'default') {
-        this.document.documentElement.removeAttribute('data-density');
-      } else {
-        this.document.documentElement.setAttribute('data-density', density);
-      }
+  /** Spacing level and text size: attributes on <html>, where the scale lives. */
+  private _initDensityAndTextSize(): void {
+    const root = this.document.documentElement;
+    const setAttribute = (name: string, value: string): void =>
+      value === 'default' ? root.removeAttribute(name) : root.setAttribute(name, value);
+    const apply = (): void => {
+      setAttribute('data-density', this._appearanceService.density());
+      setAttribute('data-text-size', this._appearanceService.textSize());
     };
-    applyDensity();
-    effect(applyDensity);
+    apply();
+    effect(apply);
   }
 
   private _initThemeWatchers(): void {

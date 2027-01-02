@@ -1,7 +1,7 @@
 # Palette contract
 
 The app uses one layout with three editable colors: background, cards/panels,
-and accent. Settings → General → Appearance provides presets and a live preview.
+and accent. Settings → Appearance provides presets and a live preview.
 There is no CSS-theme selector or theme upload. The former CSS loader is no
 longer part of startup; Electron no longer watches or injects `styles.css`.
 Existing uploaded theme files and legacy configuration values are preserved,

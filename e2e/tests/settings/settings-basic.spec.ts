@@ -88,19 +88,20 @@ test('parts of one config save without undoing each other', async ({
   settingsPage,
 }) => {
   await workViewPage.waitForTaskList();
-  const animations = page.getByRole('switch', { name: 'Disable all animations' });
+  const animations = page.getByRole('switch', { name: 'Interface animations' });
   const quote = page.getByRole('switch', { name: 'Keep the quote on screen' });
 
   await settingsPage.openSettingsSection('interface');
-  await animations.click();
   await expect(animations).toBeChecked();
+  await animations.click();
+  await expect(animations).not.toBeChecked();
   await page.getByRole('button', { name: 'General', exact: true }).click();
   await quote.click();
   await expect(quote).toBeChecked();
 
   await page.reload();
   await settingsPage.openSettingsSection('interface');
-  await expect(animations).toBeChecked();
+  await expect(animations).not.toBeChecked();
   await page.getByRole('button', { name: 'General', exact: true }).click();
   await expect(quote).toBeChecked();
 });

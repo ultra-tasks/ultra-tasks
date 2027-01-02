@@ -15,6 +15,7 @@ import { GlobalThemeService } from '../global-theme.service';
 import { PaletteThemeService } from '../palette-theme.service';
 import {
   UiDensity,
+  UiTextSize,
   UltraTasksAppearanceService,
 } from '../ultra-tasks-appearance.service';
 import { normalizePalette } from '../palette-normalize.util';
@@ -44,6 +45,11 @@ export class ThemeSelectorComponent {
     { value: 'default', label: T.PS.REDESIGN.DENSITY_DEFAULT },
     { value: 'comfy', label: T.PS.REDESIGN.DENSITY_COMFY },
     { value: 'crowded', label: T.PS.REDESIGN.DENSITY_CROWDED },
+  ];
+  readonly textSizes: { value: UiTextSize; label: string }[] = [
+    { value: 'default', label: T.PS.REDESIGN.DENSITY_DEFAULT },
+    { value: 'large', label: T.PS.REDESIGN.TEXT_SIZE_LARGE },
+    { value: 'larger', label: T.PS.REDESIGN.TEXT_SIZE_LARGER },
   ];
   readonly mode = computed(() =>
     this.globalThemeService.isDarkTheme() ? 'dark' : 'light',

@@ -39,7 +39,7 @@
   right: 0;
   opacity: 1;
   line-height: 1;
-  font-size: 10px;
+  font-size: calc(10px * var(--text-scale));
   text-align: right;
 }
 

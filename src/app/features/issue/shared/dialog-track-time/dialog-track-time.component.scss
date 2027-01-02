@@ -6,7 +6,7 @@
 }
 
 .suffix-wrapper {
-  line-height: 24px;
+  line-height: calc(24px * var(--text-scale));
 
   button {
     width: 24px;

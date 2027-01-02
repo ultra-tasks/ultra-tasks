@@ -97,7 +97,7 @@ main {
 }
 
 .pomodoro-info-msg {
-  font-size: 20px;
+  font-size: calc(20px * var(--text-scale));
   margin-bottom: var(--s2);
 }
 

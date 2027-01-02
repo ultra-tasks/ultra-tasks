@@ -14,7 +14,7 @@
   position: absolute;
   right: calc(-1 * var(--s-half));
   bottom: calc(-1 * var(--s-half));
-  font-size: 14px;
+  font-size: calc(14px * var(--text-scale));
   width: 14px;
   height: 14px;
   color: var(--c-primary);

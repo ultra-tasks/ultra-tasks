@@ -27,8 +27,8 @@ export const MISC_SETTINGS_FORM_CFG: ConfigFormSection<MiscConfig> = {
     },
     {
       key: 'isHideNavTaskCount',
-      type: 'checkbox',
-      templateOptions: { label: T.GCF.MISC.IS_HIDE_NAV_TASK_COUNT },
+      type: 'slide-toggle',
+      templateOptions: { isInverted: true, label: T.GCF.MISC.SHOW_NAV_TASK_COUNT },
     },
     ...(IS_ELECTRON
       ? ([
@@ -136,9 +136,10 @@ export const MISC_SETTINGS_FORM_CFG: ConfigFormSection<MiscConfig> = {
     },
     {
       key: 'isDisableAnimations',
-      type: 'checkbox',
+      type: 'slide-toggle',
       templateOptions: {
-        label: T.GCF.MISC.IS_DISABLE_ANIMATIONS,
+        isInverted: true,
+        label: T.GCF.MISC.SHOW_ANIMATIONS,
       },
     },
     {
@@ -151,9 +152,10 @@ export const MISC_SETTINGS_FORM_CFG: ConfigFormSection<MiscConfig> = {
     },
     {
       key: 'isDisableCelebration',
-      type: 'checkbox',
+      type: 'slide-toggle',
       templateOptions: {
-        label: T.GCF.MISC.IS_DISABLE_CELEBRATION,
+        isInverted: true,
+        label: T.GCF.MISC.SHOW_CELEBRATION,
       },
     },
     {

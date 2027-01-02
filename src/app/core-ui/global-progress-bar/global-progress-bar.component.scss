@@ -30,7 +30,7 @@
   display: inline-block;
   pointer-events: none;
   padding: var(--s-quarter) 6px;
-  font-size: 10px;
+  font-size: calc(10px * var(--text-scale));
   line-height: 1;
   border-top-right-radius: var(--card-border-radius);
   background: var(--bg-lighter);

@@ -30,7 +30,7 @@
 
   p {
     margin: 0;
-    font-size: 16px;
+    font-size: calc(16px * var(--text-scale));
   }
 }
 
@@ -104,13 +104,13 @@
 }
 
 .image-id {
-  font-size: 14px;
+  font-size: calc(14px * var(--text-scale));
   font-weight: 500;
   @include truncateText();
 }
 
 .image-details {
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
   color: var(--text-color-muted);
   margin-top: var(--s-half);
 
