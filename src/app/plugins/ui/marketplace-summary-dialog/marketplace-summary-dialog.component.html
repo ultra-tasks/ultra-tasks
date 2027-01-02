@@ -10,8 +10,8 @@
         @for (item of reports(); track item.entry.id) {
           @let isSelected = item.entry.id === selected.entry.id;
           <button
-            class="report-option"
-            [matButton]="isSelected ? 'tonal' : 'outlined'"
+            class="report-option focus-ring"
+            [class.is-active]="isSelected"
             [attr.aria-pressed]="isSelected"
             type="button"
             (click)="selectReport(item.entry.id)"
