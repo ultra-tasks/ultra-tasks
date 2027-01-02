@@ -644,6 +644,10 @@ describe('PluginManagementComponent', () => {
       fixture.detectChanges();
       expect(component.resultCount()).toBe(0);
       expect(fixture.nativeElement.querySelector('.empty-state')).not.toBeNull();
+      // Discover has no type filter, so its hint must not mention types.
+      expect(fixture.nativeElement.querySelector('.empty-state p').textContent).toContain(
+        T.PLUGINS.BROWSER.TRY_SEARCH_DISCOVER,
+      );
       expect(fixture.nativeElement.querySelector('.catalog-pagination')).toBeNull();
     });
 

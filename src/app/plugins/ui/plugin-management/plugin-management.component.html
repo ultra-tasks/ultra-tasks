@@ -219,7 +219,14 @@
       <div class="empty-state">
         <mat-icon>search_off</mat-icon>
         <h2>{{ T.PLUGINS.BROWSER.NO_RESULTS | translate }}</h2>
-        <p>{{ T.PLUGINS.BROWSER.TRY_SEARCH | translate }}</p>
+        <p>
+          {{
+            (view() === 'discover'
+              ? T.PLUGINS.BROWSER.TRY_SEARCH_DISCOVER
+              : T.PLUGINS.BROWSER.TRY_SEARCH
+            ) | translate
+          }}
+        </p>
         @if (searchQuery() || typeFilter() !== 'all') {
           <button
             mat-button

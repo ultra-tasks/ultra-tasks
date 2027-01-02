@@ -4423,6 +4423,7 @@
       "RESULTS": "Results",
       "NO_RESULTS": "No matching plugins or integrations",
       "TRY_SEARCH": "Try another search or choose a different type.",
+      "TRY_SEARCH_DISCOVER": "Try another search.",
       "RESET_FILTERS": "Reset filters",
       "MANUAL_INSTALL": "Install from a ZIP file",
       "COMPATIBILITY": "Community listings come from the upstream plugin ecosystem; compatibility with Ultra Tasks is not verified. Themes and changes to the Ultra Tasks interface are not supported.",
