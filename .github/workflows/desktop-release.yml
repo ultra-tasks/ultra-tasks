@@ -15,6 +15,10 @@ on:
         type: choice
         options: [macos-15, macos-15-intel]
         default: macos-15
+      own_mac_label:
+        description: Only for a build on our own Mac. The one-time label that tools/mac-builder/build.sh made; it replaces the machine above.
+        type: string
+        default: ''
 permissions:
   contents: read
 env:
@@ -49,7 +53,7 @@ jobs:
       fail-fast: false
       matrix:
         # A dry run builds only the macOS packages.
-        include: ${{ fromJSON(format(inputs.dry_run && '[{{"os":"{0}","platform":"mac"}}]' || '[{{"os":"windows-latest","platform":"win"}},{{"os":"{0}","platform":"mac"}},{{"os":"ubuntu-latest","platform":"linux"}}]', inputs.mac_runner)) }}
+        include: ${{ fromJSON(format(inputs.dry_run && '[{{"os":"{0}","platform":"mac"}}]' || '[{{"os":"windows-latest","platform":"win"}},{{"os":"{0}","platform":"mac"}},{{"os":"ubuntu-latest","platform":"linux"}}]', inputs.own_mac_label || inputs.mac_runner)) }}
     runs-on: ${{ matrix.os }}
     # Three notarizations plus the DMG submissions can take a long time.
     timeout-minutes: ${{ matrix.platform == 'mac' && 90 || 40 }}

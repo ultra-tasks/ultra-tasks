@@ -155,6 +155,30 @@ uploads them as the `desktop-mac` artifact; it creates no tag or release.
 `electron-builder.desktop.yaml` keeps ad-hoc macOS signing for local builds, and
 its output carries an `-adhoc` suffix.
 
+#### Building on the maintainer's Mac
+
+GitHub's Macs are the normal route: `macos-15`, or `macos-15-intel` when no Apple
+silicon machine is free. If both are stuck, an Apple silicon Mac can take the Mac
+job of `desktop-release.yml` or the Apple silicon job of
+`tauri-release-candidate.yml`. Run `tools/mac-builder/setup.sh` once, then for
+example:
+
+```bash
+tools/mac-builder/build.sh desktop-release.yml main -f publish_release=false
+```
+
+It needs `gh` signed in as a repository admin, about 40 GB free, and the Mac awake
+with its lid open until the job ends. Each build runs in a fresh macOS virtual
+machine that is deleted afterwards, so it cannot touch the Mac's own files, such as
+an installed app's data. Re-running the job later needs a new build, because the
+machine is gone.
+
+The repository is public, so a pull request can request any machine whose label it
+knows. The script therefore registers a one-job machine only while it runs, with a
+random label that is visible to admins only until our own job claims it. Never
+register a permanent runner for this repository, and never give one a guessable
+label such as `self-hosted`.
+
 The package name (`ultra-tasks`) supplies the independent default data directory;
 existing Super Productivity data is imported explicitly from a backup.
 
