@@ -1,14 +1,15 @@
 {
   "CFG": {
     "HOST": "Vert (f.eks.: https://try.gitea.io)",
-    "TOKEN": "Access Token",
+    "TOKEN": "Tilgangstoken",
     "REPO_FULL_NAME": "Brukernavn eller organisasjonsnavn/prosjekt",
     "SCOPE": "Omfang",
     "SCOPE_ALL": "Alle",
     "SCOPE_CREATED": "Laget av meg",
     "SCOPE_ASSIGNED": "Tildelt til meg",
-    "FILTER_LABELS": "Filter by labels (optional)",
-    "EXCLUDE_LABELS": "Exclude labels (optional)",
+    "FILTER_LABELS": "Filtrer etter etiketter (valgfritt)",
+    "EXCLUDE_LABELS": "Ekskluder etiketter (valgfritt)",
+    "INCLUDE_PULL_REQUESTS": "Ta med pull requests (søk og backlog returnerer PR-er sammen med saker)",
     "HOW_TO_GET_TOKEN": "Hvordan får man et token?"
   },
   "DISPLAY": {
@@ -18,5 +19,5 @@
     "LABELS": "Etiketter",
     "DESCRIPTION": "Beskrivelse"
   },
-  "FORM_HELP": "<p>Her kan du konfigurere SuperProductivity til å liste åpne Gitea-problemer for et spesifikt repository i opprettingspanelet for oppgaver i den daglige planleggingsvisningen. De vil bli listet som forslag og vil gi en lenke til problemet samt mer informasjon om det.</p> <p>I tillegg kan du automatisk legge til og importere alle åpne problemer.</p><p>For å komme forbi bruksgrensene og få tilgang kan du gi et tilgangstoken."
+  "FORM_HELP": "<p>Her kan du konfigurere Ultra Tasks til å vise åpne Gitea-saker for et bestemt repository i panelet for å opprette oppgaver i den daglige planleggingsvisningen. De vises som forslag med en lenke til saken og mer informasjon om den.</p><p>I tillegg kan du automatisk legge til og importere alle åpne saker.</p><p>For å komme forbi bruksgrensene og få tilgang kan du oppgi et tilgangstoken."
 }

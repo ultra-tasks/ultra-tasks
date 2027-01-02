@@ -1,14 +1,24 @@
 {
   "CFG": {
-    "API_KEY": "Trello API key",
-    "API_KEY_DESC": "Insert the Trello API key here.",
-    "TOKEN": "Trello API token",
-    "TOKEN_DESC": "Insert the Trello API token here.",
-    "BOARD": "Trello board",
-    "BOARD_DESC": "Select the board to search and import cards from. Enter your API key and token first, then the list loads.",
-    "FILTER_USERNAME": "Filter by Trello username",
-    "FILTER_USERNAME_DESC": "If provided, only imports cards assigned to this Trello username.",
-    "HOW_TO_GET_TOKEN": "چگونه یک توکن دریافت کنیم؟"
+    "API_KEY": "کلید API در Trello",
+    "API_KEY_DESC": "کلید API در Trello را اینجا وارد کنید.",
+    "TOKEN": "توکن API در Trello",
+    "TOKEN_DESC": "توکن API در Trello را اینجا وارد کنید.",
+    "BOARD": "تابلوی Trello",
+    "BOARD_DESC": "وارد شوید، یا کلید API و توکن را وارد و گزینه‌ها را بارگیری کنید؛ سپس تخته‌ای را که کارت‌ها در آن جستجو و از آن وارد می‌شوند انتخاب کنید.",
+    "FILTER_USERNAME": "فیلتر بر اساس نام کاربری Trello",
+    "FILTER_USERNAME_DESC": "اگر وارد شود، فقط کارت‌های واگذارشده به این نام کاربری Trello وارد می‌شوند.",
+    "DEFAULT_LIST_ID": "فهرست پیش‌فرض Trello",
+    "DEFAULT_LIST_ID_DESC": "فهرستی را انتخاب کنید که کارت‌های خودکار Trello به آن اضافه می‌شوند. اگر تعیین نشود، نخستین فهرست باز تابلو به کار می‌رود. برای پر شدن این منو، یک تابلو انتخاب کنید و روی «بارگیری دوباره گزینه‌ها» کلیک کنید.",
+    "HOW_TO_GET_TOKEN": "چگونه یک توکن دریافت کنیم؟",
+    "MOVE_TO_DONE_LIST": "تکمیل کارت‌ها با انتقال به فهرست انجام‌شده",
+    "DONE_LIST": "فهرست انجام‌شده",
+    "COMPLETION_PREVIEW": "پیش‌نمایش: با تکمیل وظیفه، کارت آن بدون بایگانی شدن به فهرست انجام‌شده منتقل می‌شود. با بازگشایی، به فهرست پیش‌فرض منتقل و از بایگانی خارج می‌شود. دو فهرست متفاوت در این تابلو انتخاب کنید. تغییرات فقط برای فیلدهایی فرستاده می‌شوند که جهت همگام‌سازی‌شان اجازهٔ نوشتن در منبع را می‌دهد."
+  },
+  "ERRORS": {
+    "DEFAULT_LIST_ID_REQUIRED": "در تابلوی انتخاب‌شدهٔ Trello فهرست بازی برای ساختن کارت پیدا نشد.",
+    "COMPLETION_LISTS_REQUIRED": "پیش از همگام‌سازی تکمیل، در تابلوی انتخاب‌شده فهرست‌های باز متفاوتی برای پیش‌فرض و انجام‌شده انتخاب کنید.",
+    "WRONG_BOARD": "این کارت به تابلوی Trello دیگری تعلق دارد. تغییری فرستاده نشد."
   },
   "DISPLAY": {
     "SUMMARY": "خلاصه",
@@ -19,5 +29,5 @@
     "ATTACHMENTS": "پیوست",
     "DESCRIPTION": "توضیحات"
   },
-  "FORM_HELP": "<p>Configure Super Productivity to list and import cards from a Trello board in the task creation panel. Generate an API key and token at <a href=\"https://trello.com/power-ups/admin\">trello.com/power-ups/admin</a>, then load and select your board. See the <a href=\"https://developer.atlassian.com/cloud/trello/guides/rest-api/api-introduction/\">Trello REST API docs</a> for details.</p>"
+  "FORM_HELP": "<p>برای انتخاب تختهٔ Trello خود وارد شوید، یا از کلید API و توکن دریافتی از <a href=\"https://trello.com/power-ups/admin\">trello.com/power-ups/admin</a> استفاده کنید. پس از انتخاب تخته، گزینه‌ها را دوباره بارگیری کنید تا بتوانید فهرست‌های آن را انتخاب کنید. برای جزئیات، <a href=\"https://developer.atlassian.com/cloud/trello/guides/rest-api/api-introduction/\">مستندات REST API ترلو</a> را ببینید.</p>"
 }

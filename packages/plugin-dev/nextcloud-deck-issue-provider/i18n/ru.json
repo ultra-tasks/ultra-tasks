@@ -3,11 +3,12 @@
     "BASE_URL": "Базовый URL Nextcloud",
     "USERNAME": "Имя пользователя Nextcloud",
     "PASSWORD": "Пароль приложения Nextcloud",
-    "BOARD": "Board",
-    "IMPORT_STACKS": "Import from stacks (leave empty for all)",
-    "DONE_STACK": "Done stack (cards are moved here on completion)",
-    "STACKS_DESC": "Select a board first, then use the load button to list its stacks.",
-    "NONE": "None",
+    "HOW_TO_GET_TOKEN": "Как создать пароль приложения (Настройки → Безопасность)",
+    "BOARD": "Доска",
+    "IMPORT_STACKS": "Импортировать из списков (оставьте пустым для всех)",
+    "DONE_STACK": "Список готовых (сюда перемещаются выполненные карточки)",
+    "STACKS_DESC": "Сначала выберите доску, затем нажмите кнопку загрузки, чтобы показать её списки.",
+    "NONE": "Нет",
     "FILTER_BY_ASSIGNEE": "Импортировать только карточки, назначенные мне",
     "TITLE_TEMPLATE": "Шаблон заголовка задачи",
     "TITLE_TEMPLATE_DESC": "Переменные: {CARD_TITLE}, {BOARD}, {COLUMN}, {ID}, {LABELS}. Пример: [{BOARD}: {COLUMN}] {CARD_TITLE}. Оставьте пустым для использования только названия карточки."
@@ -21,8 +22,8 @@
     "LABELS": "Метки"
   },
   "ERRORS": {
-    "NO_BOARD": "Nextcloud Deck: No board selected",
-    "CARD_NOT_FOUND": "Nextcloud Deck: Card not found on the selected board"
+    "NO_BOARD": "Nextcloud Deck: доска не выбрана",
+    "CARD_NOT_FOUND": "Nextcloud Deck: карточка не найдена на выбранной доске"
   },
   "FORM_HELP": "Настройте интеграцию с Nextcloud Deck для импорта карточек как задач. Используйте пароль приложения для аутентификации."
 }

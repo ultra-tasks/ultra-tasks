@@ -1,0 +1,28 @@
+{
+  "CFG": {
+    "REPO": "Kho (owner/repo)",
+    "TOKEN": "Token truy cập cá nhân (bắt buộc với kho riêng tư/không bắt buộc với kho công khai)",
+    "API_BASE_URL": "URL cơ sở của GitHub API (mặc định: https://api.github.com)",
+    "FILTER_USERNAME": "Lọc tên người dùng (bỏ qua bình luận của chính bạn khi phát hiện cập nhật)",
+    "BACKLOG_QUERY": "Truy vấn tồn đọng (mặc định: \"sort:updated state:open assignee:@me\" khi có token, nếu không thì \"sort:updated state:open\" — khi không có token, tất cả sự cố đang mở đều được nhập, không chỉ của bạn)",
+    "INCLUDE_PULL_REQUESTS": "Bao gồm pull request (tìm kiếm và tồn đọng trả về cả PR cùng với sự cố)",
+    "HOW_TO_GET_TOKEN": "Cách lấy token"
+  },
+  "DISPLAY": {
+    "SUMMARY": "Tóm tắt",
+    "STATE": "Trạng thái",
+    "ASSIGNEE": "Người được giao",
+    "LABELS": "Nhãn",
+    "MILESTONE": "Cột mốc",
+    "CREATOR": "Người tạo",
+    "DESCRIPTION": "Mô tả"
+  },
+  "FORM_HELP": "<p>Tại đây bạn có thể cấu hình Ultra Tasks để liệt kê các sự cố GitHub đang mở của một kho cụ thể trong bảng tạo công việc ở chế độ xem lập kế hoạch ngày. Chúng sẽ được liệt kê dưới dạng gợi ý, kèm liên kết đến sự cố và thông tin chi tiết hơn.</p> <p>Ngoài ra, bạn có thể tự động nhập tất cả sự cố đang mở.</p><p>Để vượt qua giới hạn sử dụng và để truy cập, bạn có thể cung cấp token truy cập. <a href='https://docs.github.com/en/free-pro-team@latest/developers/apps/scopes-for-oauth-apps'>Xem thêm thông tin về các phạm vi của token tại đây</a>.",
+  "ERRORS": {
+    "LABEL_MUST_EXIST": "Hãy tạo nhãn trong kho GitHub trước khi đồng bộ nhãn từ Ultra Tasks.",
+    "CONFIG_ERROR": "GitHub: Lỗi khi ánh xạ dữ liệu. Tên kho của bạn có đúng không?",
+    "ERR_UNKNOWN": "GitHub: Lỗi không xác định {{statusCode}} {{errorMsg}}. Đã vượt giới hạn tần suất API?",
+    "TOKEN_REQUIRED": "GitHub: Cần token truy cập cá nhân để tạo hoặc cập nhật sự cố. Vui lòng thêm token trong cài đặt nhà cung cấp sự cố.",
+    "INSUFFICIENT_PERMISSIONS": "GitHub: Token của bạn có thể không đủ quyền. Token kiểu cổ điển cần phạm vi \"repo\"; token chi tiết cần \"Issues: Read and write\". Cũng có thể kho không tồn tại hoặc đã tắt sự cố."
+  }
+}

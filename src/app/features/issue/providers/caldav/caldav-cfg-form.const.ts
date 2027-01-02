@@ -111,8 +111,7 @@ export const CALDAV_CONFIG_FORM: LimitedFormlyFieldConfig<IssueProviderCaldav>[]
 
   {
     type: 'collapsible',
-    // todo translate
-    props: { label: 'Advanced Config' },
+    props: { label: T.G.ADVANCED_CFG },
     fieldGroup: [
       ...ISSUE_PROVIDER_COMMON_FORM_FIELDS,
       {

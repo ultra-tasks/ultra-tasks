@@ -1,0 +1,17 @@
+{
+  "CFG": {
+    "API_KEY": "API-sleutel",
+    "TEAM_ID": "Team (nodig om issues aan te maken)",
+    "PROJECT_ID": "Project (optioneel)",
+    "HOW_TO_GET_TOKEN": "Je API-sleutel ophalen"
+  },
+  "DISPLAY": {
+    "SUMMARY": "Samenvatting",
+    "STATE": "Status",
+    "PRIORITY": "Prioriteit",
+    "ASSIGNEE": "Toegewezen aan",
+    "LABELS": "Labels",
+    "DESCRIPTION": "Beschrijving"
+  },
+  "FORM_HELP": "<p>Stel Ultra Tasks in om de aan jou toegewezen Linear-issues te tonen en te importeren in het paneel voor het aanmaken van taken. Ze verschijnen als suggesties met een link naar de issue en meer informatie erover.</p>"
+}

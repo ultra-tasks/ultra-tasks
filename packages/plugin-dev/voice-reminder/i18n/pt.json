@@ -1,0 +1,18 @@
+{
+  "SETTINGS": {
+    "TITLE": "Definições do lembrete de voz",
+    "ENABLE": "Ativar lembrete de voz",
+    "TEXT_LABEL": "Texto (use ${currentTaskTitle} para o nome da tarefa)",
+    "INTERVAL_LABEL": "Intervalo (segundos)",
+    "VOLUME_LABEL": "Volume",
+    "VOICE_LABEL": "Voz",
+    "VOICE_DEFAULT": "-- Predefinida --",
+    "TEST": "Testar",
+    "SAVE": "Guardar",
+    "CANCEL": "Cancelar",
+    "SAVED_MSG": "Definições do lembrete de voz guardadas",
+    "TEST_NO_TEXT": "Nenhum texto configurado para o lembrete de voz",
+    "TEST_PLACEHOLDER": "título da tarefa atual",
+    "DESCRIPTION": "Repete a frase configurada em intervalos regulares enquanto regista o tempo de uma tarefa."
+  }
+}

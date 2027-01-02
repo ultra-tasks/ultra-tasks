@@ -1,0 +1,17 @@
+{
+  "CFG": {
+    "API_KEY": "Chiave API",
+    "TEAM_ID": "Team (necessario per creare issue)",
+    "PROJECT_ID": "Progetto (facoltativo)",
+    "HOW_TO_GET_TOKEN": "Ottieni la tua chiave API"
+  },
+  "DISPLAY": {
+    "SUMMARY": "Riepilogo",
+    "STATE": "Stato",
+    "PRIORITY": "Priorità",
+    "ASSIGNEE": "Assegnatario",
+    "LABELS": "Etichette",
+    "DESCRIPTION": "Descrizione"
+  },
+  "FORM_HELP": "<p>Configura Ultra Tasks per elencare e importare le issue Linear assegnate a te nel pannello di creazione attività. Verranno mostrate come suggerimenti con un link all'issue e ulteriori informazioni.</p>"
+}

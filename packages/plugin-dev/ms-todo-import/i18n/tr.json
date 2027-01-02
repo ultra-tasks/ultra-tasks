@@ -1,0 +1,71 @@
+{
+  "TITLE": {
+    "IMPORT": "Microsoft To Do'dan içe aktar",
+    "PREVIEW": "İçe aktarma önizlemesi",
+    "IMPORTING": "İçe aktarılıyor…",
+    "FINISHED": "İçe aktarma tamamlandı",
+    "INCOMPLETE": "İçe aktarma tamamlanmadı"
+  },
+  "SIGN_IN": {
+    "INTRO": "Microsoft To Do'daki açık listelerinizi, görevlerinizi, adımlarınızı, notlarınızı, bitiş tarihlerinizi, hatırlatıcılarınızı ve tekrarlarınızı Ultra Tasks'a getirir. İçe aktarma yalnızca veri ekler — Ultra Tasks'taki hiçbir şey değiştirilmez veya kaldırılmaz.",
+    "HELP": "Microsoft ile bir tarayıcı penceresinde oturum açarsınız. İçe aktarma yalnızca görevlerinizi okuma izni ister; erişim bu içe aktarma için kullanılır ve sonra unutulur.",
+    "LOADING": "Microsoft To Do verileriniz yükleniyor…",
+    "NO_LISTS": "Bu Microsoft hesabı için liste bulunamadı.",
+    "NOT_CONFIGURED": "Bu derlemede Microsoft oturumu açma yapılandırılmamış.",
+    "LEGAL": "Microsoft, siz Microsoft hesabınızdan iptal edene kadar izninizi saklar. Microsoft ile bağlantılı değildir ve Microsoft tarafından onaylanmamıştır; Microsoft bu içe aktarma için hiçbir garanti vermez ve sorumluluk kabul etmez.",
+    "PRIVACY_LINK": "Gizlilik ayrıntıları"
+  },
+  "ERROR": {
+    "LOAD_FAILED": "Microsoft To Do verileri yüklenemedi: {{error}} — yeniden oturum açmayı deneyin ve bağlantınızı denetleyin.",
+    "IMPORT_FAILED": "İçe aktarma başarısız oldu: {{error}}",
+    "IMPORT_STOPPED": "İçe aktarma “{{project}}” projesinde durdu: {{error}}. Bu proje yalnızca kısmen oluşturuldu — yeniden çalıştırmadan önce “{{project}}” projesini silin, ardından onu ve kalan listeleri yeniden seçin."
+  },
+  "BUTTON": {
+    "SIGN_IN": "Microsoft ile oturum aç",
+    "IMPORT": "İçe aktar",
+    "BACK": "Geri"
+  },
+  "PREVIEW": {
+    "INTRO": "Bu işlem yeni projeler ekler ve mevcut görevlerinizi korur. Aynı listeyi yeniden içe aktarmak yinelenen kopyalar oluşturur.",
+    "CHOOSE_PROJECTS": "İçe aktarılacak listeler",
+    "LISTS": "Listeler: {{count}}",
+    "TASKS": "Görevler: {{count}}",
+    "STEPS": "Adımlar: {{count}}",
+    "ALREADY_EXISTS": "Bu adda bir proje zaten var. Önceki bir içe aktarmadan kalmış olabilir.",
+    "TAG_IMPORTANT": "Önemli görevleri etiketle",
+    "TAG_IMPORTANT_HELP": "Yıldızlı görevlere “important” etiketi eklenir.",
+    "SELECT_PROJECT": "İçe aktarmak için en az bir liste seçin."
+  },
+  "LOSS": {
+    "HEADING": "Aktarılmayanlar",
+    "RECURRING": "Ultra Tasks'ın ifade edemediği tekrarlar (kural görev notlarına yazılır): {{count}}.",
+    "REMINDERS": "İçe aktarılmayan hatırlatıcılar (geçmiş, desteklenmeyen saat dilimi, yinelenen görev veya bitiş tarihinden farklı gün): {{count}}.",
+    "ATTACHMENTS": "Dosyaları olmadan içe aktarılan, dosya ekli görevler: {{count}}.",
+    "TRUNCATED_FIELDS": "Güvenli içe aktarma sınırlarına göre kısaltılan olağan dışı uzun değerler: {{count}}.",
+    "ALWAYS": "Tamamlanan görevler, Günüm ve bağlantılı e-postalar veya dosyalar."
+  },
+  "IMPORT": {
+    "STARTING": "Başlatılıyor…",
+    "PHASE_PROJECT": "proje oluşturuluyor",
+    "PHASE_TASKS": "görevler oluşturuluyor",
+    "PHASE_DETAILS": "tarihler, hatırlatıcılar, etiketler ve tekrarlar uygulanıyor {{current}}/{{total}}",
+    "PROGRESS": "Liste {{current}}/{{total}}: {{title}} — {{detail}}"
+  },
+  "SUMMARY": {
+    "PROJECTS": "İçe aktarılan projeler",
+    "TASKS": "Görevler: {{landed}}/{{planned}}",
+    "STEPS": "Adımlar: {{landed}}/{{planned}}",
+    "SHORTFALL": "Bazı öğeler aktarılamadı. Lütfen bu projeyi denetleyin.",
+    "UNVERIFIED": "İçe aktarılan sayılar doğrulanamadı — yukarıdaki sayılar, aktarılan görevler için bile 0 gösterebilir.",
+    "REPEATS_FAILED": "Tekrarı ayarlanamayan yinelenen görevler (kural görev notlarına yazılır): {{count}}.",
+    "CREATED_TAGS": "Oluşturulan etiketler: {{tags}}",
+    "SNACK_FINISHED": "Microsoft To Do içe aktarımı tamamlandı",
+    "OPEN_PROJECT": "“{{title}}” projesini aç",
+    "UNDO": "Burada önceden bulunan hiçbir şey değişmedi. İçe aktarmayı geri almak için oluşturduğu projeleri silin."
+  },
+  "PARSE": {
+    "UNTITLED_LIST": "Adsız liste",
+    "UNTITLED_TASK": "Adsız görev",
+    "REPEATS": "Tekrar: {{rule}}"
+  }
+}

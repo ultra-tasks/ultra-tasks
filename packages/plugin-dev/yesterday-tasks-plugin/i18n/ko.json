@@ -1,0 +1,19 @@
+{
+  "PLUGIN": {
+    "NAME": "어제의 작업",
+    "DESCRIPTION": "어제 진행한 모든 작업과 각 작업의 소요 시간을 표시합니다."
+  },
+  "SHORTCUT": {
+    "SHOW_YESTERDAY_TASKS": "어제의 작업 표시"
+  },
+  "DATE": {
+    "YESTERDAY": "어제",
+    "DAYS_AGO": "{{count}}일 전"
+  },
+  "MESSAGES": {
+    "LOADING_TASKS": "작업 불러오는 중...",
+    "NO_RECENT_TASKS_FOUND": "최근 작업이 없습니다",
+    "NO_TASKS_LAST_30_DAYS": "지난 30일 동안 추적한 작업이 없습니다.",
+    "ERROR_LOADING_TASKS": "작업을 불러오는 중 오류가 발생했습니다. 다시 시도하세요."
+  }
+}

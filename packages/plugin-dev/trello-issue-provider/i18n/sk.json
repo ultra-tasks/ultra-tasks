@@ -1,14 +1,24 @@
 {
   "CFG": {
-    "API_KEY": "Trello API key",
-    "API_KEY_DESC": "Insert the Trello API key here.",
-    "TOKEN": "Trello API token",
-    "TOKEN_DESC": "Insert the Trello API token here.",
-    "BOARD": "Trello board",
-    "BOARD_DESC": "Select the board to search and import cards from. Enter your API key and token first, then the list loads.",
-    "FILTER_USERNAME": "Filter by Trello username",
-    "FILTER_USERNAME_DESC": "If provided, only imports cards assigned to this Trello username.",
-    "HOW_TO_GET_TOKEN": "Ako získať token?"
+    "API_KEY": "Kľúč API Trello",
+    "API_KEY_DESC": "Sem vložte kľúč API Trello.",
+    "TOKEN": "Token API Trello",
+    "TOKEN_DESC": "Sem vložte token API Trello.",
+    "BOARD": "Tabuľa Trello",
+    "BOARD_DESC": "Prihláste sa, alebo zadajte kľúč API a token a načítajte možnosti. Potom vyberte nástenku, z ktorej sa majú karty vyhľadávať a importovať.",
+    "FILTER_USERNAME": "Filtrovať podľa používateľského mena Trello",
+    "FILTER_USERNAME_DESC": "Ak je vyplnené, importujú sa iba karty priradené tomuto používateľovi Trello.",
+    "DEFAULT_LIST_ID": "Predvolený zoznam Trello",
+    "DEFAULT_LIST_ID_DESC": "Vyberte zoznam, do ktorého sa budú pridávať automaticky vytvorené karty Trello. Ak nie je nastavený, použije sa prvý otvorený zoznam na tabuli. Ak chcete naplniť tento rozbaľovací zoznam, vyberte tabuľu a kliknite na „Znova načítať možnosti“.",
+    "HOW_TO_GET_TOKEN": "Ako získať token?",
+    "MOVE_TO_DONE_LIST": "Dokončovať karty presunom do zoznamu Hotovo",
+    "DONE_LIST": "Zoznam Hotovo",
+    "COMPLETION_PREVIEW": "Náhľad: dokončením úlohy sa jej karta presunie do zoznamu Hotovo bez archivácie. Opätovným otvorením sa presunie do predvoleného zoznamu a zruší sa jej archivácia. Vyberte dva rôzne zoznamy na tejto tabuli. Zmeny sa odosielajú iba pri poliach, ktorých smer synchronizácie povoľuje spätný zápis."
+  },
+  "ERRORS": {
+    "DEFAULT_LIST_ID_REQUIRED": "Na vybranej tabuli Trello sa nenašiel žiadny otvorený zoznam na vytváranie kariet.",
+    "COMPLETION_LISTS_REQUIRED": "Pred synchronizáciou dokončenia vyberte na zvolenej tabuli dva rôzne otvorené zoznamy: predvolený a Hotovo.",
+    "WRONG_BOARD": "Táto karta patrí k inej tabuli Trello. Žiadna zmena sa neodoslala."
   },
   "DISPLAY": {
     "SUMMARY": "Zhrnutie",
@@ -19,5 +29,5 @@
     "ATTACHMENTS": "Prílohy",
     "DESCRIPTION": "Popis"
   },
-  "FORM_HELP": "<p>Configure Super Productivity to list and import cards from a Trello board in the task creation panel. Generate an API key and token at <a href=\"https://trello.com/power-ups/admin\">trello.com/power-ups/admin</a>, then load and select your board. See the <a href=\"https://developer.atlassian.com/cloud/trello/guides/rest-api/api-introduction/\">Trello REST API docs</a> for details.</p>"
+  "FORM_HELP": "<p>Prihláste sa a vyberte svoju nástenku Trello, alebo použite kľúč API a token zo stránky <a href=\"https://trello.com/power-ups/admin\">trello.com/power-ups/admin</a>. Po výbere nástenky načítajte možnosti znova, aby ste mohli vybrať jej zoznamy. Podrobnosti nájdete v <a href=\"https://developer.atlassian.com/cloud/trello/guides/rest-api/api-introduction/\">dokumentácii k REST API Trella</a>.</p>"
 }

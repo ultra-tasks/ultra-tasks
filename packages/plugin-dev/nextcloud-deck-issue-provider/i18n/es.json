@@ -3,11 +3,12 @@
     "BASE_URL": "URL base de Nextcloud",
     "USERNAME": "Su nombre de usuario de Nextcloud",
     "PASSWORD": "Su contraseña de aplicación de Nextcloud",
-    "BOARD": "Board",
-    "IMPORT_STACKS": "Import from stacks (leave empty for all)",
-    "DONE_STACK": "Done stack (cards are moved here on completion)",
-    "STACKS_DESC": "Select a board first, then use the load button to list its stacks.",
-    "NONE": "None",
+    "HOW_TO_GET_TOKEN": "Cómo crear una contraseña de aplicación (Ajustes → Seguridad)",
+    "BOARD": "Tablero",
+    "IMPORT_STACKS": "Importar desde pilas (déjalo vacío para todas)",
+    "DONE_STACK": "Pila de hechas (las tarjetas se mueven aquí al completarlas)",
+    "STACKS_DESC": "Selecciona primero un tablero y usa el botón de carga para ver sus pilas.",
+    "NONE": "Ninguna",
     "FILTER_BY_ASSIGNEE": "Solo importar tarjetas asignadas a mí",
     "TITLE_TEMPLATE": "Plantilla de título de tarea",
     "TITLE_TEMPLATE_DESC": "Variables: {CARD_TITLE}, {BOARD}, {COLUMN}, {ID}, {LABELS}. Ejemplo: [{BOARD}: {COLUMN}] {CARD_TITLE}. Dejar vacío para solo el título de la tarjeta."
@@ -21,8 +22,8 @@
     "LABELS": "Etiquetas"
   },
   "ERRORS": {
-    "NO_BOARD": "Nextcloud Deck: No board selected",
-    "CARD_NOT_FOUND": "Nextcloud Deck: Card not found on the selected board"
+    "NO_BOARD": "Nextcloud Deck: no hay ningún tablero seleccionado",
+    "CARD_NOT_FOUND": "Nextcloud Deck: no se encontró la tarjeta en el tablero seleccionado"
   },
   "FORM_HELP": "Configure su integración de Nextcloud Deck para importar tarjetas como tareas. Use una contraseña de aplicación para la autenticación."
 }

@@ -2,8 +2,9 @@
   "CFG": {
     "HOST": "Isäntä (esim.: https://redmine.org)",
     "API_KEY": "API-käyttöavain",
+    "HOW_TO_GET_TOKEN": "Näin löydät API-avaimesi (My account → API access key)",
     "PROJECT_ID": "Projektin tunniste",
-    "PROJECT_ID_DESC": "Löytyy osana URL-osoitetta, kun katsot projektia selaimessa.",
+    "PROJECT_ID_DESC": "Löytyy osana URL-osoitetta, kun katsot projektia selaimessa. Jätä tyhjäksi, jos haluat hakea koko Redmine-instanssista.",
     "SCOPE": "Laajuus",
     "SCOPE_ALL": "Kaikki",
     "SCOPE_CREATED": "Minun luomat",
@@ -29,5 +30,5 @@
     "TIME_SPENT": "Käytetty aika",
     "DESCRIPTION": "Kuvaus"
   },
-  "FORM_HELP": "<p>Tässä voit määrittää SuperProductivityn listamaan avoimet Redmine-ongelmat (joko verkkoversio tai itse isännöity instanssi) tietystä projektista tehtävänluontipaneelissa päivittäisessä suunnittelinäkymässä. Ne listataan ehdotuksina ja tarjoavat linkin ongelmaan sekä lisätietoja siitä.</p><p>Lisäksi voit automaattisesti tuoda kaikki avoimet ongelmat.</p>"
+  "FORM_HELP": "<p>Tässä voit määrittää Ultra Tasksin näyttämään tietyn projektin avoimet Redmine-ongelmat (joko verkkoversiosta tai itse ylläpidetystä instanssista) päivittäisen suunnittelunäkymän tehtävänluontipaneelissa. Ne näytetään ehdotuksina, joissa on linkki ongelmaan ja lisätietoja siitä.</p><p>Lisäksi voit tuoda kaikki avoimet ongelmat automaattisesti.</p>"
 }

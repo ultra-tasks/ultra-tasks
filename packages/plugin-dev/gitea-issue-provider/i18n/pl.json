@@ -9,6 +9,7 @@
     "SCOPE_ASSIGNED": "Przydzielony do mnie",
     "FILTER_LABELS": "Filtruj według etykiet (opcjonalnie)",
     "EXCLUDE_LABELS": "Wyklucz etykiety (opcjonalnie)",
+    "INCLUDE_PULL_REQUESTS": "Uwzględnij pull requesty (wyszukiwanie i rejestr zadań zwracają PR-y razem ze zgłoszeniami)",
     "HOW_TO_GET_TOKEN": "Jak zdobyć token?"
   },
   "DISPLAY": {
@@ -18,5 +19,5 @@
     "LABELS": "Etykiety",
     "DESCRIPTION": "Opis"
   },
-  "FORM_HELP": "<p>Tutaj można skonfigurować SuperProductivity tak, aby wyświetlał listę otwartych zgłoszeń Gitea dla określonego repozytorium w panelu tworzenia zadań w widoku planowania dziennego. Będą one wyświetlane jako sugestie i będą zawierać link do zgłoszenia oraz więcej informacji na jego temat.</p> <p>Ponadto możesz automatycznie dodawać i importować wszystkie otwarte zgłoszenia.</p><p>Aby ominąć limity użytkowania i uzyskać dostęp, możesz podać token dostępu."
+  "FORM_HELP": "<p>Tutaj możesz skonfigurować Ultra Tasks tak, aby wyświetlał listę otwartych zgłoszeń Gitea dla określonego repozytorium w panelu tworzenia zadań w widoku planowania dziennego. Będą one wyświetlane jako sugestie i będą zawierać link do zgłoszenia oraz więcej informacji na jego temat.</p><p>Ponadto możesz automatycznie dodawać i importować wszystkie otwarte zgłoszenia.</p><p>Aby ominąć limity użytkowania i uzyskać dostęp, możesz podać token dostępu."
 }

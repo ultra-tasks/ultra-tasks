@@ -1,0 +1,19 @@
+{
+  "PLUGIN": {
+    "NAME": "Sarcinile de ieri",
+    "DESCRIPTION": "Arată toate sarcinile la care ai lucrat ieri, cu timpul petrecut pentru fiecare."
+  },
+  "SHORTCUT": {
+    "SHOW_YESTERDAY_TASKS": "Arată sarcinile de ieri"
+  },
+  "DATE": {
+    "YESTERDAY": "Ieri",
+    "DAYS_AGO": "cu {{count}} zile în urmă"
+  },
+  "MESSAGES": {
+    "LOADING_TASKS": "Se încarcă sarcinile...",
+    "NO_RECENT_TASKS_FOUND": "Nu s-au găsit sarcini recente",
+    "NO_TASKS_LAST_30_DAYS": "Nicio sarcină contorizată în ultimele 30 de zile.",
+    "ERROR_LOADING_TASKS": "Eroare la încărcarea sarcinilor. Încearcă din nou."
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "SUGGEST": "要追蹤「{{title}}」嗎？",
+  "TRACK": "追蹤",
+  "PROBE_ERROR": "App Auto Track 無法讀取使用中的視窗。在 macOS 上，請於「隱私權與安全性 → 自動化」和「輔助使用」中允許 Ultra Tasks。",
+  "UNSUPPORTED": "App Auto Track 僅能在 macOS 和 Windows 上使用。"
+}

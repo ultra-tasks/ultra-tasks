@@ -1,0 +1,18 @@
+{
+  "SETTINGS": {
+    "TITLE": "Äänimuistutuksen asetukset",
+    "ENABLE": "Ota äänimuistutus käyttöön",
+    "TEXT_LABEL": "Teksti (käytä tehtävän nimelle ${currentTaskTitle})",
+    "INTERVAL_LABEL": "Aikaväli (sekuntia)",
+    "VOLUME_LABEL": "Äänenvoimakkuus",
+    "VOICE_LABEL": "Ääni",
+    "VOICE_DEFAULT": "-- Oletus --",
+    "TEST": "Testaa",
+    "SAVE": "Tallenna",
+    "CANCEL": "Peruuta",
+    "SAVED_MSG": "Äänimuistutuksen asetukset tallennettiin",
+    "TEST_NO_TEXT": "Äänimuistutukselle ei ole asetettu tekstiä",
+    "TEST_PLACEHOLDER": "nykyisen tehtävän otsikko",
+    "DESCRIPTION": "Toistaa määritetyn lauseen säännöllisin väliajoin, kun seuraat tehtävän aikaa."
+  }
+}

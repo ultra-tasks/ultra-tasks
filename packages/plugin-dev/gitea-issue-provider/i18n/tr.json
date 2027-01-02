@@ -9,6 +9,7 @@
     "SCOPE_ASSIGNED": "Bana atanan",
     "FILTER_LABELS": "Etiketlere göre filtrele (isteğe bağlı)",
     "EXCLUDE_LABELS": "Etiketleri hariç tut (isteğe bağlı)",
+    "INCLUDE_PULL_REQUESTS": "Pull request'leri dahil et (arama ve biriktirme listesi, sorunların yanında PR'leri de getirir)",
     "HOW_TO_GET_TOKEN": "Bir token nasıl alınır?"
   },
   "DISPLAY": {
@@ -18,5 +19,5 @@
     "LABELS": "Etiketler",
     "DESCRIPTION": "Açıklama"
   },
-  "FORM_HELP": "<p>Burada SuperProductivity'yi, günlük planlama görünümündeki görev oluşturma panelinde belirli bir depo için açık Gitea sorunlarını listeleyecek şekilde yapılandırabilirsiniz. Öneriler olarak listelenecekler ve konuyla ilgili bir bağlantının yanı sıra konuyla ilgili daha fazla bilgi sağlayacaklar.</p> <p>Ek olarak, tüm açık sorunları otomatik olarak görev biriktirme listenize ekleyebilir ve senkronize edebilirsiniz.</p><p>Kullanım sınırlarını aşmak ve erişim sağlamak için bir erişim jetonu sağlayabilirsiniz."
+  "FORM_HELP": "<p>Burada, Ultra Tasks uygulamasını günlük planlama görünümündeki görev oluşturma panelinde belirli bir deponun açık Gitea sorunlarını listeleyecek şekilde yapılandırabilirsiniz. Bunlar öneri olarak listelenir; soruna giden bir bağlantı ve sorun hakkında daha fazla bilgi içerir.</p><p>Ayrıca tüm açık sorunları otomatik olarak ekleyebilir ve içe aktarabilirsiniz.</p><p>Kullanım sınırlarını aşmak ve erişim sağlamak için bir erişim jetonu girebilirsiniz."
 }

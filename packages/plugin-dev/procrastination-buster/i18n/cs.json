@@ -1,0 +1,108 @@
+{
+  "HOME": {
+    "TITLE": "Co vás brzdí?",
+    "SUBTITLE": "Vyberte, co nejlépe odpovídá vašemu aktuálnímu pocitu:",
+    "LEARN_MORE_BUTTON": "Více o prokrastinaci →"
+  },
+  "NAVIGATION": {
+    "BACK": "← Zpět"
+  },
+  "STRATEGIES": {
+    "TITLE": "Doporučené strategie:",
+    "ACTION_BUTTON": "🎯 Spustit relaci soustředění",
+    "ACTION_BUTTON_TITLE": "Spustit relaci soustředění"
+  },
+  "TYPES": {
+    "OVERWHELM": {
+      "TITLE": "Zahlcení",
+      "EMOTION": "Je toho moc najednou",
+      "STRATEGY_1": "Vytvořte mikroúkoly (kroky po 5 minutách)",
+      "STRATEGY_2": "Implementační záměry (Když X, pak Y)",
+      "STRATEGY_3": "Vyberte jen jednu věc",
+      "STRATEGY_4": "Spustit relaci soustředění"
+    },
+    "PERFECTIONISM": {
+      "TITLE": "Perfekcionismus",
+      "EMOTION": "Není to dost dokonalé",
+      "STRATEGY_1": "Časově omezte první návrh (30 min)",
+      "STRATEGY_2": "Zapište si: Co je „dost dobré“?",
+      "STRATEGY_3": "Buďte k sobě laskaví",
+      "STRATEGY_4": "Pokrok je víc než dokonalost"
+    },
+    "UNCLEAR": {
+      "TITLE": "Nejasnost",
+      "EMOTION": "Nevím, co mám dělat",
+      "STRATEGY_1": "Určete další konkrétní krok",
+      "STRATEGY_2": "Promluvte si o tom s někým",
+      "STRATEGY_3": "Vytvořte myšlenkovou mapu",
+      "STRATEGY_4": "Sepište si otázky"
+    },
+    "BORING": {
+      "TITLE": "Nuda",
+      "EMOTION": "Je to nudné",
+      "STRATEGY_1": "Přidejte herní prvky",
+      "STRATEGY_2": "Spojte to s hudbou nebo podcastem",
+      "STRATEGY_3": "Naplánujte si odměnu",
+      "STRATEGY_4": "Rozdělte to na menší části"
+    },
+    "FEAR": {
+      "TITLE": "Strach",
+      "EMOTION": "Možná selžu",
+      "STRATEGY_1": "Promyslete nejhorší scénář",
+      "STRATEGY_2": "Zkoušejte malé experimenty",
+      "STRATEGY_3": "Zapojte své blízké",
+      "STRATEGY_4": "Zaznamenávejte úspěchy"
+    },
+    "ENERGY": {
+      "TITLE": "Málo energie",
+      "EMOTION": "Jsem bez energie",
+      "STRATEGY_1": "Pětiminutová přestávka na pohyb",
+      "STRATEGY_2": "Napijte se vody",
+      "STRATEGY_3": "Nejdřív nejsnazší úkol",
+      "STRATEGY_4": "Krátký spánek (20 min)"
+    },
+    "DISTRACTION": {
+      "TITLE": "Rozptýlení",
+      "EMOTION": "Jiné věci jsou zajímavější",
+      "STRATEGY_1": "Zablokujte rušivé vlivy",
+      "STRATEGY_2": "Naplánujte si blok hluboké práce",
+      "STRATEGY_3": "Ukliďte si pracovní prostředí",
+      "STRATEGY_4": "Začněte rituálem soustředění"
+    },
+    "RESISTANCE": {
+      "TITLE": "Odpor",
+      "EMOTION": "Tohle se mi dělat nechce",
+      "STRATEGY_1": "Proč je to důležité?",
+      "STRATEGY_2": "Spojte to s něčím příjemným",
+      "STRATEGY_3": "Zvažte delegování",
+      "STRATEGY_4": "Změňte pohled: Co se naučím?"
+    }
+  },
+  "INFO": {
+    "TITLE": "Jak rozumět prokrastinaci",
+    "INTRO": "Prokrastinace je problém s regulací emocí, ne s řízením času.",
+    "CYCLE_TITLE": "Cyklus prokrastinace",
+    "CYCLE_INTRO": "Když před námi stojí úkoly, které vyvolávají nepříjemné emoce, dostaneme se do začarovaného kruhu:",
+    "CYCLE_STEP_1": "Strach ze selhání",
+    "CYCLE_STEP_2": "Vyhýbání se úkolu",
+    "CYCLE_STEP_3": "Dočasná úleva",
+    "CYCLE_STEP_4": "Větší úzkost",
+    "BREAKING_TITLE": "Jak z cyklu ven",
+    "BREAKING_INTRO": "Klíčem je přistupovat k prokrastinaci se zvědavostí a laskavostí, ne s odsuzováním. Zeptejte se sami sebe:",
+    "BREAKING_Q1": "Jaké emoce se objeví, když na tento úkol pomyslím?",
+    "BREAKING_Q2": "Která konkrétní část mi připadá nejtěžší?",
+    "BREAKING_Q3": "Čeho se bojím, že se stane, když začnu?",
+    "STRATEGIES_TITLE": "Praktické strategie",
+    "STRATEGY_START_SMALL": "Začněte v malém:",
+    "STRATEGY_START_SMALL_DESC": "Jaký nejmenší první krok můžete udělat?",
+    "STRATEGY_TIMEBOX": "Omezte si čas:",
+    "STRATEGY_TIMEBOX_DESC": "Pracujte jen 10–25 minut a potom si dejte přestávku",
+    "STRATEGY_REFRAME": "Změňte pohled:",
+    "STRATEGY_REFRAME_DESC": "Zaměřte se na pokrok místo dokonalosti",
+    "STRATEGY_COMPASSION": "Laskavost k sobě:",
+    "STRATEGY_COMPASSION_DESC": "Mluvte k sobě jako k dobrému příteli",
+    "TRIGGERS_TITLE": "Časté spouštěče",
+    "TRIGGERS_TEXT": "Prokrastinaci často spouští perfekcionismus, strach ze selhání, pocit zahlcení, nejasná očekávání nebo nudný úkol. Rozpoznat svůj konkrétní spouštěč je první krok vpřed.",
+    "BACK_TO_WORK": "Zpátky do práce!"
+  }
+}

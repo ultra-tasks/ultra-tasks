@@ -1,0 +1,6 @@
+{
+  "SUGGEST": "Registrere tid på «{{title}}»?",
+  "TRACK": "Spor",
+  "PROBE_ERROR": "App Auto Track kan ikke lese det aktive vinduet. På macOS må du tillate Ultra Tasks under Personvern og sikkerhet → Automatisering og Tilgjengelighet.",
+  "UNSUPPORTED": "App Auto Track virker bare på macOS og Windows."
+}

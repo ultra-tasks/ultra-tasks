@@ -1,14 +1,24 @@
 {
   "CFG": {
-    "API_KEY": "Trello API key",
-    "API_KEY_DESC": "Insert the Trello API key here.",
-    "TOKEN": "Trello API token",
-    "TOKEN_DESC": "Insert the Trello API token here.",
-    "BOARD": "Trello board",
-    "BOARD_DESC": "Select the board to search and import cards from. Enter your API key and token first, then the list loads.",
-    "FILTER_USERNAME": "Filter by Trello username",
-    "FILTER_USERNAME_DESC": "If provided, only imports cards assigned to this Trello username.",
-    "HOW_TO_GET_TOKEN": "Bagaimana cara mendapatkan token?"
+    "API_KEY": "Kunci API Trello",
+    "API_KEY_DESC": "Masukkan kunci API Trello di sini.",
+    "TOKEN": "Token API Trello",
+    "TOKEN_DESC": "Masukkan token API Trello di sini.",
+    "BOARD": "Papan Trello",
+    "BOARD_DESC": "Masuk, atau masukkan kunci dan token API lalu muat opsi, kemudian pilih papan tempat kartu dicari dan diimpor.",
+    "FILTER_USERNAME": "Filter menurut nama pengguna Trello",
+    "FILTER_USERNAME_DESC": "Jika diisi, hanya mengimpor kartu yang ditugaskan kepada nama pengguna Trello ini.",
+    "DEFAULT_LIST_ID": "Daftar Trello default",
+    "DEFAULT_LIST_ID_DESC": "Pilih daftar tempat kartu Trello yang dibuat otomatis ditambahkan. Jika tidak disetel, daftar terbuka pertama di papan yang digunakan. Pilih papan dan klik \"Muat ulang opsi\" untuk mengisi menu ini.",
+    "HOW_TO_GET_TOKEN": "Bagaimana cara mendapatkan token?",
+    "MOVE_TO_DONE_LIST": "Selesaikan kartu dengan memindahkannya ke daftar Selesai",
+    "DONE_LIST": "Daftar Selesai",
+    "COMPLETION_PREVIEW": "Pratinjau: menyelesaikan tugas memindahkan kartunya ke daftar Selesai tanpa mengarsipkannya. Membukanya kembali memindahkannya ke daftar default dan mengeluarkannya dari arsip. Pilih dua daftar berbeda di papan ini. Perubahan hanya dikirim untuk bidang yang arah sinkronisasinya mengizinkan penulisan balik."
+  },
+  "ERRORS": {
+    "DEFAULT_LIST_ID_REQUIRED": "Tidak ada daftar terbuka di papan Trello yang dipilih untuk membuat kartu.",
+    "COMPLETION_LISTS_REQUIRED": "Pilih daftar default dan daftar Selesai yang terbuka dan berbeda di papan yang dipilih sebelum menyinkronkan penyelesaian.",
+    "WRONG_BOARD": "Kartu ini milik papan Trello yang berbeda. Tidak ada perubahan yang dikirim."
   },
   "DISPLAY": {
     "SUMMARY": "Ringkasan",
@@ -19,5 +29,5 @@
     "ATTACHMENTS": "Lampiran",
     "DESCRIPTION": "Deskripsi"
   },
-  "FORM_HELP": "<p>Configure Super Productivity to list and import cards from a Trello board in the task creation panel. Generate an API key and token at <a href=\"https://trello.com/power-ups/admin\">trello.com/power-ups/admin</a>, then load and select your board. See the <a href=\"https://developer.atlassian.com/cloud/trello/guides/rest-api/api-introduction/\">Trello REST API docs</a> for details.</p>"
+  "FORM_HELP": "<p>Masuk untuk memilih papan Trello Anda, atau gunakan kunci dan token API dari <a href=\"https://trello.com/power-ups/admin\">trello.com/power-ups/admin</a>. Muat ulang opsi setelah memilih papan agar dapat memilih daftarnya. Lihat <a href=\"https://developer.atlassian.com/cloud/trello/guides/rest-api/api-introduction/\">dokumentasi REST API Trello</a> untuk detailnya.</p>"
 }

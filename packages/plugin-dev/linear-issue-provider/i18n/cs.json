@@ -1,0 +1,17 @@
+{
+  "CFG": {
+    "API_KEY": "Klíč API",
+    "TEAM_ID": "Tým (nutný k vytváření problémů)",
+    "PROJECT_ID": "Projekt (volitelné)",
+    "HOW_TO_GET_TOKEN": "Získat klíč API"
+  },
+  "DISPLAY": {
+    "SUMMARY": "Shrnutí",
+    "STATE": "Stav",
+    "PRIORITY": "Priorita",
+    "ASSIGNEE": "Přiřazený",
+    "LABELS": "Štítky",
+    "DESCRIPTION": "Popis"
+  },
+  "FORM_HELP": "<p>Nastavte Ultra Tasks tak, aby v panelu vytváření úkolů zobrazovala a importovala problémy z Linearu, které jsou vám přiřazeny. Zobrazí se jako návrhy s odkazem na problém a dalšími informacemi o něm.</p>"
+}

@@ -1,15 +1,18 @@
 {
   "CFG": {
-    "HOST": "Host (organization or collection URL)",
-    "HOST_DESC": "Use the full Azure DevOps URL, for example https://dev.azure.com/your-org or https://server:8080/tfs/DefaultCollection.",
-    "PROJECT": "Project",
-    "TOKEN": "Personal Access Token",
-    "SCOPE": "Scope (Auto Import only)",
-    "SCOPE_ALL": "All",
-    "SCOPE_CREATED": "Created by me",
-    "SCOPE_ASSIGNED": "Assigned to me",
-    "AUTO_IMPORT_LIMIT": "Auto import limit",
-    "AUTO_IMPORT_LIMIT_DESC": "Maximum number of Azure DevOps work items to fetch for automatic backlog import. Max {{max}}."
+    "HOST": "Host (URL organisasi atau koleksi)",
+    "HOST_DESC": "Gunakan URL Azure DevOps lengkap, misalnya https://dev.azure.com/your-org atau https://server:8080/tfs/DefaultCollection.",
+    "PROJECT": "Proyek",
+    "TOKEN": "Token Akses Pribadi",
+    "HOW_TO_GET_TOKEN": "Cara membuat token (memerlukan Work Items: Read & write)",
+    "SCOPE": "Cakupan (hanya Impor Otomatis)",
+    "SCOPE_ALL": "Semua",
+    "SCOPE_CREATED": "Dibuat oleh saya",
+    "SCOPE_ASSIGNED": "Ditugaskan kepada saya",
+    "AUTO_IMPORT_LIMIT": "Batas impor otomatis",
+    "AUTO_IMPORT_LIMIT_DESC": "Jumlah maksimum work item Azure DevOps yang diambil untuk impor backlog otomatis. Maks. {{max}}.",
+    "AUTO_IMPORT_WIQL": "Kueri WIQL impor otomatis (hanya Impor Otomatis)",
+    "AUTO_IMPORT_WIQL_DESC": "Opsional. Jika diisi, kueri WIQL ini sepenuhnya menggantikan kueri impor otomatis, sehingga Anda mengendalikan cakupan, filter status, dan urutan (Cakupan di atas diabaikan). Berguna untuk memfilter menurut Iteration Path, Area Path, atau tipe work item, atau untuk mencocokkan nama status selesai kustom. Biarkan kosong untuk menggunakan pengaturan Cakupan. Gunakan kueri WorkItems datar, mis. Select [System.Id] From WorkItems Where [System.TeamProject] = 'MyProject' AND [System.IterationPath] = 'MyProject\\Sprint 1' AND [System.State] <> 'Closed'."
   },
   "DISPLAY": {
     "SUMMARY": "Ringkasan",
@@ -17,7 +20,12 @@
     "ASSIGNEE": "Penanggung jawab",
     "DUE_DATE": "Tanggal Jatuh Tempo",
     "PRIORITY": "Prioritas",
-    "DESCRIPTION": "Deskripsi"
+    "DESCRIPTION": "Deskripsi",
+    "ACCEPTANCE_CRITERIA": "Kriteria Penerimaan",
+    "SYSTEM_INFO": "Info Sistem"
   },
-  "FORM_HELP": "<p>Here you can configure Super Productivity to list Azure DevOps work items for a project in the task creation panel. They are shown as suggestions and link back to the work item.</p><p>In addition, you can automatically import open work items. Provide a Personal Access Token with work-item read access.</p>"
+  "FORM_HELP": "<p>Di sini Anda dapat mengatur Ultra Tasks agar menampilkan item kerja Azure DevOps dari suatu proyek di panel pembuatan tugas. Item ditampilkan sebagai saran dengan tautan ke item kerja tersebut.</p><p>Selain itu, Anda dapat mengimpor item kerja yang terbuka secara otomatis. Berikan token akses pribadi dengan izin baca item kerja.</p>",
+  "ERRORS": {
+    "NO_TARGET_STATE": "Tipe work item Azure DevOps \"{{type}}\" tidak memiliki status tujuan untuk pemindahan."
+  }
 }

@@ -1,0 +1,108 @@
+{
+  "HOME": {
+    "TITLE": "Hva holder deg tilbake?",
+    "SUBTITLE": "Velg det som passer best til hvordan du har det nå:",
+    "LEARN_MORE_BUTTON": "Lær om utsettelse →"
+  },
+  "NAVIGATION": {
+    "BACK": "← Tilbake"
+  },
+  "STRATEGIES": {
+    "TITLE": "Anbefalte strategier:",
+    "ACTION_BUTTON": "🎯 Start fokusøkt",
+    "ACTION_BUTTON_TITLE": "Start en fokusøkt"
+  },
+  "TYPES": {
+    "OVERWHELM": {
+      "TITLE": "Overveldet",
+      "EMOTION": "For mye på én gang",
+      "STRATEGY_1": "Lag mikrooppgaver (trinn på 5 min)",
+      "STRATEGY_2": "Gjennomføringsplaner (hvis X, så Y)",
+      "STRATEGY_3": "Velg bare én ting",
+      "STRATEGY_4": "Start fokusøkt"
+    },
+    "PERFECTIONISM": {
+      "TITLE": "Perfeksjonisme",
+      "EMOTION": "Det er ikke perfekt nok",
+      "STRATEGY_1": "Sett tidsgrense for første utkast (30 min)",
+      "STRATEGY_2": "Dagbok: Hva er «godt nok»?",
+      "STRATEGY_3": "Vær snill mot deg selv",
+      "STRATEGY_4": "Framgang framfor perfeksjon"
+    },
+    "UNCLEAR": {
+      "TITLE": "Uklart",
+      "EMOTION": "Jeg vet ikke hva jeg skal gjøre",
+      "STRATEGY_1": "Bestem neste konkrete steg",
+      "STRATEGY_2": "Snakk med noen om det",
+      "STRATEGY_3": "Lag et tankekart",
+      "STRATEGY_4": "Skriv ned spørsmål"
+    },
+    "BORING": {
+      "TITLE": "Kjedsomhet",
+      "EMOTION": "Det er kjedelig",
+      "STRATEGY_1": "Gjør det til en lek",
+      "STRATEGY_2": "Kombiner med musikk/podkast",
+      "STRATEGY_3": "Planlegg en belønning",
+      "STRATEGY_4": "Del opp i mindre deler"
+    },
+    "FEAR": {
+      "TITLE": "Frykt",
+      "EMOTION": "Jeg kan mislykkes",
+      "STRATEGY_1": "Tenk gjennom det verste som kan skje",
+      "STRATEGY_2": "Gjør små eksperimenter",
+      "STRATEGY_3": "Søk støtte hos andre",
+      "STRATEGY_4": "Skriv ned suksesser"
+    },
+    "ENERGY": {
+      "TITLE": "Lite energi",
+      "EMOTION": "Jeg er for sliten",
+      "STRATEGY_1": "Bevegelsespause på 5 minutter",
+      "STRATEGY_2": "Drikk vann",
+      "STRATEGY_3": "Den enkleste oppgaven først",
+      "STRATEGY_4": "Kort lur (20 min)"
+    },
+    "DISTRACTION": {
+      "TITLE": "Distraksjon",
+      "EMOTION": "Andre ting er mer interessante",
+      "STRATEGY_1": "Blokker distraksjoner",
+      "STRATEGY_2": "Planlegg en økt med dypt arbeid",
+      "STRATEGY_3": "Rydd arbeidsplassen",
+      "STRATEGY_4": "Start et fokusritual"
+    },
+    "RESISTANCE": {
+      "TITLE": "Motstand",
+      "EMOTION": "Jeg vil ikke gjøre dette",
+      "STRATEGY_1": "Hvorfor er det viktig?",
+      "STRATEGY_2": "Kombiner med noe hyggelig",
+      "STRATEGY_3": "Vurder å delegere",
+      "STRATEGY_4": "Se det på en ny måte: Hva lærer jeg?"
+    }
+  },
+  "INFO": {
+    "TITLE": "Forstå utsettelse",
+    "INTRO": "Utsettelse handler om å håndtere følelser, ikke om å håndtere tid.",
+    "CYCLE_TITLE": "Utsettelsessirkelen",
+    "CYCLE_INTRO": "Når vi møter oppgaver som vekker ubehagelige følelser, havner vi i en ond sirkel:",
+    "CYCLE_STEP_1": "Frykt for å mislykkes",
+    "CYCLE_STEP_2": "Unngå oppgaven",
+    "CYCLE_STEP_3": "Midlertidig lettelse",
+    "CYCLE_STEP_4": "Økt uro",
+    "BREAKING_TITLE": "Bryt sirkelen",
+    "BREAKING_INTRO": "Nøkkelen er å møte utsettelse med nysgjerrighet og medfølelse, ikke fordømmelse. Spør deg selv:",
+    "BREAKING_Q1": "Hvilke følelser dukker opp når jeg tenker på denne oppgaven?",
+    "BREAKING_Q2": "Hvilken bestemt del føles vanskeligst?",
+    "BREAKING_Q3": "Hva er jeg redd for skal skje hvis jeg begynner?",
+    "STRATEGIES_TITLE": "Praktiske strategier",
+    "STRATEGY_START_SMALL": "Begynn i det små:",
+    "STRATEGY_START_SMALL_DESC": "Hva er det aller minste første steget du kan ta?",
+    "STRATEGY_TIMEBOX": "Sett tidsgrense:",
+    "STRATEGY_TIMEBOX_DESC": "Jobb i bare 10–25 minutter, og ta så en pause",
+    "STRATEGY_REFRAME": "Se det på en ny måte:",
+    "STRATEGY_REFRAME_DESC": "Fokuser på framgang, ikke perfeksjon",
+    "STRATEGY_COMPASSION": "Vær snill mot deg selv:",
+    "STRATEGY_COMPASSION_DESC": "Snakk til deg selv som du ville snakket til en god venn",
+    "TRIGGERS_TITLE": "Vanlige årsaker",
+    "TRIGGERS_TEXT": "Utsettelse utløses ofte av perfeksjonisme, frykt for å mislykkes, følelsen av å være overveldet, uklare forventninger eller at oppgaven er kjedelig. Å finne din egen årsak er det første steget videre.",
+    "BACK_TO_WORK": "Tilbake til arbeidet!"
+  }
+}

@@ -1,14 +1,24 @@
 {
   "CFG": {
-    "API_KEY": "Trello API key",
-    "API_KEY_DESC": "Insert the Trello API key here.",
-    "TOKEN": "Trello API token",
-    "TOKEN_DESC": "Insert the Trello API token here.",
-    "BOARD": "Trello board",
-    "BOARD_DESC": "Select the board to search and import cards from. Enter your API key and token first, then the list loads.",
-    "FILTER_USERNAME": "Filter by Trello username",
-    "FILTER_USERNAME_DESC": "If provided, only imports cards assigned to this Trello username.",
-    "HOW_TO_GET_TOKEN": "Como obter um token?"
+    "API_KEY": "Chave de API do Trello",
+    "API_KEY_DESC": "Insira aqui a chave de API do Trello.",
+    "TOKEN": "Token de API do Trello",
+    "TOKEN_DESC": "Insira aqui o token de API do Trello.",
+    "BOARD": "Quadro do Trello",
+    "BOARD_DESC": "Inicie sessão, ou introduza uma chave e um token de API e carregue as opções; depois, selecione o quadro onde procurar e de onde importar cartões.",
+    "FILTER_USERNAME": "Filtrar por nome de utilizador do Trello",
+    "FILTER_USERNAME_DESC": "Se informado, importa apenas cartões atribuídos a este utilizador do Trello.",
+    "DEFAULT_LIST_ID": "Lista predefinida do Trello",
+    "DEFAULT_LIST_ID_DESC": "Selecione a lista em que os cartões do Trello criados automaticamente são adicionados. Se não for definida, usa-se a primeira lista aberta do quadro. Selecione um quadro e clique em \"Recarregar opções\" para preencher esta lista.",
+    "HOW_TO_GET_TOKEN": "Como obter um token?",
+    "MOVE_TO_DONE_LIST": "Concluir cartões movendo-os para uma lista Concluído",
+    "DONE_LIST": "Lista Concluído",
+    "COMPLETION_PREVIEW": "Pré-visualização: concluir uma tarefa move o cartão para a lista Concluído sem o arquivar. Reabrir move para a lista predefinida e desarquiva. Escolha duas listas diferentes deste quadro. As alterações são enviadas apenas para campos cujo sentido de sincronização permite gravação."
+  },
+  "ERRORS": {
+    "DEFAULT_LIST_ID_REQUIRED": "Nenhuma lista aberta encontrada no quadro selecionado do Trello para criar cartões.",
+    "COMPLETION_LISTS_REQUIRED": "Escolha listas predefinidas e Concluído abertas e diferentes no quadro selecionado antes de sincronizar a conclusão.",
+    "WRONG_BOARD": "Este cartão pertence a outro quadro do Trello. Nenhuma alteração foi enviada."
   },
   "DISPLAY": {
     "SUMMARY": "Resumo",
@@ -19,5 +29,5 @@
     "ATTACHMENTS": "Anexos",
     "DESCRIPTION": "Descrição"
   },
-  "FORM_HELP": "<p>Configure Super Productivity to list and import cards from a Trello board in the task creation panel. Generate an API key and token at <a href=\"https://trello.com/power-ups/admin\">trello.com/power-ups/admin</a>, then load and select your board. See the <a href=\"https://developer.atlassian.com/cloud/trello/guides/rest-api/api-introduction/\">Trello REST API docs</a> for details.</p>"
+  "FORM_HELP": "<p>Inicie sessão para selecionar o seu quadro do Trello, ou use uma chave e um token de API de <a href=\"https://trello.com/power-ups/admin\">trello.com/power-ups/admin</a>. Volte a carregar as opções depois de selecionar um quadro para escolher as listas dele. Consulte os detalhes na <a href=\"https://developer.atlassian.com/cloud/trello/guides/rest-api/api-introduction/\">documentação da API REST do Trello</a>.</p>"
 }

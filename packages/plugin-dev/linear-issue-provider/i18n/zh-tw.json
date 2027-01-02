@@ -1,0 +1,17 @@
+{
+  "CFG": {
+    "API_KEY": "API 金鑰",
+    "TEAM_ID": "團隊（建立議題時必填）",
+    "PROJECT_ID": "專案（選填）",
+    "HOW_TO_GET_TOKEN": "取得您的 API 金鑰"
+  },
+  "DISPLAY": {
+    "SUMMARY": "摘要",
+    "STATE": "狀態",
+    "PRIORITY": "優先順序",
+    "ASSIGNEE": "指派人",
+    "LABELS": "標籤",
+    "DESCRIPTION": "描述"
+  },
+  "FORM_HELP": "<p>設定 Ultra Tasks，以在任務建立面板中列出並匯入指派給您的 Linear 議題。它們會以建議的形式列出，並附上議題連結及更多相關資訊。</p>"
+}

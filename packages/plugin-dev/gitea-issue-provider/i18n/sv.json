@@ -7,8 +7,9 @@
     "SCOPE_ALL": "Alla",
     "SCOPE_CREATED": "Skapade av mig",
     "SCOPE_ASSIGNED": "Ålagda mig",
-    "FILTER_LABELS": "Filter by labels (optional)",
-    "EXCLUDE_LABELS": "Exclude labels (optional)",
+    "FILTER_LABELS": "Filtrera efter etiketter (valfritt)",
+    "EXCLUDE_LABELS": "Exkludera etiketter (valfritt)",
+    "INCLUDE_PULL_REQUESTS": "Inkludera pull requests (sökning och backlogg returnerar PR:er tillsammans med ärenden)",
     "HOW_TO_GET_TOKEN": "Hur får man en token?"
   },
   "DISPLAY": {
@@ -18,5 +19,5 @@
     "LABELS": "Etiketter",
     "DESCRIPTION": "Beskrivning"
   },
-  "FORM_HELP": "<p>Här kan du konfigurera SuperProductivity så att öppna Gitea-ärenden för ett specifikt arkiv listas i panelen för uppgiftskapande i den dagliga planeringsvyn. De listas som förslag och innehåller en länk till ärendet samt mer information om det. </p> <p>Dessutom kan du automatiskt lägga till och importera alla öppna ärenden. </p><p>För att komma förbi användningsbegränsningar och få åtkomst kan du ange en åtkomsttoken."
+  "FORM_HELP": "<p>Här kan du konfigurera Ultra Tasks så att öppna Gitea-ärenden för ett specifikt arkiv listas i panelen för att skapa uppgifter i den dagliga planeringsvyn. De listas som förslag och innehåller en länk till ärendet samt mer information om det.</p><p>Dessutom kan du automatiskt lägga till och importera alla öppna ärenden.</p><p>För att komma förbi användningsbegränsningar och få åtkomst kan du ange en åtkomsttoken."
 }

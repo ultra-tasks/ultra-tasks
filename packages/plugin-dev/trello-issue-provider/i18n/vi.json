@@ -1,14 +1,24 @@
 {
   "CFG": {
-    "API_KEY": "Trello API key",
-    "API_KEY_DESC": "Insert the Trello API key here.",
-    "TOKEN": "Trello API token",
-    "TOKEN_DESC": "Insert the Trello API token here.",
-    "BOARD": "Trello board",
-    "BOARD_DESC": "Select the board to search and import cards from. Enter your API key and token first, then the list loads.",
-    "FILTER_USERNAME": "Filter by Trello username",
-    "FILTER_USERNAME_DESC": "If provided, only imports cards assigned to this Trello username.",
-    "HOW_TO_GET_TOKEN": "Cách lấy token?"
+    "API_KEY": "Khóa API Trello",
+    "API_KEY_DESC": "Nhập khóa API Trello vào đây.",
+    "TOKEN": "Token API Trello",
+    "TOKEN_DESC": "Nhập token API Trello vào đây.",
+    "BOARD": "Bảng Trello",
+    "BOARD_DESC": "Đăng nhập, hoặc nhập khóa API và token rồi tải các tùy chọn, sau đó chọn bảng để tìm và nhập thẻ.",
+    "FILTER_USERNAME": "Lọc theo tên người dùng Trello",
+    "FILTER_USERNAME_DESC": "Nếu được điền, chỉ nhập các thẻ được giao cho tên người dùng Trello này.",
+    "DEFAULT_LIST_ID": "Danh sách Trello mặc định",
+    "DEFAULT_LIST_ID_DESC": "Chọn danh sách để thêm các thẻ Trello được tạo tự động. Nếu không đặt, danh sách đang mở đầu tiên trên bảng sẽ được dùng. Chọn bảng và nhấp \"Tải lại tùy chọn\" để điền danh sách thả xuống này.",
+    "HOW_TO_GET_TOKEN": "Cách lấy token?",
+    "MOVE_TO_DONE_LIST": "Hoàn thành thẻ bằng cách chuyển sang danh sách Hoàn thành",
+    "DONE_LIST": "Danh sách Hoàn thành",
+    "COMPLETION_PREVIEW": "Xem trước: hoàn thành công việc sẽ chuyển thẻ sang danh sách Hoàn thành mà không lưu trữ thẻ. Mở lại sẽ chuyển thẻ về danh sách mặc định và bỏ lưu trữ. Hãy chọn hai danh sách khác nhau trên bảng này. Thay đổi chỉ được gửi cho các trường có chiều đồng bộ cho phép ghi ngược."
+  },
+  "ERRORS": {
+    "DEFAULT_LIST_ID_REQUIRED": "Không tìm thấy danh sách đang mở nào trên bảng Trello đã chọn để tạo thẻ.",
+    "COMPLETION_LISTS_REQUIRED": "Hãy chọn danh sách mặc định và danh sách Hoàn thành khác nhau, đang mở trên bảng đã chọn trước khi đồng bộ trạng thái hoàn thành.",
+    "WRONG_BOARD": "Thẻ này thuộc bảng Trello khác. Không có thay đổi nào được gửi."
   },
   "DISPLAY": {
     "SUMMARY": "Tóm tắt",
@@ -19,5 +29,5 @@
     "ATTACHMENTS": "Tệp đính kèm",
     "DESCRIPTION": "Mô tả"
   },
-  "FORM_HELP": "<p>Configure Super Productivity to list and import cards from a Trello board in the task creation panel. Generate an API key and token at <a href=\"https://trello.com/power-ups/admin\">trello.com/power-ups/admin</a>, then load and select your board. See the <a href=\"https://developer.atlassian.com/cloud/trello/guides/rest-api/api-introduction/\">Trello REST API docs</a> for details.</p>"
+  "FORM_HELP": "<p>Đăng nhập để chọn bảng Trello của bạn, hoặc dùng khóa API và token từ <a href=\"https://trello.com/power-ups/admin\">trello.com/power-ups/admin</a>. Tải lại các tùy chọn sau khi chọn bảng để chọn danh sách của bảng đó. Xem <a href=\"https://developer.atlassian.com/cloud/trello/guides/rest-api/api-introduction/\">tài liệu REST API của Trello</a> để biết chi tiết.</p>"
 }

@@ -1,0 +1,71 @@
+{
+  "TITLE": {
+    "IMPORT": "從 Microsoft To Do 匯入",
+    "PREVIEW": "匯入預覽",
+    "IMPORTING": "正在匯入…",
+    "FINISHED": "匯入完成",
+    "INCOMPLETE": "匯入未完成"
+  },
+  "SIGN_IN": {
+    "INTRO": "將您未完成的 Microsoft To Do 清單、任務、步驟、筆記、到期日、提醒和重複設定帶入 Ultra Tasks。匯入只會新增資料 — 不會變更或移除 Ultra Tasks 中的任何內容。",
+    "HELP": "您會在瀏覽器視窗中使用 Microsoft 登入。匯入只會要求讀取您任務的權限；該存取權僅用於這次匯入，之後便不再保留。",
+    "LOADING": "正在載入您的 Microsoft To Do 資料…",
+    "NO_LISTS": "在此 Microsoft 帳戶中找不到任何清單。",
+    "NOT_CONFIGURED": "此組建未設定 Microsoft 登入。",
+    "LEGAL": "Microsoft 會保留您授予的權限，直到您在 Microsoft 帳戶中撤銷為止。本功能與 Microsoft 無關聯，也未獲其背書；Microsoft 不對此匯入提供任何保證，亦不承擔任何責任。",
+    "PRIVACY_LINK": "隱私權詳細資料"
+  },
+  "ERROR": {
+    "LOAD_FAILED": "無法從 Microsoft To Do 載入資料：{{error}} — 請嘗試重新登入並檢查您的連線。",
+    "IMPORT_FAILED": "匯入失敗：{{error}}",
+    "IMPORT_STOPPED": "匯入在「{{project}}」停止：{{error}}。該專案僅建立了一部分 — 重新執行前請先刪除「{{project}}」，然後再次選取它和其餘清單。"
+  },
+  "BUTTON": {
+    "SIGN_IN": "使用 Microsoft 登入",
+    "IMPORT": "匯入",
+    "BACK": "返回"
+  },
+  "PREVIEW": {
+    "INTRO": "這會新增專案，並保留您現有的任務。再次匯入同一份清單會產生重複內容。",
+    "CHOOSE_PROJECTS": "要匯入的清單",
+    "LISTS": "清單：{{count}}",
+    "TASKS": "任務：{{count}}",
+    "STEPS": "步驟：{{count}}",
+    "ALREADY_EXISTS": "已有同名的專案。它可能來自先前的匯入。",
+    "TAG_IMPORTANT": "為重要任務加上標籤",
+    "TAG_IMPORTANT_HELP": "加星號的任務會加上「important」標籤。",
+    "SELECT_PROJECT": "請至少選取一份要匯入的清單。"
+  },
+  "LOSS": {
+    "HEADING": "未轉移的內容",
+    "RECURRING": "Ultra Tasks 無法表示的重複設定（規則已記錄在任務筆記中）：{{count}}。",
+    "REMINDERS": "未匯入的提醒（已過去、時區不支援、重複任務，或與到期日不同天）：{{count}}。",
+    "ATTACHMENTS": "含有檔案附件但匯入時不含檔案的任務：{{count}}。",
+    "TRUNCATED_FIELDS": "為符合安全匯入上限而縮短的過長內容：{{count}}。",
+    "ALWAYS": "已完成的任務、「我的一天」，以及連結的電子郵件或檔案。"
+  },
+  "IMPORT": {
+    "STARTING": "正在開始…",
+    "PHASE_PROJECT": "正在建立專案",
+    "PHASE_TASKS": "正在建立任務",
+    "PHASE_DETAILS": "正在套用日期、提醒、標籤和重複設定 {{current}}/{{total}}",
+    "PROGRESS": "清單 {{current}} / {{total}}：{{title}} — {{detail}}"
+  },
+  "SUMMARY": {
+    "PROJECTS": "已匯入的專案",
+    "TASKS": "{{landed}} / {{planned}} 個任務",
+    "STEPS": "{{landed}} / {{planned}} 個步驟",
+    "SHORTFALL": "部分項目未成功匯入。請檢查此專案。",
+    "UNVERIFIED": "無法驗證匯入的數量 — 即使任務已成功匯入，上方的數字仍可能顯示為 0。",
+    "REPEATS_FAILED": "無法設定為重複的重複任務（規則已記錄在任務筆記中）：{{count}}。",
+    "CREATED_TAGS": "已建立的標籤：{{tags}}",
+    "SNACK_FINISHED": "Microsoft To Do 匯入完成",
+    "OPEN_PROJECT": "開啟「{{title}}」",
+    "UNDO": "原有的內容都沒有變更。若要復原匯入，請刪除它所建立的專案。"
+  },
+  "PARSE": {
+    "UNTITLED_LIST": "未命名的清單",
+    "UNTITLED_TASK": "無標題任務",
+    "REPEATS": "重複：{{rule}}"
+  }
+}

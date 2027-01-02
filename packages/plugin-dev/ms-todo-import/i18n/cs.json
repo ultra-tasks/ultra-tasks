@@ -1,0 +1,71 @@
+{
+  "TITLE": {
+    "IMPORT": "Importovat z Microsoft To Do",
+    "PREVIEW": "Náhled importu",
+    "IMPORTING": "Importování…",
+    "FINISHED": "Import dokončen",
+    "INCOMPLETE": "Import není úplný"
+  },
+  "SIGN_IN": {
+    "INTRO": "Přenese do Ultra Tasks vaše otevřené seznamy, úkoly, kroky, poznámky, data splnění, připomínky a opakování z Microsoft To Do. Import data jen přidává — v Ultra Tasks se nic nezmění ani neodstraní.",
+    "HELP": "Přihlásíte se účtem Microsoft v okně prohlížeče. Import žádá jen o čtení vašich úkolů; přístup se použije pro tento import a pak se zapomene.",
+    "LOADING": "Načítání dat z Microsoft To Do…",
+    "NO_LISTS": "Pro tento účet Microsoft nebyly nalezeny žádné seznamy.",
+    "NOT_CONFIGURED": "Toto sestavení nemá nastavené přihlášení přes Microsoft.",
+    "LEGAL": "Microsoft uchovává vaše svolení, dokud je nezrušíte ve svém účtu Microsoft. Není spojeno se společností Microsoft ani jí schváleno; Microsoft na tento import neposkytuje žádnou záruku a nenese za něj odpovědnost.",
+    "PRIVACY_LINK": "Podrobnosti o soukromí"
+  },
+  "ERROR": {
+    "LOAD_FAILED": "Data z Microsoft To Do se nepodařilo načíst: {{error}} — zkuste se znovu přihlásit a zkontrolujte připojení.",
+    "IMPORT_FAILED": "Import selhal: {{error}}",
+    "IMPORT_STOPPED": "Import se zastavil u „{{project}}“: {{error}}. Tento projekt byl vytvořen jen částečně — před opakováním „{{project}}“ smažte a potom jej vyberte znovu spolu se zbývajícími seznamy."
+  },
+  "BUTTON": {
+    "SIGN_IN": "Přihlásit se přes Microsoft",
+    "IMPORT": "Importovat",
+    "BACK": "Zpět"
+  },
+  "PREVIEW": {
+    "INTRO": "Přidá nové projekty a zachová vaše stávající úkoly. Opakovaný import stejného seznamu vytvoří duplikáty.",
+    "CHOOSE_PROJECTS": "Seznamy k importu",
+    "LISTS": "Seznamy: {{count}}",
+    "TASKS": "Úkoly: {{count}}",
+    "STEPS": "Kroky: {{count}}",
+    "ALREADY_EXISTS": "Projekt s tímto názvem už existuje. Může pocházet z dřívějšího importu.",
+    "TAG_IMPORTANT": "Označit důležité úkoly štítkem",
+    "TAG_IMPORTANT_HELP": "Úkoly s hvězdičkou dostanou štítek „important“.",
+    "SELECT_PROJECT": "Vyberte alespoň jeden seznam k importu."
+  },
+  "LOSS": {
+    "HEADING": "Nepřenese se",
+    "RECURRING": "Opakování, která Ultra Tasks neumí vyjádřit (pravidlo je uvedeno v poznámkách úkolu): {{count}}.",
+    "REMINDERS": "Neimportované připomínky (v minulosti, nepodporované časové pásmo, opakující se úkol nebo jiný den než datum splnění): {{count}}.",
+    "ATTACHMENTS": "Úkoly se souborovými přílohami, importované bez souborů: {{count}}.",
+    "TRUNCATED_FIELDS": "Neobvykle dlouhé hodnoty zkrácené podle bezpečných limitů importu: {{count}}.",
+    "ALWAYS": "Dokončené úkoly, Můj den a propojené e-maily nebo soubory."
+  },
+  "IMPORT": {
+    "STARTING": "Spouštění…",
+    "PHASE_PROJECT": "vytváření projektu",
+    "PHASE_TASKS": "vytváření úkolů",
+    "PHASE_DETAILS": "nastavování dat, připomínek, štítků a opakování {{current}}/{{total}}",
+    "PROGRESS": "Seznam {{current}} z {{total}}: {{title}} — {{detail}}"
+  },
+  "SUMMARY": {
+    "PROJECTS": "Importované projekty",
+    "TASKS": "Úkoly: {{landed}} z {{planned}}",
+    "STEPS": "Kroky: {{landed}} z {{planned}}",
+    "SHORTFALL": "Některé položky se nepřenesly. Zkontrolujte prosím tento projekt.",
+    "UNVERIFIED": "Počty importovaných položek se nepodařilo ověřit — čísla výše mohou ukazovat 0 i u přenesených úkolů.",
+    "REPEATS_FAILED": "Opakující se úkoly, u kterých se nepodařilo nastavit opakování (pravidlo je uvedeno v poznámkách úkolu): {{count}}.",
+    "CREATED_TAGS": "Vytvořené štítky: {{tags}}",
+    "SNACK_FINISHED": "Import z Microsoft To Do dokončen",
+    "OPEN_PROJECT": "Otevřít „{{title}}“",
+    "UNDO": "Nic, co zde už bylo, se nezměnilo. Chcete-li import vrátit zpět, smažte projekty, které vytvořil."
+  },
+  "PARSE": {
+    "UNTITLED_LIST": "Seznam bez názvu",
+    "UNTITLED_TASK": "Úkol bez názvu",
+    "REPEATS": "Opakuje se: {{rule}}"
+  }
+}

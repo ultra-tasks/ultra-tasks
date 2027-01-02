@@ -4,12 +4,15 @@
     "HOST_DESC": "Використовуйте повну URL-адресу Azure DevOps, наприклад https://dev.azure.com/your-org або https://server:8080/tfs/DefaultCollection.",
     "PROJECT": "Проект",
     "TOKEN": "Персональний токен доступу",
+    "HOW_TO_GET_TOKEN": "Як створити токен (потрібен дозвіл Work Items: Read & write)",
     "SCOPE": "Область застосування (лише для автоматичного імпорту)",
     "SCOPE_ALL": "Усі",
     "SCOPE_CREATED": "Створено мною",
     "SCOPE_ASSIGNED": "Призначено мені",
     "AUTO_IMPORT_LIMIT": "Ліміт автоматичного імпорту",
-    "AUTO_IMPORT_LIMIT_DESC": "Максимальна кількість робочих елементів Azure DevOps для автоматичного імпорту журналу обробки. Макс. {{max}}."
+    "AUTO_IMPORT_LIMIT_DESC": "Максимальна кількість робочих елементів Azure DevOps для автоматичного імпорту журналу обробки. Макс. {{max}}.",
+    "AUTO_IMPORT_WIQL": "WIQL-запит автоімпорту (лише автоімпорт)",
+    "AUTO_IMPORT_WIQL_DESC": "Необов'язково. Якщо задано, цей WIQL-запит повністю замінює запит автоімпорту, тож ви керуєте обсягом, фільтром станів і порядком (обсяг вище ігнорується). Корисно для фільтрування за Iteration Path, Area Path або типом робочого елемента чи для власних назв стану завершення. Залиште порожнім, щоб використовувати налаштування обсягу. Використовуйте плаский запит WorkItems, наприклад Select [System.Id] From WorkItems Where [System.TeamProject] = 'MyProject' AND [System.IterationPath] = 'MyProject\\Sprint 1' AND [System.State] <> 'Closed'."
   },
   "DISPLAY": {
     "SUMMARY": "Підсумок",
@@ -17,7 +20,12 @@
     "ASSIGNEE": "Виконавець",
     "DUE_DATE": "Термін виконання",
     "PRIORITY": "Пріоритет",
-    "DESCRIPTION": "Опис"
+    "DESCRIPTION": "Опис",
+    "ACCEPTANCE_CRITERIA": "Критерії приймання",
+    "SYSTEM_INFO": "Відомості про систему"
   },
-  "FORM_HELP": "<p>Here you can configure Super Productivity to list Azure DevOps work items for a project in the task creation panel. They are shown as suggestions and link back to the work item.</p><p>In addition, you can automatically import open work items. Provide a Personal Access Token with work-item read access.</p>"
+  "FORM_HELP": "<p>Тут можна налаштувати Ultra Tasks так, щоб робочі елементи Azure DevOps із проєкту відображалися на панелі створення завдань. Вони показуються як підказки з посиланням на робочий елемент.</p><p>Крім того, можна автоматично імпортувати відкриті робочі елементи. Укажіть особистий токен доступу з правом читання робочих елементів.</p>",
+  "ERRORS": {
+    "NO_TARGET_STATE": "Тип робочого елемента Azure DevOps «{{type}}» не має стану, до якого його можна перевести."
+  }
 }

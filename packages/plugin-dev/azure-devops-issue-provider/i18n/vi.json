@@ -1,15 +1,18 @@
 {
   "CFG": {
-    "HOST": "Host (organization or collection URL)",
-    "HOST_DESC": "Use the full Azure DevOps URL, for example https://dev.azure.com/your-org or https://server:8080/tfs/DefaultCollection.",
-    "PROJECT": "Project",
-    "TOKEN": "Personal Access Token",
-    "SCOPE": "Scope (Auto Import only)",
-    "SCOPE_ALL": "All",
-    "SCOPE_CREATED": "Created by me",
-    "SCOPE_ASSIGNED": "Assigned to me",
-    "AUTO_IMPORT_LIMIT": "Auto import limit",
-    "AUTO_IMPORT_LIMIT_DESC": "Maximum number of Azure DevOps work items to fetch for automatic backlog import. Max {{max}}."
+    "HOST": "Máy chủ (URL tổ chức hoặc bộ sưu tập)",
+    "HOST_DESC": "Dùng URL Azure DevOps đầy đủ, ví dụ https://dev.azure.com/your-org hoặc https://server:8080/tfs/DefaultCollection.",
+    "PROJECT": "Dự án",
+    "TOKEN": "Token truy cập cá nhân",
+    "HOW_TO_GET_TOKEN": "Cách tạo token (cần quyền Work Items: Read & write)",
+    "SCOPE": "Phạm vi (chỉ dùng khi tự động nhập)",
+    "SCOPE_ALL": "Tất cả",
+    "SCOPE_CREATED": "Do tôi tạo",
+    "SCOPE_ASSIGNED": "Được giao cho tôi",
+    "AUTO_IMPORT_LIMIT": "Giới hạn tự động nhập",
+    "AUTO_IMPORT_LIMIT_DESC": "Số lượng work item Azure DevOps tối đa được tải khi tự động nhập vào tồn đọng. Tối đa {{max}}.",
+    "AUTO_IMPORT_WIQL": "Truy vấn WIQL để tự động nhập (chỉ dùng khi tự động nhập)",
+    "AUTO_IMPORT_WIQL_DESC": "Không bắt buộc. Khi được đặt, truy vấn WIQL này thay thế hoàn toàn truy vấn tự động nhập, nên bạn kiểm soát phạm vi, bộ lọc trạng thái và thứ tự (Phạm vi ở trên bị bỏ qua). Hữu ích để lọc theo Iteration Path, Area Path hoặc loại work item, hoặc để khớp với tên trạng thái hoàn thành tùy chỉnh. Để trống để dùng cài đặt Phạm vi. Dùng truy vấn WorkItems phẳng, ví dụ: Select [System.Id] From WorkItems Where [System.TeamProject] = 'MyProject' AND [System.IterationPath] = 'MyProject\\Sprint 1' AND [System.State] <> 'Closed'."
   },
   "DISPLAY": {
     "SUMMARY": "Tóm tắt",
@@ -17,7 +20,12 @@
     "ASSIGNEE": "Người được giao",
     "DUE_DATE": "Ngày hết hạn",
     "PRIORITY": "Ưu tiên",
-    "DESCRIPTION": "Mô tả"
+    "DESCRIPTION": "Mô tả",
+    "ACCEPTANCE_CRITERIA": "Tiêu chí chấp nhận",
+    "SYSTEM_INFO": "Thông tin hệ thống"
   },
-  "FORM_HELP": "<p>Here you can configure Super Productivity to list Azure DevOps work items for a project in the task creation panel. They are shown as suggestions and link back to the work item.</p><p>In addition, you can automatically import open work items. Provide a Personal Access Token with work-item read access.</p>"
+  "FORM_HELP": "<p>Tại đây bạn có thể cấu hình Ultra Tasks để hiển thị các mục công việc Azure DevOps của một dự án trong bảng tạo công việc. Chúng hiện ra dưới dạng gợi ý kèm liên kết đến mục công việc.</p><p>Ngoài ra, bạn có thể tự động nhập các mục công việc đang mở. Hãy cung cấp mã truy cập cá nhân có quyền đọc mục công việc.</p>",
+  "ERRORS": {
+    "NO_TARGET_STATE": "Loại work item Azure DevOps \"{{type}}\" không có trạng thái nào để chuyển sang."
+  }
 }

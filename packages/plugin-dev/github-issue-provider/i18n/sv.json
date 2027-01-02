@@ -1,23 +1,28 @@
 {
   "CFG": {
     "REPO": "användarnamn/repositoryName",
-    "TOKEN": "Åtkomsttoken",
+    "TOKEN": "Personlig åtkomsttoken (krävs för privata arkiv/valfritt för offentliga arkiv)",
+    "API_BASE_URL": "Basadress för GitHubs API (standard: https://api.github.com)",
     "FILTER_USERNAME": "Användarnamn (t.ex. för att filtrera ut ändringar du själv har gjort)",
-    "BACKLOG_QUERY": "Backlog query (default: \"sort:updated state:open assignee:@me\")",
-    "HOW_TO_GET_TOKEN": "How to get a token"
+    "BACKLOG_QUERY": "Backlogfråga (standard: \"sort:updated state:open assignee:@me\" med token, annars \"sort:updated state:open\" — utan token importeras alla öppna ärenden, inte bara dina)",
+    "INCLUDE_PULL_REQUESTS": "Inkludera pull requests (sökning och backlogg returnerar PR:er tillsammans med ärenden)",
+    "HOW_TO_GET_TOKEN": "Så får du en token"
   },
   "DISPLAY": {
     "SUMMARY": "Sammanfattning",
     "STATE": "Status",
     "ASSIGNEE": "Mottagare",
     "LABELS": "Etiketter",
-    "MILESTONE": "Milestone",
-    "CREATOR": "Created by",
+    "MILESTONE": "Milstolpe",
+    "CREATOR": "Skapad av",
     "DESCRIPTION": "Beskrivning"
   },
-  "FORM_HELP": "<p>Här kan du konfigurera SuperProductivity så att öppna GitHub-ärenden för ett specifikt arkiv listas i panelen för uppgiftskapande i den dagliga planeringsvyn. De listas som förslag och innehåller en länk till ärendet samt mer information om det. </p> <p>Dessutom kan du automatiskt importera alla öppna ärenden. </p><p>För att komma förbi användningsbegränsningar och få åtkomst kan du ange en åtkomsttoken. <a href=’https://docs.github.com/en/free-pro-team@latest/developers/apps/scopes-for-oauth-apps’>Mer information om dess omfattning finns här</a>.",
+  "FORM_HELP": "<p>Här kan du konfigurera Ultra Tasks så att öppna GitHub-ärenden för ett specifikt arkiv listas i panelen för att skapa uppgifter i den dagliga planeringsvyn. De listas som förslag och innehåller en länk till ärendet samt mer information om det.</p> <p>Dessutom kan du automatiskt importera alla öppna ärenden.</p><p>För att komma förbi användningsbegränsningar och få åtkomst kan du ange en åtkomsttoken. <a href='https://docs.github.com/en/free-pro-team@latest/developers/apps/scopes-for-oauth-apps'>Mer information om dess behörigheter finns här</a>.",
   "ERRORS": {
+    "LABEL_MUST_EXIST": "Skapa etiketten i GitHub-repot innan du synkroniserar den från Ultra Tasks.",
     "CONFIG_ERROR": "GitHub: Fel vid mappning av data. Är namnet på ditt arkiv korrekt?",
-    "ERR_UNKNOWN": "GitHub: Okänd felkod {{statusCode}} {{errorMsg}}. Har API-gränsen överskridits?"
+    "ERR_UNKNOWN": "GitHub: Okänd felkod {{statusCode}} {{errorMsg}}. Har API-gränsen överskridits?",
+    "TOKEN_REQUIRED": "GitHub: En personlig åtkomsttoken krävs för att skapa eller uppdatera ärenden. Lägg till en token i inställningarna för ärendeleverantören.",
+    "INSUFFICIENT_PERMISSIONS": "GitHub: Din token saknar troligen tillräckliga behörigheter. Klassiska tokens behöver omfånget \"repo\"; finkorniga tokens behöver \"Issues: Read and write\". Det kan också betyda att repot inte finns eller har ärenden avstängda."
   }
 }

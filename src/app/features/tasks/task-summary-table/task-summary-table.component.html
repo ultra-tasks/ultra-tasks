@@ -119,20 +119,20 @@
           mat-icon-button
         >
           <mat-icon
-            aria-label="Mark as undone"
+            [attr.aria-label]="T.F.TASK.CMP.MARK_UNDONE | translate"
             class="undo"
             >undo
           </mat-icon>
           <!-- Keeps the check class so the done styling applies unchanged. -->
           @if (isWontDoTask(task)) {
             <mat-icon
-              aria-label="Finished as won't do"
+              [attr.aria-label]="T.F.TASK.CMP.MARK_WONT_DO | translate"
               class="check"
               >block
             </mat-icon>
           } @else {
             <mat-icon
-              aria-label="Mark as done"
+              [attr.aria-label]="T.F.TASK.CMP.MARK_DONE | translate"
               class="check"
               >check
             </mat-icon>

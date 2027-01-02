@@ -1,0 +1,71 @@
+{
+  "TITLE": {
+    "IMPORT": "Aus Microsoft To Do importieren",
+    "PREVIEW": "Importvorschau",
+    "IMPORTING": "Wird importiert…",
+    "FINISHED": "Import abgeschlossen",
+    "INCOMPLETE": "Import unvollständig"
+  },
+  "SIGN_IN": {
+    "INTRO": "Übernimmt deine offenen Microsoft To Do-Listen, Aufgaben, Schritte, Notizen, Fälligkeitsdaten, Erinnerungen und Wiederholungen in Ultra Tasks. Der Import fügt nur Daten hinzu – in Ultra Tasks wird nichts geändert oder entfernt.",
+    "HELP": "Du meldest dich in einem Browserfenster bei Microsoft an. Der Import bittet nur darum, deine Aufgaben zu lesen; der Zugriff wird für diesen Import verwendet und dann vergessen.",
+    "LOADING": "Deine Microsoft To Do-Daten werden geladen…",
+    "NO_LISTS": "Für dieses Microsoft-Konto wurden keine Listen gefunden.",
+    "NOT_CONFIGURED": "In diesem Build ist keine Microsoft-Anmeldung eingerichtet.",
+    "LEGAL": "Microsoft behält deine Berechtigung, bis du sie in deinem Microsoft-Konto widerrufst. Nicht mit Microsoft verbunden oder von Microsoft unterstützt; Microsoft übernimmt für diesen Import keine Gewährleistung und keine Haftung.",
+    "PRIVACY_LINK": "Details zum Datenschutz"
+  },
+  "ERROR": {
+    "LOAD_FAILED": "Daten aus Microsoft To Do konnten nicht geladen werden: {{error}} – melde dich erneut an und prüfe deine Verbindung.",
+    "IMPORT_FAILED": "Import fehlgeschlagen: {{error}}",
+    "IMPORT_STOPPED": "Import bei „{{project}}“ abgebrochen: {{error}}. Das Projekt wurde nur teilweise erstellt – lösche „{{project}}“, bevor du den Import wiederholst, und wähle es dann zusammen mit den übrigen Listen erneut aus."
+  },
+  "BUTTON": {
+    "SIGN_IN": "Mit Microsoft anmelden",
+    "IMPORT": "Importieren",
+    "BACK": "Zurück"
+  },
+  "PREVIEW": {
+    "INTRO": "Dadurch werden neue Projekte hinzugefügt und deine vorhandenen Aufgaben bleiben erhalten. Wenn du dieselbe Liste erneut importierst, entstehen Duplikate.",
+    "CHOOSE_PROJECTS": "Zu importierende Listen",
+    "LISTS": "Listen: {{count}}",
+    "TASKS": "Aufgaben: {{count}}",
+    "STEPS": "Schritte: {{count}}",
+    "ALREADY_EXISTS": "Ein Projekt mit diesem Namen existiert bereits. Es stammt möglicherweise aus einem früheren Import.",
+    "TAG_IMPORTANT": "Wichtige Aufgaben taggen",
+    "TAG_IMPORTANT_HELP": "Mit Stern markierte Aufgaben erhalten das Tag „important“.",
+    "SELECT_PROJECT": "Wähle mindestens eine Liste zum Importieren aus."
+  },
+  "LOSS": {
+    "HEADING": "Nicht übernommen",
+    "RECURRING": "Wiederholungen, die Ultra Tasks nicht abbilden kann (die Regel steht in den Aufgabennotizen): {{count}}.",
+    "REMINDERS": "Nicht importierte Erinnerungen (vergangen, nicht unterstützte Zeitzone, wiederkehrende Aufgabe oder anderer Tag als das Fälligkeitsdatum): {{count}}.",
+    "ATTACHMENTS": "Aufgaben mit Dateianhängen, ohne die Dateien importiert: {{count}}.",
+    "TRUNCATED_FIELDS": "Ungewöhnlich lange Werte, auf sichere Importgrenzen gekürzt: {{count}}.",
+    "ALWAYS": "Erledigte Aufgaben, „Mein Tag“ sowie verknüpfte E-Mails oder Dateien."
+  },
+  "IMPORT": {
+    "STARTING": "Wird gestartet…",
+    "PHASE_PROJECT": "Projekt wird erstellt",
+    "PHASE_TASKS": "Aufgaben werden erstellt",
+    "PHASE_DETAILS": "Daten, Erinnerungen, Tags und Wiederholungen werden übernommen {{current}}/{{total}}",
+    "PROGRESS": "Liste {{current}} von {{total}}: {{title}} – {{detail}}"
+  },
+  "SUMMARY": {
+    "PROJECTS": "Importierte Projekte",
+    "TASKS": "{{landed}} von {{planned}} Aufgaben",
+    "STEPS": "{{landed}} von {{planned}} Schritten",
+    "SHORTFALL": "Einige Einträge sind nicht angekommen. Bitte prüfe dieses Projekt.",
+    "UNVERIFIED": "Die importierten Anzahlen konnten nicht überprüft werden – die Zahlen oben können 0 anzeigen, obwohl Aufgaben angekommen sind.",
+    "REPEATS_FAILED": "Wiederkehrende Aufgaben, deren Wiederholung nicht eingerichtet werden konnte (die Regel steht in den Aufgabennotizen): {{count}}.",
+    "CREATED_TAGS": "Erstellte Tags: {{tags}}",
+    "SNACK_FINISHED": "Microsoft To Do-Import abgeschlossen",
+    "OPEN_PROJECT": "„{{title}}“ öffnen",
+    "UNDO": "An deinen vorhandenen Daten hat sich nichts geändert. Um den Import rückgängig zu machen, lösche die dabei erstellten Projekte."
+  },
+  "PARSE": {
+    "UNTITLED_LIST": "Unbenannte Liste",
+    "UNTITLED_TASK": "Unbenannte Aufgabe",
+    "REPEATS": "Wiederholt sich: {{rule}}"
+  }
+}

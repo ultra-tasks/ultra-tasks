@@ -1,0 +1,6 @@
+{
+  "SUGGEST": "Sledovat „{{title}}“?",
+  "TRACK": "Sledovat",
+  "PROBE_ERROR": "App Auto Track nemůže zjistit aktivní okno. V macOS povolte Ultra Tasks v části Soukromí a zabezpečení → Automatizace a Zpřístupnění.",
+  "UNSUPPORTED": "App Auto Track funguje jen v macOS a Windows."
+}

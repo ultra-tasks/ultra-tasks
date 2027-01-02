@@ -1,0 +1,17 @@
+{
+  "CFG": {
+    "API_KEY": "API ključ",
+    "TEAM_ID": "Tim (potreban za stvaranje problema)",
+    "PROJECT_ID": "Projekt (neobavezno)",
+    "HOW_TO_GET_TOKEN": "Preuzmi svoj API ključ"
+  },
+  "DISPLAY": {
+    "SUMMARY": "Sažetak",
+    "STATE": "Status",
+    "PRIORITY": "Prioritet",
+    "ASSIGNEE": "Dodijeljeno",
+    "LABELS": "Oznake",
+    "DESCRIPTION": "Opis"
+  },
+  "FORM_HELP": "<p>Konfiguriraj Ultra Tasks da prikazuje i uvozi Linear probleme dodijeljene tebi u panelu za izradu zadataka. Prikazat će se kao prijedlozi s poveznicom na problem i dodatnim informacijama o njemu.</p>"
+}

@@ -1,0 +1,19 @@
+{
+  "PLUGIN": {
+    "NAME": "昨日任务",
+    "DESCRIPTION": "显示您昨天处理过的所有任务以及每个任务花费的时间。"
+  },
+  "SHORTCUT": {
+    "SHOW_YESTERDAY_TASKS": "显示昨日任务"
+  },
+  "DATE": {
+    "YESTERDAY": "昨天",
+    "DAYS_AGO": "{{count}} 天前"
+  },
+  "MESSAGES": {
+    "LOADING_TASKS": "正在加载任务…",
+    "NO_RECENT_TASKS_FOUND": "未找到最近的任务",
+    "NO_TASKS_LAST_30_DAYS": "过去 30 天内没有追踪任何任务。",
+    "ERROR_LOADING_TASKS": "加载任务时出错。请重试。"
+  }
+}

@@ -9,6 +9,7 @@
     "SCOPE_ASSIGNED": "Dodijeljeno meni",
     "FILTER_LABELS": "Filtriraj prema oznakama (opcionalno)",
     "EXCLUDE_LABELS": "Isključi oznake (opcionalno)",
+    "INCLUDE_PULL_REQUESTS": "Uključi pull requestove (pretraga i backlog vraćaju PR-ove uz probleme)",
     "HOW_TO_GET_TOKEN": "Kako dobiti token?"
   },
   "DISPLAY": {
@@ -18,5 +19,5 @@
     "LABELS": "Oznake",
     "DESCRIPTION": "Opis"
   },
-  "FORM_HELP": "<p>Ovdje možeš podesiti Super Productivity da prikazuje otvorene Gitea probleme za određeni repozitorij u ploči za stvaranje zadataka u dnevnom planiranju. Prikazat će se kao prijedlozi i imat će poveznicu na problem kao i dodatne informacije.</p> <p>Također možeš automatski dodati i uvesti sve otvorene probleme.</p><p>Za izbjegavanja ograničenja i dobivanja pristupa, unesi token za pristup.</p>"
+  "FORM_HELP": "<p>Ovdje možeš podesiti Ultra Tasks da prikazuje otvorene Gitea probleme za određeni repozitorij u ploči za stvaranje zadataka u dnevnom planiranju. Prikazat će se kao prijedlozi i imat će poveznicu na problem kao i dodatne informacije.</p> <p>Također možeš automatski dodati i uvesti sve otvorene probleme.</p><p>Za izbjegavanja ograničenja i dobivanja pristupa, unesi token za pristup.</p>"
 }

@@ -1,0 +1,108 @@
+{
+  "HOME": {
+    "TITLE": "Što te koči?",
+    "SUBTITLE": "Odaberi što najbolje opisuje kako se trenutačno osjećaš:",
+    "LEARN_MORE_BUTTON": "Saznaj više o odgađanju →"
+  },
+  "NAVIGATION": {
+    "BACK": "← Natrag"
+  },
+  "STRATEGIES": {
+    "TITLE": "Preporučene strategije:",
+    "ACTION_BUTTON": "🎯 Pokreni fokus sesiju",
+    "ACTION_BUTTON_TITLE": "Pokreni fokus sesiju"
+  },
+  "TYPES": {
+    "OVERWHELM": {
+      "TITLE": "Preopterećenost",
+      "EMOTION": "Previše toga odjednom",
+      "STRATEGY_1": "Izradi mikrozadatke (koraci od 5 min)",
+      "STRATEGY_2": "Namjere provedbe (ako X, onda Y)",
+      "STRATEGY_3": "Odaberi samo jednu stvar",
+      "STRATEGY_4": "Pokreni fokus sesiju"
+    },
+    "PERFECTIONISM": {
+      "TITLE": "Perfekcionizam",
+      "EMOTION": "Nije dovoljno savršeno",
+      "STRATEGY_1": "Vremenski ograniči prvu skicu (30 min)",
+      "STRATEGY_2": "Dnevnik: Što je „dovoljno dobro”?",
+      "STRATEGY_3": "Vježbaj suosjećanje prema sebi",
+      "STRATEGY_4": "Napredak je važniji od savršenstva"
+    },
+    "UNCLEAR": {
+      "TITLE": "Nejasnoća",
+      "EMOTION": "Ne znam što trebam napraviti",
+      "STRATEGY_1": "Odredi sljedeći konkretan korak",
+      "STRATEGY_2": "Razgovaraj s nekim o tome",
+      "STRATEGY_3": "Izradi mentalnu mapu",
+      "STRATEGY_4": "Zapiši pitanja"
+    },
+    "BORING": {
+      "TITLE": "Dosada",
+      "EMOTION": "Dosadno je",
+      "STRATEGY_1": "Dodaj elemente igre",
+      "STRATEGY_2": "Kombiniraj s glazbom/podcastom",
+      "STRATEGY_3": "Isplaniraj nagradu",
+      "STRATEGY_4": "Podijeli na manje dijelove"
+    },
+    "FEAR": {
+      "TITLE": "Strah",
+      "EMOTION": "Možda neću uspjeti",
+      "STRATEGY_1": "Promisli o najgorem scenariju",
+      "STRATEGY_2": "Provedi male eksperimente",
+      "STRATEGY_3": "Potraži podršku bliskih ljudi",
+      "STRATEGY_4": "Bilježi uspjehe"
+    },
+    "ENERGY": {
+      "TITLE": "Niska energija",
+      "EMOTION": "Nemam snage, umor je prevelik",
+      "STRATEGY_1": "5 minuta pauze uz kretanje",
+      "STRATEGY_2": "Popij vode",
+      "STRATEGY_3": "Najprije najlakši zadatak",
+      "STRATEGY_4": "Kratki san (20 min)"
+    },
+    "DISTRACTION": {
+      "TITLE": "Ometanje",
+      "EMOTION": "Druge su stvari zanimljivije",
+      "STRATEGY_1": "Blokiraj ometanja",
+      "STRATEGY_2": "Isplaniraj blok dubokog rada",
+      "STRATEGY_3": "Raščisti radno okruženje",
+      "STRATEGY_4": "Započni ritual fokusa"
+    },
+    "RESISTANCE": {
+      "TITLE": "Otpor",
+      "EMOTION": "Ne želim ovo raditi",
+      "STRATEGY_1": "Zašto je to važno?",
+      "STRATEGY_2": "Spoji s nečim ugodnim",
+      "STRATEGY_3": "Razmisli o delegiranju",
+      "STRATEGY_4": "Promijeni pogled: Što ću naučiti?"
+    }
+  },
+  "INFO": {
+    "TITLE": "Razumijevanje odgađanja",
+    "INTRO": "Odgađanje je problem regulacije emocija, a ne upravljanja vremenom.",
+    "CYCLE_TITLE": "Ciklus odgađanja",
+    "CYCLE_INTRO": "Kad se suočimo sa zadacima koji izazivaju neugodne emocije, ulazimo u začarani krug:",
+    "CYCLE_STEP_1": "Strah od neuspjeha",
+    "CYCLE_STEP_2": "Izbjegavanje zadatka",
+    "CYCLE_STEP_3": "Privremeno olakšanje",
+    "CYCLE_STEP_4": "Pojačana tjeskoba",
+    "BREAKING_TITLE": "Prekidanje ciklusa",
+    "BREAKING_INTRO": "Ključ je pristupiti odgađanju sa znatiželjom i suosjećanjem, a ne osudom. Zapitaj se:",
+    "BREAKING_Q1": "Koje se emocije javljaju kad pomislim na ovaj zadatak?",
+    "BREAKING_Q2": "Koji mi se dio čini najzahtjevnijim?",
+    "BREAKING_Q3": "Čega se bojim da bi se moglo dogoditi ako počnem?",
+    "STRATEGIES_TITLE": "Praktične strategije",
+    "STRATEGY_START_SMALL": "Počni s malim:",
+    "STRATEGY_START_SMALL_DESC": "Koji je najmanji prvi korak koji možeš napraviti?",
+    "STRATEGY_TIMEBOX": "Ograniči vrijeme:",
+    "STRATEGY_TIMEBOX_DESC": "Radi samo 10 – 25 minuta, a zatim uzmi pauzu",
+    "STRATEGY_REFRAME": "Promijeni pogled:",
+    "STRATEGY_REFRAME_DESC": "Usredotoči se na napredak, a ne na savršenstvo",
+    "STRATEGY_COMPASSION": "Suosjećanje prema sebi:",
+    "STRATEGY_COMPASSION_DESC": "Razgovaraj sa sobom kao s dobrim prijateljem",
+    "TRIGGERS_TITLE": "Česti okidači",
+    "TRIGGERS_TEXT": "Odgađanje često potiču perfekcionizam, strah od neuspjeha, osjećaj preopterećenosti, nejasna očekivanja ili dosadan zadatak. Prepoznavanje vlastitog okidača prvi je korak naprijed.",
+    "BACK_TO_WORK": "Natrag na posao!"
+  }
+}

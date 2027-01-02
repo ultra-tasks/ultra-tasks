@@ -1,0 +1,6 @@
+{
+  "SUGGEST": "Theo dõi \"{{title}}\"?",
+  "TRACK": "Theo dõi",
+  "PROBE_ERROR": "App Auto Track không đọc được cửa sổ đang hoạt động. Trên macOS, hãy cho phép Ultra Tasks tại Quyền riêng tư & Bảo mật → Tự động hóa và Trợ năng.",
+  "UNSUPPORTED": "App Auto Track chỉ hoạt động trên macOS và Windows."
+}

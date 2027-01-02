@@ -1,0 +1,17 @@
+{
+  "CFG": {
+    "API_KEY": "API-nøkkel",
+    "TEAM_ID": "Team (kreves for å opprette saker)",
+    "PROJECT_ID": "Prosjekt (valgfritt)",
+    "HOW_TO_GET_TOKEN": "Hent API-nøkkelen din"
+  },
+  "DISPLAY": {
+    "SUMMARY": "Sammendrag",
+    "STATE": "Status",
+    "PRIORITY": "Prioritet",
+    "ASSIGNEE": "Mottaker",
+    "LABELS": "Etiketter",
+    "DESCRIPTION": "Beskrivelse"
+  },
+  "FORM_HELP": "<p>Konfigurer Ultra Tasks til å vise og importere Linear-saker som er tildelt deg, i panelet for oppgaveoppretting. De vises som forslag med en lenke til saken og mer informasjon om den.</p>"
+}

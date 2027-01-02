@@ -3,11 +3,12 @@
     "BASE_URL": "Osnovni URL za Nextcloud",
     "USERNAME": "Tvoje Nextcloud korisničko ime",
     "PASSWORD": "Tvoja lozinka za Nextcloud aplikaciju",
-    "BOARD": "Board",
-    "IMPORT_STACKS": "Import from stacks (leave empty for all)",
-    "DONE_STACK": "Done stack (cards are moved here on completion)",
-    "STACKS_DESC": "Select a board first, then use the load button to list its stacks.",
-    "NONE": "None",
+    "HOW_TO_GET_TOKEN": "Kako izraditi lozinku aplikacije (Postavke → Sigurnost)",
+    "BOARD": "Ploča",
+    "IMPORT_STACKS": "Uvezi iz stupaca (ostavi prazno za sve)",
+    "DONE_STACK": "Stupac završenih (kartice se ovamo premještaju po završetku)",
+    "STACKS_DESC": "Najprije odaberi ploču, a zatim gumbom za učitavanje prikaži njezine stupce.",
+    "NONE": "Bez prioriteta",
     "FILTER_BY_ASSIGNEE": "Uvezi samo kartice dodijeljene meni",
     "TITLE_TEMPLATE": "Predložak naslova zadataka",
     "TITLE_TEMPLATE_DESC": "Varijable: {CARD_TITLE}, {BOARD}, {COLUMN}, {ID}, {LABELS}. Primjer: [{BOARD}: {COLUMN}] {CARD_TITLE}. Ostavi prazno za samo naslov kartice."
@@ -21,8 +22,8 @@
     "LABELS": "Labeli"
   },
   "ERRORS": {
-    "NO_BOARD": "Nextcloud Deck: No board selected",
-    "CARD_NOT_FOUND": "Nextcloud Deck: Card not found on the selected board"
+    "NO_BOARD": "Nextcloud Deck: nije odabrana ploča",
+    "CARD_NOT_FOUND": "Nextcloud Deck: kartica nije pronađena na odabranoj ploči"
   },
   "FORM_HELP": "Podesi integraciju s Nextcloud Deckom da uvozi kartice kao zadatke. Koristi lozinku aplikacije za prijavu."
 }
