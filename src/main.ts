@@ -15,7 +15,7 @@ import {
 import { registerLocaleData } from '@angular/common';
 
 import { environment } from './environments/environment';
-import { IS_DESKTOP, IS_SYNC_AVAILABLE } from './app/app.constants';
+import { IS_DESKTOP, IS_SYNC_AVAILABLE, IS_TAURI } from './app/app.constants';
 import { DEFAULT_LANGUAGE, LocaleImportFns } from './app/core/locale.constants';
 import {
   registerDefaultLocale,
