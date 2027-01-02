@@ -12,6 +12,8 @@ use windows_sys::Win32::Security::Cryptography::{
 use super::vault::{read_bounded, UNAVAILABLE};
 
 const SESSION_FILE: &str = "account-session.v1.dpapi";
+/// WebView2 creates it in the data directory when the profile's window first opens.
+pub(super) const USED_PROFILE_ENTRY: &str = "EBWebView";
 const MAX_SEALED_BYTES: usize = 64 * 1024;
 
 /// A DPAPI-sealed file that only the current Windows user can open.

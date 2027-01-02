@@ -16,6 +16,11 @@ on:
         description: 'Build and export IPA without uploading to App Store Connect'
         type: boolean
         default: true
+      runner:
+        description: 'GitHub Mac to build on. Use the Intel one when no Apple silicon machine is free'
+        type: choice
+        options: [macos-26, macos-26-intel]
+        default: macos-26
 
 permissions:
   contents: read
@@ -30,7 +35,7 @@ env:
 
 jobs:
   ios-app-store-release:
-    runs-on: macos-26
+    runs-on: ${{ inputs.runner || 'macos-26' }}
     timeout-minutes: 45
     env:
       UNSPLASH_KEY: ${{ secrets.UNSPLASH_KEY }}
@@ -283,4 +288,3 @@ jobs:
               --ipa "$IPA_PATH" --app_identifier app.ultratasks --skip_submission
             node tools/distribute-private-ios-beta.js "$IOS_BUILD_NUMBER"
           fi
-

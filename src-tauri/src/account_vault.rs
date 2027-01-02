@@ -6,8 +6,9 @@ use std::sync::Mutex;
 use serde::Deserialize;
 use tauri::Url;
 
-use super::platform::SessionStore;
+use super::platform::{SessionStore, USED_PROFILE_ENTRY};
 
+const DEFAULT_WEBVIEW: &str = "account-webview";
 const PROFILE_MARKER: &str = ".ultra-tasks-tauri-account-profile";
 const PROFILE_VERSION: &[u8] = b"ultra-tasks-tauri-account-profile-v1\n";
 const MAX_SESSION_BYTES: usize = 4096;
@@ -82,6 +83,12 @@ impl AccountVault {
     }
 }
 
+/// Whether the default account profile has been opened before. The directories alone do not say
+/// so: they are also left behind by a launch that this system could not complete.
+pub(super) fn has_account_profile(root: &Path) -> bool {
+    root.join(DEFAULT_WEBVIEW).join(USED_PROFILE_ENTRY).exists()
+}
+
 pub(super) fn account_directories(root: &Path, custom: bool) -> io::Result<(PathBuf, PathBuf)> {
     fs::create_dir_all(root)?;
     let canonical_root = fs::canonicalize(root)?;
@@ -91,7 +98,7 @@ pub(super) fn account_directories(root: &Path, custom: bool) -> io::Result<(Path
     let (webview_name, vault_name) = if custom {
         ("webview", "vault")
     } else {
-        ("account-webview", "account-vault")
+        (DEFAULT_WEBVIEW, "account-vault")
     };
     let webview = root.join(webview_name);
     let vault = canonical_root.join(vault_name);
@@ -224,6 +231,16 @@ pub(super) mod tests {
             fs::read(root.path().join("existing-data")).unwrap(),
             b"do not replace"
         );
+    }
+
+    #[test]
+    fn a_plain_launch_reopens_only_an_account_profile_that_was_used() {
+        let root = tempfile::tempdir().unwrap();
+        assert!(!has_account_profile(root.path()));
+        let webview = account_directories(root.path(), false).unwrap().0;
+        assert!(!has_account_profile(root.path()));
+        fs::write(webview.join(USED_PROFILE_ENTRY), b"").unwrap();
+        assert!(has_account_profile(root.path()));
     }
 
     #[test]

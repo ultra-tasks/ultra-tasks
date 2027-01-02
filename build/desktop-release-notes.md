@@ -1,51 +1,75 @@
-# Ultra Tasks 0.5.0-beta.1
+# Ultra Tasks 0.5.0
 
-This opt-in testing release expands desktop assistant access, shows each stage of account sync, and introduces previews of the plugin marketplace and the Tauri desktop app. Ultra Tasks 0.4.0 remains the stable release. Follow the backup steps below before installing the beta.
+This release adds a large round of fixes for recurring tasks, reminders, planning and sync, a new import screen with Microsoft To Do, separate connections for assistants, and the first downloads of the Tauri preview.
 
-## What's new
+## What's new since 0.4.0
 
-### Assistant access (Electron desktop app)
+### Import
 
-- Create separate assistant connections and choose which projects and actions each can access. You can replace or revoke each connection's key independently. Existing assistant keys keep their original permissions.
-- Turn on advanced permissions for a named connection to let it organize tasks and reminders, track time, manage recurrence and attachments, or archive and restore tasks. Deleting tasks and bulk edits need your approval in the app.
-- Connect local assistants directly. For cloud assistants, run a self-hosted HTTPS relay and the desktop companion. The app and companion must stay open, and the relay and assistant provider can see the task data you choose to share. [Assistant setup guide](https://github.com/ultra-tasks/ultra-tasks/blob/main/docs/wiki/3.01-API.md#assistant-access-mcp)
+- **Settings → Import & export** lists each source with its own steps and shows whether it adds tasks or replaces your data. Restoring a backup asks for confirmation first.
+- Import from Microsoft To Do by signing in with your Microsoft account. The app asks for read access to your tasks only. Available in the Electron desktop app.
 
-### Accounts and everyday work
+### Recurring tasks
 
-- During account sync, the status shows when the app is preparing, transferring, or applying updates.
-- Find connections by provider in Integrations. Settings gives built-in features their own controls and keeps downloaded plugins in Marketplace.
-- On mobile, long project menus scroll, Settings clears the system status bar, and the new-task card stands out while you type. The floating Add task button leaves the inline subtask field clear.
-- On desktop, dragging across text in an inline subtask draft selects it.
+- A weekly task that you complete no longer comes back when another device adds its own copy.
+- Complete a future occurrence early, separate one date from the series, repeat deadlines, and keep notes on a single occurrence apart from the notes for the series.
+- Search finds a recurring task while no copy is open. The Recurring tasks panel shows the next dates.
+
+### Planning, calendar and focus
+
+- Tasks land where you drop them in the planner, and times after midnight count toward the right day when you use a later day start.
+- CalDAV and Google Calendar connections can also add all-day tasks and your tracked time as events. Both options are off by default.
+- Duplicate a project with its recurring tasks. Paste images into the Add task bar.
+- On desktop, the app can start when you log in, ring until you act on a reminder, and come to the front when a focus session ends. All three are off by default.
+
+### Sync and account
+
+- Many cases where two devices change the same task, list or day now keep both changes.
+- The sync status shows when the app is preparing, transferring, or applying updates.
+- The account page has a clearer layout, and you can sign out from there and from the account settings. Signing out keeps the tasks on the device.
+- Encrypted data on WebDAV and other file sync is replaced only after the app has synced first.
+
+### Assistants (Electron desktop app)
+
+- Create a separate connection for each assistant and choose which projects and actions it can use. Advanced permissions let it organize tasks and reminders, track time, and archive or restore tasks. Deleting tasks and bulk edits need your approval in the app.
+- `ultra-tasks.mcpb` connects Claude Desktop to the app on the same computer. [Setup guide](https://github.com/ultra-tasks/ultra-tasks/blob/main/docs/wiki/2.23-Connect-an-AI-Assistant.md)
+- For cloud assistants, run a self-hosted HTTPS relay and the desktop companion. The relay and the assistant provider can see the task data you choose to share. [Assistant access](https://github.com/ultra-tasks/ultra-tasks/blob/main/docs/wiki/3.01-API.md#assistant-access-mcp)
 
 ### Plugin marketplace pilot (Electron desktop app)
 
-- Link a public GitHub release, review its version and declared access, and install it disabled. You approve each update yourself. Linked plugins stay on your own device, separate from the public catalog. ZIP import remains available.
-- The public catalog is limited to releases accepted through maintainer review. After you install and turn on a reviewed report, select tasks and choose **Task summaries** in the **Actions** menu to preview and copy its text. [Plugin guide](https://github.com/ultra-tasks/ultra-tasks/blob/main/docs/wiki/2.21-Manage-Plugins.md)
+- Link a public GitHub release, review its version and declared access, and install it disabled. You approve each update yourself. The public catalog is limited to releases accepted through maintainer review. [Plugin guide](https://github.com/ultra-tasks/ultra-tasks/blob/main/docs/wiki/2.21-Manage-Plugins.md)
 
-### Privacy and security fixes
+### Other changes
 
-- Anonymized exports now mask custom provider addresses such as GitHub Enterprise and CalDAV servers, along with CalDAV calendar and linked event identifiers. Exported logs also hide usernames in `/var/home` paths. Normal backups are unchanged.
-- Jira text with unusual markup no longer triggers the slow pattern matching found in two formatting rules.
+- Security updates for attachments, clipboard images and bundled libraries. Anonymized exports also mask custom provider addresses and calendar identifiers.
+- Updated translations in 27 languages, faster startup, and the app starts in your system language on first launch.
+- On new installs, break reminders are off, the idle dialog appears only while you track a task, and Pomodoro overtime is on. Existing setups keep their values.
+- On Android, starting the focus timer again right after stopping it no longer risks a crash.
 
-## Tauri desktop preview (Windows x64)
+## Try the Tauri preview
 
-Tauri is a separate, opt-in app. Standard desktop downloads use Electron. The preview installs as **Ultra Tasks Tauri**, keeps its own profile, and starts with sync off. It can import an encrypted migration file exported from Electron.
+Tauri is a smaller version of the desktop app that we are testing. Electron is still the main desktop app. To try the preview, download the file for your computer whose name starts with `Ultra-Tasks-Tauri-Preview`. It installs as a separate app called **Ultra Tasks Tauri**, next to the Electron app, and does not change your Electron data. To stop, uninstall it and keep using Electron.
 
-- **Account pilot:** start the preview with `--account-sync` to test account sync in another separate profile with Windows-protected session storage. Plugins are unavailable in this mode.
-- **Electron only:** assistant access, the local REST API, repository plugin installs, plugins that run Node.js, idle detection, global shortcuts, taskbar badges, and automatic backups.
-- **Not included in a migration:** account sessions, active sync settings, provider and plugin credentials stored on the device, and attachments that Electron stores as files. Issue connections and imported plugins start disabled. The encrypted file can still contain older issue credentials, so keep it private.
+| System              | Download ends with                     | Ultra Tasks sync     |
+| ------------------- | -------------------------------------- | -------------------- |
+| Windows x64         | `Windows-x64.exe`                      | Yes, in account mode |
+| Windows ARM64       | `Windows-arm64.exe`                    | Yes, in account mode |
+| macOS Apple silicon | `macOS-arm64.dmg`                      | Yes, on macOS 14+    |
+| macOS Intel         | `macOS-x64.dmg`                        | Yes, on macOS 14+    |
+| Linux x64           | `Linux-x64.AppImage`, `.deb` or `.rpm` | Not yet, local only  |
 
-[Tauri evaluation guide](https://github.com/ultra-tasks/ultra-tasks/blob/main/docs/tauri-desktop-evaluation.md)
+**Without sync:** open the app. It starts empty. To bring your tasks, export a migration file in Electron under **Settings → Import & export**, then import it in Tauri.
+
+**With Ultra Tasks sync:** close the app, start it once in account mode, and sign in. After that it opens your account whenever you start it normally.
+
+- macOS, in Terminal: `open -a "Ultra Tasks Tauri" --args --account-sync`
+- Windows, in PowerShell: `& "$env:LOCALAPPDATA\Ultra Tasks Tauri\ultra-tasks-tauri.exe" --account-sync`
+
+**Not in Tauri yet:** other sync services (WebDAV, Dropbox, OneDrive, Nextcloud and local files), the Microsoft To Do import, the local REST API, idle detection, global shortcuts, taskbar badges and automatic backups. Plugins are unavailable in account mode. [Tauri guide](https://github.com/ultra-tasks/ultra-tasks/blob/main/docs/tauri-desktop-evaluation.md)
 
 ## Before you install
 
-1. Wait for sync to finish. Open **Import & export** in Settings, turn on **Encrypt this export**, and export an **Ultra Tasks backup (.json)**. Keep the file, its passphrase, and your account recovery key somewhere safe.
-2. Keep your 0.4.0 installer. If you try Tauri, keep the original Electron app and profile too.
-
-## Return to 0.4.0
-
-- **Electron:** export another encrypted backup first so you keep changes made in the beta. Restoring a backup replaces the data in the app and, if sync is on, can replace it on your other devices too. Turn sync off before restoring your pre-beta backup, and compare the data before you turn it back on.
-- **Tauri:** quit Tauri and open the original Electron profile. Changes made in the local trial stay there, so export them first if you need them. In the account pilot, wait for **Up to date** before closing Tauri.
+Wait for sync to finish. Open **Import & export** in Settings, turn on **Encrypt this export**, and export an **Ultra Tasks backup (.json)**. Keep the file, its passphrase, and your account recovery key somewhere safe.
 
 ## Report a problem
 
@@ -53,10 +77,9 @@ Tauri is a separate, opt-in app. Standard desktop downloads use Electron. The pr
 
 ## Desktop downloads
 
-- Windows Setup and Portable for x64 and ARM64. These direct-download executables are unsigned.
-- macOS DMGs for Intel, Apple silicon, and Universal, plus Intel and Apple silicon ZIPs. The desktop release workflow verifies Developer ID signing and notarization before publication.
+- Windows Setup and Portable for x64 and ARM64. These direct-download executables are unsigned, so Windows may show a warning. The Tauri installers are unsigned too.
+- macOS DMGs for Intel, Apple silicon, and Universal, plus Intel and Apple silicon ZIPs. The Mac downloads, including Tauri, are signed with a Developer ID and notarized by Apple.
 - Linux x64 AppImage, DEB, and RPM.
-- Tauri preview for Windows x64, as a separately named, unsigned installer.
 
 ## Mobile and web
 
@@ -64,4 +87,4 @@ Tauri is a separate, opt-in app. Standard desktop downloads use Electron. The pr
 - iOS builds are distributed to the private TestFlight group.
 - A standalone web archive is available for self-hosting.
 
-Verify direct downloads against `SHA256SUMS.txt`. [Full changelog from 0.4.0](https://github.com/ultra-tasks/ultra-tasks/compare/ultra-tasks-v0.4.0...ultra-tasks-v0.5.0-beta.1)
+Verify direct downloads against `SHA256SUMS.txt`. [Full changelog from 0.4.0](https://github.com/ultra-tasks/ultra-tasks/compare/ultra-tasks-v0.4.0...ultra-tasks-v0.5.0)

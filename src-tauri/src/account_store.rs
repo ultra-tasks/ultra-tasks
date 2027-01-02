@@ -1,5 +1,5 @@
 use std::ffi::OsString;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 #[cfg(target_os = "macos")]
 #[path = "account_store_macos.rs"]
@@ -16,8 +16,14 @@ use tauri::Manager;
 
 const DENIED: &str = "Protected account storage access denied";
 
-pub(crate) struct AccountLaunch {
-    profile_dir: Option<PathBuf>,
+/// Which profile this launch was asked for. Without a request, the app reopens the account
+/// profile once there is one: a click in the Dock or Start menu carries no arguments, and the
+/// local profile has no way to sign in.
+#[derive(Debug)]
+pub(crate) enum AccountLaunch {
+    Unspecified,
+    Local,
+    Account { profile_dir: Option<PathBuf> },
 }
 
 pub(crate) struct AccountWindow {
@@ -30,14 +36,15 @@ pub(crate) struct AccountWindow {
 }
 
 impl AccountLaunch {
-    pub(crate) fn parse(
-        mut args: impl Iterator<Item = OsString>,
-    ) -> Result<Option<Self>, &'static str> {
+    pub(crate) fn parse(mut args: impl Iterator<Item = OsString>) -> Result<Self, &'static str> {
         let mut enabled = false;
+        let mut local = false;
         let mut profile_dir = None;
         while let Some(arg) = args.next() {
             if arg == "--account-sync" {
                 enabled = true;
+            } else if arg == "--local-profile" {
+                local = true;
             } else if arg == "--account-profile-dir" {
                 let path = args
                     .next()
@@ -52,11 +59,33 @@ impl AccountLaunch {
         if !enabled && profile_dir.is_some() {
             return Err("--account-profile-dir requires --account-sync");
         }
-        Ok(enabled.then_some(Self { profile_dir }))
+        match (enabled, local) {
+            (true, true) => Err("--local-profile and --account-sync exclude each other"),
+            (true, false) => Ok(Self::Account { profile_dir }),
+            (false, true) => Ok(Self::Local),
+            (false, false) => Ok(Self::Unspecified),
+        }
     }
 
+    /// The account profile to open, or `None` for the local one.
     pub(crate) fn configure(
         &self,
+        app: &tauri::App,
+    ) -> Result<Option<AccountWindow>, Box<dyn std::error::Error>> {
+        match self {
+            Self::Local => Ok(None),
+            Self::Account { profile_dir } => {
+                Self::open_account(profile_dir.as_deref(), app).map(Some)
+            }
+            Self::Unspecified if has_account_profile(app)? => {
+                Self::open_account(None, app).map(Some)
+            }
+            Self::Unspecified => Ok(None),
+        }
+    }
+
+    fn open_account(
+        profile_dir: Option<&Path>,
         app: &tauri::App,
     ) -> Result<AccountWindow, Box<dyn std::error::Error>> {
         if cfg!(dev) {
@@ -72,12 +101,11 @@ impl AccountLaunch {
                     "Use --account-profile-dir instead of WEBVIEW2_USER_DATA_FOLDER".into(),
                 );
             }
-            let root = match &self.profile_dir {
-                Some(root) => root.clone(),
+            let root = match profile_dir {
+                Some(root) => root.to_path_buf(),
                 None => app.path().app_local_data_dir()?,
             };
-            let (data_dir, vault_dir) =
-                vault::account_directories(&root, self.profile_dir.is_some())?;
+            let (data_dir, vault_dir) = vault::account_directories(&root, profile_dir.is_some())?;
             #[cfg(target_os = "macos")]
             let data_store_id = platform::data_store_id(&data_dir)?;
             let vault = vault::AccountVault::new(vault_dir)?;
@@ -96,9 +124,31 @@ impl AccountLaunch {
 
         #[cfg(not(any(windows, target_os = "macos")))]
         {
-            let _ = (&self.profile_dir, app);
+            let _ = (profile_dir, app);
             Err("Account sync requires the packaged Windows or macOS app".into())
         }
+    }
+}
+
+fn has_account_profile(app: &tauri::App) -> tauri::Result<bool> {
+    #[cfg(any(windows, target_os = "macos"))]
+    {
+        // A development build cannot open it, and WebView2 refuses it under this override.
+        if cfg!(dev)
+            || (cfg!(windows)
+                && std::env::var_os("WEBVIEW2_USER_DATA_FOLDER")
+                    .is_some_and(|path| !path.is_empty()))
+        {
+            return Ok(false);
+        }
+        Ok(vault::has_account_profile(
+            &app.path().app_local_data_dir()?,
+        ))
+    }
+    #[cfg(not(any(windows, target_os = "macos")))]
+    {
+        let _ = app;
+        Ok(false)
     }
 }
 
@@ -141,23 +191,23 @@ pub(crate) async fn protected_account_session(
 mod tests {
     use super::*;
 
+    fn parse(args: &[&str]) -> Result<AccountLaunch, &'static str> {
+        AccountLaunch::parse(args.iter().map(OsString::from))
+    }
+
     #[test]
-    fn account_mode_requires_explicit_opt_in() {
-        assert!(AccountLaunch::parse(std::iter::empty()).unwrap().is_none());
-        assert!(
-            AccountLaunch::parse(["--account-sync"].into_iter().map(OsString::from))
-                .unwrap()
-                .is_some()
-        );
-        assert!(AccountLaunch::parse(
-            ["--account-sync", "--account-profile-dir", "relative"]
-                .into_iter()
-                .map(OsString::from)
-        )
-        .is_err());
-        assert!(
-            AccountLaunch::parse(["--account-profile-dir"].into_iter().map(OsString::from))
-                .is_err()
-        );
+    fn a_launch_opens_the_profile_it_names() {
+        assert!(matches!(parse(&[]), Ok(AccountLaunch::Unspecified)));
+        assert!(matches!(
+            parse(&["--local-profile"]),
+            Ok(AccountLaunch::Local)
+        ));
+        assert!(matches!(
+            parse(&["--account-sync"]),
+            Ok(AccountLaunch::Account { profile_dir: None })
+        ));
+        assert!(parse(&["--account-sync", "--local-profile"]).is_err());
+        assert!(parse(&["--account-sync", "--account-profile-dir", "relative"]).is_err());
+        assert!(parse(&["--account-profile-dir"]).is_err());
     }
 }

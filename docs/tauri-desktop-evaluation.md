@@ -59,12 +59,14 @@ Use the packaged app on Windows or on macOS 14 or later. Close any open Tauri wi
 open -a "Ultra Tasks Tauri" --args --account-sync
 ```
 
+After that first launch, opening the app normally (Dock, Applications or the Start menu) returns to the account profile, also after signing out, so there is always a way to sign in. Add `--local-profile` to open the local trial profile instead; its tasks stay separate.
+
 Use `--account-profile-dir <absolute folder>` to select a new directory for a disposable account-mode profile. Reuse that directory only when testing its own relaunch. The default account-mode profile keeps its WebView data and protected credentials separate from the local trial and Electron. Windows seals the session with DPAPI. macOS keeps it in the login keychain, and asks again for permission to read it after an unsigned or ad hoc signed build changes. In account mode the server supplies the workspace, so use a fresh account-mode profile and leave the trial migration file in the local trial.
 
 Plugins are unavailable in this mode. Synced plugin preferences still belong to the account and apply when you reopen Electron.
 
 1. In Electron, connect to an Ultra Tasks test account and wait for the workspace to finish syncing. Keep the original Electron profile signed in so it can receive changes when you return to it. Confirm any changes from a second device have arrived before leaving Electron.
-2. Open the fresh Tauri account-mode profile. Sign in to the same account again, complete its verification steps, and wait for the existing account workspace to download. Compare representative tasks, project membership, and any recent edits with Electron. Quit and relaunch Tauri with the same account-mode arguments to check that the protected session is restored.
+2. Open the fresh Tauri account-mode profile. Sign in to the same account again, complete its verification steps, and wait for the existing account workspace to download. Compare representative tasks, project membership, and any recent edits with Electron. Quit and relaunch Tauri to check that the protected session is restored.
 3. For a two-device check, make a distinct task edit in each app and confirm both edits arrive in the other app. Wait for Tauri to report **Up to date** before closing it. Reopen the original Electron profile and wait for it to sync. The server carries the Tauri edits back to Electron. If Tauri is offline or still has pending edits, reopen it and let it sync before returning to Electron.
 
 On a self-hosted test server, add `http://tauri.localhost` (Windows) and `tauri://localhost` (macOS) to the comma-separated `CORS_ORIGINS` list alongside the existing account origins. Run the evaluation with disposable profiles and a disposable server account. Production deployment and signed installer upgrades are separate release checks.

@@ -10,10 +10,14 @@ const openKanban = async (page: Page): Promise<void> => {
     .click();
   const kanbanPanel = page.getByRole('tabpanel', { name: 'Kanban', exact: true });
   await expect(kanbanPanel).toBeVisible();
-  // The button can pass Playwright's stability check while the tab is still sliding.
   await expect(kanbanPanel).not.toHaveClass(/mat-tab-body-animating/);
-  await kanbanPanel.getByRole('button', { name: 'Create Tag', exact: true }).click();
-  await expect(page.locator('[data-board-selection-scope="TODO"]')).toBeVisible();
+  const createTag = kanbanPanel.getByRole('button', { name: 'Create Tag', exact: true });
+  const todo = page.locator('[data-board-selection-scope="TODO"]');
+  // A click can miss the button when the tab only starts sliding after the check above.
+  await expect(async () => {
+    if (await createTag.isVisible()) await createTag.click({ timeout: 2000 });
+    await expect(todo).toBeVisible({ timeout: 2000 });
+  }).toPass({ timeout: 20_000 });
 };
 
 test.describe('Board keyboard navigation', () => {

@@ -12,6 +12,8 @@ use super::vault::{read_bounded, UNAVAILABLE};
 const SERVICE: &str = "app.ultratasks.tauri.account-session";
 const ITEM_NOT_FOUND: i32 = -25300;
 const STORE_ID_FILE: &str = "store-id";
+/// Written the first time the profile's web data is opened.
+pub(super) const USED_PROFILE_ENTRY: &str = STORE_ID_FILE;
 
 /// A login keychain item. macOS ties it to this app and the person's login.
 pub(super) struct SessionStore {

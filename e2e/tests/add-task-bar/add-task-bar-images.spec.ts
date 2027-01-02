@@ -1,5 +1,6 @@
 import { expect, test } from '../../fixtures/test.fixture';
 import { ensureGlobalAddTaskBarOpen } from '../../utils/element-helpers';
+import { flushPendingWrites } from '../../utils/waits';
 
 test('pastes image attachments, previews them, removes one and saves the task', async ({
   page,
@@ -45,6 +46,8 @@ test('pastes image attachments, previews them, removes one and saves the task', 
   await expect(images).toHaveCount(2);
   await input.focus();
   await page.keyboard.press('Escape');
+  // The closing bar stays visible during its animation; opening it then does nothing.
+  await expect(input).toHaveCount(0);
   await ensureGlobalAddTaskBarOpen(page);
   await expect(images).toHaveCount(2);
   await expect(input).toHaveValue(`${testPrefix} image task`);
@@ -53,6 +56,7 @@ test('pastes image attachments, previews them, removes one and saves the task', 
   const task = page.locator('task').filter({ hasText: `${testPrefix} image task` });
   await expect(task).toBeVisible();
   // A reload verifies that task creation persisted, rather than just the draft UI.
+  await flushPendingWrites(page);
   await page.reload();
   await workViewPage.waitForTaskList();
   await expect(task).toBeVisible();

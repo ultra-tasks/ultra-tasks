@@ -94,6 +94,8 @@ test.describe('Plugin API updateTask with dueDay', () => {
       'data-day',
       dates[startIndex + 1],
     );
+    // The card is rebuilt in its new day and gets the focus back a moment later.
+    await expect(plannerCard).toBeFocused();
     await page.keyboard.press('Control+Shift+ArrowRight');
     await expect(dayOfCard(plannerCard)).toHaveAttribute('data-day', targetDay);
 
