@@ -155,10 +155,10 @@ async function setSetting(page, label, isOn) {
   const toggle = page.getByRole('switch', { name: label });
   await toggle.click();
   await expect(toggle).toBeChecked({ checked: isOn });
-  await page
-    .locator('.settings-window-header')
-    .getByRole('button', { name: 'Close' })
-    .click();
+  const header = page.locator('.settings-window-header');
+  await header.getByRole('button', { name: 'Close' }).click();
+  // Opening settings again during the closing animation would search the old window.
+  await expect(header).toBeHidden();
 }
 
 function exitConfirmation(page) {
