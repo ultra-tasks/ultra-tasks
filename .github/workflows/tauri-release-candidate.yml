@@ -103,7 +103,19 @@ jobs:
             export APPLE_SIGNING_IDENTITY=-
           fi
           unset MAC_CERTS MAC_CERTS_PASSWORD NOTARY_APPLE_ID NOTARY_PASSWORD NOTARY_TEAM_ID
-          npm run tauri:build -- --ci --target "$TAURI_TARGET" --bundles "$TAURI_BUNDLES" -- --locked
+          if [ "$RUNNER_OS" != macOS ]; then
+            npm run tauri:build -- --ci --target "$TAURI_TARGET" --bundles "$TAURI_BUNDLES" -- --locked
+            exit
+          fi
+          npm run tauri:build -- --ci --target "$TAURI_TARGET" --no-bundle -- --locked
+          # Making the disk image can fail with "couldn't eject: Resource busy".
+          for attempt in 1 2 3; do
+            npm run tauri -- bundle --ci --target "$TAURI_TARGET" --bundles "$TAURI_BUNDLES" && exit
+            hdiutil info | awk '/\/Volumes\/(dmg|Ultra)/ {print $1}' | xargs -n1 hdiutil detach -force || true
+            rm -rf "$TAURI_RELEASE_DIR/bundle/dmg"
+            sleep 15
+          done
+          exit 1
       - name: Notarize and staple the macOS disk image
         if: runner.os == 'macOS' && inputs.sign_macos
         shell: bash

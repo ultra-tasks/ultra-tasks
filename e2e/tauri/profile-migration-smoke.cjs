@@ -567,7 +567,10 @@ async function runSmoke() {
 
     await withTauri(tauriExecutable, tauriProfile, async (page) => {
       await initialize(page, /\bisTauri\b/, false);
-      await expect(page.locator('task').filter({ hasText: activeTitle })).toBeVisible();
+      // The relaunched app shows its frame before the first page on a busy machine.
+      await expect(page.locator('task').filter({ hasText: activeTitle })).toBeVisible({
+        timeout: 30_000,
+      });
       await expect(
         page.locator('task').filter({ hasText: tauriOnlyTitle }),
       ).toBeVisible();
