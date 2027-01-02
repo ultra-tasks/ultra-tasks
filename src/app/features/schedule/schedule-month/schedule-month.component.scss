@@ -26,7 +26,6 @@
   text-align: center;
   font: var(--type-label);
   padding: var(--s-half) var(--s-half);
-  background: var(--bg);
   color: var(--text-color);
   border: 1px solid var(--grid-color);
   grid-row: 1;
@@ -58,8 +57,9 @@
   } // Sat
 }
 
+// No fill of its own: nothing scrolls under the grid, and the page (or the glass
+// content sheet) shows through like in every other view.
 .month-day-cell {
-  background: var(--bg);
   border: 1px solid var(--grid-color);
   display: flex;
   flex-direction: column;

@@ -1,5 +1,6 @@
 import { TestBed, fakeAsync, tick, flush } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
+import { StartupQuoteService } from '../startup-quote/startup-quote.service';
 import { StartupService } from './startup.service';
 import { ImexViewService } from '../../imex/imex-meta/imex-view.service';
 import { TranslateService } from '@ngx-translate/core';
@@ -13,7 +14,6 @@ import { SyncWrapperService } from '../../imex/sync/sync-wrapper.service';
 import { BannerService } from '../banner/banner.service';
 import { UiHelperService } from '../../features/ui-helper/ui-helper.service';
 import { ChromeExtensionInterfaceService } from '../chrome-extension-interface/chrome-extension-interface.service';
-import { ProjectService } from '../../features/project/project.service';
 import { TrackingReminderService } from '../../features/tracking-reminder/tracking-reminder.service';
 import { LegacyPfDbService } from '../persistence/legacy-pf-db.service';
 import { OperationLogStoreService } from '../../op-log/persistence/operation-log-store.service';
@@ -23,7 +23,6 @@ import { PaletteThemeService } from '../theme/palette-theme.service';
 import { of, Subject } from 'rxjs';
 import { signal, WritableSignal } from '@angular/core';
 import { Router } from '@angular/router';
-import { LS } from '../persistence/storage-keys.const';
 import { T } from '../../t.const';
 import { IPC } from '../../../../electron/shared-with-frontend/ipc-events.const';
 import { provideMockStore } from '@ngrx/store/testing';
@@ -115,10 +114,6 @@ describe('StartupService', () => {
       ['init'],
     );
 
-    const projectServiceSpy = jasmine.createSpyObj('ProjectService', [''], {
-      list: signal([{ id: 'project-1' }, { id: 'project-2' }, { id: 'project-3' }]),
-    });
-
     const trackingReminderServiceSpy = jasmine.createSpyObj('TrackingReminderService', [
       'init',
     ]);
@@ -156,6 +151,10 @@ describe('StartupService', () => {
           useValue: jasmine.createSpyObj('StoragePersistenceService', ['init']),
         },
         { provide: RatePromptService, useValue: ratePromptServiceSpy },
+        {
+          provide: StartupQuoteService,
+          useValue: jasmine.createSpyObj('StartupQuoteService', ['init']),
+        },
         { provide: PluginService, useValue: pluginServiceSpy },
         {
           provide: PluginConnectionRuntimeService,
@@ -169,7 +168,6 @@ describe('StartupService', () => {
           provide: ChromeExtensionInterfaceService,
           useValue: chromeExtensionInterfaceServiceSpy,
         },
-        { provide: ProjectService, useValue: projectServiceSpy },
         { provide: TrackingReminderService, useValue: trackingReminderServiceSpy },
         { provide: LegacyPfDbService, useValue: legacyPfDbServiceSpy },
         { provide: LegacySupDbService, useValue: legacySupDbServiceSpy },
@@ -755,49 +753,6 @@ describe('StartupService', () => {
       await callRecoveryCheck();
 
       expect(get).not.toHaveBeenCalled();
-    });
-  });
-
-  describe('_isTourLikelyToBeShown (private)', () => {
-    it('should return false if IS_SKIP_TOUR is set', () => {
-      (localStorage.getItem as jasmine.Spy).and.callFake((key: string) => {
-        if (key === LS.IS_SKIP_TOUR) return 'true';
-        return null;
-      });
-
-      const result = (service as any)._isTourLikelyToBeShown();
-
-      expect(result).toBe(false);
-    });
-
-    // Spy on the prototype getter rather than defining an own property on
-    // `navigator`: an own property survives the test and shadows the prototype
-    // getter for every later spec that spies on it.
-    it('should return false for NIGHTWATCH user agent', () => {
-      spyOnProperty(Navigator.prototype, 'userAgent', 'get').and.returnValue(
-        'NIGHTWATCH',
-      );
-
-      const result = (service as any)._isTourLikelyToBeShown();
-
-      expect(result).toBe(false);
-    });
-
-    it('should return false for PLAYWRIGHT user agent', () => {
-      spyOnProperty(Navigator.prototype, 'userAgent', 'get').and.returnValue(
-        'Something PLAYWRIGHT Something',
-      );
-
-      const result = (service as any)._isTourLikelyToBeShown();
-
-      expect(result).toBe(false);
-    });
-
-    it('should return false when more than 2 projects exist', () => {
-      // projectService.list returns signal with 3 projects in setup
-      const result = (service as any)._isTourLikelyToBeShown();
-
-      expect(result).toBe(false);
     });
   });
 

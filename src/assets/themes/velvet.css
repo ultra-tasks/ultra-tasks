@@ -506,6 +506,7 @@ body.isDarkTheme right-panel > div,
 body.isDarkTheme main-header,
 body.isDarkTheme main-header > .wrapper,
 body.isDarkTheme .route-wrapper,
+body.isDarkTheme .route-wrapper::before,
 body.isDarkTheme banner {
   background: transparent !important;
   background-color: transparent !important;

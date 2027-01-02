@@ -141,9 +141,32 @@ body.ultra-tasks.st-glass {
   // centres on the content column, not on the window) and a stacking context
   // for their z-index. `container-type` (app.component.scss) does neither in
   // current Chromium. Glass off never had either, as before.
+  // The tint is its own layer behind the page, not the wrapper's background:
+  // macOS WebKit (Tauri; seen on 27.2) paints the background of a clipping
+  // stacking context twice once something inside it scrolls, and two 65% tints
+  // made every scrolling view nearly solid next to the board.
   .route-wrapper {
-    background: var(--glass-canvas-bg);
     contain: layout;
+
+    &::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      background: var(--glass-canvas-bg);
+      pointer-events: none;
+    }
+  }
+
+  // The backlog pane sits beside the task list, not over it, so it shares the
+  // content sheet. Its divider and handle mark the zone; the grey wash it has
+  // without glass would hide the backdrop and dim muted text below 4.5:1.
+  backlog {
+    background: transparent;
+
+    &::before {
+      display: none;
+    }
   }
 }
 // The full-width (phone) right panel replaces the column, so only the backdrop
@@ -207,6 +230,9 @@ body.ultra-tasks.st-solid {
     .route-wrapper {
       background: var(--bg) !important;
       backdrop-filter: none !important;
+    }
+    .route-wrapper::before {
+      display: none;
     }
   }
   glass-backdrop {

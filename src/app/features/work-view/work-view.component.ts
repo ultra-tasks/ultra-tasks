@@ -23,6 +23,7 @@ import { AddTaskInlineComponent } from '../planner/add-task-inline/add-task-inli
 import { TaskAddEvent } from '../tasks/add-task-bar/add-task-bar.component';
 import { DialogConfirmComponent } from '../../ui/dialog-confirm/dialog-confirm.component';
 import { DialogPromptComponent } from '../../ui/dialog-prompt/dialog-prompt.component';
+import { StartupQuoteComponent } from '../../ui/startup-quote/startup-quote.component';
 import { expandAnimation, expandFadeAnimation } from '../../ui/animations/expand.ani';
 import { LayoutService } from '../../core-ui/layout/layout.service';
 import { TakeABreakService } from '../take-a-break/take-a-break.service';
@@ -170,6 +171,7 @@ const INITIAL_CUSTOMIZED_UNDONE_TASKS: CustomizedUndoneTasks = { list: [] };
     PluginIndexComponent,
     PlainspaceClaimPoolComponent,
     PlannerCalendarEventComponent,
+    StartupQuoteComponent,
   ],
 })
 export class WorkViewComponent implements OnInit, OnDestroy {
