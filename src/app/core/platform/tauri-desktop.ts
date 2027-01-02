@@ -97,6 +97,14 @@ export const tauriDesktop = {
     getTauriApi().core.invoke('open_external', { url }),
   saveTextFile: (filename: string, data: string): Promise<boolean> =>
     getTauriApi().core.invoke('save_text_file', { filename, data }),
+  /** Restarts the app into its local or its account profile, which keep separate data. */
+  switchProfile: (profile: 'local' | 'account', handover?: string): Promise<void> =>
+    getTauriApi().core.invoke('switch_profile', { profile, handover }),
+  /** Tasks taken along from the local profile. They stay until they are cleared. */
+  loadAccountHandover: (): Promise<string | null> =>
+    getTauriApi().core.invoke('load_account_handover'),
+  clearAccountHandover: (): Promise<void> =>
+    getTauriApi().core.invoke('clear_account_handover'),
   showNotification: (title: string, body: string): Promise<void> =>
     getTauriApi().core.invoke('show_notification', { title, body }),
 };

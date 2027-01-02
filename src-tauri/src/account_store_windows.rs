@@ -16,6 +16,11 @@ const SESSION_FILE: &str = "account-session.v1.dpapi";
 pub(super) const USED_PROFILE_ENTRY: &str = "EBWebView";
 const MAX_SEALED_BYTES: usize = 64 * 1024;
 
+/// Every supported version can keep the profiles apart.
+pub(super) fn check_support() -> io::Result<()> {
+    Ok(())
+}
+
 /// A DPAPI-sealed file that only the current Windows user can open.
 pub(super) struct SessionStore {
     directory: PathBuf,

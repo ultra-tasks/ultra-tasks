@@ -9,6 +9,7 @@ import { ExampleTasksService } from '../../core/example-tasks/example-tasks.serv
 import { FirstRunGateService } from '../../core/example-tasks/first-run-gate.service';
 import { hasAnyUserData } from '../../op-log/validation/has-meaningful-state-data.util';
 import { RootState } from '../../root-store/root-state';
+import { IS_TAURI_ACCOUNT_SYNC_TOKEN } from '../../app.constants';
 import { T } from '../../t.const';
 import { FirstRunChoice, FirstRunSetupComponent } from './first-run-setup.component';
 import { OnboardingHintService } from './onboarding-hint.service';
@@ -38,6 +39,14 @@ export class FirstRunSetupService {
 
   constructor() {
     if (this._hadPriorUse) return;
+    if (inject(IS_TAURI_ACCOUNT_SYNC_TOKEN)) {
+      // Whoever opens the account profile has already chosen to sync: the sign-in page is
+      // open, and their tasks come from the account or from the local profile.
+      localStorage.setItem(LS.FIRST_RUN_SETUP_DONE, 'true');
+      localStorage.setItem(LS.EXAMPLE_TASKS_CREATED, 'true');
+      this._gate.release('sync');
+      return;
+    }
     // Example tasks wait for the welcome (see FirstRunGateService). If guidance
     // ends without it opening (sync enabled, a returning profile), they come on
     // the next start, when the flags above make this a used profile.

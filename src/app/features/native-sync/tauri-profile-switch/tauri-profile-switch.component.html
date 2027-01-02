@@ -1,0 +1,70 @@
+@if (isAccountProfile) {
+  <div class="action-list">
+    <button
+      class="action-row"
+      type="button"
+      aria-labelledby="tauri-profile-local"
+      aria-describedby="tauri-profile-local-help"
+      [disabled]="isSwitching()"
+      (click)="openLocal()"
+    >
+      <span class="icon-tile"><mat-icon aria-hidden="true">computer</mat-icon></span>
+      <span class="action-row__text">
+        <span
+          class="action-row__title"
+          id="tauri-profile-local"
+          >{{ T.TAURI_PROFILE.OPEN_LOCAL | translate }}</span
+        >
+        <span
+          class="action-row__help"
+          id="tauri-profile-local-help"
+          >{{ T.TAURI_PROFILE.OPEN_LOCAL_HELP | translate }}</span
+        >
+      </span>
+    </button>
+  </div>
+} @else {
+  <div class="callout">
+    <mat-icon aria-hidden="true">computer</mat-icon>
+    <div class="text">
+      <p class="title">{{ T.ACCOUNT_STATUS.LOCAL_ONLY | translate }}</p>
+      <p>{{ T.TAURI_PROFILE.LOCAL_DETAIL | translate }}</p>
+    </div>
+  </div>
+  @if (hasTasks()) {
+    <div class="bring">
+      <mat-checkbox
+        aria-describedby="tauri-profile-bring-help"
+        [checked]="isBringTasks()"
+        [disabled]="isSwitching()"
+        (change)="isBringTasks.set($event.checked)"
+        >{{ T.TAURI_PROFILE.BRING_TASKS | translate }}</mat-checkbox
+      >
+      <p
+        class="help"
+        id="tauri-profile-bring-help"
+      >
+        {{ T.TAURI_PROFILE.BRING_TASKS_HELP | translate }}
+      </p>
+    </div>
+  }
+  <div>
+    <button
+      mat-flat-button
+      color="primary"
+      type="button"
+      aria-describedby="tauri-profile-restart"
+      [disabled]="isSwitching()"
+      (click)="openAccount()"
+    >
+      <mat-icon>login</mat-icon>
+      {{ T.ACCOUNT_STATUS.ACTION_SIGN_IN | translate }}
+    </button>
+  </div>
+  <p
+    class="help"
+    id="tauri-profile-restart"
+  >
+    {{ T.TAURI_PROFILE.RESTART_HELP | translate }}
+  </p>
+}

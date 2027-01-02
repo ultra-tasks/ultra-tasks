@@ -6,6 +6,7 @@ import { first } from 'rxjs/operators';
 import { ShareService } from '../../core/share/share.service';
 import { SnackService } from '../../core/snack/snack.service';
 import { SyncWrapperService } from '../../imex/sync/sync-wrapper.service';
+import { IS_TAURI, IS_TAURI_LOCAL_PROFILE } from '../../app.constants';
 import { T } from '../../t.const';
 import { AccountSyncStatusService } from './account-sync-status.service';
 import type { AccountSyncStatus } from './account-sync-status.model';
@@ -117,6 +118,12 @@ export class AccountSyncActionsService {
 
   /** The provider dialog: sign in to the account, or switch this device to another provider. */
   async openSetup(): Promise<void> {
+    // Tauri has no other providers. Its local profile signs in by opening the account one.
+    if (IS_TAURI_LOCAL_PROFILE) {
+      await this._router.navigateByUrl('/account');
+      return;
+    }
+    if (IS_TAURI) return this.openAccount();
     const { DialogSyncCfgComponent } =
       await import('../../imex/sync/dialog-sync-cfg/dialog-sync-cfg.component');
     this._dialogs.open(DialogSyncCfgComponent);

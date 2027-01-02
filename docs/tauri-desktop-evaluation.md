@@ -49,7 +49,9 @@ Tauri changes made after export stay in the trial profile. Create an ordinary en
 
 ## Test cutover with an existing Ultra Tasks account
 
-Use the packaged app on Windows, on macOS 14 or later, or on Linux (builds after 0.5.0). Close any open Tauri window first, then launch the account mode from PowerShell or a terminal.
+Use the packaged app on Windows, on macOS 14 or later, or on Linux (builds after 0.5.0). Open **Account** in the sidebar and choose **Sign in**. The app restarts into the account profile on its sign-in page. If the local profile has tasks, **Bring the tasks from this computer along** copies them. An account that already has tasks then asks which ones to keep. The local profile keeps its own copy.
+
+0.5.0 has no such button. Close any open Tauri window there, then launch the account mode from PowerShell or a terminal. The same flag works in later builds.
 
 ```powershell
 & .\src-tauri\.target\release\ultra-tasks-tauri.exe --account-sync
@@ -63,7 +65,7 @@ open -a "Ultra Tasks Tauri" --args --account-sync
 ultra-tasks-tauri --account-sync
 ```
 
-After that first launch, opening the app normally (Dock, Applications, the Start menu or the Linux app menu) returns to the account profile, also after signing out, so there is always a way to sign in. Add `--local-profile` to open the local trial profile instead; its tasks stay separate.
+After that first launch, opening the app normally (Dock, Applications, the Start menu or the Linux app menu) returns to the account profile, also after signing out. **Use the app without an account** on the Account page restarts into the local profile, and the app then keeps opening that one until you choose **Sign in** again. `--local-profile` opens the local profile for one launch.
 
 Use `--account-profile-dir <absolute folder>` to select a new directory for a disposable account-mode profile. Reuse that directory only when testing its own relaunch. The default account-mode profile keeps its WebView data and protected credentials separate from the local trial and Electron. Windows seals the session with DPAPI. macOS keeps it in the login keychain, and asks again for permission to read it after an unsigned or ad hoc signed build changes. Linux keeps it in the desktop keyring through the Secret Service API (GNOME Keyring or KWallet). Without a keyring the account still syncs, but the app says so and asks you to sign in again after each start; it never writes the session to a plain file. In account mode the server supplies the workspace, so use a fresh account-mode profile and leave the trial migration file in the local trial.
 

@@ -13,7 +13,7 @@ import {
 
 import { TagTaskPageComponent } from './pages/tag-task-page/tag-task-page.component';
 import { environment } from '../environments/environment';
-import { IS_SYNC_AVAILABLE } from './app.constants';
+import { IS_ACCOUNT_AVAILABLE, IS_SYNC_AVAILABLE } from './app.constants';
 
 export const APP_ROUTES: Routes = [
   ...(IS_SYNC_AVAILABLE
@@ -60,7 +60,7 @@ export const APP_ROUTES: Routes = [
     data: { page: 'config' },
     canActivate: [FocusOverlayOpenGuard, settingsDialogGuard],
   },
-  ...(IS_SYNC_AVAILABLE
+  ...(IS_ACCOUNT_AVAILABLE
     ? [
         {
           path: 'account',

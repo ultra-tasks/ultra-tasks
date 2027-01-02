@@ -10,8 +10,10 @@ fn main() {
             "assistant_bridge_ready",
             "assistant_request_allowed",
             "assistant_respond",
+            "clear_account_handover",
             "complete_close",
             "desktop_ready",
+            "load_account_handover",
             "open_external",
             "protected_account_session",
             "request_attention",
@@ -19,6 +21,7 @@ fn main() {
             "set_window_theme",
             "show_notification",
             "show_or_focus",
+            "switch_profile",
         ]),
     ))
     .expect("could not prepare the Tauri desktop build");

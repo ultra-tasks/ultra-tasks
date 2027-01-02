@@ -11,6 +11,7 @@ import {
   FirstRunGateService,
   FirstRunOutcome,
 } from '../../core/example-tasks/first-run-gate.service';
+import { IS_TAURI_ACCOUNT_SYNC_TOKEN } from '../../app.constants';
 import { FirstRunChoice } from './first-run-setup.component';
 import { FirstRunSetupService } from './first-run-setup.service';
 import { OnboardingHintService, OnboardingStep } from './onboarding-hint.service';
@@ -85,6 +86,15 @@ describe('FirstRunSetupService', () => {
     step.set('create-task');
     TestBed.tick();
     expect(dialog.open).not.toHaveBeenCalled();
+  });
+
+  it("leaves Tauri's account profile to the sign-in page, without example tasks", () => {
+    TestBed.overrideProvider(IS_TAURI_ACCOUNT_SYNC_TOKEN, { useValue: true });
+    TestBed.inject(FirstRunSetupService);
+    step.set('create-task');
+    TestBed.tick();
+    expect(dialog.open).not.toHaveBeenCalled();
+    expect(localStorage.getItem(LS.EXAMPLE_TASKS_CREATED)).toBe('true');
   });
 
   it('does not interrupt a profile with data when local flags are missing', () => {

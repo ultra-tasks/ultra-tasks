@@ -5,9 +5,11 @@ import { IS_MAC } from './util/is-mac';
 import { IS_TAURI, IS_TAURI_ACCOUNT_SYNC } from './core/platform/tauri-desktop';
 import { environment } from '../environments/environment';
 
-/** The default Tauri profile holds the offline migration trial. */
-export const IS_SYNC_AVAILABLE =
-  environment.syncAvailable && (!IS_TAURI || IS_TAURI_ACCOUNT_SYNC);
+/** Tauri keeps the tasks without an account in a profile of their own, which never syncs. */
+export const IS_TAURI_LOCAL_PROFILE = IS_TAURI && !IS_TAURI_ACCOUNT_SYNC;
+/** The Account page exists. In Tauri's local profile it leads to the account profile. */
+export const IS_ACCOUNT_AVAILABLE = environment.syncAvailable;
+export const IS_SYNC_AVAILABLE = IS_ACCOUNT_AVAILABLE && !IS_TAURI_LOCAL_PROFILE;
 
 // Other Electron apps can embed the web app without our preload bridge.
 export const IS_ELECTRON =

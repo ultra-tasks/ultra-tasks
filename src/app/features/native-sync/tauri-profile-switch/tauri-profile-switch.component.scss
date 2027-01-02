@@ -1,0 +1,23 @@
+:host {
+  display: grid;
+  gap: var(--s2);
+  margin-top: var(--s2);
+}
+
+p {
+  margin: 0;
+}
+
+.title {
+  font: var(--type-body-strong);
+}
+
+.help {
+  font: var(--type-meta);
+  color: var(--text-color-muted);
+}
+
+// Under the label, not under the box.
+.bring .help {
+  padding-inline-start: var(--ctl-md);
+}

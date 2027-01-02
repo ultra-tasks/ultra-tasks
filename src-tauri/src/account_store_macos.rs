@@ -54,11 +54,8 @@ fn found<T>(result: Result<T, Error>) -> io::Result<Option<T>> {
 
 /// WKWebView keeps site data by identifier instead of by directory, so the profile
 /// directory remembers a random one. Older systems would silently share the default
-/// profile's data instead.
+/// profile's data instead, see `check_support`.
 pub(super) fn data_store_id(webview_dir: &Path) -> io::Result<[u8; 16]> {
-    if !supports_separate_data_stores() {
-        return Err(io::Error::other("Account sync requires macOS 14 or later"));
-    }
     let file = webview_dir.join(STORE_ID_FILE);
     if let Some(id) = read_bounded(&file, 16)? {
         return id
@@ -74,14 +71,19 @@ pub(super) fn data_store_id(webview_dir: &Path) -> io::Result<[u8; 16]> {
     Ok(id)
 }
 
-fn supports_separate_data_stores() -> bool {
-    Command::new("/usr/bin/sw_vers")
+pub(super) fn check_support() -> io::Result<()> {
+    let is_supported = Command::new("/usr/bin/sw_vers")
         .arg("-productVersion")
         .output()
         .ok()
         .and_then(|output| String::from_utf8(output.stdout).ok())
         .and_then(|version| version.split('.').next()?.trim().parse::<u32>().ok())
-        .is_some_and(|major| major >= 14)
+        .is_some_and(|major| major >= 14);
+    if is_supported {
+        Ok(())
+    } else {
+        Err(io::Error::other("Account sync requires macOS 14 or later"))
+    }
 }
 
 #[cfg(test)]

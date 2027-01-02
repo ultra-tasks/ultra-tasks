@@ -12,6 +12,11 @@ const LABEL: &str = "Ultra Tasks Tauri account";
 /// WebKitGTK creates it in the data directory when the profile's window first opens.
 pub(super) const USED_PROFILE_ENTRY: &str = "storage";
 
+/// Every supported version can keep the profiles apart.
+pub(super) fn check_support() -> io::Result<()> {
+    Ok(())
+}
+
 /// An item in the desktop's keyring (GNOME Keyring, KWallet or another Secret Service).
 /// Without one, nothing is remembered: the session is never written to a plain file.
 pub(super) struct SessionStore {

@@ -5,17 +5,20 @@ mod assistant_server;
 mod assistant_store;
 mod desktop;
 mod native_services;
+mod profile_switch;
 
 use tauri::webview::{NewWindowResponse, PageLoadEvent, PermissionResponse};
 use tauri::{Manager, RunEvent, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 
+use account_store::AccountLaunch;
 use assistant_server::AssistantServer;
 use desktop::{request_close, show_main_window, DesktopState, MAIN_WINDOW};
 use native_services::{is_renderer_url, open_url};
+use profile_switch::Relaunch;
 
 fn main() {
-    let account_launch = account_store::AccountLaunch::parse(std::env::args_os().skip(1))
-        .unwrap_or_else(|error| {
+    let account_launch =
+        AccountLaunch::parse(std::env::args_os().skip(1)).unwrap_or_else(|error| {
             eprintln!("{error}");
             std::process::exit(2);
         });
@@ -25,6 +28,7 @@ fn main() {
             let _ = show_main_window(app);
         }))
         .manage(DesktopState::default())
+        .manage(Relaunch::default())
         .invoke_handler(tauri::generate_handler![
             assistant_server::assistant_access_create,
             assistant_server::assistant_access_revoke,
@@ -44,6 +48,9 @@ fn main() {
             native_services::request_attention,
             native_services::save_text_file,
             native_services::show_notification,
+            profile_switch::clear_account_handover,
+            profile_switch::load_account_handover,
+            profile_switch::switch_profile,
         ])
         .on_window_event(|window, event| {
             if let WindowEvent::CloseRequested { api, .. } = event {
@@ -69,8 +76,13 @@ fn main() {
                     .join("assistant-access.json"),
             };
             app.manage(AssistantServer::new(assistant_settings));
+            // Whoever asks for the account profile wants to sign in or see the account.
+            let page = match account_launch {
+                AccountLaunch::Account { .. } => "#/native-sync",
+                _ => "index.html",
+            };
             let mut window =
-                WebviewWindowBuilder::new(app, MAIN_WINDOW, WebviewUrl::App("index.html".into()));
+                WebviewWindowBuilder::new(app, MAIN_WINDOW, WebviewUrl::App(page.into()));
             if let Some(account_window) = account_window {
                 window = window.initialization_script(account_window.script);
                 #[cfg(not(target_os = "macos"))]
@@ -121,6 +133,11 @@ fn main() {
                 })
                 .build()?;
 
+            // macOS restarts the app in the background when it switches profiles.
+            if !matches!(account_launch, AccountLaunch::Unspecified) {
+                let _ = show_main_window(app.handle());
+            }
+
             assistant_server::start(app.handle());
             if desktop::create_tray(app.handle()).is_err() {
                 eprintln!("The desktop tray is unavailable");
@@ -129,13 +146,14 @@ fn main() {
         })
         .build(tauri::generate_context!())
         .expect("could not build the Ultra Tasks desktop host")
-        .run(|app, event| {
-            if let RunEvent::ExitRequested {
+        .run(|app, event| match event {
+            RunEvent::ExitRequested {
                 code: None, api, ..
-            } = event
-            {
+            } => {
                 api.prevent_exit();
                 request_close(app);
             }
+            RunEvent::Exit => Relaunch::run(app),
+            _ => (),
         });
 }

@@ -15,11 +15,13 @@ mod vault;
 
 use tauri::Manager;
 
+use crate::profile_switch;
+
 const DENIED: &str = "Protected account storage access denied";
 
 /// Which profile this launch was asked for. Without a request, the app reopens the account
-/// profile once there is one: a click in the Dock or Start menu carries no arguments, and the
-/// local profile has no way to sign in.
+/// profile once there is one, unless the person last switched back to the local one: a click in
+/// the Dock or Start menu carries no arguments.
 #[derive(Debug)]
 pub(crate) enum AccountLaunch {
     Unspecified,
@@ -76,9 +78,12 @@ impl AccountLaunch {
         match self {
             Self::Local => Ok(None),
             Self::Account { profile_dir } => {
+                if profile_dir.is_none() {
+                    profile_switch::prefer_local(&app.path().app_local_data_dir()?, false)?;
+                }
                 Self::open_account(profile_dir.as_deref(), app).map(Some)
             }
-            Self::Unspecified if has_account_profile(app)? => {
+            Self::Unspecified if opens_account_profile(app)? => {
                 Self::open_account(None, app).map(Some)
             }
             Self::Unspecified => Ok(None),
@@ -94,20 +99,23 @@ impl AccountLaunch {
         }
 
         // WebView2 would otherwise let this override the isolated account profile.
-        #[cfg(windows)]
-        if std::env::var_os("WEBVIEW2_USER_DATA_FOLDER").is_some_and(|path| !path.is_empty()) {
+        if has_webview2_override() {
             return Err("Use --account-profile-dir instead of WEBVIEW2_USER_DATA_FOLDER".into());
         }
         let root = match profile_dir {
             Some(root) => root.to_path_buf(),
             None => app.path().app_local_data_dir()?,
         };
+        platform::check_support()?;
         let (data_dir, vault_dir) = vault::account_directories(&root, profile_dir.is_some())?;
         #[cfg(target_os = "macos")]
         let data_store_id = platform::data_store_id(&data_dir)?;
         let vault = vault::AccountVault::new(vault_dir)?;
         let script = vault.initialization_script();
         app.manage(vault);
+        if profile_dir.is_none() {
+            app.manage(profile_switch::Handover::new(&root));
+        }
         Ok(AccountWindow {
             // The default root also holds the offline profile's settings.
             assistant_settings: root.join("account-assistant-access.json"),
@@ -120,17 +128,28 @@ impl AccountLaunch {
     }
 }
 
-fn has_account_profile(app: &tauri::App) -> tauri::Result<bool> {
+/// Fails where the account profile cannot be opened, before the app closes to open it.
+pub(crate) fn check_account_profile(root: &Path) -> std::io::Result<()> {
+    if cfg!(dev) || has_webview2_override() {
+        return Err(std::io::Error::other(vault::UNAVAILABLE));
+    }
+    platform::check_support()?;
+    let (_, vault_dir) = vault::account_directories(root, false)?;
+    vault::AccountVault::new(vault_dir).map(|_| ())
+}
+
+fn has_webview2_override() -> bool {
+    cfg!(windows)
+        && std::env::var_os("WEBVIEW2_USER_DATA_FOLDER").is_some_and(|path| !path.is_empty())
+}
+
+fn opens_account_profile(app: &tauri::App) -> tauri::Result<bool> {
     // A development build cannot open it, and WebView2 refuses it under this override.
-    if cfg!(dev)
-        || (cfg!(windows)
-            && std::env::var_os("WEBVIEW2_USER_DATA_FOLDER").is_some_and(|path| !path.is_empty()))
-    {
+    if cfg!(dev) || has_webview2_override() {
         return Ok(false);
     }
-    Ok(vault::has_account_profile(
-        &app.path().app_local_data_dir()?,
-    ))
+    let root = app.path().app_local_data_dir()?;
+    Ok(vault::has_account_profile(&root) && !profile_switch::prefers_local(&root))
 }
 
 #[tauri::command]
