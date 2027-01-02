@@ -19,7 +19,7 @@ ports. Compare before merging any of them on top of this one.
 | Small features left for a decision                          | 10      |
 | Not wanted in this fork                                     | 114     |
 | Not needed: replaced by a later commit, or the fork differs | 196     |
-| Dependency updates                                          | 59      |
+| Dependency updates, see the list for what is left out       | 59      |
 | Sync server only                                            | 22      |
 | Upstream docs, tests, CI and version stamps                 | 187     |
 
@@ -489,7 +489,23 @@ The fork runs its own server from another repository. Check these there.
 
 ## Dependency updates
 
-Left for a separate update, because lockfile and build-tool changes need their own release check.
+Applied for 0.6.0, at upstream's versions or the newest matching release that was
+at least six days old. `ws` is raised further, to 8.23.4, for four later
+advisories, and `npm audit fix` covers the rest that needs no major version.
+
+Left out:
+
+- **ngx-translate 17 to 18 and Formly 7 to 11** (part of `77adfecce0`):
+  ngx-translate 18 removes `TranslateModule`, so the change touches about 180
+  files, and it swallows failed language loads unless configured. Do it on its own.
+- **The replacement for node-fetch** (part of `e371b466ea`): it rewrites the
+  desktop app's Jira requests, including proxies and self-signed certificates,
+  and needs a check against a real Jira server.
+- **Electron 44.10** (`8ada9334c2`), **CodeQL** and the `vite` version of
+  `56a33a7250`: the fork already has newer ones.
+- **Sync server packages** (`5e61481f37`, `35c50f196e`, `f20f54713b`,
+  `9502cc75c3`, `7cd1e6d869` and parts of `624d05a714` and `5b5108e671`): the
+  fork's server is in another repository.
 
 - [`1f9a5d1cb0`](https://github.com/super-productivity/super-productivity/commit/1f9a5d1cb0) chore(deps): bump vulnerable dev-only packages (#12818)
 - [`a64d4eadad`](https://github.com/super-productivity/super-productivity/commit/a64d4eadad) chore(deps)(deps): bump the github-actions-minor group across 1 directory with 7 updates (#12652)

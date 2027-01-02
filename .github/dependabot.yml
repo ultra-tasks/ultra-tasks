@@ -53,6 +53,9 @@ updates:
         patterns:
           - '@typescript-eslint/*'
           - 'typescript-eslint'
+      rollup-native:
+        patterns:
+          - '@rollup/rollup-*'
 
   # ==========================================
   # GitHub Actions (Weekly Updates - SECURITY)
