@@ -5,17 +5,22 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.graphics.Rect
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.WebView
+import android.window.SplashScreenView
 import android.widget.Toast
 import androidx.localbroadcastmanager.content.LocalBroadcastManager
 import com.anggrayudi.storage.SimpleStorageHelper
 import com.getcapacitor.BridgeActivity
+import com.getcapacitor.WebViewListener
+import com.superproductivity.superproductivity.app.LaunchUrlReplayGuard
 import com.superproductivity.superproductivity.plugins.NavigationBarPlugin
 import com.superproductivity.superproductivity.plugins.SafBridgePlugin
 import com.superproductivity.superproductivity.receiver.NotificationActionReceiver
@@ -153,6 +158,11 @@ class CapacitorMainActivity : BridgeActivity() {
         // clear it (mirrors the savedInstanceState guard for handleIntent below).
         if (savedInstanceState != null) {
             intent?.data = null
+        } else if (intent != null &&
+            !LaunchUrlReplayGuard.shouldDispatchFreshLaunch(this)
+        ) {
+            // The system relaunched the task after a package update (#11153).
+            intent.data = null
         }
         try {
             super.onCreate(savedInstanceState)
@@ -171,6 +181,7 @@ class CapacitorMainActivity : BridgeActivity() {
             showWebViewInitFailure("Bridge or WebView is null after onCreate")
             return
         }
+        holdSystemSplashUntilPageVisible()
 
         try {
             printWebViewVersion(webView)
@@ -419,14 +430,67 @@ class CapacitorMainActivity : BridgeActivity() {
         super.onSaveInstanceState(outState)
         // Save scoped storage permission on Android 10+
         storageHelper.onSaveInstanceState(outState)
-        bridge?.webView?.saveState(outState)
+        // No webView.saveState: its back/forward history can exceed the ~500 KB
+        // Binder limit and crash with TransactionTooLargeException on stop. Data lives in
+        // IndexedDB; after process death only the open page and back history reset.
     }
 
     override fun onRestoreInstanceState(savedInstanceState: Bundle) {
         super.onRestoreInstanceState(savedInstanceState)
         // Restore scoped storage permission on Android 10+
         storageHelper.onRestoreInstanceState(savedInstanceState)
-        bridge?.webView?.restoreState(savedInstanceState)
+    }
+
+    /**
+     * Keeps the Android 14+ system splash up until the WebView shows index.html's
+     * boot splash, which looks the same. By default the system removes its splash
+     * on the activity's first frame, before the WebView has painted the page, so
+     * a few frames of blank background (no logo) showed before the web splash.
+     *
+     * Taking over the splash's exit leaves it on screen as an overlay while the
+     * window keeps drawing underneath, so the WebView can render and report
+     * onPageCommitVisible (its first frame with the page's content); only then is
+     * the overlay removed. (Withholding the window's first draw instead would also
+     * keep the WebView from drawing, so that signal could not arrive.) Page load,
+     * a load error, or a 2s cap also release it, so a slow or failing page never
+     * leaves the app stuck on the splash. Android 11 and older show no icon splash.
+     *
+     * Android 14+ only: registering the exit listener makes the system transfer
+     * its splash into our window, and on Android 12–13 that platform transfer can
+     * crash in ActivityThread.syncTransferSplashscreenViewTransaction on a
+     * released starting-window surface (no app frames, #12223). Those versions
+     * keep the default exit and its brief blank frame before the web splash.
+     */
+    private fun holdSystemSplashUntilPageVisible() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return
+        var isPageVisible = false
+        var splashView: SplashScreenView? = null
+        val handler = Handler(Looper.getMainLooper())
+        val release = {
+            if (!isPageVisible) {
+                isPageVisible = true
+                handler.removeCallbacksAndMessages(SPLASH_HOLD_TOKEN)
+                splashView?.remove()
+                splashView = null
+            }
+        }
+        splashScreen.setOnExitAnimationListener { view ->
+            if (isPageVisible) {
+                view.remove()
+            } else {
+                splashView = view
+            }
+        }
+        handler.postAtTime(
+            release,
+            SPLASH_HOLD_TOKEN,
+            SystemClock.uptimeMillis() + SPLASH_HOLD_MAX_MS,
+        )
+        bridge?.addWebViewListener(object : WebViewListener() {
+            override fun onPageCommitVisible(view: WebView?, url: String?) = release()
+            override fun onPageLoaded(webView: WebView?) = release()
+            override fun onReceivedError(webView: WebView?) = release()
+        })
     }
 
     override fun onPause() {
@@ -650,5 +714,7 @@ class CapacitorMainActivity : BridgeActivity() {
     companion object {
         const val WINDOW_INTERFACE_PROPERTY: String = "SUPAndroid"
         const val WINDOW_PROPERTY_F_DROID: String = "SUPFDroid"
+        private const val SPLASH_HOLD_MAX_MS = 2_000L
+        private val SPLASH_HOLD_TOKEN = Any()
     }
 }

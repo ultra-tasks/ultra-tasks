@@ -41,4 +41,12 @@
   <exclude domain="sharedpref" path="SuperProductivityWidgetDone.xml" />
   <exclude domain="sharedpref" path="SuperProductivityShare.xml" />
   <exclude domain="sharedpref" path="SuperProductivityCapture.xml" />
+  <!--
+    LaunchUrlReplayGuard's last base URL is stamped against THIS install's
+    update time; restored onto a newer install it would drop the first
+    identical launch URL as a replay (#11153).
+  -->
+  <exclude
+    domain="sharedpref"
+    path="SuperProductivityLaunchUrl.xml" />
 </full-backup-content>

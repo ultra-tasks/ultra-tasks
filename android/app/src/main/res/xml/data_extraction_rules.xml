@@ -28,6 +28,10 @@
     <exclude domain="sharedpref" path="SuperProductivityWidgetDone.xml" />
     <exclude domain="sharedpref" path="SuperProductivityShare.xml" />
     <exclude domain="sharedpref" path="SuperProductivityCapture.xml" />
+    <!-- Install-bound launch URL stamp; see backup_rules.xml. -->
+    <exclude
+      domain="sharedpref"
+      path="SuperProductivityLaunchUrl.xml" />
   </cloud-backup>
   <device-transfer>
     <!-- A transferred fresh install should select launch mode from current state. -->
@@ -57,5 +61,9 @@
     <exclude domain="sharedpref" path="SuperProductivityWidgetDone.xml" />
     <exclude domain="sharedpref" path="SuperProductivityShare.xml" />
     <exclude domain="sharedpref" path="SuperProductivityCapture.xml" />
+    <!-- Install-bound launch URL stamp; see backup_rules.xml. -->
+    <exclude
+      domain="sharedpref"
+      path="SuperProductivityLaunchUrl.xml" />
   </device-transfer>
 </data-extraction-rules>

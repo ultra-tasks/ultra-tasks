@@ -89,6 +89,22 @@ class FullscreenActivity : AppCompatActivity() {
         Log.v("TW", "FullScreenActivity: onCreate")
         super.onCreate(savedInstanceState)
 
+        // A launcher start into a task that is already running (this activity is
+        // not singleTask): some launchers, or a task first opened via the Play
+        // Store "Open" button, send an intent that does not match the task's base
+        // intent, so Android stacks a new instance instead of bringing the task to
+        // front. Finish it at once, uncovering the running app: no second WebView
+        // in online mode, no extra trampoline hop and flash in offline mode.
+        if (!isTaskRoot &&
+            intent?.action == Intent.ACTION_MAIN &&
+            intent?.hasCategory(Intent.CATEGORY_LAUNCHER) == true
+        ) {
+            finish()
+            @Suppress("DEPRECATION")
+            overridePendingTransition(0, 0)
+            return
+        }
+
         val compatibility = try {
             WebViewCompatibilityChecker.evaluate(this)
         } catch (e: Throwable) {
@@ -160,11 +176,6 @@ class FullscreenActivity : AppCompatActivity() {
             IntentFilter(NotificationActionReceiver.ACTION_DRAIN)
         )
         isNotificationActionDrainReceiverRegistered = true
-        if (savedInstanceState != null) {
-            webView.restoreState(savedInstanceState)
-        } else {
-            webView.loadUrl(appUrl)
-        }
 
 
         val rootView = findViewById<View>(android.R.id.content)
@@ -191,18 +202,15 @@ class FullscreenActivity : AppCompatActivity() {
         super.onSaveInstanceState(outState)
         // Save scoped storage permission on Android 10+
         storageHelper.onSaveInstanceState(outState)
-        if (::webView.isInitialized) {
-            webView.saveState(outState)
-        }
+        // No webView.saveState: its back/forward history can exceed the ~500 KB
+        // Binder limit and crash with TransactionTooLargeException on stop. Data lives in
+        // IndexedDB; after process death only the open page and back history reset.
     }
 
     override fun onRestoreInstanceState(savedInstanceState: Bundle) {
         // Restore scoped storage permission on Android 10+
         super.onRestoreInstanceState(savedInstanceState)
         storageHelper.onRestoreInstanceState(savedInstanceState)
-        if (::webView.isInitialized) {
-            webView.restoreState(savedInstanceState)
-        }
     }
 
     override fun onPause() {
