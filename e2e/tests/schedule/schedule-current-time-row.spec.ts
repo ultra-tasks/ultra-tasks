@@ -51,12 +51,12 @@ test.describe('Schedule: the current-time row in today’s column', () => {
     await openSchedule(page, workViewPage, '2026-06-15T12:01:00', 'Day');
     const currentTime = page.locator(`${DAY} .current-time`);
     await expect(currentTime).toBeVisible();
-    const rowsAboveLine = await currentTime.evaluate(
-      (el) => Number.parseInt(getComputedStyle(el).gridRowStart, 10) - 1,
-    );
-    expect(rowsAboveLine).toBe(143);
+    // Polled, as the line can be replaced while the view is still rendering.
+    await expect
+      .poll(() => currentTime.evaluate((el) => getComputedStyle(el).gridRowStart))
+      .toBe('144');
 
-    const { grid, position } = await pointInRow(page, 0, rowsAboveLine);
+    const { grid, position } = await pointInRow(page, 0, 143);
     await grid.click({ position });
 
     await expect(

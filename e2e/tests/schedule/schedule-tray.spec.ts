@@ -69,14 +69,13 @@ test.describe('Schedule tray mode', () => {
     await cell.getByRole('button', { name: /more/ }).click();
     await expect(cell.locator('.chip')).toHaveCount(16);
     const dimensions = await cell.evaluate((element) => ({
-      height: element.getBoundingClientRect().height,
+      // Not the bounding box: the view is still scaled while it animates in.
+      height: (element as HTMLElement).offsetHeight,
       viewport: window.innerHeight,
       content: element.scrollHeight,
       client: element.clientHeight,
     }));
-    expect(Math.round(dimensions.height)).toBeLessThanOrEqual(
-      Math.ceil(dimensions.viewport * 0.3),
-    );
+    expect(dimensions.height).toBeLessThanOrEqual(Math.ceil(dimensions.viewport * 0.3));
     expect(dimensions.content).toBeGreaterThan(dimensions.client);
     const chip = cell.locator('.chip').last();
     const title = (await chip.locator('.chip-title').textContent())!.trim();
@@ -95,6 +94,8 @@ test.describe('Schedule tray mode', () => {
     await expect(gridPreview).toBeHidden();
     await expect(detachedPreview).toHaveCSS('opacity', '1');
     await page.mouse.move(target.x, 500, { steps: 15 });
+    // The preview is visible from the first of these moves, with that move's time.
+    await page.waitForTimeout(DRAG_SETTLE_MS);
     await expect(gridPreview).toBeVisible();
     await expect(detachedPreview).toHaveCSS('opacity', '0');
     const previewTime = (await schedule
