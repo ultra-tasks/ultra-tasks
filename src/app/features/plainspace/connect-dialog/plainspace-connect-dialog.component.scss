@@ -19,7 +19,7 @@
 .hint,
 .legal {
   margin: 0 0 16px;
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
   color: var(--text-color-muted);
 }
 

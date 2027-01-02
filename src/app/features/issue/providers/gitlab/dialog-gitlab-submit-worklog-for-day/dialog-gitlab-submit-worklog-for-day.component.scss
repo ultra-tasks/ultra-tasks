@@ -24,13 +24,13 @@
 
   td {
     text-align: right;
-    font-size: 16px;
+    font-size: calc(16px * var(--text-scale));
   }
 
   td:first-child {
     text-align: start;
     min-width: 220px;
-    font-size: 14px;
+    font-size: calc(14px * var(--text-scale));
   }
 
   td:last-child {
@@ -48,13 +48,13 @@
 
 .total-msg {
   text-align: center;
-  font-size: 18px;
+  font-size: calc(18px * var(--text-scale));
   margin: var(--s) 0;
   margin-top: var(--s4);
   max-width: 100%;
 
   em {
-    font-size: 24px;
+    font-size: calc(24px * var(--text-scale));
     font-weight: bold;
     font-style: normal;
   }

@@ -13,7 +13,7 @@
 // Binding it to --font-size-lg (also 16px today) would silently re-arm the bug
 // the day that token is retuned.
 @mixin noIosFocusZoom() {
-  font-size: 16px;
+  font-size: calc(16px * var(--text-scale));
 }
 
 // Same threshold, but only where touch is the primary input.

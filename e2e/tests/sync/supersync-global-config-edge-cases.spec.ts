@@ -36,12 +36,12 @@ test.describe('@supersync Global Config Sync Edge Cases', () => {
    *
    * Flow:
    * 1. A, B, C set up and converge
-   * 2. A toggles "Disable all animations" ON
+   * 2. A toggles "Interface animations" OFF
    * 3. A syncs → B syncs → C syncs (all get A's change)
-   * 4. B toggles "Disable all animations" OFF (earlier timestamp)
+   * 4. B toggles "Interface animations" ON (earlier timestamp)
    * 5. B syncs
    * 6. Wait for timestamp gap
-   * 7. C toggles "Disable celebration" ON (later timestamp)
+   * 7. C toggles "Celebrations" ON (later timestamp)
    * 8. C syncs → A syncs → B syncs → all converge to C's state
    * 9. Verify all three show the same final state
    */
@@ -77,30 +77,30 @@ test.describe('@supersync Global Config Sync Edge Cases', () => {
       await clientC.sync.syncAndWait();
       console.log('[3Client] Setup convergence complete');
 
-      // Client A toggles "Disable all animations" ON
+      // Client A toggles "Interface animations" OFF
       await navigateToMiscSettings(clientA.page);
-      await ensureSettingState(clientA.page, 'Disable all animations', true);
+      await ensureSettingState(clientA.page, 'Interface animations', false);
       await closeSettings(clientA.page);
       await clientA.sync.syncAndWait();
-      console.log('[3Client] Client A set animations=ON, synced');
+      console.log('[3Client] Client A set animations=OFF, synced');
 
       // All sync to get A's change
       await clientB.sync.syncAndWait();
       await clientC.sync.syncAndWait();
 
-      // Client B toggles "Disable all animations" OFF (earlier timestamp)
+      // Client B toggles "Interface animations" ON (earlier timestamp)
       await navigateToMiscSettings(clientB.page, true);
-      await ensureSettingState(clientB.page, 'Disable all animations', false);
+      await ensureSettingState(clientB.page, 'Interface animations', true);
       await closeSettings(clientB.page);
       await clientB.sync.syncAndWait();
-      console.log('[3Client] Client B set animations=OFF, synced');
+      console.log('[3Client] Client B set animations=ON, synced');
 
       // Timestamp gap
       await clientC.page.waitForTimeout(2000);
 
-      // Client C toggles "Disable celebration" ON (later timestamp)
+      // Client C toggles "Celebrations" ON (later timestamp)
       await navigateToMiscSettings(clientC.page, true);
-      await ensureSettingState(clientC.page, 'Disable celebration', true);
+      await ensureSettingState(clientC.page, 'Celebrations', true);
       await closeSettings(clientC.page);
       await clientC.sync.syncAndWait();
       console.log('[3Client] Client C set celebration=ON, synced');
@@ -119,12 +119,12 @@ test.describe('@supersync Global Config Sync Edge Cases', () => {
       await navigateToMiscSettings(clientB.page, true);
       await navigateToMiscSettings(clientC.page, true);
 
-      const aAnim = await isSettingChecked(clientA.page, 'Disable all animations');
-      const aCeleb = await isSettingChecked(clientA.page, 'Disable celebration');
-      const bAnim = await isSettingChecked(clientB.page, 'Disable all animations');
-      const bCeleb = await isSettingChecked(clientB.page, 'Disable celebration');
-      const cAnim = await isSettingChecked(clientC.page, 'Disable all animations');
-      const cCeleb = await isSettingChecked(clientC.page, 'Disable celebration');
+      const aAnim = await isSettingChecked(clientA.page, 'Interface animations');
+      const aCeleb = await isSettingChecked(clientA.page, 'Celebrations');
+      const bAnim = await isSettingChecked(clientB.page, 'Interface animations');
+      const bCeleb = await isSettingChecked(clientB.page, 'Celebrations');
+      const cAnim = await isSettingChecked(clientC.page, 'Interface animations');
+      const cCeleb = await isSettingChecked(clientC.page, 'Celebrations');
 
       console.log(`[3Client] A: anim=${aAnim}, celeb=${aCeleb}`);
       console.log(`[3Client] B: anim=${bAnim}, celeb=${bCeleb}`);
@@ -154,7 +154,7 @@ test.describe('@supersync Global Config Sync Edge Cases', () => {
    * only the final state matters and syncs correctly.
    *
    * Flow:
-   * 1. Client A toggles "Disable all animations" ON → OFF → ON → OFF rapidly
+   * 1. Client A toggles "Interface animations" ON → OFF → ON → OFF rapidly
    * 2. Client A syncs
    * 3. Client B syncs
    * 4. Verify B has the final state (OFF)
@@ -186,18 +186,18 @@ test.describe('@supersync Global Config Sync Edge Cases', () => {
 
       // Verify initial state (OFF)
       await navigateToMiscSettings(clientA.page);
-      const initialState = await isSettingChecked(clientA.page, 'Disable all animations');
+      const initialState = await isSettingChecked(clientA.page, 'Interface animations');
       console.log(`[RapidToggle] Initial state: ${initialState}`);
 
       // Rapid toggles: 4 times (ON → OFF → ON → OFF)
-      await toggleSetting(clientA.page, 'Disable all animations'); // → ON
-      await toggleSetting(clientA.page, 'Disable all animations'); // → OFF
-      await toggleSetting(clientA.page, 'Disable all animations'); // → ON
-      await toggleSetting(clientA.page, 'Disable all animations'); // → OFF
+      await toggleSetting(clientA.page, 'Interface animations'); // → ON
+      await toggleSetting(clientA.page, 'Interface animations'); // → OFF
+      await toggleSetting(clientA.page, 'Interface animations'); // → ON
+      await toggleSetting(clientA.page, 'Interface animations'); // → OFF
       console.log('[RapidToggle] 4 rapid toggles complete (back to initial state)');
 
       // Final state should be same as initial
-      const afterToggles = await isSettingChecked(clientA.page, 'Disable all animations');
+      const afterToggles = await isSettingChecked(clientA.page, 'Interface animations');
       expect(afterToggles).toBe(initialState);
       console.log(`[RapidToggle] After toggles: ${afterToggles}`);
 
@@ -211,7 +211,7 @@ test.describe('@supersync Global Config Sync Edge Cases', () => {
 
       // Verify Client B has the final state
       await navigateToMiscSettings(clientB.page, true);
-      const bState = await isSettingChecked(clientB.page, 'Disable all animations');
+      const bState = await isSettingChecked(clientB.page, 'Interface animations');
       expect(bState).toBe(initialState);
       console.log(`[RapidToggle] Client B state: ${bState}`);
 

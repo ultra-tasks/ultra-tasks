@@ -13,7 +13,7 @@ import {
   ANDROID_BAR_REAPPLY_DEBOUNCE_MS,
 } from './android-system-bars.util';
 import { Log } from '../log';
-import { GlassBackdrop } from './ultra-tasks-appearance.service';
+import { GlassBackdrop, UiDensity, UiTextSize } from './ultra-tasks-appearance.service';
 import { NativeGlassState } from '../../../../electron/shared-with-frontend/native-glass.model';
 import { tauriDesktop } from '../platform/tauri-desktop';
 
@@ -28,6 +28,7 @@ interface GlobalThemeInitHarness {
   _initIcons(): void;
   _initHandlersForInitialBodyClasses(): void;
   _initGlass(): void;
+  _initDensityAndTextSize(): void;
   _initThemeWatchers(): void;
 }
 
@@ -92,6 +93,7 @@ describe('GlobalThemeService palette initialization', () => {
     service._initIcons = (): void => undefined;
     service._initHandlersForInitialBodyClasses = (): void => undefined;
     service._initGlass = (): void => undefined;
+    service._initDensityAndTextSize = (): void => undefined;
     service._initThemeWatchers = (): void => undefined;
     service.init();
     TestBed.tick();
@@ -100,6 +102,40 @@ describe('GlobalThemeService palette initialization', () => {
     TestBed.tick();
     expect(apply).toHaveBeenCalledWith(true);
     expect(service.darkMode()).toBe('light');
+  });
+});
+
+describe('GlobalThemeService spacing level and text size', () => {
+  it('sets the attributes on <html>, and none for the defaults', () => {
+    TestBed.configureTestingModule({});
+    const injector = createEnvironmentInjector([], TestBed.inject(EnvironmentInjector));
+    const density = signal<UiDensity>('comfy');
+    const textSize = signal<UiTextSize>('default');
+    const service = Object.assign(Object.create(GlobalThemeService.prototype), {
+      document,
+      _appearanceService: { density, textSize },
+    }) as { _initDensityAndTextSize(): void };
+    const attribute = (): string | null =>
+      document.documentElement.getAttribute('data-density');
+    try {
+      runInInjectionContext(injector, () => service._initDensityAndTextSize());
+      expect(attribute()).toBe('comfy');
+      density.set('crowded');
+      TestBed.tick();
+      expect(attribute()).toBe('crowded');
+      density.set('default');
+      TestBed.tick();
+      expect(attribute()).toBeNull();
+
+      expect(document.documentElement.hasAttribute('data-text-size')).toBeFalse();
+      textSize.set('larger');
+      TestBed.tick();
+      expect(document.documentElement.getAttribute('data-text-size')).toBe('larger');
+    } finally {
+      injector.destroy();
+      document.documentElement.removeAttribute('data-text-size');
+      document.documentElement.removeAttribute('data-density');
+    }
   });
 });
 

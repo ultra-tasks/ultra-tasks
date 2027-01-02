@@ -13,6 +13,11 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { T } from '../../../t.const';
 import { GlobalThemeService } from '../global-theme.service';
 import { PaletteThemeService } from '../palette-theme.service';
+import {
+  UiDensity,
+  UiTextSize,
+  UltraTasksAppearanceService,
+} from '../ultra-tasks-appearance.service';
 import { normalizePalette } from '../palette-normalize.util';
 import { DEFAULT_PALETTE, PaletteColors, PalettePair } from '../palette.util';
 
@@ -35,6 +40,17 @@ export class ThemeSelectorComponent {
   readonly T = T;
   readonly globalThemeService = inject(GlobalThemeService);
   readonly paletteService = inject(PaletteThemeService);
+  readonly appearance = inject(UltraTasksAppearanceService);
+  readonly densities: { value: UiDensity; label: string }[] = [
+    { value: 'default', label: T.PS.REDESIGN.DENSITY_DEFAULT },
+    { value: 'comfy', label: T.PS.REDESIGN.DENSITY_COMFY },
+    { value: 'crowded', label: T.PS.REDESIGN.DENSITY_CROWDED },
+  ];
+  readonly textSizes: { value: UiTextSize; label: string }[] = [
+    { value: 'default', label: T.PS.REDESIGN.DENSITY_DEFAULT },
+    { value: 'large', label: T.PS.REDESIGN.TEXT_SIZE_LARGE },
+    { value: 'larger', label: T.PS.REDESIGN.TEXT_SIZE_LARGER },
+  ];
   readonly mode = computed(() =>
     this.globalThemeService.isDarkTheme() ? 'dark' : 'light',
   );

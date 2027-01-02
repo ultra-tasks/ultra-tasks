@@ -106,7 +106,7 @@
   .task-description {
     flex: 1 1 0;
     min-width: 0;
-    margin-top: var(--s-half);
+    margin-top: var(--row-meta-gap);
     margin-left: var(--s);
     font: var(--type-meta);
     color: var(--text-color-muted);
@@ -129,8 +129,8 @@
     // to match task title padding
     margin-left: var(--s);
     // The meta line sits 4px under the title, which is what makes a two-line
-    // row exactly 56px tall.
-    margin-top: var(--s-half);
+    // row exactly 56px tall (at the Default spacing level).
+    margin-top: var(--row-meta-gap);
   }
 
   // A single long tag is a flex item, so cap it at the title area and allow its
@@ -557,7 +557,8 @@ done-toggle {
 .repeat-date-badge,
 .time-badge {
   @include center;
-  margin-top: var(--task-badge-offset);
+  // A bigger label moves down with the text, so the icon above stays visible.
+  margin-top: calc(var(--task-badge-offset) + 12px * (var(--text-scale) - 1));
   // Meta size in the app font (buttons inherit it from the base reset).
   font-size: var(--font-size-sm);
   z-index: 10;
@@ -594,7 +595,8 @@ done-toggle {
 // done/total count overlaid on an icon button (checklist + collapsed sub tasks)
 .progress-badge {
   @include center;
-  margin-top: var(--task-badge-offset);
+  // A bigger label moves down with the text, so the icon above stays visible.
+  margin-top: calc(var(--task-badge-offset) + 12px * (var(--text-scale) - 1));
   font-size: var(--font-size-sm);
   z-index: 10;
   line-height: 1;
@@ -648,6 +650,6 @@ done-toggle {
   visibility: hidden;
   pointer-events: none;
   white-space: nowrap;
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
   padding-inline: var(--s-half);
 }

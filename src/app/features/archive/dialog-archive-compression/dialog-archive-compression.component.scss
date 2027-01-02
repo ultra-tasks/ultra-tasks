@@ -61,11 +61,11 @@
   gap: 0.25rem;
 
   strong {
-    font-size: 1.125rem;
+    font-size: calc(1.125rem * var(--text-scale));
   }
 
   span {
-    font-size: 0.875rem;
+    font-size: calc(0.875rem * var(--text-scale));
     opacity: 0.7;
   }
 }

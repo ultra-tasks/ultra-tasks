@@ -85,7 +85,7 @@ body.ultra-tasks {
     color: var(--palette-selected-ink) !important;
   }
   task {
-    --task-list-row-gap: var(--s-half);
+    --task-list-row-gap: var(--row-gap);
     --task-separator: none;
     --task-border-radius: var(--r-md);
   }
@@ -97,7 +97,7 @@ body.ultra-tasks {
     background: var(--card-bg);
   }
   .repeat-task-cfg {
-    margin-bottom: var(--s-half);
+    margin-bottom: var(--row-gap);
   }
   // Keep all card edges, including those suppressed by flat-row styles.
   task,
@@ -152,8 +152,8 @@ body.ultra-tasks {
     .task-list-wrapper
       task:not(.sub-tasks task):not(.ng-animating):not(.cdk-drag-placeholder) {
       --task-row-estimate: calc(
-        var(--task-title-line-height) + var(--s4) + var(--s-half) - 2 *
-          var(--st-line-width)
+        var(--task-title-line-height) + 8px + 16px * var(--text-scale) +
+          var(--row-meta-gap) + 2 * var(--row-pad) - 2 * var(--st-line-width)
       );
       content-visibility: auto;
       contain-intrinsic-size: auto var(--task-row-estimate);

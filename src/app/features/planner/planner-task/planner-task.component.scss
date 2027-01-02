@@ -5,6 +5,7 @@
   border-radius: var(--task-border-radius);
   min-height: var(--planner-item-height);
   display: flex;
+  flex-wrap: wrap;
   align-items: stretch;
   @include grabCursor();
   color: var(--text-color);
@@ -71,16 +72,24 @@
   flex-shrink: 1;
   min-width: 0;
   position: relative;
-  padding: var(--s-half) 0;
+  padding: var(--row-pad) 0;
 
   @include mq(xs) {
-    padding: var(--s-quarter) 0;
+    padding: var(--planner-row-pad) 0;
   }
 }
 
+// Dates projected by a board move below the title when a narrow card would
+// otherwise squeeze it to a word per line.
 swipe-block {
-  flex-grow: 1;
+  flex: 1 1 calc(220px * var(--text-scale, 1));
   min-width: 0;
+}
+
+.trailing {
+  display: flex;
+  min-height: var(--ctl-sm);
+  margin-inline-start: auto;
 }
 
 .task-content {
@@ -185,7 +194,7 @@ task-priority-indicator {
 
 .original-time-remaining {
   white-space: nowrap;
-  font-size: 10px;
+  font-size: calc(10px * var(--text-scale));
   margin-left: -6px;
 }
 

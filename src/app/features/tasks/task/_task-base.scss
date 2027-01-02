@@ -18,14 +18,6 @@
   --task-button-spacer: 1px;
   --play-icon-size: 22px;
   --mini-badge-size: var(--s2);
-  // How far the date, deadline and count chips sit below the centre of their icon
-  // button. 10px leaves them over 40% of the glyph, which turns a flag into a
-  // bracket; on a phone, where glyph and chip are both larger, they sit lower.
-  --task-badge-offset: calc(var(--s) + var(--s-quarter));
-
-  @include mq(xs, max) {
-    --task-badge-offset: calc(var(--s1-5) + var(--s-quarter));
-  }
 
   display: block;
   position: relative;
@@ -151,7 +143,7 @@
   // Four px of content inset on both sides of a row, as in a top-level card,
   // although a subtask has no border of its own (its hairline sits on top).
   ::ng-deep task {
-    --task-inner-padding-top-bottom: calc(var(--s-half) + 1px);
+    --task-inner-padding-top-bottom: calc(var(--row-pad) + 1px);
   }
 
   // A subtask is a row, not a card: no radius, border or shadow. Its selected
@@ -217,7 +209,7 @@
   flex-wrap: nowrap;
   align-items: center;
   justify-content: center;
-  min-height: 36px;
+  min-height: min(36px, var(--task-first-line-min-height));
   flex-grow: 1;
   flex-shrink: 1;
   flex-basis: 70%;

@@ -48,7 +48,7 @@ const enableAutomations = async (c: WebDavClient): Promise<void> => {
   // UltraTasks ships Automations as a built-in feature, not a Marketplace plugin.
   await c.page.locator('a[href="#/config"]').click();
   const settings = c.page.getByRole('dialog', { name: 'Settings', exact: true });
-  await settings.getByRole('button', { name: 'Tasks & planning', exact: true }).click();
+  await settings.getByRole('button', { name: 'Features', exact: true }).click();
   const row = settings.locator('[data-plugin-id="automations"]');
   const toggle = row.getByRole('switch');
   await expect(toggle).toBeVisible();

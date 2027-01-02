@@ -1,6 +1,8 @@
 import {
   resolveGlassBackdrop,
+  ULTRA_TASKS_DENSITY_KEY,
   ULTRA_TASKS_GLASS_KEY,
+  ULTRA_TASKS_TEXT_SIZE_KEY,
   UltraTasksAppearanceService,
 } from './ultra-tasks-appearance.service';
 import { tauriDesktop } from '../platform/tauri-desktop';
@@ -31,6 +33,41 @@ describe('UltraTasksAppearanceService', () => {
     service.setGlass(false);
     service.setGlass(true);
     expect(new UltraTasksAppearanceService().glassEnabled()).toBeTrue();
+  });
+
+  describe('spacing level', () => {
+    beforeEach(() => localStorage.removeItem(ULTRA_TASKS_DENSITY_KEY));
+    afterEach(() => localStorage.removeItem(ULTRA_TASKS_DENSITY_KEY));
+
+    it('is the default without writing a preference', () => {
+      expect(new UltraTasksAppearanceService().density()).toBe('default');
+      expect(localStorage.getItem(ULTRA_TASKS_DENSITY_KEY)).toBeNull();
+    });
+    it('is kept across restarts', () => {
+      const service = new UltraTasksAppearanceService();
+      service.setDensity('crowded');
+      expect(service.density()).toBe('crowded');
+      expect(new UltraTasksAppearanceService().density()).toBe('crowded');
+    });
+    it('falls back to the default for an unknown saved value', () => {
+      localStorage.setItem(ULTRA_TASKS_DENSITY_KEY, 'huge');
+      expect(new UltraTasksAppearanceService().density()).toBe('default');
+    });
+  });
+
+  describe('text size', () => {
+    beforeEach(() => localStorage.removeItem(ULTRA_TASKS_TEXT_SIZE_KEY));
+    afterEach(() => localStorage.removeItem(ULTRA_TASKS_TEXT_SIZE_KEY));
+
+    it('is kept across restarts, and unknown values are the default', () => {
+      const service = new UltraTasksAppearanceService();
+      expect(service.textSize()).toBe('default');
+      service.setTextSize('larger');
+      expect(service.textSize()).toBe('larger');
+      expect(new UltraTasksAppearanceService().textSize()).toBe('larger');
+      localStorage.setItem(ULTRA_TASKS_TEXT_SIZE_KEY, 'huge');
+      expect(new UltraTasksAppearanceService().textSize()).toBe('default');
+    });
   });
 
   describe('with a stubbed platform', () => {

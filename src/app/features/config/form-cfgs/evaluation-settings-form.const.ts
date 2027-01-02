@@ -7,9 +7,10 @@ export const EVALUATION_SETTINGS_FORM_CFG: ConfigFormSection<EvaluationConfig> =
   items: [
     {
       key: 'isHideEvaluationSheet',
-      type: 'checkbox',
+      type: 'slide-toggle',
       templateOptions: {
-        label: T.GCF.EVALUATION.IS_HIDE_EVALUATION_SHEET,
+        isInverted: true,
+        label: T.GCF.EVALUATION.SHOW_EVALUATION_SHEET,
       },
     },
   ],

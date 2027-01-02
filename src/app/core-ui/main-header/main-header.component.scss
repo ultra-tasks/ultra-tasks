@@ -14,7 +14,7 @@
   user-select: none;
   --header-nav-button-gap: var(--s-half);
   --header-action-group-gap: var(--s);
-  --header-button-size: 40px;
+  --header-button-size: var(--ctl-md);
   // The title starts on the page's one left edge (the wrapper's start padding
   // is --page-gutter), so the title adds none of its own.
   --header-title-padding-inline-start: 0px;

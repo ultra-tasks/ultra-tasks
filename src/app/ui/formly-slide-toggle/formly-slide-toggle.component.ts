@@ -8,6 +8,10 @@ import {
 } from '@angular/material/slide-toggle';
 import { FieldType, FormlyFieldConfig } from '@ngx-formly/core';
 
+/**
+ * `isInverted` is for stored flags that turn something off (`isDisableAnimations`):
+ * the switch reads "Animations" and is on while the flag is not set.
+ */
 @Component({
   selector: 'formly-field-mat-slide-toggle',
   standalone: true,
@@ -37,7 +41,7 @@ import { FieldType, FormlyFieldConfig } from '@ngx-formly/core';
       <mat-slide-toggle
         #toggle
         color="primary"
-        [checked]="formControl.value"
+        [checked]="props['isInverted'] ? !formControl.value : formControl.value"
         [aria-label]="props.description ? props.label : null"
         [aria-describedby]="props.description ? id + '-description' : ''"
         (change)="onChange($event)"
@@ -96,6 +100,6 @@ import { FieldType, FormlyFieldConfig } from '@ngx-formly/core';
 export class FormlySlideToggleComponent extends FieldType<FormlyFieldConfig> {
   onChange(event: MatSlideToggleChange): void {
     const { checked } = event;
-    this.formControl.setValue(checked);
+    this.formControl.setValue(this.props['isInverted'] ? !checked : checked);
   }
 }

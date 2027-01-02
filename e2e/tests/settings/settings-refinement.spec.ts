@@ -25,8 +25,8 @@ test('dedicated settings categories reveal themes, shortcuts, sound and date exa
   await page.goto('/#/config');
   const dialog = page.getByRole('dialog', { name: 'Settings', exact: true });
   const nav = dialog.locator('.settings-categories');
-  // Seven categories. The rows after them open separate app surfaces.
-  await expect(nav.locator('button:not(.window-link) mat-icon')).toHaveCount(7);
+  // Eight categories. The rows after them open separate app surfaces.
+  await expect(nav.locator('button:not(.window-link) mat-icon')).toHaveCount(8);
   await expect(nav.locator('button.window-link')).toHaveCount(2);
   await expect(dialog.locator('.date-examples')).toContainText('Task date labels');
   await dialog.locator('.date-examples').scrollIntoViewIfNeeded();
@@ -47,7 +47,7 @@ test('dedicated settings categories reveal themes, shortcuts, sound and date exa
   await page.screenshot({ path: '.tmp/settings-appearance-refinement.png' });
   await nav.getByRole('button', { name: 'Keyboard shortcuts', exact: true }).click();
   await expect(dialog.locator('.section-keyboard')).toBeVisible();
-  await nav.getByRole('button', { name: 'Sound', exact: true }).click();
+  await nav.getByRole('button', { name: 'Notifications & sound', exact: true }).click();
   await expect(
     dialog.getByRole('button', { name: 'Play preview', exact: true }),
   ).toHaveCount(3);

@@ -19,7 +19,7 @@
   align-items: center;
   gap: var(--s);
   color: var(--c-warn);
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale));
   margin-top: -4px;
   margin-bottom: var(--s);
 }

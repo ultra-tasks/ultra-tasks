@@ -11,7 +11,7 @@
   font-weight: bold;
   border-radius: 8px;
   z-index: 4;
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
   pointer-events: none;
   bottom: calc(-1 * var(--s-quarter));
   background: var(--bg-lighter);

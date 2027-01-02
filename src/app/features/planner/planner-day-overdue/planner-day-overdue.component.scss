@@ -34,14 +34,14 @@
 }
 
 .day-title {
-  font-size: 22px;
+  font-size: calc(22px * var(--text-scale));
   text-align: center;
   font-weight: bold;
   vertical-align: middle;
   padding-top: var(--s);
 
   .date {
-    font-size: 12px;
+    font-size: calc(12px * var(--text-scale));
   }
 }
 
@@ -51,7 +51,7 @@
   align-items: center;
   padding: var(--s) 0;
   border-radius: var(--card-border-radius);
-  font-size: 18px;
+  font-size: calc(18px * var(--text-scale));
 
   mat-icon:last-of-type {
     margin-left: var(--s);
@@ -61,7 +61,7 @@
 
 .day-estimate {
   margin-top: var(--s);
-  font-size: 16px;
+  font-size: calc(16px * var(--text-scale));
   text-align: center;
 }
 
@@ -110,9 +110,9 @@
   .time {
     text-align: center;
     border-radius: 50%;
-    width: 40px;
-    height: 40px;
-    min-width: 40px;
+    width: calc(40px * var(--text-scale));
+    height: calc(40px * var(--text-scale));
+    min-width: calc(40px * var(--text-scale));
     margin-right: var(--s-half);
     flex-grow: 0;
     display: flex;
@@ -145,11 +145,11 @@
     text-align: center;
     white-space: wrap;
     display: inline-flex;
-    max-width: 30px;
+    max-width: calc(30px * var(--text-scale));
 
     ::ng-deep span {
       text-align: center;
-      font-size: 9px;
+      font-size: calc(9px * var(--text-scale));
     }
   }
 

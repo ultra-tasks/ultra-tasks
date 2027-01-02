@@ -258,7 +258,7 @@
   height: var(--this-upper-height);
   background-color: var(--attachment-bg);
   color: var(--text-color-less-intense);
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
 
   mat-icon {
     margin-bottom: var(--s-half);
@@ -266,7 +266,7 @@
   }
 
   span {
-    font-size: 11px;
+    font-size: calc(11px * var(--text-scale));
     opacity: 0.8;
   }
 }

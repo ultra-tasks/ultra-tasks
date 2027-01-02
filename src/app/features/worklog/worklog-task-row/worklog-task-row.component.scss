@@ -19,7 +19,7 @@
 td {
   text-align: left;
   white-space: normal;
-  line-height: 16px;
+  line-height: calc(16px * var(--text-scale));
   padding: var(--s) calc(var(--s) * 1.5);
   vertical-align: middle;
 

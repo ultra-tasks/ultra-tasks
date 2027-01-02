@@ -40,7 +40,7 @@
 }
 
 .action-msg {
-  font-size: 22px;
+  font-size: calc(22px * var(--text-scale));
   font-weight: 600;
   margin-bottom: var(--s2);
 }
@@ -60,7 +60,7 @@ ol {
   gap: var(--s);
 
   li {
-    font-size: 18px;
+    font-size: calc(18px * var(--text-scale));
   }
 }
 

@@ -1,6 +1,7 @@
 import { T } from '../../t.const';
 import {
   ABOUT_CATEGORY_INDEX,
+  DESKTOP_CATEGORY_INDEX,
   getSettingsCategories,
   KEYBOARD_CATEGORY_INDEX,
   SettingsCategoryContext,
@@ -9,6 +10,7 @@ import {
 describe('getSettingsCategories', () => {
   const ctx = (over: Partial<SettingsCategoryContext> = {}): SettingsCategoryContext => ({
     hasKeyboardSections: true,
+    hasDesktopSections: false,
     isDrillDown: false,
     isTouchPrimary: false,
     ...over,
@@ -16,16 +18,22 @@ describe('getSettingsCategories', () => {
   const indices = (over: Partial<SettingsCategoryContext> = {}): number[] =>
     getSettingsCategories(ctx(over)).map((c) => c.index);
 
-  it('lists the seven categories of the two-pane window on desktop', () => {
+  it('lists the categories of the two-pane window in the browser', () => {
     expect(getSettingsCategories(ctx()).map((c) => c.label)).toEqual([
       T.PS.TABS.GENERAL,
       T.PS.REFINEMENT.APPEARANCE,
+      T.PS.REGROUP.FEATURES,
       T.PS.REDESIGN.TASKS,
       T.PS.REDESIGN.TIME,
+      T.PS.REGROUP.NOTIFICATIONS,
       T.PS.REFINEMENT.KEYBOARD,
-      T.PS.REFINEMENT.SOUND,
       T.PS.REFINEMENT.DATA,
     ]);
+  });
+
+  it('lists Desktop app only where it has settings', () => {
+    expect(indices()).not.toContain(DESKTOP_CATEGORY_INDEX);
+    expect(indices({ hasDesktopSections: true })).toContain(DESKTOP_CATEGORY_INDEX);
   });
 
   describe('Keyboard shortcuts', () => {
@@ -84,9 +92,10 @@ describe('getSettingsCategories', () => {
     expect(labels).toEqual([
       T.PS.TABS.GENERAL,
       T.PS.REFINEMENT.APPEARANCE,
+      T.PS.REGROUP.FEATURES,
       T.PS.REDESIGN.TASKS,
       T.PS.REDESIGN.TIME,
-      T.PS.REFINEMENT.SOUND,
+      T.PS.REGROUP.NOTIFICATIONS,
       T.PS.REFINEMENT.DATA,
       T.PS.REFINEMENT.ABOUT,
     ]);

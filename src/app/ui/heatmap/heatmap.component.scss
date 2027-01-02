@@ -17,7 +17,7 @@
 }
 
 .heatmap-label {
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
   text-align: center;
   color: var(--text-color-muted);
   margin-bottom: -8px;
@@ -62,8 +62,8 @@
 .heatmap-months {
   display: flex;
   gap: var(--s-quarter);
-  font-size: 12px;
-  line-height: 12px;
+  font-size: calc(12px * var(--text-scale));
+  line-height: calc(12px * var(--text-scale));
   height: 12px;
   color: var(--text-color-muted);
   flex-shrink: 0;
@@ -78,7 +78,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--s-quarter);
-  font-size: 10px;
+  font-size: calc(10px * var(--text-scale));
   color: var(--text-color-muted);
   padding-right: var(--s-half);
   width: 40px;
@@ -92,7 +92,7 @@
 
   .day-label {
     height: 12px;
-    line-height: 12px;
+    line-height: calc(12px * var(--text-scale));
     flex-shrink: 0;
   }
 }
@@ -157,7 +157,7 @@
   display: flex;
   align-items: center;
   gap: var(--s-half);
-  font-size: 11px;
+  font-size: calc(11px * var(--text-scale));
   color: var(--text-color-muted);
   padding-right: var(--s-half);
 

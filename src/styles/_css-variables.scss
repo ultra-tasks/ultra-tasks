@@ -153,13 +153,16 @@
 
   // Size primitives. Components set text through the six type roles below;
   // xs/2xl/3xl only survive in legacy rules and the global heading ramp.
-  --font-size-xs: 11px;
-  --font-size-sm: 12px;
-  --font-size-md: 14px; // base
-  --font-size-lg: 16px;
-  --font-size-xl: 18px;
-  --font-size-2xl: 22px;
-  --font-size-3xl: 28px;
+  // Settings → Appearance → Text size multiplies every one of them, and the
+  // line heights that go with them (see TEXT SIZES below).
+  --text-scale: 1;
+  --font-size-xs: calc(11px * var(--text-scale));
+  --font-size-sm: calc(12px * var(--text-scale));
+  --font-size-md: calc(14px * var(--text-scale)); // base
+  --font-size-lg: calc(16px * var(--text-scale));
+  --font-size-xl: calc(18px * var(--text-scale));
+  --font-size-2xl: calc(22px * var(--text-scale));
+  --font-size-3xl: calc(28px * var(--text-scale));
 
   // Font weights — 400 is the browser default, so only non-default weights
   // are declared.
@@ -187,16 +190,18 @@
   //   body-strong  task titles, button labels, values
   //   label        section and group labels (chrome around content)
   //   meta         tags, counts, hints, summary labels, badges
-  --type-title: var(--font-weight-semibold) var(--font-size-xl) / 24px
+  --type-title: var(--font-weight-semibold) var(--font-size-xl) /
+    calc(24px * var(--text-scale)) var(--font-primary-stack);
+  --type-heading: var(--font-weight-semibold) var(--font-size-lg) /
+    calc(24px * var(--text-scale)) var(--font-primary-stack);
+  --type-body: 400 var(--font-size-md) / calc(20px * var(--text-scale))
     var(--font-primary-stack);
-  --type-heading: var(--font-weight-semibold) var(--font-size-lg) / 24px
+  --type-body-strong: var(--font-weight-medium) var(--font-size-md) /
+    calc(20px * var(--text-scale)) var(--font-primary-stack);
+  --type-label: var(--font-weight-semibold) var(--font-size-sm) /
+    calc(16px * var(--text-scale)) var(--font-primary-stack);
+  --type-meta: 400 var(--font-size-sm) / calc(16px * var(--text-scale))
     var(--font-primary-stack);
-  --type-body: 400 var(--font-size-md) / 20px var(--font-primary-stack);
-  --type-body-strong: var(--font-weight-medium) var(--font-size-md) / 20px
-    var(--font-primary-stack);
-  --type-label: var(--font-weight-semibold) var(--font-size-sm) / 16px
-    var(--font-primary-stack);
-  --type-meta: 400 var(--font-size-sm) / 16px var(--font-primary-stack);
   --track-title: var(--letter-spacing-tight);
   --track-label: var(--letter-spacing-wide);
 
@@ -444,21 +449,34 @@
   // -----------------------------
   --planner-item-height: 42px;
   --planner-item-ico-size: 20px;
-  --planner-font-size: 14px;
-  --planner-font-size-mobile: 13px;
-  --planner-font-size-smaller: 11px;
-  --planner-font-size-smaller-mobile: 10px;
+  --planner-font-size: calc(14px * var(--text-scale));
+  --planner-font-size-mobile: calc(13px * var(--text-scale));
+  --planner-font-size-smaller: calc(11px * var(--text-scale));
+  --planner-font-size-smaller-mobile: calc(10px * var(--text-scale));
 
   // -----------------------------
   // Task Component
   // -----------------------------
   --task-first-line-min-height: var(--ctl-md);
-  --task-title-line-height: 20px; // 24 on touch
+  --task-title-line-height: calc(20px * var(--text-scale)); // 24 on touch
   // Width of a row's leading control slot (done-toggle, select ring, the repeat
   // icon on recurring-config rows) — shared so those rows' titles line up.
   --task-icon-size: var(--ctl-md);
   --task-icon-default-opacity: 0.7;
-  --task-inner-padding-top-bottom: 4px;
+  // Row rhythm of the spacing levels (see SPACING LEVELS below): the padding
+  // above and below a row's content, and the gap between two task cards.
+  --row-pad: var(--s-half);
+  --row-gap: var(--s-half);
+  // Between a task's title and its tags line, on top of the 4px inset the title
+  // box carries for its edit field.
+  --row-meta-gap: var(--s-half);
+  // Planner and board rows also hold 2px around the title itself.
+  --planner-row-pad: calc(var(--row-pad) - var(--s-quarter));
+  // How far the date, deadline and count chips sit below the centre of their icon
+  // button. 10px leaves them over 40% of the glyph, which turns a flag into a
+  // bracket; on a phone, where glyph and chip are both larger, they sit lower.
+  --task-badge-offset: calc(var(--s) + var(--s-quarter));
+  --task-inner-padding-top-bottom: var(--row-pad);
   --task-is-done-dim-opacity: 0.3;
   --task-border-radius: 0px;
 
@@ -519,6 +537,11 @@
   // sizes the shell against that padding reads this, never --safe-area-top.
   --body-inset-top: var(--safe-area-top);
 }
+@include media-queries.mq(xs, max) {
+  :root {
+    --task-badge-offset: calc(var(--s1-5) + var(--s-quarter));
+  }
+}
 // Declared on `body`, not `:root`: --bottom-nav-height lives in the body-scoped
 // block below, which `:root` cannot read.
 @include media-queries.mq(xs, max) {
@@ -559,11 +582,12 @@
     --ctl-sm: var(--ctl-md);
 
     // Body and task text 16/24 (14/20 on pointer devices), meta and labels 13/16.
-    --font-size-md: 16px;
-    --font-size-sm: 13px;
-    --type-body: 400 var(--font-size-md) / 24px var(--font-primary-stack);
-    --type-body-strong: var(--font-weight-medium) var(--font-size-md) / 24px
+    --font-size-md: calc(16px * var(--text-scale));
+    --font-size-sm: calc(13px * var(--text-scale));
+    --type-body: 400 var(--font-size-md) / calc(24px * var(--text-scale))
       var(--font-primary-stack);
+    --type-body-strong: var(--font-weight-medium) var(--font-size-md) /
+      calc(24px * var(--text-scale)) var(--font-primary-stack);
 
     // Control glyphs 24 (20 on pointer devices): the glyph still equals its box.
     --icon-md: 24px;
@@ -573,7 +597,7 @@
     // title-only row is 56 and one with a meta line 64.
     --task-first-line-min-height: var(--ctl-lg);
     --task-icon-size: var(--ctl-lg);
-    --task-title-line-height: 24px;
+    --task-title-line-height: calc(24px * var(--text-scale));
     --done-toggle-glyph-size: 24px;
 
     // Planner and Upcoming rows follow the same touch sizes (they were 13px
@@ -584,6 +608,83 @@
     --planner-font-size-mobile: var(--font-size-md);
     --planner-font-size-smaller: var(--font-size-sm);
     --planner-font-size-smaller-mobile: var(--font-size-sm);
+  }
+}
+
+// ===============================
+// TEXT SIZES
+// ===============================
+// Settings → Appearance → Text size (UltraTasksAppearanceService.textSize), an
+// attribute on <html> like the spacing level. Only text grows; icons, controls
+// and the grid stay. No attribute means Default.
+:root[data-text-size='large'] {
+  --text-scale: 1.15;
+}
+:root[data-text-size='larger'] {
+  --text-scale: 1.3;
+}
+
+// ===============================
+// SPACING LEVELS
+// ===============================
+// Settings → Appearance → Spacing (UltraTasksAppearanceService.density). The
+// attribute sits on <html>, so these outrank the `:root` scale above and its
+// media queries, and everything derived from it follows. Only row heights,
+// control heights and gutters move; text, icons and the 4/8 grid stay. No
+// attribute means Default.
+:root[data-density='comfy'] {
+  --row-pad: var(--s);
+  --row-meta-gap: 6px;
+  --row-gap: var(--s);
+  --ctl-sm: 36px;
+  --ctl-md: 44px;
+  --task-first-line-min-height: 44px;
+  --planner-item-height: 52px;
+
+  @include media-queries.mq(xs) {
+    --page-gutter: var(--s3);
+    --dialog-gutter: var(--s4);
+  }
+  @include media-queries.mq(sm) {
+    --page-gutter: var(--s4);
+  }
+}
+:root[data-density='crowded'] {
+  --row-pad: var(--s-quarter);
+  // Into the title box's inset: nearly every row has tags, so without this
+  // Crowded would save 4px on a real list.
+  --row-meta-gap: calc(-1 * var(--s-quarter));
+  // A shorter row has less room under the icon: keep the chip inside the card.
+  --task-badge-offset: var(--s);
+  --row-gap: var(--s-quarter);
+  --ctl-sm: 28px;
+  --ctl-md: 32px;
+  --planner-item-height: 32px;
+
+  @include media-queries.mq(xs) {
+    --page-gutter: var(--s1-5);
+    --dialog-gutter: var(--s2);
+  }
+  @include media-queries.mq(sm) {
+    --page-gutter: var(--s2);
+  }
+}
+// Touch: a level moves the row padding, and never takes a hit area below 40px.
+@media (pointer: coarse) {
+  :root[data-density='comfy'] {
+    --ctl-sm: 44px;
+    --ctl-lg: 52px;
+    --task-first-line-min-height: 52px;
+    --planner-item-height: 56px;
+  }
+  :root[data-density='crowded'] {
+    --task-badge-offset: var(--s1-5);
+    --ctl-sm: 40px;
+    --ctl-md: 40px;
+    --ctl-lg: 44px;
+    --task-first-line-min-height: 40px;
+    --task-icon-size: 40px;
+    --planner-item-height: 40px;
   }
 }
 

@@ -273,8 +273,8 @@ schedule-tray {
   @include extraBorder('-left');
 
   @include mq(xs, max) {
-    font-size: 14px;
-    line-height: 20px;
+    font-size: calc(14px * var(--text-scale));
+    line-height: calc(20px * var(--text-scale));
   }
 
   mat-icon {
@@ -554,7 +554,7 @@ schedule-tray {
     color: var(--palette-accent-contrast-500);
     padding: var(--s) var(--s2);
     border-radius: 20px;
-    font-size: 14px;
+    font-size: calc(14px * var(--text-scale));
     font-weight: 600;
     box-shadow: var(--whiteframe-shadow-8dp);
     white-space: nowrap;
@@ -581,7 +581,7 @@ schedule-tray {
     border-radius: 8px;
     box-shadow: var(--whiteframe-shadow-12dp);
     @include extraBorder();
-    font-size: 14px;
+    font-size: calc(14px * var(--text-scale));
     white-space: nowrap;
 
     mat-icon {

@@ -6,6 +6,6 @@
 
 .description {
   margin-top: 4px;
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
   opacity: 0.7;
 }

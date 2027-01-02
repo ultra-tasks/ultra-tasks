@@ -141,7 +141,7 @@ describe('ConfigPageComponent', () => {
           ? {
               imports: [ConfigSectionComponent],
               template: `
-                @for (section of generalFormCfg; track section.key) {
+                @for (section of sectionsOf(0); track section.key) {
                   <config-section
                     [isExpanded]="isSectionExpanded(section)"
                     (isExpandedChange)="onSectionExpandedChange(section, $event)"
@@ -320,6 +320,29 @@ describe('ConfigPageComponent', () => {
       expect(component.selectedTabIndex).toBe(6);
     });
 
+    it('follows a section to the category that holds it', async () => {
+      for (const [section, index] of [
+        ['reminder', 8],
+        ['takeABreak', 8],
+        ['appFeatures', 11],
+        ['interface', 6],
+        ['clipboardImages', 5],
+      ] as const) {
+        TestBed.resetTestingModule();
+        await setup(false, null, false, { section });
+        component.ngOnInit();
+        expect(component.selectedTabIndex).withContext(section).toBe(index);
+      }
+    });
+
+    it('leaves Settings for a search result that is another window', () => {
+      const openWindow = spyOn(component, 'openWindow');
+      component.onSearchChange(T.F.INTEGRATIONS.TITLE);
+      const hit = component.searchResults.find((r) => r.route === '/integrations');
+      component.goToSearchResult(hit!);
+      expect(openWindow).toHaveBeenCalledOnceWith('/integrations');
+    });
+
     it('stays on the first tab without a target', () => {
       component.ngOnInit();
       expect(component.selectedTabIndex).toBe(0);
@@ -335,7 +358,7 @@ describe('ConfigPageComponent', () => {
     TestBed.resetTestingModule();
     await setup(true);
 
-    const automaticBackupsSection = component.globalImexFormCfg.find(
+    const automaticBackupsSection = component.dataSections.find(
       (section) => section.key === 'localBackup',
     );
     const action = automaticBackupsSection?.actions?.find(
@@ -352,7 +375,7 @@ describe('ConfigPageComponent', () => {
   });
 
   const findLastBackupLine = (): unknown => {
-    const section = component.globalImexFormCfg.find((s) => s.key === 'localBackup');
+    const section = component.dataSections.find((s) => s.key === 'localBackup');
     const items = (section?.items ?? []) as Array<{
       type?: string;
       templateOptions?: { text?: string };
@@ -403,7 +426,7 @@ describe('ConfigPageComponent', () => {
     beforeEach(async () => {
       TestBed.resetTestingModule();
       await setup(false, null, true);
-      component.generalFormCfg = [SECTION] as typeof component.generalFormCfg;
+      spyOn(component, 'sectionsOf').and.returnValue([SECTION]);
       fixture.detectChanges();
     });
 
@@ -427,6 +450,7 @@ describe('ConfigPageComponent', () => {
       // The section's own hit comes from the live tab configs, so this fails
       // if the tabs are reordered or the section key changes under the
       // hand-written importer targets.
+      (component.sectionsOf as jasmine.Spy).and.callThrough();
       component.onSearchChange(T.GCF.IMEX.TITLE);
       const sectionHit = component.searchResults.find(
         (r) => r.labelKey === T.GCF.IMEX.TITLE,
@@ -511,10 +535,10 @@ describe('ConfigPageComponent', () => {
 
     it('keeps plugin management out of the settings groups', () => {
       expect(component.categories().map((category) => category.index)).toEqual([
-        0, 6, 1, 2, 7, 8, 5,
+        0, 6, 11, 1, 2, 8, 7, 5,
       ]);
       expect(
-        component.generalFormCfg.find((section) => section.key === 'appFeatures')
+        component.sectionsOf(11).find((section) => section.key === 'appFeatures')
           ?.actions,
       ).toBeUndefined();
     });

@@ -4,10 +4,14 @@ import { IDLE_FORM_CFG } from './form-cfgs/idle-form.const';
 import { T } from '../../t.const';
 import { HelperClasses } from '../../app.constants';
 import {
+  GLOBAL_APPEARANCE_FORM_CONFIG,
+  GLOBAL_DESKTOP_FORM_CONFIG,
+  GLOBAL_FEATURES_FORM_CONFIG,
   GLOBAL_GENERAL_FORM_CONFIG,
+  GLOBAL_KEYBOARD_FORM_CONFIG,
+  GLOBAL_NOTIFICATIONS_FORM_CONFIG,
   GLOBAL_TASKS_FORM_CONFIG,
-  GLOBAL_TIME_TRACKING_FORM_CONFIG,
-  GLOBAL_PRODUCTIVITY_FORM_CONFIG,
+  GLOBAL_TIME_FORM_CONFIG,
 } from './global-config-form-config.const';
 
 const flatten = (fields: FormlyFieldConfig[]): FormlyFieldConfig[] =>
@@ -36,9 +40,13 @@ describe('settings presentation', () => {
 
   const allSections = [
     ...GLOBAL_GENERAL_FORM_CONFIG,
+    ...GLOBAL_APPEARANCE_FORM_CONFIG,
+    ...GLOBAL_FEATURES_FORM_CONFIG,
     ...GLOBAL_TASKS_FORM_CONFIG,
-    ...GLOBAL_TIME_TRACKING_FORM_CONFIG,
-    ...GLOBAL_PRODUCTIVITY_FORM_CONFIG,
+    ...GLOBAL_TIME_FORM_CONFIG,
+    ...GLOBAL_NOTIFICATIONS_FORM_CONFIG,
+    ...GLOBAL_KEYBOARD_FORM_CONFIG,
+    ...GLOBAL_DESKTOP_FORM_CONFIG,
   ];
   const allPrepared = (): { section: string; field: FormlyFieldConfig }[] =>
     allSections.flatMap((section) =>
@@ -91,6 +99,13 @@ describe('settings presentation', () => {
     const keyboardRows = allPrepared().filter(({ field }) => field.type === 'keyboard');
     expect(keyboardRows.length).toBeGreaterThan(0);
     expect(keyboardRows.every(({ field }) => !!field.props?.['helpKey'])).toBeTrue();
+  });
+
+  it('shows all fields of a part that holds none of the section’s primary fields', () => {
+    const part: FormlyFieldConfig[] = [{ key: 'isTrayShowCurrent', type: 'checkbox' }];
+    expect(prepareSettingsFields(part, 'tasks', '').map((f) => f.key)).toEqual([
+      'isTrayShowCurrent',
+    ]);
   });
 
   // Every section's expander is labelled "More options": the section title tells

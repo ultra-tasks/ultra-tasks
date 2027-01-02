@@ -42,9 +42,10 @@ export const REMINDER_FORM_CFG: ConfigFormSection<ReminderConfig> = {
     },
     {
       key: 'disableReminders',
-      type: 'checkbox',
+      type: 'slide-toggle',
       templateOptions: {
-        label: T.GCF.REMINDER.DISABLE_REMINDERS,
+        isInverted: true,
+        label: T.GCF.REMINDER.ENABLE_REMINDERS,
       },
     },
     // Only the desktop app can bring its window to the front
