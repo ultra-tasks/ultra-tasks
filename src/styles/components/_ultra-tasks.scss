@@ -152,8 +152,8 @@ body.ultra-tasks {
     .task-list-wrapper
       task:not(.sub-tasks task):not(.ng-animating):not(.cdk-drag-placeholder) {
       --task-row-estimate: calc(
-        var(--task-title-line-height) + 28px + 2 * var(--row-pad) - 2 *
-          var(--st-line-width)
+        var(--task-title-line-height) + 24px + var(--row-meta-gap) + 2 * var(--row-pad) -
+          2 * var(--st-line-width)
       );
       content-visibility: auto;
       contain-intrinsic-size: auto var(--task-row-estimate);

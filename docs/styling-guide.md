@@ -234,6 +234,7 @@ Text, icons and the `--s*` grid do not change.
 | `--ctl-md`                       | 32      | 40      | 44    | 40 / 40 / 44                      |
 | `--ctl-lg`                       | 48      | 48      | 48    | 44 / 48 / 52                      |
 | `--row-pad` (in a task row)      | 2       | 4       | 8     | same                              |
+| `--row-meta-gap` (title to tags) | -2      | 4       | 6     | same                              |
 | `--row-gap` (between task cards) | 2       | 4       | 8     | same                              |
 | `--planner-item-height`          | 32      | 42      | 52    | 40 / 48 / 56                      |
 | `--page-gutter` from 960px       | 16      | 24      | 32    | same                              |

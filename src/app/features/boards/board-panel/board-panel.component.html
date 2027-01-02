@@ -55,64 +55,95 @@
     >
       <!-- Same icons as the task row: alarm with a reminder, else sun for today. -->
       @if (task.dueWithTime || task.remindAt) {
-        <button
+        <span
           task-card-trailing
-          (click)="scheduleTask(task, $event)"
-          [title]="T.F.TASK.CMP.EDIT_SCHEDULED | translate"
-          class="ico-btn schedule-btn"
-          [attr.data-scheduled-date-color]="scheduledDateColor(task)"
-          color=""
-          mat-icon-button
+          class="date-control"
         >
-          @if (task.remindAt) {
-            <mat-icon>alarm</mat-icon>
-          } @else if (isScheduledToday(task)) {
-            <mat-icon>wb_sunny</mat-icon>
-          } @else {
-            <mat-icon>schedule</mat-icon>
-          }
-          <div
-            class="time-badge"
-            [innerHTML]="task.dueWithTime | shortPlannedAt"
-          ></div>
-        </button>
-      }
-      @if (task.dueDay) {
-        <button
-          task-card-trailing
-          (click)="scheduleTask(task, $event)"
-          [title]="T.F.TASK.CMP.SCHEDULE | translate"
-          class="ico-btn schedule-btn"
-          [attr.data-scheduled-date-color]="scheduledDateColor(task)"
-          color=""
-          mat-icon-button
-        >
-          <mat-icon>calendar_month</mat-icon>
-          <div class="time-badge">{{ task.dueDay | localDateStr }}</div>
-        </button>
-      }
-      @if (task.deadlineWithTime || task.deadlineDay) {
-        <button
-          task-card-trailing
-          (click)="editDeadline(task, $event)"
-          [title]="T.F.TASK.ADDITIONAL_INFO.DEADLINE | translate"
-          class="ico-btn schedule-btn"
-          [attr.data-scheduled-date-color]="deadlineColor(task)"
-          color=""
-          mat-icon-button
-        >
-          <mat-icon>flag</mat-icon>
-          @if (task.deadlineWithTime) {
+          <button
+            (click)="scheduleTask(task, $event)"
+            [title]="T.F.TASK.CMP.EDIT_SCHEDULED | translate"
+            class="ico-btn schedule-btn"
+            [attr.data-scheduled-date-color]="scheduledDateColor(task)"
+            color=""
+            mat-icon-button
+          >
+            @if (task.remindAt) {
+              <mat-icon>alarm</mat-icon>
+            } @else if (isScheduledToday(task)) {
+              <mat-icon>wb_sunny</mat-icon>
+            } @else {
+              <mat-icon>schedule</mat-icon>
+            }
             <div
               class="time-badge"
-              [innerHTML]="task.deadlineWithTime | shortPlannedAt"
+              [innerHTML]="task.dueWithTime | shortPlannedAt"
             ></div>
-          } @else {
-            <div class="time-badge">
-              {{ task.deadlineDay | localDateStr: todayDateStr() }}
-            </div>
-          }
-        </button>
+          </button>
+          <span
+            class="date-label-reservation"
+            aria-hidden="true"
+            [innerHTML]="task.dueWithTime | shortPlannedAt"
+          ></span>
+        </span>
+      }
+      @if (task.dueDay) {
+        <span
+          task-card-trailing
+          class="date-control"
+        >
+          <button
+            (click)="scheduleTask(task, $event)"
+            [title]="T.F.TASK.CMP.SCHEDULE | translate"
+            class="ico-btn schedule-btn"
+            [attr.data-scheduled-date-color]="scheduledDateColor(task)"
+            color=""
+            mat-icon-button
+          >
+            <mat-icon>calendar_month</mat-icon>
+            <div class="time-badge">{{ task.dueDay | localDateStr }}</div>
+          </button>
+          <span
+            class="date-label-reservation"
+            aria-hidden="true"
+            [innerHTML]="task.dueDay | localDateStr"
+          ></span>
+        </span>
+      }
+      @if (task.deadlineWithTime || task.deadlineDay) {
+        <span
+          task-card-trailing
+          class="date-control"
+        >
+          <button
+            (click)="editDeadline(task, $event)"
+            [title]="T.F.TASK.ADDITIONAL_INFO.DEADLINE | translate"
+            class="ico-btn schedule-btn"
+            [attr.data-scheduled-date-color]="deadlineColor(task)"
+            color=""
+            mat-icon-button
+          >
+            <mat-icon>flag</mat-icon>
+            @if (task.deadlineWithTime) {
+              <div
+                class="time-badge"
+                [innerHTML]="task.deadlineWithTime | shortPlannedAt"
+              ></div>
+            } @else {
+              <div class="time-badge">
+                {{ task.deadlineDay | localDateStr: todayDateStr() }}
+              </div>
+            }
+          </button>
+          <span
+            class="date-label-reservation"
+            aria-hidden="true"
+            [innerHTML]="
+              task.deadlineWithTime
+                ? (task.deadlineWithTime | shortPlannedAt)
+                : (task.deadlineDay | localDateStr: todayDateStr())
+            "
+          ></span>
+        </span>
       }
     </planner-task>
   }

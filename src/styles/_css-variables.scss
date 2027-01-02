@@ -462,6 +462,9 @@
   // above and below a row's content, and the gap between two task cards.
   --row-pad: var(--s-half);
   --row-gap: var(--s-half);
+  // Between a task's title and its tags line, on top of the 4px inset the title
+  // box carries for its edit field.
+  --row-meta-gap: var(--s-half);
   // Planner and board rows also hold 2px around the title itself.
   --planner-row-pad: calc(var(--row-pad) - var(--s-quarter));
   // How far the date, deadline and count chips sit below the centre of their icon
@@ -612,6 +615,7 @@
 // attribute means Default.
 :root[data-density='comfy'] {
   --row-pad: var(--s);
+  --row-meta-gap: 6px;
   --row-gap: var(--s);
   --ctl-sm: 36px;
   --ctl-md: 44px;
@@ -628,6 +632,9 @@
 }
 :root[data-density='crowded'] {
   --row-pad: var(--s-quarter);
+  // Into the title box's inset: nearly every row has tags, so without this
+  // Crowded would save 4px on a real list.
+  --row-meta-gap: calc(-1 * var(--s-quarter));
   // A shorter row has less room under the icon: keep the chip inside the card.
   --task-badge-offset: var(--s);
   --row-gap: var(--s-quarter);
