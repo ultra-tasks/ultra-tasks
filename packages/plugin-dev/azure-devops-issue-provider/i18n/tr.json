@@ -1,15 +1,18 @@
 {
   "CFG": {
-    "HOST": "Host (organization or collection URL)",
-    "HOST_DESC": "Use the full Azure DevOps URL, for example https://dev.azure.com/your-org or https://server:8080/tfs/DefaultCollection.",
-    "PROJECT": "Project",
-    "TOKEN": "Personal Access Token",
-    "SCOPE": "Scope (Auto Import only)",
-    "SCOPE_ALL": "All",
-    "SCOPE_CREATED": "Created by me",
-    "SCOPE_ASSIGNED": "Assigned to me",
-    "AUTO_IMPORT_LIMIT": "Auto import limit",
-    "AUTO_IMPORT_LIMIT_DESC": "Maximum number of Azure DevOps work items to fetch for automatic backlog import. Max {{max}}."
+    "HOST": "Sunucu (kuruluş veya koleksiyon URL'si)",
+    "HOST_DESC": "Tam Azure DevOps URL'sini kullanın, örneğin https://dev.azure.com/your-org veya https://server:8080/tfs/DefaultCollection.",
+    "PROJECT": "Proje",
+    "TOKEN": "Kişisel Erişim Jetonu",
+    "HOW_TO_GET_TOKEN": "Jeton nasıl oluşturulur (Work Items: Read & write gerekir)",
+    "SCOPE": "Kapsam (yalnızca otomatik içe aktarma)",
+    "SCOPE_ALL": "Hepsi",
+    "SCOPE_CREATED": "Benim tarafımdan oluşturuldu",
+    "SCOPE_ASSIGNED": "Bana atanan",
+    "AUTO_IMPORT_LIMIT": "Otomatik içe aktarma sınırı",
+    "AUTO_IMPORT_LIMIT_DESC": "Biriktirme listesine otomatik içe aktarma için alınacak en fazla Azure DevOps iş öğesi sayısı. Üst sınır: {{max}}.",
+    "AUTO_IMPORT_WIQL": "Otomatik içe aktarma WIQL sorgusu (yalnızca otomatik içe aktarma)",
+    "AUTO_IMPORT_WIQL_DESC": "İsteğe bağlı. Ayarlandığında bu WIQL sorgusu otomatik içe aktarma sorgusunun tamamen yerini alır; böylece kapsamı, durum filtresini ve sıralamayı siz belirlersiniz (yukarıdaki Kapsam yok sayılır). Iteration Path, Area Path veya iş öğesi türüne göre filtrelemek ya da özel tamamlandı durumu adlarını eşleştirmek için kullanışlıdır. Kapsam ayarını kullanmak için boş bırakın. Düz bir WorkItems sorgusu kullanın, ör. Select [System.Id] From WorkItems Where [System.TeamProject] = 'MyProject' AND [System.IterationPath] = 'MyProject\\Sprint 1' AND [System.State] <> 'Closed'."
   },
   "DISPLAY": {
     "SUMMARY": "Özet",
@@ -17,7 +20,12 @@
     "ASSIGNEE": "Atanan",
     "DUE_DATE": "Son Tarih",
     "PRIORITY": "Öncelik",
-    "DESCRIPTION": "Açıklama"
+    "DESCRIPTION": "Açıklama",
+    "ACCEPTANCE_CRITERIA": "Kabul Ölçütleri",
+    "SYSTEM_INFO": "Sistem Bilgisi"
   },
-  "FORM_HELP": "<p>Here you can configure Super Productivity to list Azure DevOps work items for a project in the task creation panel. They are shown as suggestions and link back to the work item.</p><p>In addition, you can automatically import open work items. Provide a Personal Access Token with work-item read access.</p>"
+  "FORM_HELP": "<p>Burada Ultra Tasks'ı, bir projedeki Azure DevOps iş öğelerini görev oluşturma panelinde listeleyecek şekilde yapılandırabilirsiniz. Bunlar, iş öğesine bağlantı içeren öneriler olarak gösterilir.</p><p>Ayrıca açık iş öğelerini otomatik olarak içe aktarabilirsiniz. İş öğelerini okuma yetkisi olan bir kişisel erişim belirteci girin.</p>",
+  "ERRORS": {
+    "NO_TARGET_STATE": "\"{{type}}\" türündeki Azure DevOps iş öğesinin taşınabileceği bir durum yok."
+  }
 }

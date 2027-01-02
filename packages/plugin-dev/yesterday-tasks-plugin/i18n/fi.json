@@ -1,0 +1,19 @@
+{
+  "PLUGIN": {
+    "NAME": "Eilisen tehtävät",
+    "DESCRIPTION": "Näyttää kaikki eilen työstämäsi tehtävät ja kuhunkin käytetyn ajan."
+  },
+  "SHORTCUT": {
+    "SHOW_YESTERDAY_TASKS": "Näytä eilisen tehtävät"
+  },
+  "DATE": {
+    "YESTERDAY": "Eilen",
+    "DAYS_AGO": "{{count}} päivää sitten"
+  },
+  "MESSAGES": {
+    "LOADING_TASKS": "Ladataan tehtäviä...",
+    "NO_RECENT_TASKS_FOUND": "Viimeaikaisia tehtäviä ei löytynyt",
+    "NO_TASKS_LAST_30_DAYS": "Viimeisten 30 päivän aikana ei ole seurattu tehtäviä.",
+    "ERROR_LOADING_TASKS": "Tehtävien lataaminen epäonnistui. Yritä uudelleen."
+  }
+}

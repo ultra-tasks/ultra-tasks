@@ -1,14 +1,24 @@
 {
   "CFG": {
-    "API_KEY": "Trello API key",
-    "API_KEY_DESC": "Insert the Trello API key here.",
-    "TOKEN": "Trello API token",
-    "TOKEN_DESC": "Insert the Trello API token here.",
-    "BOARD": "Trello board",
-    "BOARD_DESC": "Select the board to search and import cards from. Enter your API key and token first, then the list loads.",
-    "FILTER_USERNAME": "Filter by Trello username",
-    "FILTER_USERNAME_DESC": "If provided, only imports cards assigned to this Trello username.",
-    "HOW_TO_GET_TOKEN": "Hoe krijg ik een token?"
+    "API_KEY": "Trello-API-sleutel",
+    "API_KEY_DESC": "Voer hier de Trello-API-sleutel in.",
+    "TOKEN": "Trello-API-token",
+    "TOKEN_DESC": "Voer hier het Trello-API-token in.",
+    "BOARD": "Trello-bord",
+    "BOARD_DESC": "Log in, of voer een API-sleutel en token in en laad de opties. Selecteer daarna het bord waarin je kaarten wilt zoeken en waaruit je ze wilt importeren.",
+    "FILTER_USERNAME": "Filteren op Trello-gebruikersnaam",
+    "FILTER_USERNAME_DESC": "Indien ingevuld worden alleen kaarten geïmporteerd die aan deze Trello-gebruiker zijn toegewezen.",
+    "DEFAULT_LIST_ID": "Standaardlijst in Trello",
+    "DEFAULT_LIST_ID_DESC": "Selecteer de lijst waaraan automatisch aangemaakte Trello-kaarten worden toegevoegd. Indien niet ingesteld, wordt de eerste open lijst van het bord gebruikt. Selecteer een bord en klik op \"Opties opnieuw laden\" om deze keuzelijst te vullen.",
+    "HOW_TO_GET_TOKEN": "Hoe krijg ik een token?",
+    "MOVE_TO_DONE_LIST": "Kaarten voltooien door ze naar een lijst Klaar te verplaatsen",
+    "DONE_LIST": "Lijst Klaar",
+    "COMPLETION_PREVIEW": "Voorbeeld: een taak voltooien verplaatst de kaart naar de lijst Klaar zonder die te archiveren. Heropenen verplaatst de kaart naar de standaardlijst en haalt die uit het archief. Kies twee verschillende lijsten op dit bord. Wijzigingen worden alleen verstuurd voor velden waarvan de synchronisatierichting terugschrijven toestaat."
+  },
+  "ERRORS": {
+    "DEFAULT_LIST_ID_REQUIRED": "Geen open lijst gevonden op het geselecteerde Trello-bord om kaarten aan te maken.",
+    "COMPLETION_LISTS_REQUIRED": "Kies op het geselecteerde bord verschillende open lijsten voor standaard en Klaar voordat je voltooiing synchroniseert.",
+    "WRONG_BOARD": "Deze kaart hoort bij een ander Trello-bord. Er is geen wijziging verstuurd."
   },
   "DISPLAY": {
     "SUMMARY": "Samenvatting",
@@ -19,5 +29,5 @@
     "ATTACHMENTS": "Bijlagen",
     "DESCRIPTION": "Beschrijving"
   },
-  "FORM_HELP": "<p>Configure Super Productivity to list and import cards from a Trello board in the task creation panel. Generate an API key and token at <a href=\"https://trello.com/power-ups/admin\">trello.com/power-ups/admin</a>, then load and select your board. See the <a href=\"https://developer.atlassian.com/cloud/trello/guides/rest-api/api-introduction/\">Trello REST API docs</a> for details.</p>"
+  "FORM_HELP": "<p>Log in om je Trello-bord te selecteren, of gebruik een API-sleutel en token van <a href=\"https://trello.com/power-ups/admin\">trello.com/power-ups/admin</a>. Laad de opties opnieuw nadat je een bord hebt geselecteerd om de lijsten ervan te kiezen. Zie de <a href=\"https://developer.atlassian.com/cloud/trello/guides/rest-api/api-introduction/\">documentatie van de Trello REST API</a> voor meer informatie.</p>"
 }

@@ -2,8 +2,9 @@
   "CFG": {
     "HOST": "Sağlayıcı (e.g.: https://redmine.org)",
     "API_KEY": "API erişim anahtarı",
+    "HOW_TO_GET_TOKEN": "API anahtarınızı nasıl bulursunuz (My account → API access key)",
     "PROJECT_ID": "Proje Tanımlayıcı",
-    "PROJECT_ID_DESC": "Projeyi Tarayıcıda görüntülerken URL'nin bir parçası olarak bulunabilir.",
+    "PROJECT_ID_DESC": "Projeyi tarayıcıda görüntülerken URL'nin bir parçası olarak bulunabilir. Tüm Redmine örneğinde arama yapmak için boş bırakın.",
     "SCOPE": "Kapsam",
     "SCOPE_ALL": "Hepsi",
     "SCOPE_CREATED": "Benim tarafımdan oluşturuldu",
@@ -29,5 +30,5 @@
     "TIME_SPENT": "Geçen Zaman",
     "DESCRIPTION": "Açıklama"
   },
-  "FORM_HELP": "<p>Burada, günlük planlama görünümündeki görev oluşturma panelinde belirli bir proje için açık Redmine (çevrimiçi sürümü veya şirket içinde barındırılan bir örnek) sorunlarını listelemek için SuperProductivity'yi yapılandırabilirsiniz. Öneriler olarak listelenecekler ve konuyla ilgili bir bağlantının yanı sıra konuyla ilgili daha fazla bilgi sağlayacaklar.</p><p>Ek olarak, tüm açık sorunları otomatik olarak görev biriktirme listenize ekleyebilir ve senkronize edebilirsiniz.</p>"
+  "FORM_HELP": "<p>Burada, Ultra Tasks uygulamasını günlük planlama görünümündeki görev oluşturma panelinde belirli bir projenin açık Redmine (çevrimiçi sürüm veya kendi sunucunuzda barındırılan bir örnek) sorunlarını listeleyecek şekilde yapılandırabilirsiniz. Bunlar öneri olarak listelenir; soruna giden bir bağlantı ve sorun hakkında daha fazla bilgi içerir.</p><p>Ayrıca tüm açık sorunları otomatik olarak içe aktarabilirsiniz.</p>"
 }

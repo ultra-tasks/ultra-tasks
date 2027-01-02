@@ -97,6 +97,14 @@ account server operator installs it with `scripts/install-web.sh` (see the
 server repository's `deploy/README.md`). That is separate from the Pages
 preview. Pages is a preview host only (`ultra-tasks-preview.pages.dev`); the production web app belongs at the root of `https://app.ultratasks.app`, served by the account server's Caddy. Local data is stored per origin, so do not point users at the preview. See the [hosted web app and account origin plan](plans/2026-11-10-hosted-web-app-and-account-origin.md).
 
+## Translations before a stable release
+
+After the last text change, run `npm run i18n -- status`. When texts are pending,
+translate them as described in
+[Keeping translations current](i18n-script-usage.md#the-batch) and commit the
+result before changing the version. The desktop release workflow rejects a stable
+version with pending translations; prereleases may ship with English fallbacks.
+
 ## Release boundaries
 
 ### GitHub-only desktop releases

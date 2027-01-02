@@ -9,6 +9,7 @@
     "SCOPE_ASSIGNED": "Attribués à moi",
     "FILTER_LABELS": "Filtrer par étiquettes (facultatif)",
     "EXCLUDE_LABELS": "Exclure des étiquettes (facultatif)",
+    "INCLUDE_PULL_REQUESTS": "Inclure les pull requests (la recherche et le backlog renvoient les PR avec les tickets)",
     "HOW_TO_GET_TOKEN": "Comment obtenir un jeton ?"
   },
   "DISPLAY": {
@@ -18,5 +19,5 @@
     "LABELS": "Étiquettes",
     "DESCRIPTION": "Description"
   },
-  "FORM_HELP": "<p>Ici, vous pouvez configurer SuperProductivity pour lister les problèmes ouverts de Gitea pour un dépôt spécifique dans le panneau de création de tâches dans la vue de planification quotidienne. Ils seront listés comme suggestions et fourniront un lien vers le problème ainsi que plus d'informations à son sujet.</p> <p>En plus, vous pouvez automatiquement ajouter et importer tous les problèmes ouverts.</p><p>Pour contourner les limites d'utilisation et pour accéder, vous pouvez fournir un jeton d'accès.</p>"
+  "FORM_HELP": "<p>Ici, vous pouvez configurer Ultra Tasks pour lister les tickets Gitea ouverts d'un dépôt spécifique dans le panneau de création de tâches de la vue de planification quotidienne. Ils seront listés comme suggestions et fourniront un lien vers le ticket ainsi que plus d'informations à son sujet.</p><p>En outre, vous pouvez automatiquement ajouter et importer tous les tickets ouverts.</p><p>Pour contourner les limites d'utilisation et obtenir l'accès, vous pouvez fournir un jeton d'accès."
 }

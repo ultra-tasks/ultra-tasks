@@ -1,0 +1,18 @@
+{
+  "SETTINGS": {
+    "TITLE": "音声リマインダーの設定",
+    "ENABLE": "音声リマインダーを有効にする",
+    "TEXT_LABEL": "テキスト（タスク名には ${currentTaskTitle} を使用）",
+    "INTERVAL_LABEL": "間隔（秒）",
+    "VOLUME_LABEL": "ボリューム",
+    "VOICE_LABEL": "音声",
+    "VOICE_DEFAULT": "-- デフォルト --",
+    "TEST": "テスト",
+    "SAVE": "保存",
+    "CANCEL": "キャンセル",
+    "SAVED_MSG": "音声リマインダーの設定を保存しました",
+    "TEST_NO_TEXT": "音声リマインダーのテキストが設定されていません",
+    "TEST_PLACEHOLDER": "現在のタスクのタイトル",
+    "DESCRIPTION": "タスクの時間を記録している間、設定したフレーズを一定間隔で繰り返します。"
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "SUGGEST": "هل تريد تتبع \"{{title}}\"؟",
+  "TRACK": "تتبع",
+  "PROBE_ERROR": "لا يستطيع App Auto Track قراءة النافذة النشطة. على macOS، اسمح لـ Ultra Tasks ضمن الخصوصية والأمان → الأتمتة وإمكانية الوصول.",
+  "UNSUPPORTED": "يعمل App Auto Track على macOS وWindows فقط."
+}

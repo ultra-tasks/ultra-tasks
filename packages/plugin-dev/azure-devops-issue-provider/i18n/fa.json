@@ -1,15 +1,18 @@
 {
   "CFG": {
-    "HOST": "Host (organization or collection URL)",
-    "HOST_DESC": "Use the full Azure DevOps URL, for example https://dev.azure.com/your-org or https://server:8080/tfs/DefaultCollection.",
-    "PROJECT": "Project",
-    "TOKEN": "Personal Access Token",
-    "SCOPE": "Scope (Auto Import only)",
-    "SCOPE_ALL": "All",
-    "SCOPE_CREATED": "Created by me",
-    "SCOPE_ASSIGNED": "Assigned to me",
-    "AUTO_IMPORT_LIMIT": "Auto import limit",
-    "AUTO_IMPORT_LIMIT_DESC": "Maximum number of Azure DevOps work items to fetch for automatic backlog import. Max {{max}}."
+    "HOST": "میزبان (نشانی سازمان یا مجموعه)",
+    "HOST_DESC": "از نشانی کامل Azure DevOps استفاده کنید، مثلاً https://dev.azure.com/your-org یا https://server:8080/tfs/DefaultCollection.",
+    "PROJECT": "پروژه",
+    "TOKEN": "توکن دسترسی شخصی",
+    "HOW_TO_GET_TOKEN": "نحوهٔ ساختن توکن (به Work Items: Read & write نیاز دارد)",
+    "SCOPE": "محدوده (فقط درون‌ریزی خودکار)",
+    "SCOPE_ALL": "همه",
+    "SCOPE_CREATED": "ایجاد شده توسط من",
+    "SCOPE_ASSIGNED": "به من اختصاص داده است",
+    "AUTO_IMPORT_LIMIT": "سقف درون‌ریزی خودکار",
+    "AUTO_IMPORT_LIMIT_DESC": "حداکثر تعداد کارهای Azure DevOps که برای درون‌ریزی خودکار به بک‌لاگ دریافت می‌شوند. حداکثر {{max}}.",
+    "AUTO_IMPORT_WIQL": "پرس‌وجوی WIQL درون‌ریزی خودکار (فقط درون‌ریزی خودکار)",
+    "AUTO_IMPORT_WIQL_DESC": "اختیاری. اگر تنظیم شود، این پرس‌وجوی WIQL کاملاً جایگزین پرس‌وجوی درون‌ریزی خودکار می‌شود و محدوده، فیلتر وضعیت و ترتیب در اختیار شماست (محدودهٔ بالا نادیده گرفته می‌شود). برای فیلتر کردن بر اساس Iteration Path، Area Path یا نوع کار، یا تطبیق نام‌های سفارشی وضعیت انجام‌شده مفید است. برای استفاده از تنظیم محدوده، خالی بگذارید. از پرس‌وجوی تخت WorkItems استفاده کنید، مثلاً Select [System.Id] From WorkItems Where [System.TeamProject] = 'MyProject' AND [System.IterationPath] = 'MyProject\\Sprint 1' AND [System.State] <> 'Closed'."
   },
   "DISPLAY": {
     "SUMMARY": "خلاصه",
@@ -17,7 +20,12 @@
     "ASSIGNEE": "وکیل",
     "DUE_DATE": "سررسید",
     "PRIORITY": "اولویت",
-    "DESCRIPTION": "توضیحات"
+    "DESCRIPTION": "توضیحات",
+    "ACCEPTANCE_CRITERIA": "معیارهای پذیرش",
+    "SYSTEM_INFO": "اطلاعات سیستم"
   },
-  "FORM_HELP": "<p>Here you can configure Super Productivity to list Azure DevOps work items for a project in the task creation panel. They are shown as suggestions and link back to the work item.</p><p>In addition, you can automatically import open work items. Provide a Personal Access Token with work-item read access.</p>"
+  "FORM_HELP": "<p>در اینجا می‌توانید Ultra Tasks را طوری تنظیم کنید که موارد کاری Azure DevOps یک پروژه را در پنل ایجاد وظیفه نشان دهد. این موارد به‌صورت پیشنهاد و همراه با پیوند به مورد کاری نمایش داده می‌شوند.</p><p>همچنین می‌توانید موارد کاری باز را به‌طور خودکار وارد کنید. یک توکن دسترسی شخصی با اجازهٔ خواندن موارد کاری وارد کنید.</p>",
+  "ERRORS": {
+    "NO_TARGET_STATE": "نوع کار «{{type}}» در Azure DevOps وضعیتی برای انتقال ندارد."
+  }
 }

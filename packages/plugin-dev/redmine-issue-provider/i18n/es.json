@@ -2,8 +2,9 @@
   "CFG": {
     "HOST": "Host (por ejemplo: https://redmine.org)",
     "API_KEY": "Clave de acceso a la API",
+    "HOW_TO_GET_TOKEN": "Cómo encontrar tu clave de API (Mi cuenta → Clave de acceso a la API)",
     "PROJECT_ID": "Identificador del proyecto",
-    "PROJECT_ID_DESC": "Se puede encontrar como parte de la URL al ver el proyecto en el navegador.",
+    "PROJECT_ID_DESC": "Se puede encontrar como parte de la URL al ver el proyecto en el navegador. Déjalo vacío para buscar en toda la instancia de Redmine.",
     "SCOPE": "Alcance",
     "SCOPE_ALL": "Todo",
     "SCOPE_CREATED": "Creado por mí",
@@ -29,5 +30,5 @@
     "TIME_SPENT": "Tiempo Dedicado",
     "DESCRIPTION": "Descripción"
   },
-  "FORM_HELP": "<p>Aquí puedes configurar SuperProductivity para listar los problemas abiertos de Redmine (ya sea la versión en línea o una instancia autohospedada) para un proyecto específico en el panel de creación de tareas en la vista de planificación diaria. Se mostrarán como sugerencias y proporcionarán un enlace al problema así como más información sobre el mismo.</p><p>Además, puedes importar automáticamente todos los problemas abiertos.</p>"
+  "FORM_HELP": "<p>Aquí puedes configurar Ultra Tasks para listar las incidencias abiertas de Redmine (ya sea la versión en línea o una instancia autohospedada) de un proyecto específico en el panel de creación de tareas en la vista de planificación diaria. Se mostrarán como sugerencias y proporcionarán un enlace a la incidencia, así como más información sobre ella.</p><p>Además, puedes importar automáticamente todas las incidencias abiertas.</p>"
 }

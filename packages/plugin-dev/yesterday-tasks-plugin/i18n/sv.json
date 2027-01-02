@@ -1,0 +1,19 @@
+{
+  "PLUGIN": {
+    "NAME": "Gårdagens uppgifter",
+    "DESCRIPTION": "Visar alla uppgifter du arbetade med igår och tiden som lades på var och en."
+  },
+  "SHORTCUT": {
+    "SHOW_YESTERDAY_TASKS": "Visa gårdagens uppgifter"
+  },
+  "DATE": {
+    "YESTERDAY": "Igår",
+    "DAYS_AGO": "för {{count}} dagar sedan"
+  },
+  "MESSAGES": {
+    "LOADING_TASKS": "Läser in uppgifter...",
+    "NO_RECENT_TASKS_FOUND": "Inga uppgifter hittades nyligen",
+    "NO_TASKS_LAST_30_DAYS": "Inga uppgifter spårades de senaste 30 dagarna.",
+    "ERROR_LOADING_TASKS": "Det gick inte att läsa in uppgifterna. Försök igen."
+  }
+}

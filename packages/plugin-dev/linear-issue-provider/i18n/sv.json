@@ -1,0 +1,17 @@
+{
+  "CFG": {
+    "API_KEY": "API-nyckel",
+    "TEAM_ID": "Team (krävs för att skapa ärenden)",
+    "PROJECT_ID": "Projekt (valfritt)",
+    "HOW_TO_GET_TOKEN": "Hämta din API-nyckel"
+  },
+  "DISPLAY": {
+    "SUMMARY": "Sammanfattning",
+    "STATE": "Status",
+    "PRIORITY": "Prioritet",
+    "ASSIGNEE": "Ansvarig",
+    "LABELS": "Etiketter",
+    "DESCRIPTION": "Beskrivning"
+  },
+  "FORM_HELP": "<p>Konfigurera Ultra Tasks så att Linear-ärenden som är tilldelade dig visas och kan importeras i panelen där uppgifter skapas. De visas som förslag med en länk till ärendet och mer information om det.</p>"
+}

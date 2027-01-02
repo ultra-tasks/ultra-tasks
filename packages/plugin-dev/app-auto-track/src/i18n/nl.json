@@ -1,0 +1,6 @@
+{
+  "SUGGEST": "Tijd bijhouden voor \"{{title}}\"?",
+  "TRACK": "Bijhouden",
+  "PROBE_ERROR": "App Auto Track kan het actieve venster niet lezen. Sta Ultra Tasks op macOS toe onder Privacy en beveiliging → Automatisering en Toegankelijkheid.",
+  "UNSUPPORTED": "App Auto Track werkt alleen op macOS en Windows."
+}

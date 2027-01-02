@@ -1,0 +1,6 @@
+{
+  "SUGGEST": "Registar \"{{title}}\"?",
+  "TRACK": "Registar",
+  "PROBE_ERROR": "O App Auto Track não consegue ler a janela ativa. No macOS, permita o Ultra Tasks em Privacidade e Segurança → Automação e Acessibilidade.",
+  "UNSUPPORTED": "O App Auto Track funciona apenas no macOS e no Windows."
+}

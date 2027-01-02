@@ -1,23 +1,28 @@
 {
   "CFG": {
     "REPO": "用户名/存储库名称",
-    "TOKEN": "访问令牌",
+    "TOKEN": "个人访问令牌（私有存储库必填，公开存储库可选）",
+    "API_BASE_URL": "GitHub API 基础 URL（默认：https://api.github.com）",
     "FILTER_USERNAME": "用户名（例如，筛选出您自己的更改）",
-    "BACKLOG_QUERY": "Backlog query (default: \"sort:updated state:open assignee:@me\")",
-    "HOW_TO_GET_TOKEN": "How to get a token"
+    "BACKLOG_QUERY": "待办列表查询（默认：有令牌时为 \"sort:updated state:open assignee:@me\"，否则为 \"sort:updated state:open\"；没有令牌时会导入所有未关闭的问题，而不仅是您的问题）",
+    "INCLUDE_PULL_REQUESTS": "包含拉取请求（搜索和待办事项会同时返回 PR 和问题）",
+    "HOW_TO_GET_TOKEN": "如何获取令牌"
   },
   "DISPLAY": {
     "SUMMARY": "摘要",
     "STATE": "状态",
     "ASSIGNEE": "负责人",
     "LABELS": "标签",
-    "MILESTONE": "Milestone",
-    "CREATOR": "Created by",
+    "MILESTONE": "里程碑",
+    "CREATOR": "创建者",
     "DESCRIPTION": "描述"
   },
-  "FORM_HELP": "<p>在这里，您可以将 SuperProductivity 配置为在每日规划视图的任务创建看板中列出特定存储库的未结 GitHub 问题。它们将列为建议，并提供指向问题的链接以及有关它的更多信息。</p> <p>此外，您还可以自动导入所有未结问题。</p><p>为了通过使用限制并访问，您可以提供一个访问令牌。 <a href='https://docs.github.com/en/free-pro-team@latest/developers/apps/scopes-for-oauth-apps '>可以在此处找到有关其范围的更多信息</a>。",
+  "FORM_HELP": "<p>在这里，您可以将 Ultra Tasks 配置为在每日规划视图的任务创建面板中列出特定存储库的未结 GitHub 问题。它们将作为建议列出，并提供指向问题的链接以及更多相关信息。</p> <p>此外，您还可以自动导入所有未结问题。</p><p>为避免触及使用限制并获得访问权限，您可以提供访问令牌。<a href='https://docs.github.com/en/free-pro-team@latest/developers/apps/scopes-for-oauth-apps'>可以在此处找到有关其权限范围的更多信息</a>。",
   "ERRORS": {
+    "LABEL_MUST_EXIST": "从 Ultra Tasks 同步标签之前，请先在 GitHub 存储库中创建该标签。",
     "CONFIG_ERROR": "GitHub: 映射数据时出错。您的存储库名称是否正确？",
-    "ERR_UNKNOWN": "GitHub: 未知错误 {{statusCode}} {{errorMsg}}。API 速率限制超出？"
+    "ERR_UNKNOWN": "GitHub: 未知错误 {{statusCode}} {{errorMsg}}。API 速率限制超出？",
+    "TOKEN_REQUIRED": "GitHub: 创建或更新问题需要个人访问令牌。请在问题提供商设置中添加令牌。",
+    "INSUFFICIENT_PERMISSIONS": "GitHub: 您的令牌可能没有足够的权限。经典令牌需要 \"repo\" 范围；细粒度令牌需要 \"Issues: Read and write\"。也可能是存储库不存在或已禁用问题功能。"
   }
 }

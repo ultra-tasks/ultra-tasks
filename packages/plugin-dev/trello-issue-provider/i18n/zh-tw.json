@@ -1,14 +1,24 @@
 {
   "CFG": {
-    "API_KEY": "Trello API key",
-    "API_KEY_DESC": "Insert the Trello API key here.",
-    "TOKEN": "Trello API token",
-    "TOKEN_DESC": "Insert the Trello API token here.",
-    "BOARD": "Trello board",
-    "BOARD_DESC": "Select the board to search and import cards from. Enter your API key and token first, then the list loads.",
-    "FILTER_USERNAME": "Filter by Trello username",
-    "FILTER_USERNAME_DESC": "If provided, only imports cards assigned to this Trello username.",
-    "HOW_TO_GET_TOKEN": "如何取得權杖？"
+    "API_KEY": "Trello API 金鑰",
+    "API_KEY_DESC": "在此輸入 Trello API 金鑰。",
+    "TOKEN": "Trello API 權杖",
+    "TOKEN_DESC": "在此輸入 Trello API 權杖。",
+    "BOARD": "Trello 看板",
+    "BOARD_DESC": "請登入，或輸入 API 金鑰和權杖並載入選項，然後選擇要搜尋及匯入卡片的看板。",
+    "FILTER_USERNAME": "依 Trello 使用者名稱篩選",
+    "FILTER_USERNAME_DESC": "若有填寫，則只匯入指派給此 Trello 使用者名稱的卡片。",
+    "DEFAULT_LIST_ID": "預設 Trello 清單",
+    "DEFAULT_LIST_ID_DESC": "選取自動建立的 Trello 卡片要加入的清單。若未設定，則使用看板上第一個開啟的清單。選取看板並點擊「重新載入選項」以填入此下拉式選單。",
+    "HOW_TO_GET_TOKEN": "如何取得權杖？",
+    "MOVE_TO_DONE_LIST": "將卡片移到「完成」清單來完成卡片",
+    "DONE_LIST": "完成清單",
+    "COMPLETION_PREVIEW": "預覽：完成任務會將其卡片移到「完成」清單，但不會封存。重新開啟則會將卡片移到預設清單並取消封存。請在此看板上選擇兩個不同的清單。只有同步方向允許寫回的欄位才會送出變更。"
+  },
+  "ERRORS": {
+    "DEFAULT_LIST_ID_REQUIRED": "在所選的 Trello 看板上找不到可建立卡片的開啟清單。",
+    "COMPLETION_LISTS_REQUIRED": "同步完成狀態之前，請在所選看板上為預設清單和「完成」清單選擇不同的開啟清單。",
+    "WRONG_BOARD": "此卡片屬於其他 Trello 看板。未送出任何變更。"
   },
   "DISPLAY": {
     "SUMMARY": "摘要",
@@ -19,5 +29,5 @@
     "ATTACHMENTS": "附件",
     "DESCRIPTION": "描述"
   },
-  "FORM_HELP": "<p>Configure Super Productivity to list and import cards from a Trello board in the task creation panel. Generate an API key and token at <a href=\"https://trello.com/power-ups/admin\">trello.com/power-ups/admin</a>, then load and select your board. See the <a href=\"https://developer.atlassian.com/cloud/trello/guides/rest-api/api-introduction/\">Trello REST API docs</a> for details.</p>"
+  "FORM_HELP": "<p>登入以選擇您的 Trello 看板，或使用從 <a href=\"https://trello.com/power-ups/admin\">trello.com/power-ups/admin</a> 取得的 API 金鑰和權杖。選擇看板後請再次載入選項，以便選擇其中的清單。詳情請參閱 <a href=\"https://developer.atlassian.com/cloud/trello/guides/rest-api/api-introduction/\">Trello REST API 文件</a>。</p>"
 }

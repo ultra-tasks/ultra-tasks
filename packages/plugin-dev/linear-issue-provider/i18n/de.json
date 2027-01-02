@@ -1,0 +1,17 @@
+{
+  "CFG": {
+    "API_KEY": "API-Schlüssel",
+    "TEAM_ID": "Team (zum Erstellen von Issues erforderlich)",
+    "PROJECT_ID": "Projekt (optional)",
+    "HOW_TO_GET_TOKEN": "API-Schlüssel abrufen"
+  },
+  "DISPLAY": {
+    "SUMMARY": "Zusammenfassung",
+    "STATE": "Status",
+    "PRIORITY": "Priorität",
+    "ASSIGNEE": "Bearbeiter",
+    "LABELS": "Beschriftungen",
+    "DESCRIPTION": "Beschreibung"
+  },
+  "FORM_HELP": "<p>Richte Ultra Tasks so ein, dass dir zugewiesene Linear-Issues im Bereich zum Erstellen von Aufgaben aufgelistet und importiert werden können. Sie erscheinen als Vorschläge mit einem Link zum Issue und weiteren Informationen.</p>"
+}

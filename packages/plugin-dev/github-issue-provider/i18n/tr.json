@@ -1,23 +1,28 @@
 {
   "CFG": {
     "REPO": "kullanıcı adı/depoAdı",
-    "TOKEN": "Erişim Simgesi",
+    "TOKEN": "Kişisel erişim jetonu (özel depolar için zorunlu, herkese açık depolar için isteğe bağlı)",
+    "API_BASE_URL": "GitHub API temel URL'si (varsayılan: https://api.github.com)",
     "FILTER_USERNAME": "Kullanıcı adı (örneğin değişiklikleri kendiniz filtrelemek için)",
-    "BACKLOG_QUERY": "Backlog query (default: \"sort:updated state:open assignee:@me\")",
-    "HOW_TO_GET_TOKEN": "How to get a token"
+    "BACKLOG_QUERY": "Bekleme listesi sorgusu (varsayılan: belirteç varsa \"sort:updated state:open assignee:@me\", yoksa \"sort:updated state:open\" — belirteç olmadan yalnızca sizinkiler değil, tüm açık sorunlar içe aktarılır)",
+    "INCLUDE_PULL_REQUESTS": "Pull request'leri dahil et (arama ve biriktirme listesi, sorunların yanında PR'leri de getirir)",
+    "HOW_TO_GET_TOKEN": "Jeton nasıl alınır"
   },
   "DISPLAY": {
     "SUMMARY": "Özet",
     "STATE": "Durum",
     "ASSIGNEE": "Atanan",
     "LABELS": "Etiketler",
-    "MILESTONE": "Milestone",
-    "CREATOR": "Created by",
+    "MILESTONE": "Kilometre taşı",
+    "CREATOR": "Oluşturan",
     "DESCRIPTION": "Açıklama"
   },
-  "FORM_HELP": "<p>Burada Süper Verimliliği, günlük planlama görünümünde görev oluşturma panelinde belirli bir depo için açık GitHub sorunlarını listeleyecek şekilde yapılandırabilirsiniz. Öneriler olarak listelenecekler ve konuyla ilgili daha fazla bilgi sunacaklar.</p> <p>Ek olarak, tüm açık sorunları otomatik olarak görev biriktirme listesine ekleyebilir ve senkronize edebilirsiniz.</p>",
+  "FORM_HELP": "<p>Burada, Ultra Tasks uygulamasını günlük planlama görünümündeki görev oluşturma panelinde belirli bir deponun açık GitHub sorunlarını listeleyecek şekilde yapılandırabilirsiniz. Bunlar öneri olarak listelenir; soruna giden bir bağlantı ve sorun hakkında daha fazla bilgi içerir.</p> <p>Ayrıca tüm açık sorunları otomatik olarak içe aktarabilirsiniz.</p><p>Kullanım sınırlarını aşmak ve erişim sağlamak için bir erişim jetonu girebilirsiniz. <a href='https://docs.github.com/en/free-pro-team@latest/developers/apps/scopes-for-oauth-apps'>Jetonun kapsamları hakkında daha fazla bilgiyi burada bulabilirsiniz</a>.",
   "ERRORS": {
+    "LABEL_MUST_EXIST": "Ultra Tasks'tan senkronize etmeden önce etiketi GitHub deposunda oluşturun.",
     "CONFIG_ERROR": "GitHub: Veri eşlenirken hata oluştu. Depo adınız doğru mu?",
-    "ERR_UNKNOWN": "GitHub: Bilinmeyen hata {{statusCode}} {{errorMsg}}. Api Hızı sınırı aşıldı?"
+    "ERR_UNKNOWN": "GitHub: Bilinmeyen hata {{statusCode}} {{errorMsg}}. Api Hızı sınırı aşıldı?",
+    "TOKEN_REQUIRED": "GitHub: Sorun oluşturmak veya güncellemek için kişisel erişim jetonu gerekir. Lütfen sorun sağlayıcı ayarlarına bir jeton ekleyin.",
+    "INSUFFICIENT_PERMISSIONS": "GitHub: Jetonunuzun izinleri büyük olasılıkla yetersiz. Klasik jetonlar \"repo\" kapsamını, ayrıntılı izinli jetonlar \"Issues: Read and write\" iznini gerektirir. Depo mevcut olmayabilir veya depoda sorunlar devre dışı bırakılmış da olabilir."
   }
 }

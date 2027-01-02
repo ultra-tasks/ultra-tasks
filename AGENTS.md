@@ -63,7 +63,7 @@ For full provider suites prefer the [scheduled E2E workflow](.github/workflows/e
 
 ## Project rules
 
-- **Translations:** `T` holds keys; render with the translate pipe or `TranslateService`. Edit only `en.json`, except when adding placeholders: then update every existing translation to interpolate them. See [translation workflow](docs/TRANSLATING.md).
+- **Translations:** `T` holds keys; render with the translate pipe or `TranslateService`; never hardcode visible text. A feature edits only `en.json`, in the app and in plugins. Exception: when an English text gains or loses a placeholder, HTML tag or link, translate it into every language in the same change. Before each stable release, translate everything `npm run i18n -- pending` lists, following [the batch procedure](docs/i18n-script-usage.md#the-batch); `desktop-release.yml` rejects a stable version with pending texts. See [translation workflow](docs/TRANSLATING.md).
 - **Dependencies:** never add packages to the root `dependencies`/`devDependencies`; use platform APIs, existing packages or a small in-repo implementation. A plugin may add a necessary dependency isolated to that plugin.
 - **Electron:** check `IS_ELECTRON` before using Electron-specific APIs.
 - **Templates & styling:** plain HTML, minimal CSS/classes, Angular Material sparingly ([styling guide](docs/styling-guide.md)). Never restyle Angular Material or shared `src/app/ui/` components for a one-off (local `.mat-*`, `.mdc-*`, `button[mat-*]` or component-internal overrides, re-declared theme styles); use existing inputs/classes/tokens/theme variables, or make the variant reusable in the shared style layer.

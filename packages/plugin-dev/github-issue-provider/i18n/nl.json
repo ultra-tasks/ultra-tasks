@@ -1,23 +1,28 @@
 {
   "CFG": {
     "REPO": "\"gebruikersnaam/repositoryName\" voor de git repository die je wilt volgen",
-    "TOKEN": "Toegangstoken",
+    "TOKEN": "Persoonlijk toegangstoken (vereist voor privérepo's/optioneel voor openbare repo's)",
+    "API_BASE_URL": "Basis-URL van GitHub-API (standaard: https://api.github.com)",
     "FILTER_USERNAME": "Gebruikersnaam (bijv. Om wijzigingen zelf uit te filteren)",
-    "BACKLOG_QUERY": "Backlog query (default: \"sort:updated state:open assignee:@me\")",
-    "HOW_TO_GET_TOKEN": "How to get a token"
+    "BACKLOG_QUERY": "Backlog-query (standaard: \"sort:updated state:open assignee:@me\" met token, anders \"sort:updated state:open\" — zonder token worden alle openstaande issues geïmporteerd, niet alleen die van jou)",
+    "INCLUDE_PULL_REQUESTS": "Pull requests opnemen (zoeken en backlog geven PR's samen met issues terug)",
+    "HOW_TO_GET_TOKEN": "Een token verkrijgen"
   },
   "DISPLAY": {
     "SUMMARY": "Overzicht",
     "STATE": "Toestand",
     "ASSIGNEE": "Toegewezen aan",
     "LABELS": "Etiketten",
-    "MILESTONE": "Milestone",
-    "CREATOR": "Created by",
+    "MILESTONE": "Mijlpaal",
+    "CREATOR": "Aangemaakt door",
     "DESCRIPTION": "Omschrijving"
   },
-  "FORM_HELP": "<p>Hier kunt u SuperProductivity configureren om openstaande GitHub-problemen voor een specifieke repository weer te geven in het paneel voor het maken van taken in de dagelijkse planningsweergave. Ze worden vermeld als suggesties en bieden een link naar het probleem en meer informatie erover.</p> <p>Daarnaast kunt u automatisch alle openstaande problemen toevoegen en synchroniseren met uw backlog.</p>",
+  "FORM_HELP": "<p>Hier kun je Ultra Tasks configureren om open GitHub-issues voor een specifieke repository te tonen in het paneel voor het aanmaken van taken in de dagelijkse planningsweergave. Ze worden weergegeven als suggesties en bieden een link naar het issue en meer informatie erover.</p> <p>Daarnaast kun je automatisch alle openstaande issues importeren.</p><p>Om gebruikslimieten te omzeilen en toegang te krijgen, kun je een toegangstoken opgeven. <a href='https://docs.github.com/en/free-pro-team@latest/developers/apps/scopes-for-oauth-apps'>Meer informatie over de scopes vind je hier</a>.",
   "ERRORS": {
+    "LABEL_MUST_EXIST": "Maak het label aan in de GitHub-repository voordat je het vanuit Ultra Tasks synchroniseert.",
     "CONFIG_ERROR": "GitHub: Fout tijdens het mappen van gegevens. Is je repositorynaam correct?",
-    "ERR_UNKNOWN": "GitHub: onbekende fout {{statusCode}} {{errorMsg}}. API-limiet overschreden?"
+    "ERR_UNKNOWN": "GitHub: onbekende fout {{statusCode}} {{errorMsg}}. API-limiet overschreden?",
+    "TOKEN_REQUIRED": "GitHub: voor het aanmaken of bijwerken van issues is een persoonlijk toegangstoken nodig. Voeg een token toe in de instellingen van de issueprovider.",
+    "INSUFFICIENT_PERMISSIONS": "GitHub: je token heeft waarschijnlijk te weinig rechten. Klassieke tokens hebben de scope \"repo\" nodig; fijnmazige tokens \"Issues: Read and write\". Het kan ook betekenen dat de repository niet bestaat of dat issues zijn uitgeschakeld."
   }
 }

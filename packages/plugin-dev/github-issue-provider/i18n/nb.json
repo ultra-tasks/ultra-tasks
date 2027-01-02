@@ -1,23 +1,28 @@
 {
   "CFG": {
     "REPO": "\"brukernavn / repositoryName\" for git-depotet du vil spore",
-    "TOKEN": "Tilgangstoken",
+    "TOKEN": "Personlig tilgangstoken (påkrevd for private repoer/valgfritt for offentlige repoer)",
+    "API_BASE_URL": "Basis-URL for GitHub-API (standard: https://api.github.com)",
     "FILTER_USERNAME": "Brukernavn (f.eks. for å filtrere ut endringer selv)",
-    "BACKLOG_QUERY": "Backlog query (default: \"sort:updated state:open assignee:@me\")",
-    "HOW_TO_GET_TOKEN": "How to get a token"
+    "BACKLOG_QUERY": "Backlog-spørring (standard: \"sort:updated state:open assignee:@me\" med token, ellers \"sort:updated state:open\" — uten token importeres alle åpne saker, ikke bare dine)",
+    "INCLUDE_PULL_REQUESTS": "Ta med pull requests (søk og backlog returnerer PR-er sammen med saker)",
+    "HOW_TO_GET_TOKEN": "Slik får du et token"
   },
   "DISPLAY": {
     "SUMMARY": "Sammendrag",
     "STATE": "Status",
     "ASSIGNEE": "Oppdragsgiver",
     "LABELS": "Etiketter",
-    "MILESTONE": "Milestone",
-    "CREATOR": "Created by",
+    "MILESTONE": "Milepæl",
+    "CREATOR": "Opprettet av",
     "DESCRIPTION": "Beskrivelse"
   },
-  "FORM_HELP": "<p>Her kan du konfigurere SuperProductivity til å liste åpne GitHub-problemer for et bestemt repo i oppgavelagerpanelet i den daglige planvisningen. De vil bli oppført som forslag og vil gi en lenke til problemet, samt mer informasjon om det.</p><p> I tillegg kan du automatisk legge til og synkronisere alle åpne problemer i oppgaven din.</p>",
+  "FORM_HELP": "<p>Her kan du konfigurere Ultra Tasks til å vise åpne GitHub-saker for et bestemt repository i panelet for å opprette oppgaver i den daglige planleggingsvisningen. De vises som forslag med en lenke til saken og mer informasjon om den.</p> <p>I tillegg kan du automatisk importere alle åpne saker.</p><p>For å komme forbi bruksgrensene og få tilgang kan du oppgi et tilgangstoken. <a href='https://docs.github.com/en/free-pro-team@latest/developers/apps/scopes-for-oauth-apps'>Mer informasjon om tilgangsomfangene finner du her</a>.",
   "ERRORS": {
+    "LABEL_MUST_EXIST": "Opprett etiketten i GitHub-repoet før du synkroniserer den fra Ultra Tasks.",
     "CONFIG_ERROR": "GitHub: Feil under tilordning av data. Er navnet på depotet ditt riktig?",
-    "ERR_UNKNOWN": "GitHub: Ukjent feil {{statusCode}} {{errorMsg}}. Grensen for api-rate overskredet?"
+    "ERR_UNKNOWN": "GitHub: Ukjent feil {{statusCode}} {{errorMsg}}. Grensen for api-rate overskredet?",
+    "TOKEN_REQUIRED": "GitHub: Det kreves et personlig tilgangstoken for å opprette eller oppdatere saker. Legg til et token i innstillingene for saksleverandøren.",
+    "INSUFFICIENT_PERMISSIONS": "GitHub: Tokenet ditt mangler trolig tilstrekkelige tillatelser. Klassiske tokener trenger omfanget «repo»; finkornede tokener trenger «Issues: Read and write». Det kan også bety at repoet ikke finnes eller har slått av saker."
   }
 }

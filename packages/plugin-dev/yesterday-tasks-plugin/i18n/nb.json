@@ -1,0 +1,19 @@
+{
+  "PLUGIN": {
+    "NAME": "Gårsdagens oppgaver",
+    "DESCRIPTION": "Viser alle oppgaver du jobbet med i går, med tiden brukt på hver."
+  },
+  "SHORTCUT": {
+    "SHOW_YESTERDAY_TASKS": "Vis gårsdagens oppgaver"
+  },
+  "DATE": {
+    "YESTERDAY": "I går",
+    "DAYS_AGO": "{{count}} dager siden"
+  },
+  "MESSAGES": {
+    "LOADING_TASKS": "Laster inn oppgaver...",
+    "NO_RECENT_TASKS_FOUND": "Fant ingen nylige oppgaver",
+    "NO_TASKS_LAST_30_DAYS": "Ingen oppgaver registrert de siste 30 dagene.",
+    "ERROR_LOADING_TASKS": "Feil ved innlasting av oppgaver. Prøv igjen."
+  }
+}

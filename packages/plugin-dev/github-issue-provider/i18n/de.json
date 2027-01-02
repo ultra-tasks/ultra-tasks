@@ -1,23 +1,28 @@
 {
   "CFG": {
     "REPO": "\"Benutzername / Repositoryname\" für das Git-Repository, das Sie verfolgen möchten",
-    "TOKEN": "Zugangstoken",
+    "TOKEN": "Persönliches Zugriffstoken (für private Repos erforderlich/für öffentliche Repos optional)",
+    "API_BASE_URL": "Basis-URL der GitHub-API (Standard: https://api.github.com)",
     "FILTER_USERNAME": "Benutzername (z. B. um Änderungen selbst herauszufiltern)",
-    "BACKLOG_QUERY": "Backlog query (default: \"sort:updated state:open assignee:@me\")",
-    "HOW_TO_GET_TOKEN": "How to get a token"
+    "BACKLOG_QUERY": "Backlog-Abfrage (Standard: \"sort:updated state:open assignee:@me\" mit Token, sonst \"sort:updated state:open\" – ohne Token werden alle offenen Issues importiert, nicht nur deine)",
+    "INCLUDE_PULL_REQUESTS": "Pull Requests einbeziehen (Suche und Backlog liefern neben Issues auch PRs)",
+    "HOW_TO_GET_TOKEN": "So erhältst du ein Token"
   },
   "DISPLAY": {
     "SUMMARY": "Zusammenfassung",
     "STATE": "Status",
     "ASSIGNEE": "Bearbeiter",
-    "LABELS": "Labels",
-    "MILESTONE": "Milestone",
-    "CREATOR": "Created by",
+    "LABELS": "Beschriftungen",
+    "MILESTONE": "Meilenstein",
+    "CREATOR": "Erstellt von",
     "DESCRIPTION": "Beschreibung"
   },
-  "FORM_HELP": "<p>Hier können Sie SuperProductivity so konfigurieren, dass offene GitHub-Issues für ein bestimmtes Repository im Aufgabenerstellungsbereich in der Tagesplanungsansicht aufgelistet werden. Sie werden als Vorschläge aufgeführt und enthalten einen Link zum Thema sowie weitere Informationen dazu.</p> <p>Außerdem können Sie alle offenen Issues automatisch zu Ihrem Aufgaben-Backlog hinzufügen und synchronisieren.</p>",
+  "FORM_HELP": "<p>Hier kannst du Ultra Tasks so konfigurieren, dass offene GitHub-Issues für ein bestimmtes Repository im Aufgabenerstellungsfenster in der Tagesplanungsansicht aufgelistet werden. Sie werden als Vorschläge angezeigt und enthalten einen Link zum Issue sowie weitere Informationen dazu.</p> <p>Außerdem kannst du alle offenen Issues automatisch importieren.</p><p>Um Nutzungsbeschränkungen zu umgehen und Zugriff zu erhalten, kannst du ein Zugriffstoken angeben. <a href='https://docs.github.com/en/free-pro-team@latest/developers/apps/scopes-for-oauth-apps'>Weitere Informationen zu den Berechtigungen (Scopes) findest du hier</a>.",
   "ERRORS": {
+    "LABEL_MUST_EXIST": "Erstelle das Label im GitHub-Repository, bevor du es aus Ultra Tasks synchronisierst.",
     "CONFIG_ERROR": "GitHub: Fehler beim Zuordnen von Daten. Ist Ihr Repository-Name korrekt?",
-    "ERR_UNKNOWN": "GitHub: Unbekannter Fehler {{statusCode}} {{errorMsg}}. Wurde das Api-Anfrage-Limit überschritten?"
+    "ERR_UNKNOWN": "GitHub: Unbekannter Fehler {{statusCode}} {{errorMsg}}. Wurde das Api-Anfrage-Limit überschritten?",
+    "TOKEN_REQUIRED": "GitHub: Zum Erstellen oder Aktualisieren von Issues ist ein persönliches Zugriffstoken erforderlich. Bitte füge in den Einstellungen des Issue-Anbieters ein Token hinzu.",
+    "INSUFFICIENT_PERMISSIONS": "GitHub: Deinem Token fehlen wahrscheinlich Berechtigungen. Klassische Tokens benötigen den Scope \"repo\"; fein abgestufte Tokens benötigen \"Issues: Read and write\". Es kann auch bedeuten, dass das Repository nicht existiert oder Issues dort deaktiviert sind."
   }
 }

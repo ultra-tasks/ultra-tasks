@@ -1,0 +1,18 @@
+{
+  "SETTINGS": {
+    "TITLE": "Einstellungen der Spracherinnerung",
+    "ENABLE": "Spracherinnerung aktivieren",
+    "TEXT_LABEL": "Text (${currentTaskTitle} für den Aufgabennamen verwenden)",
+    "INTERVAL_LABEL": "Abstand (Sekunden)",
+    "VOLUME_LABEL": "Volumen",
+    "VOICE_LABEL": "Stimme",
+    "VOICE_DEFAULT": "-- Standard --",
+    "TEST": "Testen",
+    "SAVE": "Speichern",
+    "CANCEL": "Abbrechen",
+    "SAVED_MSG": "Einstellungen der Spracherinnerung gespeichert",
+    "TEST_NO_TEXT": "Kein Text für die Spracherinnerung eingerichtet",
+    "TEST_PLACEHOLDER": "Titel der aktuellen Aufgabe",
+    "DESCRIPTION": "Wiederholt den eingerichteten Satz in festem Abstand, während die Zeit für eine Aufgabe erfasst wird."
+  }
+}

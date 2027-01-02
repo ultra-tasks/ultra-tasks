@@ -1,0 +1,108 @@
+{
+  "HOME": {
+    "TITLE": "Wat houdt je tegen?",
+    "SUBTITLE": "Kies wat het beste past bij hoe je je nu voelt:",
+    "LEARN_MORE_BUTTON": "Meer over uitstelgedrag →"
+  },
+  "NAVIGATION": {
+    "BACK": "← Terug"
+  },
+  "STRATEGIES": {
+    "TITLE": "Aanbevolen strategieën:",
+    "ACTION_BUTTON": "🎯 Focussessie starten",
+    "ACTION_BUTTON_TITLE": "Een focussessie starten"
+  },
+  "TYPES": {
+    "OVERWHELM": {
+      "TITLE": "Overweldigd",
+      "EMOTION": "Te veel tegelijk",
+      "STRATEGY_1": "Microtaken maken (stappen van 5 min.)",
+      "STRATEGY_2": "Implementatie-intenties (als X, dan Y)",
+      "STRATEGY_3": "Kies maar één ding",
+      "STRATEGY_4": "Focussessie starten"
+    },
+    "PERFECTIONISM": {
+      "TITLE": "Perfectionisme",
+      "EMOTION": "Het is niet perfect genoeg",
+      "STRATEGY_1": "Tijdslimiet voor je eerste versie (30 min.)",
+      "STRATEGY_2": "Dagboek: wat is \"goed genoeg\"?",
+      "STRATEGY_3": "Wees mild voor jezelf",
+      "STRATEGY_4": "Vooruitgang boven perfectie"
+    },
+    "UNCLEAR": {
+      "TITLE": "Onduidelijk",
+      "EMOTION": "Ik weet niet wat ik moet doen",
+      "STRATEGY_1": "Volgende concrete stap bepalen",
+      "STRATEGY_2": "Praat er met iemand over",
+      "STRATEGY_3": "Een mindmap maken",
+      "STRATEGY_4": "Vragen opschrijven"
+    },
+    "BORING": {
+      "TITLE": "Verveling",
+      "EMOTION": "Het is saai",
+      "STRATEGY_1": "Maak er een spel van",
+      "STRATEGY_2": "Combineer met muziek/podcast",
+      "STRATEGY_3": "Plan een beloning",
+      "STRATEGY_4": "In kleinere delen opsplitsen"
+    },
+    "FEAR": {
+      "TITLE": "Angst",
+      "EMOTION": "Ik zou kunnen falen",
+      "STRATEGY_1": "Het ergste scenario doordenken",
+      "STRATEGY_2": "Kleine experimenten doen",
+      "STRATEGY_3": "Steun inschakelen",
+      "STRATEGY_4": "Successen vastleggen"
+    },
+    "ENERGY": {
+      "TITLE": "Weinig energie",
+      "EMOTION": "Ik ben te moe",
+      "STRATEGY_1": "Beweegpauze van 5 minuten",
+      "STRATEGY_2": "Drink water",
+      "STRATEGY_3": "Makkelijkste taak eerst",
+      "STRATEGY_4": "Powernap (20 min.)"
+    },
+    "DISTRACTION": {
+      "TITLE": "Afleiding",
+      "EMOTION": "Andere dingen zijn interessanter",
+      "STRATEGY_1": "Afleiding blokkeren",
+      "STRATEGY_2": "Blok voor diep werk plannen",
+      "STRATEGY_3": "Werkplek opruimen",
+      "STRATEGY_4": "Focusritueel beginnen"
+    },
+    "RESISTANCE": {
+      "TITLE": "Weerstand",
+      "EMOTION": "Ik wil dit niet doen",
+      "STRATEGY_1": "Waarom is het belangrijk?",
+      "STRATEGY_2": "Combineer met iets prettigs",
+      "STRATEGY_3": "Overweeg te delegeren",
+      "STRATEGY_4": "Anders bekijken: wat leer ik ervan?"
+    }
+  },
+  "INFO": {
+    "TITLE": "Uitstelgedrag begrijpen",
+    "INTRO": "Uitstelgedrag is een probleem met het reguleren van emoties, niet met tijdbeheer.",
+    "CYCLE_TITLE": "De uitstelcyclus",
+    "CYCLE_INTRO": "Bij taken die ongemakkelijke emoties oproepen, komen we in een vicieuze cirkel terecht:",
+    "CYCLE_STEP_1": "Faalangst",
+    "CYCLE_STEP_2": "De taak vermijden",
+    "CYCLE_STEP_3": "Tijdelijke opluchting",
+    "CYCLE_STEP_4": "Meer spanning",
+    "BREAKING_TITLE": "De cyclus doorbreken",
+    "BREAKING_INTRO": "De sleutel is om uitstelgedrag met nieuwsgierigheid en mildheid te benaderen, zonder oordeel. Vraag jezelf af:",
+    "BREAKING_Q1": "Welke emoties komen op als ik aan deze taak denk?",
+    "BREAKING_Q2": "Welk specifiek onderdeel voelt het lastigst?",
+    "BREAKING_Q3": "Wat ben ik bang dat er gebeurt als ik begin?",
+    "STRATEGIES_TITLE": "Praktische strategieën",
+    "STRATEGY_START_SMALL": "Begin klein:",
+    "STRATEGY_START_SMALL_DESC": "Wat is de allerkleinste eerste stap die je kunt zetten?",
+    "STRATEGY_TIMEBOX": "Stel een tijdslimiet:",
+    "STRATEGY_TIMEBOX_DESC": "Werk maar 10-25 minuten en neem dan pauze",
+    "STRATEGY_REFRAME": "Bekijk het anders:",
+    "STRATEGY_REFRAME_DESC": "Richt je op vooruitgang in plaats van perfectie",
+    "STRATEGY_COMPASSION": "Mildheid voor jezelf:",
+    "STRATEGY_COMPASSION_DESC": "Spreek jezelf toe zoals je een goede vriend zou toespreken",
+    "TRIGGERS_TITLE": "Veelvoorkomende oorzaken",
+    "TRIGGERS_TEXT": "Uitstelgedrag komt vaak door perfectionisme, faalangst, je overweldigd voelen, onduidelijke verwachtingen of een saaie taak. Je eigen oorzaak herkennen is de eerste stap vooruit.",
+    "BACK_TO_WORK": "Weer aan het werk!"
+  }
+}

@@ -1,15 +1,18 @@
 {
   "CFG": {
-    "HOST": "Host (organization or collection URL)",
-    "HOST_DESC": "Use the full Azure DevOps URL, for example https://dev.azure.com/your-org or https://server:8080/tfs/DefaultCollection.",
-    "PROJECT": "Project",
-    "TOKEN": "Personal Access Token",
-    "SCOPE": "Scope (Auto Import only)",
-    "SCOPE_ALL": "All",
-    "SCOPE_CREATED": "Created by me",
-    "SCOPE_ASSIGNED": "Assigned to me",
-    "AUTO_IMPORT_LIMIT": "Auto import limit",
-    "AUTO_IMPORT_LIMIT_DESC": "Maximum number of Azure DevOps work items to fetch for automatic backlog import. Max {{max}}."
+    "HOST": "Gazdă (URL-ul organizației sau al colecției)",
+    "HOST_DESC": "Folosește URL-ul Azure DevOps complet, de exemplu https://dev.azure.com/your-org sau https://server:8080/tfs/DefaultCollection.",
+    "PROJECT": "Proiect",
+    "TOKEN": "Token de acces personal",
+    "HOW_TO_GET_TOKEN": "Cum se creează un token (necesită Work Items: Read & write)",
+    "SCOPE": "Domeniu (doar pentru importul automat)",
+    "SCOPE_ALL": "Toate",
+    "SCOPE_CREATED": "Create de mine",
+    "SCOPE_ASSIGNED": "Atribuite mie",
+    "AUTO_IMPORT_LIMIT": "Limita importului automat",
+    "AUTO_IMPORT_LIMIT_DESC": "Numărul maxim de elemente de lucru Azure DevOps preluate la importul automat în backlog. Maximum {{max}}.",
+    "AUTO_IMPORT_WIQL": "Interogare WIQL pentru importul automat (doar pentru importul automat)",
+    "AUTO_IMPORT_WIQL_DESC": "Opțional. Când este setată, această interogare WIQL înlocuiește complet interogarea de import automat, astfel încât controlezi domeniul, filtrul de stare și ordonarea (Domeniul de mai sus este ignorat). Utilă pentru a filtra după Iteration Path, Area Path sau tipul elementului de lucru ori pentru a potrivi nume personalizate ale stării finalizate. Lasă gol pentru a folosi setarea Domeniu. Folosește o interogare WorkItems simplă, de ex. Select [System.Id] From WorkItems Where [System.TeamProject] = 'MyProject' AND [System.IterationPath] = 'MyProject\\Sprint 1' AND [System.State] <> 'Closed'."
   },
   "DISPLAY": {
     "SUMMARY": "Sumar",
@@ -17,7 +20,12 @@
     "ASSIGNEE": "Asignat lui",
     "DUE_DATE": "Data scadentă",
     "PRIORITY": "Prioritate",
-    "DESCRIPTION": "Descriere"
+    "DESCRIPTION": "Descriere",
+    "ACCEPTANCE_CRITERIA": "Criterii de acceptare",
+    "SYSTEM_INFO": "Informații despre sistem"
   },
-  "FORM_HELP": "<p>Here you can configure Super Productivity to list Azure DevOps work items for a project in the task creation panel. They are shown as suggestions and link back to the work item.</p><p>In addition, you can automatically import open work items. Provide a Personal Access Token with work-item read access.</p>"
+  "FORM_HELP": "<p>Aici poți configura Ultra Tasks să afișeze elementele de lucru Azure DevOps ale unui proiect în panoul de creare a sarcinilor. Apar ca sugestii, cu un link către elementul de lucru.</p><p>În plus, poți importa automat elementele de lucru deschise. Introdu un token de acces personal cu drept de citire a elementelor de lucru.</p>",
+  "ERRORS": {
+    "NO_TARGET_STATE": "Tipul de element de lucru Azure DevOps „{{type}}” nu are o stare în care să fie mutat."
+  }
 }

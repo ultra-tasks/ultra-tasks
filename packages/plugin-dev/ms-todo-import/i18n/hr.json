@@ -1,0 +1,71 @@
+{
+  "TITLE": {
+    "IMPORT": "Uvezi iz Microsoft To Do",
+    "PREVIEW": "Pregled uvoza",
+    "IMPORTING": "Uvoz u tijeku…",
+    "FINISHED": "Uvoz je završen",
+    "INCOMPLETE": "Uvoz nije potpun"
+  },
+  "SIGN_IN": {
+    "INTRO": "Prenosi tvoje otvorene Microsoft To Do popise, zadatke, korake, bilješke, datume dospijeća, podsjetnike i ponavljanja u Ultra Tasks. Uvoz samo dodaje podatke — ništa se u aplikaciji Ultra Tasks ne mijenja i ne uklanja.",
+    "HELP": "Prijavljuješ se putem Microsofta u prozoru preglednika. Uvoz traži samo čitanje tvojih zadataka; pristup se koristi za ovaj uvoz i zatim zaboravlja.",
+    "LOADING": "Učitavanje tvojih Microsoft To Do podataka…",
+    "NO_LISTS": "Za ovaj Microsoft račun nisu pronađeni popisi.",
+    "NOT_CONFIGURED": "U ovoj verziji nije konfigurirana prijava putem Microsofta.",
+    "LEGAL": "Microsoft zadržava tvoje dopuštenje dok ga ne opozoveš u svom Microsoft računu. Nije povezano s Microsoftom niti ga Microsoft podržava; Microsoft ne daje jamstvo i ne preuzima odgovornost za ovaj uvoz.",
+    "PRIVACY_LINK": "Pojedinosti o privatnosti"
+  },
+  "ERROR": {
+    "LOAD_FAILED": "Podatke iz usluge Microsoft To Do nije moguće učitati: {{error}} — pokušaj se ponovno prijaviti i provjeri vezu.",
+    "IMPORT_FAILED": "Uvoz nije uspio: {{error}}",
+    "IMPORT_STOPPED": "Uvoz je zaustavljen na „{{project}}”: {{error}}. Taj je projekt izrađen samo djelomično — izbriši „{{project}}” prije ponovnog pokretanja, a zatim ponovno odaberi njega i preostale popise."
+  },
+  "BUTTON": {
+    "SIGN_IN": "Prijavi se putem Microsofta",
+    "IMPORT": "Uvoz",
+    "BACK": "Natrag"
+  },
+  "PREVIEW": {
+    "INTRO": "Dodaje nove projekte i zadržava tvoje postojeće zadatke. Ponovni uvoz istog popisa stvara duplikate.",
+    "CHOOSE_PROJECTS": "Popisi za uvoz",
+    "LISTS": "Popisi: {{count}}",
+    "TASKS": "Zadaci: {{count}}",
+    "STEPS": "Koraci: {{count}}",
+    "ALREADY_EXISTS": "Projekt s ovim nazivom već postoji. Možda je iz ranijeg uvoza.",
+    "TAG_IMPORTANT": "Označi važne zadatke",
+    "TAG_IMPORTANT_HELP": "Zadaci sa zvjezdicom dobivaju oznaku „important”.",
+    "SELECT_PROJECT": "Odaberi barem jedan popis za uvoz."
+  },
+  "LOSS": {
+    "HEADING": "Ne prenosi se",
+    "RECURRING": "Ponavljanja koja Ultra Tasks ne može izraziti (pravilo je zapisano u bilješkama zadatka): {{count}}.",
+    "REMINDERS": "Podsjetnici koji nisu uvezeni (prošli, nepodržana vremenska zona, ponavljajući zadatak ili dan različit od datuma dospijeća): {{count}}.",
+    "ATTACHMENTS": "Zadaci s priloženim datotekama, uvezeni bez datoteka: {{count}}.",
+    "TRUNCATED_FIELDS": "Neuobičajeno duge vrijednosti skraćene na sigurna ograničenja uvoza: {{count}}.",
+    "ALWAYS": "Završeni zadaci, Moj dan te povezane e-poruke ili datoteke."
+  },
+  "IMPORT": {
+    "STARTING": "Pokretanje…",
+    "PHASE_PROJECT": "izrada projekta",
+    "PHASE_TASKS": "izrada zadataka",
+    "PHASE_DETAILS": "primjena datuma, podsjetnika, oznaka i ponavljanja {{current}}/{{total}}",
+    "PROGRESS": "Popis {{current}} od {{total}}: {{title}} — {{detail}}"
+  },
+  "SUMMARY": {
+    "PROJECTS": "Uvezeni projekti",
+    "TASKS": "Zadaci: {{landed}} od {{planned}}",
+    "STEPS": "Koraci: {{landed}} od {{planned}}",
+    "SHORTFALL": "Neke stavke nisu stigle. Provjeri ovaj projekt.",
+    "UNVERIFIED": "Broj uvezenih stavki nije moguće potvrditi — gornji brojevi mogu pokazivati 0 čak i za zadatke koji su uvezeni.",
+    "REPEATS_FAILED": "Ponavljajući zadaci kojima nije moguće postaviti ponavljanje (pravilo je zapisano u bilješkama zadatka): {{count}}.",
+    "CREATED_TAGS": "Izrađene oznake: {{tags}}",
+    "SNACK_FINISHED": "Uvoz iz usluge Microsoft To Do je završen",
+    "OPEN_PROJECT": "Otvori „{{title}}”",
+    "UNDO": "Ništa što je već bilo ovdje nije promijenjeno. Za poništavanje uvoza izbriši projekte koje je izradio."
+  },
+  "PARSE": {
+    "UNTITLED_LIST": "Popis bez naslova",
+    "UNTITLED_TASK": "Zadatak bez naslova",
+    "REPEATS": "Ponavlja se: {{rule}}"
+  }
+}

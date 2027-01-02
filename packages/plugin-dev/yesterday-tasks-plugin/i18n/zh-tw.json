@@ -1,0 +1,19 @@
+{
+  "PLUGIN": {
+    "NAME": "昨天的任務",
+    "DESCRIPTION": "顯示您昨天處理過的所有任務，以及每個任務花費的時間。"
+  },
+  "SHORTCUT": {
+    "SHOW_YESTERDAY_TASKS": "顯示昨天的任務"
+  },
+  "DATE": {
+    "YESTERDAY": "昨天",
+    "DAYS_AGO": "{{count}} 天前"
+  },
+  "MESSAGES": {
+    "LOADING_TASKS": "正在載入任務...",
+    "NO_RECENT_TASKS_FOUND": "找不到最近的任務",
+    "NO_TASKS_LAST_30_DAYS": "過去 30 天內沒有追蹤任何任務。",
+    "ERROR_LOADING_TASKS": "載入任務時發生錯誤。請再試一次。"
+  }
+}

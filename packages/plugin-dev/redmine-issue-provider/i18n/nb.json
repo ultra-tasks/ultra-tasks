@@ -2,8 +2,9 @@
   "CFG": {
     "HOST": "Vert (f.eks.: https://redmine.org)",
     "API_KEY": "API-tilgangsnøkkel",
+    "HOW_TO_GET_TOKEN": "Slik finner du API-nøkkelen din (My account → API access key)",
     "PROJECT_ID": "Prosjektidentifikator",
-    "PROJECT_ID_DESC": "Kan finnes som en del av URL-en når du ser på prosjektet i nettleseren.",
+    "PROJECT_ID_DESC": "Finnes som en del av URL-en når du ser på prosjektet i nettleseren. La stå tomt for å søke i hele Redmine-instansen.",
     "SCOPE": "Omfang",
     "SCOPE_ALL": "Alle",
     "SCOPE_CREATED": "Opprettet av meg",
@@ -29,5 +30,5 @@
     "TIME_SPENT": "Brukt tid",
     "DESCRIPTION": "Beskrivelse"
   },
-  "FORM_HELP": "<p>Her kan du konfigurere SuperProductivity til å liste åpne Redmine (enten det er den nettbaserte versjonen eller en selvhostet instans) problemer for et spesifikt prosjekt i opprettingspanelet for oppgaver i den daglige planleggingsvisningen. De vil bli listet som forslag og vil gi en lenke til problemet samt mer informasjon om det.</p><p>I tillegg kan du automatisk importere alle åpne problemer.</p>"
+  "FORM_HELP": "<p>Her kan du konfigurere Ultra Tasks til å vise åpne Redmine-saker (enten fra den nettbaserte versjonen eller en selvhostet instans) for et bestemt prosjekt i panelet for å opprette oppgaver i den daglige planleggingsvisningen. De vises som forslag med en lenke til saken og mer informasjon om den.</p><p>I tillegg kan du automatisk importere alle åpne saker.</p>"
 }

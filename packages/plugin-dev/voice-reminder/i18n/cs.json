@@ -1,0 +1,18 @@
+{
+  "SETTINGS": {
+    "TITLE": "Nastavení hlasové připomínky",
+    "ENABLE": "Zapnout hlasovou připomínku",
+    "TEXT_LABEL": "Text (název úkolu vložíte pomocí ${currentTaskTitle})",
+    "INTERVAL_LABEL": "Interval (sekundy)",
+    "VOLUME_LABEL": "Hlasitost",
+    "VOICE_LABEL": "Hlas",
+    "VOICE_DEFAULT": "-- Výchozí --",
+    "TEST": "Vyzkoušet",
+    "SAVE": "Uložit",
+    "CANCEL": "Zrušit",
+    "SAVED_MSG": "Nastavení hlasové připomínky uloženo",
+    "TEST_NO_TEXT": "Pro hlasovou připomínku není nastaven žádný text",
+    "TEST_PLACEHOLDER": "název aktuálního úkolu",
+    "DESCRIPTION": "Při sledování času úkolu opakuje nastavenou větu v pevném intervalu."
+  }
+}

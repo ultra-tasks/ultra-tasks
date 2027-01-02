@@ -1,0 +1,6 @@
+{
+  "SUGGEST": "Registrare il tempo di \"{{title}}\"?",
+  "TRACK": "Traccia",
+  "PROBE_ERROR": "App Auto Track non riesce a leggere la finestra attiva. Su macOS, consenti Ultra Tasks in Privacy e sicurezza → Automazione e Accessibilità.",
+  "UNSUPPORTED": "App Auto Track funziona solo su macOS e Windows."
+}

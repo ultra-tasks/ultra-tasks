@@ -1,23 +1,28 @@
 {
   "CFG": {
     "REPO": "käyttäjänimi/arkistonNimi",
-    "TOKEN": "Käyttöoikeustunnus",
+    "TOKEN": "Henkilökohtainen käyttöoikeustunnus (pakollinen yksityisille arkistoille/valinnainen julkisille arkistoille)",
+    "API_BASE_URL": "GitHub-API:n perusosoite (oletus: https://api.github.com)",
     "FILTER_USERNAME": "Käyttäjänimi (esim. suodattaaksesi omat muutokset pois)",
-    "BACKLOG_QUERY": "Backlog query (default: \"sort:updated state:open assignee:@me\")",
-    "HOW_TO_GET_TOKEN": "How to get a token"
+    "BACKLOG_QUERY": "Työjonon kysely (oletus: \"sort:updated state:open assignee:@me\", jos tunnus on annettu, muuten \"sort:updated state:open\" — ilman tunnusta tuodaan kaikki avoimet ongelmat, ei vain omiasi)",
+    "INCLUDE_PULL_REQUESTS": "Sisällytä pull requestit (haku ja työjono palauttavat PR:t ongelmien rinnalla)",
+    "HOW_TO_GET_TOKEN": "Näin saat tunnuksen"
   },
   "DISPLAY": {
     "SUMMARY": "Yhteenveto",
     "STATE": "Tila",
     "ASSIGNEE": "Vastuuhenkilö",
     "LABELS": "Tunnisteet",
-    "MILESTONE": "Milestone",
-    "CREATOR": "Created by",
+    "MILESTONE": "Virstanpylväs",
+    "CREATOR": "Luonut",
     "DESCRIPTION": "Kuvaus"
   },
-  "FORM_HELP": "<p>Tässä voit määrittää SuperProductivityn listamaan avoimet GitHub-ongelmat tietystä arkistosta tehtävänluontipaneelissa päivittäisessä suunnittelinäkymässä. Ne listataan ehdotuksina ja tarjoavat linkin ongelmaan sekä lisätietoja siitä.</p> <p>Lisäksi voit automaattisesti tuoda kaikki avoimet ongelmat.</p><p>Käyttörajoitusten ja pääsyn saamiseksi voit antaa käyttöoikeustunnuksen. <a href='https://docs.github.com/en/free-pro-team@latest/developers/apps/scopes-for-oauth-apps'>Lisätietoja sen laajuuksista löytyy täältä</a>.",
+  "FORM_HELP": "<p>Tässä voit määrittää Ultra Tasksin näyttämään tietyn arkiston avoimet GitHub-ongelmat päivittäisen suunnittelunäkymän tehtävänluontipaneelissa. Ne näytetään ehdotuksina, joissa on linkki ongelmaan ja lisätietoja siitä.</p> <p>Lisäksi voit tuoda kaikki avoimet ongelmat automaattisesti.</p><p>Voit antaa käyttöoikeustunnuksen käyttörajoitusten välttämiseksi ja pääsyn saamiseksi. <a href='https://docs.github.com/en/free-pro-team@latest/developers/apps/scopes-for-oauth-apps'>Lisätietoja sen käyttöoikeuksista löytyy täältä</a>.",
   "ERRORS": {
+    "LABEL_MUST_EXIST": "Luo tunniste GitHub-repossa ennen kuin synkronoit sen Ultra Tasksista.",
     "CONFIG_ERROR": "GitHub: Virhe tietojen kartoituksessa. Onko arkistosi nimi oikein?",
-    "ERR_UNKNOWN": "GitHub: Tuntematon virhe {{statusCode}} {{errorMsg}}. API-käyttöraja ylitetty?"
+    "ERR_UNKNOWN": "GitHub: Tuntematon virhe {{statusCode}} {{errorMsg}}. API-käyttöraja ylitetty?",
+    "TOKEN_REQUIRED": "GitHub: Ongelmien luomiseen tai päivittämiseen tarvitaan henkilökohtainen käyttöoikeustunnus. Lisää tunnus palveluntarjoajan asetuksiin.",
+    "INSUFFICIENT_PERMISSIONS": "GitHub: Tunnukseltasi todennäköisesti puuttuu tarvittavia oikeuksia. Perinteiset tunnukset tarvitsevat \"repo\"-oikeuden; tarkasti rajatut tunnukset tarvitsevat oikeuden \"Issues: Read and write\". Syynä voi olla myös, ettei repoa ole olemassa tai sen ongelmat on poistettu käytöstä."
   }
 }

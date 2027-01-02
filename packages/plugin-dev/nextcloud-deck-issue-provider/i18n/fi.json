@@ -3,11 +3,12 @@
     "BASE_URL": "Nextcloud-perusosoite",
     "USERNAME": "Nextcloud-käyttäjänimesi",
     "PASSWORD": "Nextcloud-sovellussalasanasi",
-    "BOARD": "Board",
-    "IMPORT_STACKS": "Import from stacks (leave empty for all)",
-    "DONE_STACK": "Done stack (cards are moved here on completion)",
-    "STACKS_DESC": "Select a board first, then use the load button to list its stacks.",
-    "NONE": "None",
+    "HOW_TO_GET_TOKEN": "Näin luot sovellussalasanan (Asetukset → Turvallisuus)",
+    "BOARD": "Taulu",
+    "IMPORT_STACKS": "Tuo pinoista (jätä tyhjäksi, jos haluat kaikki)",
+    "DONE_STACK": "Valmis-pino (kortit siirretään tänne valmistuessaan)",
+    "STACKS_DESC": "Valitse ensin taulu ja hae sitten sen pinot latauspainikkeella.",
+    "NONE": "Ei mitään",
     "FILTER_BY_ASSIGNEE": "Tuo vain minulle osoitetut kortit",
     "TITLE_TEMPLATE": "Tehtävän otsikkomalli",
     "TITLE_TEMPLATE_DESC": "Muuttujat: {CARD_TITLE}, {BOARD}, {COLUMN}, {ID}, {LABELS}. Esimerkki: [{BOARD}: {COLUMN}] {CARD_TITLE}. Jätä tyhjäksi käyttääksesi vain kortin otsikkoa."
@@ -21,8 +22,8 @@
     "LABELS": "Tunnisteet"
   },
   "ERRORS": {
-    "NO_BOARD": "Nextcloud Deck: No board selected",
-    "CARD_NOT_FOUND": "Nextcloud Deck: Card not found on the selected board"
+    "NO_BOARD": "Nextcloud Deck: Taulua ei ole valittu",
+    "CARD_NOT_FOUND": "Nextcloud Deck: Korttia ei löytynyt valitulta taululta"
   },
   "FORM_HELP": "Määritä Nextcloud Deck -integraatiosi tuodaksesi kortteja tehtävinä. Käytä sovellussalasanaa todennukseen."
 }

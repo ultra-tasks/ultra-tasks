@@ -1,0 +1,19 @@
+{
+  "PLUGIN": {
+    "NAME": "Tarefas de ontem",
+    "DESCRIPTION": "Mostra todas as tarefas em que trabalhou ontem com o tempo gasto em cada uma."
+  },
+  "SHORTCUT": {
+    "SHOW_YESTERDAY_TASKS": "Mostrar tarefas de ontem"
+  },
+  "DATE": {
+    "YESTERDAY": "Ontem",
+    "DAYS_AGO": "há {{count}} dias"
+  },
+  "MESSAGES": {
+    "LOADING_TASKS": "A carregar tarefas...",
+    "NO_RECENT_TASKS_FOUND": "Nenhuma tarefa recente encontrada",
+    "NO_TASKS_LAST_30_DAYS": "Nenhuma tarefa registada nos últimos 30 dias.",
+    "ERROR_LOADING_TASKS": "Erro ao carregar tarefas. Tente novamente."
+  }
+}

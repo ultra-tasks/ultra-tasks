@@ -66,8 +66,7 @@ export const OPEN_PROJECT_CONFIG_FORM: LimitedFormlyFieldConfig<IssueProviderOpe
     },
     {
       type: 'collapsible',
-      // todo translate
-      props: { label: 'Advanced Config' },
+      props: { label: T.G.ADVANCED_CFG },
       fieldGroup: [
         ...ISSUE_PROVIDER_COMMON_FORM_FIELDS,
         {

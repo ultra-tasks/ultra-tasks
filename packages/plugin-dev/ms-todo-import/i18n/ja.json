@@ -1,0 +1,71 @@
+{
+  "TITLE": {
+    "IMPORT": "Microsoft To Doからインポート",
+    "PREVIEW": "インポートのプレビュー",
+    "IMPORTING": "インポート中…",
+    "FINISHED": "インポートが完了しました",
+    "INCOMPLETE": "インポート未完了"
+  },
+  "SIGN_IN": {
+    "INTRO": "Microsoft To Doの未完了のリスト、タスク、ステップ、メモ、期日、リマインダー、繰り返しをUltra Tasksに取り込みます。データは追加されるだけで、Ultra Tasksの既存の内容が変更・削除されることはありません。",
+    "HELP": "ブラウザのウィンドウでMicrosoftにサインインします。求めるのはタスクの読み取り権限だけで、アクセス権は今回のインポートに使用した後に破棄されます。",
+    "LOADING": "Microsoft To Doのデータを読み込み中…",
+    "NO_LISTS": "このMicrosoftアカウントにリストが見つかりませんでした。",
+    "NOT_CONFIGURED": "このビルドにはMicrosoftのサインインが設定されていません。",
+    "LEGAL": "Microsoftアカウントで取り消すまで、Microsoftに許可が残ります。Microsoftとの提携や同社による承認はありません。Microsoftはこのインポートについて保証を行わず、責任を負いません。",
+    "PRIVACY_LINK": "プライバシーの詳細"
+  },
+  "ERROR": {
+    "LOAD_FAILED": "Microsoft To Doからデータを読み込めませんでした: {{error}} — もう一度サインインし、接続を確認してください。",
+    "IMPORT_FAILED": "インポートに失敗しました: {{error}}",
+    "IMPORT_STOPPED": "インポートが「{{project}}」で停止しました: {{error}}。このプロジェクトは一部しか作成されていません。やり直す前に「{{project}}」を削除し、そのリストと残りのリストをもう一度選択してください。"
+  },
+  "BUTTON": {
+    "SIGN_IN": "Microsoftでサインイン",
+    "IMPORT": "インポート",
+    "BACK": "戻る"
+  },
+  "PREVIEW": {
+    "INTRO": "新しいプロジェクトが追加され、既存のタスクは残ります。同じリストをもう一度インポートすると重複します。",
+    "CHOOSE_PROJECTS": "インポートするリスト",
+    "LISTS": "リスト: {{count}} 件",
+    "TASKS": "タスク: {{count}} 件",
+    "STEPS": "ステップ: {{count}} 件",
+    "ALREADY_EXISTS": "この名前のプロジェクトは既に存在します。以前のインポートで作成されたものかもしれません。",
+    "TAG_IMPORTANT": "重要なタスクにタグを付ける",
+    "TAG_IMPORTANT_HELP": "スター付きのタスクに「important」タグが付きます。",
+    "SELECT_PROJECT": "インポートするリストを 1 つ以上選択してください。"
+  },
+  "LOSS": {
+    "HEADING": "引き継がれないもの",
+    "RECURRING": "Ultra Tasksで表現できない繰り返し（ルールはタスクのメモに記載）: {{count}} 件。",
+    "REMINDERS": "インポートされないリマインダー（過去の日時、未対応のタイムゾーン、繰り返しタスク、期日と異なる日）: {{count}} 件。",
+    "ATTACHMENTS": "添付ファイルなしでインポートされる、ファイル付きのタスク: {{count}} 件。",
+    "TRUNCATED_FIELDS": "安全なインポート上限に合わせて短縮された長すぎる値: {{count}} 件。",
+    "ALWAYS": "完了済みタスク、「今日の予定」、リンクされたメールやファイル。"
+  },
+  "IMPORT": {
+    "STARTING": "開始中…",
+    "PHASE_PROJECT": "プロジェクトを作成中",
+    "PHASE_TASKS": "タスクを作成中",
+    "PHASE_DETAILS": "日付、リマインダー、タグ、繰り返しを適用中 {{current}}/{{total}}",
+    "PROGRESS": "リスト {{current}}/{{total}}: {{title}} — {{detail}}"
+  },
+  "SUMMARY": {
+    "PROJECTS": "インポートしたプロジェクト",
+    "TASKS": "タスク {{landed}}/{{planned}} 件",
+    "STEPS": "ステップ {{landed}}/{{planned}} 件",
+    "SHORTFALL": "一部の項目が取り込まれませんでした。このプロジェクトを確認してください。",
+    "UNVERIFIED": "インポートした件数を確認できませんでした。取り込まれたタスクがあっても、上の数字が 0 と表示されることがあります。",
+    "REPEATS_FAILED": "繰り返しを設定できなかったタスク（ルールはタスクのメモに記載）: {{count}} 件。",
+    "CREATED_TAGS": "作成したタグ: {{tags}}",
+    "SNACK_FINISHED": "Microsoft To Doのインポートが完了しました",
+    "OPEN_PROJECT": "「{{title}}」を開く",
+    "UNDO": "以前からある内容は変わっていません。インポートを取り消すには、作成されたプロジェクトを削除してください。"
+  },
+  "PARSE": {
+    "UNTITLED_LIST": "無題のリスト",
+    "UNTITLED_TASK": "無題のタスク",
+    "REPEATS": "繰り返し: {{rule}}"
+  }
+}

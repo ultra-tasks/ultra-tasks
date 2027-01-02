@@ -1,0 +1,17 @@
+{
+  "CFG": {
+    "API_KEY": "Clé API",
+    "TEAM_ID": "Équipe (requise pour créer des tickets)",
+    "PROJECT_ID": "Projet (facultatif)",
+    "HOW_TO_GET_TOKEN": "Obtenir votre clé API"
+  },
+  "DISPLAY": {
+    "SUMMARY": "Résumé",
+    "STATE": "Statut",
+    "PRIORITY": "Priorité",
+    "ASSIGNEE": "Responsable",
+    "LABELS": "Étiquettes",
+    "DESCRIPTION": "Description"
+  },
+  "FORM_HELP": "<p>Configurez Ultra Tasks pour lister et importer les tickets Linear qui vous sont assignés dans le panneau de création de tâches. Ils apparaîtront comme suggestions avec un lien vers le ticket et plus d'informations à son sujet.</p>"
+}

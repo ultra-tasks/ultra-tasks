@@ -1,0 +1,6 @@
+{
+  "SUGGEST": "Contorizezi „{{title}}”?",
+  "TRACK": "Contorizează",
+  "PROBE_ERROR": "App Auto Track nu poate citi fereastra activă. Pe macOS, permite Ultra Tasks la Confidențialitate și securitate → Automatizare și Accesibilitate.",
+  "UNSUPPORTED": "App Auto Track funcționează doar pe macOS și Windows."
+}

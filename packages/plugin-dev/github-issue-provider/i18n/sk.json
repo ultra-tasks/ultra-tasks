@@ -1,23 +1,28 @@
 {
   "CFG": {
     "REPO": "meno používateľa/názov úložiska",
-    "TOKEN": "Prístupový token",
+    "TOKEN": "Osobný prístupový token (povinný pre súkromné repozitáre, voliteľný pre verejné)",
+    "API_BASE_URL": "Základná URL rozhrania GitHub API (predvolené: https://api.github.com)",
     "FILTER_USERNAME": "Používateľské meno (napr. na odfiltrovanie vlastných zmien)",
-    "BACKLOG_QUERY": "Backlog query (default: \"sort:updated state:open assignee:@me\")",
-    "HOW_TO_GET_TOKEN": "How to get a token"
+    "BACKLOG_QUERY": "Dopyt na backlog (predvolené: \"sort:updated state:open assignee:@me\" s tokenom, inak \"sort:updated state:open\" — bez tokenu sa importujú všetky otvorené problémy, nielen vaše)",
+    "INCLUDE_PULL_REQUESTS": "Zahrnúť pull requesty (hľadanie a backlog vracajú popri problémoch aj PR)",
+    "HOW_TO_GET_TOKEN": "Ako získať token"
   },
   "DISPLAY": {
     "SUMMARY": "Zhrnutie",
     "STATE": "Stav",
     "ASSIGNEE": "Priradený",
     "LABELS": "Štítky",
-    "MILESTONE": "Milestone",
-    "CREATOR": "Created by",
+    "MILESTONE": "Míľnik",
+    "CREATOR": "Autor",
     "DESCRIPTION": "Popis"
   },
-  "FORM_HELP": "<p>Tu môžete nakonfigurovať program SuperProductivity tak, aby na paneli vytvárania úloh v zobrazení denného plánovania zobrazoval zoznam otvorených problémov GitHub pre konkrétny repozitár. Budú uvedené ako návrhy a budú obsahovať odkaz na problém, ako aj ďalšie informácie o ňom.</p> <p>Okrem toho môžete automaticky importovať všetky otvorené problémy.</p><p>Ak chcete obísť obmedzenia používania a získať prístup, môžete zadať prístupový token. <a href='https://docs.github.com/en/free-pro-team@latest/developers/apps/scopes-for-oauth-apps'>Viac informácií o jeho rozsahu nájdete tu</a>.",
+  "FORM_HELP": "<p>Tu môžete nakonfigurovať Ultra Tasks tak, aby na paneli vytvárania úloh v zobrazení denného plánovania zobrazoval zoznam otvorených problémov GitHub pre konkrétny repozitár. Budú uvedené ako návrhy a budú obsahovať odkaz na problém, ako aj ďalšie informácie o ňom.</p> <p>Okrem toho môžete automaticky importovať všetky otvorené problémy.</p><p>Ak chcete obísť obmedzenia používania a získať prístup, môžete zadať prístupový token. <a href='https://docs.github.com/en/free-pro-team@latest/developers/apps/scopes-for-oauth-apps'>Viac informácií o jeho rozsahu nájdete tu</a>.",
   "ERRORS": {
+    "LABEL_MUST_EXIST": "Pred synchronizáciou z Ultra Tasks vytvorte štítok v repozitári GitHub.",
     "CONFIG_ERROR": "GitHub: Chyba pri mapovaní údajov. Je názov vášho úložiska správny?",
-    "ERR_UNKNOWN": "GitHub: Neznáma chyba {{statusCode}} {{errorMsg}}. Api Rate limit prekročený?"
+    "ERR_UNKNOWN": "GitHub: Neznáma chyba {{statusCode}} {{errorMsg}}. Api Rate limit prekročený?",
+    "TOKEN_REQUIRED": "GitHub: Na vytváranie alebo aktualizáciu problémov je potrebný osobný prístupový token. Pridajte token v nastaveniach poskytovateľa problémov.",
+    "INSUFFICIENT_PERMISSIONS": "GitHub: Váš token pravdepodobne nemá dostatočné oprávnenia. Klasické tokeny potrebujú rozsah „repo“; tokeny s podrobnými oprávneniami potrebujú „Issues: Read and write“. Môže to tiež znamenať, že repozitár neexistuje alebo má problémy vypnuté."
   }
 }

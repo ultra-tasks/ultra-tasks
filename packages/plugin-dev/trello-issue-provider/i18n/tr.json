@@ -1,14 +1,24 @@
 {
   "CFG": {
-    "API_KEY": "Trello API key",
-    "API_KEY_DESC": "Insert the Trello API key here.",
-    "TOKEN": "Trello API token",
-    "TOKEN_DESC": "Insert the Trello API token here.",
-    "BOARD": "Trello board",
-    "BOARD_DESC": "Select the board to search and import cards from. Enter your API key and token first, then the list loads.",
-    "FILTER_USERNAME": "Filter by Trello username",
-    "FILTER_USERNAME_DESC": "If provided, only imports cards assigned to this Trello username.",
-    "HOW_TO_GET_TOKEN": "Bir token nasıl alınır?"
+    "API_KEY": "Trello API anahtarı",
+    "API_KEY_DESC": "Trello API anahtarını buraya girin.",
+    "TOKEN": "Trello API jetonu",
+    "TOKEN_DESC": "Trello API jetonunu buraya girin.",
+    "BOARD": "Trello panosu",
+    "BOARD_DESC": "Oturum açın ya da API anahtarı ile belirteci girip seçenekleri yükleyin; ardından kartların aranacağı ve içe aktarılacağı panoyu seçin.",
+    "FILTER_USERNAME": "Trello kullanıcı adına göre filtrele",
+    "FILTER_USERNAME_DESC": "Belirtilirse yalnızca bu Trello kullanıcı adına atanmış kartları içe aktarır.",
+    "DEFAULT_LIST_ID": "Varsayılan Trello listesi",
+    "DEFAULT_LIST_ID_DESC": "Otomatik oluşturulan Trello kartlarının ekleneceği listeyi seçin. Ayarlanmazsa panodaki ilk açık liste kullanılır. Bu açılır listeyi doldurmak için bir pano seçip \"Seçenekleri yeniden yükle\" düğmesine tıklayın.",
+    "HOW_TO_GET_TOKEN": "Bir token nasıl alınır?",
+    "MOVE_TO_DONE_LIST": "Kartları bir Tamamlandı listesine taşıyarak tamamla",
+    "DONE_LIST": "Tamamlandı listesi",
+    "COMPLETION_PREVIEW": "Önizleme: bir görevi tamamlamak, kartını arşivlemeden Tamamlandı listesine taşır. Yeniden açmak, kartı varsayılan listeye taşır ve arşivden çıkarır. Bu panoda iki farklı liste seçin. Değişiklikler yalnızca senkronizasyon yönü geri yazmaya izin veren alanlar için gönderilir."
+  },
+  "ERRORS": {
+    "DEFAULT_LIST_ID_REQUIRED": "Seçili Trello panosunda kart oluşturmak için açık liste bulunamadı.",
+    "COMPLETION_LISTS_REQUIRED": "Tamamlanmayı senkronize etmeden önce seçili panoda birbirinden farklı, açık bir varsayılan liste ve Tamamlandı listesi seçin.",
+    "WRONG_BOARD": "Bu kart farklı bir Trello panosuna ait. Hiçbir değişiklik gönderilmedi."
   },
   "DISPLAY": {
     "SUMMARY": "Özet",
@@ -19,5 +29,5 @@
     "ATTACHMENTS": "Ekler",
     "DESCRIPTION": "Açıklama"
   },
-  "FORM_HELP": "<p>Configure Super Productivity to list and import cards from a Trello board in the task creation panel. Generate an API key and token at <a href=\"https://trello.com/power-ups/admin\">trello.com/power-ups/admin</a>, then load and select your board. See the <a href=\"https://developer.atlassian.com/cloud/trello/guides/rest-api/api-introduction/\">Trello REST API docs</a> for details.</p>"
+  "FORM_HELP": "<p>Trello panonuzu seçmek için oturum açın ya da şu adresten alınan API anahtarını ve belirteci kullanın: <a href=\"https://trello.com/power-ups/admin\">trello.com/power-ups/admin</a>. Listelerini seçebilmek için pano seçtikten sonra seçenekleri yeniden yükleyin. Ayrıntılar için <a href=\"https://developer.atlassian.com/cloud/trello/guides/rest-api/api-introduction/\">Trello REST API belgelerine</a> bakın.</p>"
 }

@@ -3,11 +3,12 @@
     "BASE_URL": "URL de bază Nextcloud",
     "USERNAME": "Numele tău de utilizator Nextcloud",
     "PASSWORD": "Parola ta de aplicație Nextcloud",
-    "BOARD": "Board",
-    "IMPORT_STACKS": "Import from stacks (leave empty for all)",
-    "DONE_STACK": "Done stack (cards are moved here on completion)",
-    "STACKS_DESC": "Select a board first, then use the load button to list its stacks.",
-    "NONE": "None",
+    "HOW_TO_GET_TOKEN": "Cum se creează o parolă de aplicație (Setări → Securitate)",
+    "BOARD": "Tablă",
+    "IMPORT_STACKS": "Importă din stive (lasă gol pentru toate)",
+    "DONE_STACK": "Stivă de finalizate (cardurile sînt mutate aici la finalizare)",
+    "STACKS_DESC": "Selectează mai întîi o tablă, apoi folosește butonul de încărcare pentru a-i lista stivele.",
+    "NONE": "Niciuna",
     "FILTER_BY_ASSIGNEE": "Importă doar cardurile atribuite mie",
     "TITLE_TEMPLATE": "Șablon titlu sarcină",
     "TITLE_TEMPLATE_DESC": "Variabile: {CARD_TITLE}, {BOARD}, {COLUMN}, {ID}, {LABELS}. Exemplu: [{BOARD}: {COLUMN}] {CARD_TITLE}. Lasă gol pentru doar titlul cardului."
@@ -21,8 +22,8 @@
     "LABELS": "Etichete"
   },
   "ERRORS": {
-    "NO_BOARD": "Nextcloud Deck: No board selected",
-    "CARD_NOT_FOUND": "Nextcloud Deck: Card not found on the selected board"
+    "NO_BOARD": "Nextcloud Deck: Nicio tablă selectată",
+    "CARD_NOT_FOUND": "Nextcloud Deck: Cardul nu a fost găsit pe tabla selectată"
   },
   "FORM_HELP": "Configurează integrarea Nextcloud Deck pentru a importa carduri ca sarcini. Utilizează o parolă de aplicație pentru autentificare."
 }

@@ -1,0 +1,6 @@
+{
+  "SUGGEST": "Відстежувати «{{title}}»?",
+  "TRACK": "Відстежувати",
+  "PROBE_ERROR": "App Auto Track не може прочитати активне вікно. На macOS надайте дозвіл Ultra Tasks у розділі Приватність і безпека → Автоматизація та Доступність.",
+  "UNSUPPORTED": "App Auto Track працює лише на macOS і Windows."
+}

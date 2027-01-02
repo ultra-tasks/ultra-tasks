@@ -1,15 +1,18 @@
 {
   "CFG": {
-    "HOST": "Host (organization or collection URL)",
-    "HOST_DESC": "Use the full Azure DevOps URL, for example https://dev.azure.com/your-org or https://server:8080/tfs/DefaultCollection.",
-    "PROJECT": "Project",
-    "TOKEN": "Personal Access Token",
-    "SCOPE": "Scope (Auto Import only)",
-    "SCOPE_ALL": "All",
-    "SCOPE_CREATED": "Created by me",
-    "SCOPE_ASSIGNED": "Assigned to me",
-    "AUTO_IMPORT_LIMIT": "Auto import limit",
-    "AUTO_IMPORT_LIMIT_DESC": "Maximum number of Azure DevOps work items to fetch for automatic backlog import. Max {{max}}."
+    "HOST": "Hostiteľ (URL organizácie alebo kolekcie)",
+    "HOST_DESC": "Použite úplnú URL Azure DevOps, napríklad https://dev.azure.com/your-org alebo https://server:8080/tfs/DefaultCollection.",
+    "PROJECT": "Projekt",
+    "TOKEN": "Osobný prístupový token",
+    "HOW_TO_GET_TOKEN": "Ako vytvoriť token (vyžaduje Work Items: Read & write)",
+    "SCOPE": "Rozsah (iba automatický import)",
+    "SCOPE_ALL": "Všetko",
+    "SCOPE_CREATED": "Vytvorené mnou",
+    "SCOPE_ASSIGNED": "Pridelené mne",
+    "AUTO_IMPORT_LIMIT": "Limit automatického importu",
+    "AUTO_IMPORT_LIMIT_DESC": "Maximálny počet pracovných položiek Azure DevOps, ktoré sa načítajú pri automatickom importe do backlogu. Najviac {{max}}.",
+    "AUTO_IMPORT_WIQL": "Dopyt WIQL pre automatický import (iba automatický import)",
+    "AUTO_IMPORT_WIQL_DESC": "Voliteľné. Ak je nastavený, tento dopyt WIQL úplne nahradí dopyt automatického importu, takže máte pod kontrolou rozsah, filter stavu aj poradie (Rozsah vyššie sa ignoruje). Hodí sa na filtrovanie podľa Iteration Path, Area Path alebo typu pracovnej položky či na vlastné názvy stavu dokončenia. Ak chcete použiť nastavenie Rozsah, nechajte pole prázdne. Použite plochý dopyt WorkItems, napr. Select [System.Id] From WorkItems Where [System.TeamProject] = 'MyProject' AND [System.IterationPath] = 'MyProject\\Sprint 1' AND [System.State] <> 'Closed'."
   },
   "DISPLAY": {
     "SUMMARY": "Zhrnutie",
@@ -17,7 +20,12 @@
     "ASSIGNEE": "Priradený",
     "DUE_DATE": "Dátum splatnosti",
     "PRIORITY": "Priorita",
-    "DESCRIPTION": "Popis"
+    "DESCRIPTION": "Popis",
+    "ACCEPTANCE_CRITERIA": "Akceptačné kritériá",
+    "SYSTEM_INFO": "Informácie o systéme"
   },
-  "FORM_HELP": "<p>Here you can configure Super Productivity to list Azure DevOps work items for a project in the task creation panel. They are shown as suggestions and link back to the work item.</p><p>In addition, you can automatically import open work items. Provide a Personal Access Token with work-item read access.</p>"
+  "FORM_HELP": "<p>Tu môžete nastaviť, aby Ultra Tasks zobrazoval pracovné položky Azure DevOps z projektu v paneli na vytváranie úloh. Zobrazujú sa ako návrhy s odkazom na pracovnú položku.</p><p>Otvorené pracovné položky môžete aj automaticky importovať. Zadajte osobný prístupový token s oprávnením na čítanie pracovných položiek.</p>",
+  "ERRORS": {
+    "NO_TARGET_STATE": "Typ pracovnej položky Azure DevOps „{{type}}“ nemá stav, do ktorého by sa dala presunúť."
+  }
 }
