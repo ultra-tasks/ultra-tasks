@@ -1,0 +1,50 @@
+name: Temporary canvas probe
+on:
+  push:
+    branches: [claude/project-thread-ht3uqw]
+permissions:
+  contents: read
+env:
+  HUSKY: '0'
+jobs:
+  probe:
+    runs-on: macos-15-intel
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v6
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6
+        with: { node-version-file: .nvmrc, cache: npm }
+      - run: npm ci --no-audit --no-fund
+      - name: Build the web app with the autopilot
+        run: |
+          cp .tmp-probe/autopilot.js src/assets/autopilot.js
+          perl -0pi -e 's#<head>#<head><script src="assets/autopilot.js"></script>#' src/index.html
+          npm run prebuild
+          npx ng build --configuration development,tauri
+          grep -c autopilot dist/tauri/browser/index.html
+          mkdir -p shots
+      - name: iPhone simulator
+        continue-on-error: true
+        timeout-minutes: 15
+        run: |
+          (python3 -m http.server 4300 -d dist/tauri/browser >/dev/null 2>&1 &)
+          id=$(xcrun simctl list devices available -j | jq -r '[.devices|to_entries[]|select(.key|test("iOS"))|.value[]|select(.name|test("^iPhone"))]|last|.udid')
+          xcrun simctl list devices available | grep "$id"
+          xcrun simctl bootstatus "$id" -b
+          xcrun simctl openurl "$id" http://localhost:4300/
+          for i in $(seq -w 1 45); do sleep 4; xcrun simctl io "$id" screenshot "shots/ios-$i.png" >/dev/null 2>&1 || true; done
+          xcrun simctl shutdown "$id"
+      - name: Tauri app
+        timeout-minutes: 45
+        run: |
+          rustup toolchain install stable --profile minimal --no-self-update
+          export APPLE_SIGNING_IDENTITY=-
+          npm run tauri -- build --ci --debug --no-bundle --config '{"identifier":"app.ultratasks.translucencytest","build":{"beforeBuildCommand":""}}'
+          app=$(find src-tauri -type f -name ultra-tasks-tauri -path '*debug*' -perm +111 | head -1); ls -l "$app"
+          defaults write com.apple.universalaccess reduceTransparency -bool false || echo "reduce transparency unchanged"
+          "$app" > tauri.log 2>&1 &
+          for i in $(seq -w 1 32); do sleep 4; screencapture -x "shots/tauri-$i.png"; done
+          kill %1 || true; tail -20 tauri.log; sw_vers
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: shots, path: shots }
