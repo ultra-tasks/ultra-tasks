@@ -106,7 +106,7 @@
   .task-description {
     flex: 1 1 0;
     min-width: 0;
-    margin-top: var(--s-half);
+    margin-top: var(--row-meta-gap);
     margin-left: var(--s);
     font: var(--type-meta);
     color: var(--text-color-muted);
@@ -129,8 +129,8 @@
     // to match task title padding
     margin-left: var(--s);
     // The meta line sits 4px under the title, which is what makes a two-line
-    // row exactly 56px tall.
-    margin-top: var(--s-half);
+    // row exactly 56px tall (at the Default spacing level).
+    margin-top: var(--row-meta-gap);
   }
 
   // A single long tag is a flex item, so cap it at the title area and allow its

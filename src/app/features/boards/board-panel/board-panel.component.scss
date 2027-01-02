@@ -115,6 +115,29 @@ header {
   line-height: var(--planner-item-height);
 }
 
+// The date labels are wider than their icon button: an invisible copy of the label
+// reserves the room, as in the task list (_task-controls.scss), so two dates on a
+// card do not paint over each other.
+.date-control {
+  display: inline-grid;
+  flex: none;
+  min-width: var(--s5);
+  align-items: stretch;
+
+  > * {
+    grid-area: 1 / 1;
+    justify-self: center;
+  }
+}
+
+.date-label-reservation {
+  visibility: hidden;
+  pointer-events: none;
+  white-space: nowrap;
+  font: var(--type-meta);
+  padding-inline: var(--s-half);
+}
+
 .schedule-btn {
   opacity: 0.7;
   position: relative;
