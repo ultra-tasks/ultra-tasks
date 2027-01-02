@@ -50,13 +50,6 @@ export const MISC_SETTINGS_FORM_CFG: ConfigFormSection<MiscConfig> = {
             },
           },
         ]) as LimitedFormlyFieldConfig<MiscConfig>[]),
-    {
-      key: 'isMinimizeToTray',
-      type: 'checkbox',
-      templateOptions: {
-        label: T.GCF.MISC.IS_MINIMIZE_TO_TRAY,
-      },
-    },
     ...((distChannel && LOGIN_ITEM_CHANNELS.includes(distChannel)
       ? [
           {

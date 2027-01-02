@@ -61,11 +61,23 @@ Screenshots use sample tasks. Appearance may vary by release.
 - **Sync is optional.** Connect a provider when you need it. Provider support and encryption options are explained in the [sync guide](docs/wiki/3.08-Sync-Integration-Comparison.md). Ultra Tasks sync, our end-to-end encrypted sync, is in beta: [create an account](https://app.ultratasks.app/account?view=signup) on the official service or host it yourself.
 - **Open source.** Read the code, run it yourself, and help improve it.
 
+## How Ultra Tasks differs from Super Productivity
+
+Ultra Tasks began as a fork of [Super Productivity](https://github.com/super-productivity/super-productivity), and both apps are offline first, free of tracking, and keep time tracking right beside your tasks. Here is where we have gone our own way.
+
+- **A much lighter desktop app.** We are moving from Electron to [Tauri](https://v2.tauri.app/start/), which uses the web view already on your computer instead of packing a whole browser into the app. On an Apple silicon Mac, the download shrinks from 140 MB to 12 MB. You can [try the first preview](#a-lighter-desktop-app-with-tauri) in 0.5.0.
+- **Everyday life comes first.** Super Productivity is built for focused work, with deep tools for developers and time sheets. We keep those tools within reach, but start the design from a passing thought, a busy week, and a day that mixes work with everything else.
+- **One sync to do well.** Instead of spreading new work across many providers, we put it into Ultra Tasks sync, where end-to-end encryption is always on and you can run the server yourself. OneDrive and WebDAV remain for people who prefer their own storage, and receive fixes rather than new features.
+- **Assistants are guests.** Nothing is connected until you say so. Give each AI assistant its own key, choose the projects and actions it can use, and approve any deletion yourself.
+- **Improvements stay open.** Ultra Tasks uses the AGPL. Anyone who shares a modified version, or runs one as an online service, has to offer its source code too. Code from Super Productivity keeps its MIT rights.
+
+Not sure which app suits you? Read the [side-by-side comparison](https://ultratasks.app/guides/ultra-tasks-vs-super-productivity/), including when Super Productivity is the better choice.
+
 ## And the details you would hope for
 
 - **Repeating tasks and reminders.** Keep everyday routines in reach.
 - **Keyboard shortcuts.** Capture, navigate, and start working without reaching for the mouse.
-- **Todoist and TickTick imports.** Preview a file import before bringing your tasks over. Follow the guide for [Todoist](https://ultratasks.app/guides/move-from-todoist/).
+- **Imports from Todoist, TickTick and Microsoft To Do.** Preview what comes over before you bring your tasks in. Microsoft To Do import is part of the standard desktop app. Follow the guide for [Todoist](https://ultratasks.app/guides/move-from-todoist/) or [TickTick](https://ultratasks.app/guides/move-from-ticktick/).
 - **Optional integrations.** Connect tools such as Jira, GitHub, GitLab, and Linear. Setup and capabilities vary by provider; see the [integration guide](docs/wiki/3.07-Issue-Integration-Comparison.md).
 
 ## Download
@@ -81,6 +93,21 @@ Ultra Tasks is free and in beta. Choose your platform:
 - **[Web](https://app.ultratasks.app/):** no install or account. Tasks stay in that browser and do not sync yet.
 
 The platform links lead to the maintained download page, so they do not point to an older release when a new version ships. The iOS beta is open to invited TestFlight testers. Linux AppImages may need FUSE. Updates are installed manually; the optional update check tells you when a new release is available.
+
+### A lighter desktop app with Tauri
+
+The standard desktop downloads still use Electron. Version 0.5.0 includes the first preview of the app built with Tauri. It installs next to the standard app as **Ultra Tasks Tauri** and keeps its own data, so you can try it without touching your current setup.
+
+| Mac download (Apple silicon) |   Size |
+| ---------------------------- | -----: |
+| Electron, the standard app   | 140 MB |
+| Tauri, the preview           |  12 MB |
+
+To try it, open the [latest release](https://github.com/ultra-tasks/ultra-tasks/releases/latest) and pick the file for your computer that starts with `Ultra-Tasks-Tauri-Preview`.
+
+It is an early preview, and some features of the standard app are still missing. Ultra Tasks sync works on Windows and on macOS 14 or later, once you have started the app in account mode. It does not work on Linux yet, and neither do other sync options on any system. Keep the standard app for everyday use, and see the [preview guide](docs/tauri-desktop-evaluation.md) for setup and limits.
+
+<sub>Sizes of the two 0.5.0 disk images, January 2027.</sub>
 
 <details>
 <summary>Installing an early release</summary>
