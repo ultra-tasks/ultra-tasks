@@ -123,6 +123,7 @@
   "APP_LOCK": {
     "CHECK_FAILED": "This device could not check who you are. Try again, or open the app without the check this time.",
     "ENABLE_FAILED": "App lock could not be turned on, because this device could not check who you are",
+    "SAVE_FAILED": "The app lock setting could not be saved",
     "HELP": "Asks who you are when the app starts, and after it was in the background, minimized or in the tray for a minute. Your device's own PIN or password always works too. Saved on this device, and not part of signing in to your account.",
     "LIMITS": "App lock hides your tasks from someone using this device. It does not encrypt them, and notifications, widgets and the tray can still show task names.",
     "LOCKED": "Ultra Tasks is locked",

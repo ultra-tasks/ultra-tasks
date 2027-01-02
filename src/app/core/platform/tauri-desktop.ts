@@ -96,6 +96,11 @@ export const tauriDesktop = {
     getTauriApi().core.invoke('app_lock_support'),
   verifyAppLock: (reason: string): Promise<AppLockResult> =>
     getTauriApi().core.invoke('app_lock_verify', { reason }),
+  /** One setting for the local and the account profile, whose web storage is separate. */
+  loadAppLockEnabled: (): Promise<boolean> =>
+    getTauriApi().core.invoke('app_lock_is_enabled'),
+  saveAppLockEnabled: (isEnabled: boolean): Promise<void> =>
+    getTauriApi().core.invoke('app_lock_set_enabled', { isEnabled }),
   isAppWindowHidden: (): Promise<boolean> =>
     getTauriApi().core.invoke('app_lock_is_window_hidden'),
   ready: (): Promise<void> => getTauriApi().core.invoke('desktop_ready'),

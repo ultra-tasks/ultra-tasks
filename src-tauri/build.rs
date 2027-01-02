@@ -1,7 +1,9 @@
 fn main() {
     tauri_build::try_build(tauri_build::Attributes::new().app_manifest(
         tauri_build::AppManifest::new().commands(&[
+            "app_lock_is_enabled",
             "app_lock_is_window_hidden",
+            "app_lock_set_enabled",
             "app_lock_support",
             "app_lock_verify",
             "assistant_access_create",

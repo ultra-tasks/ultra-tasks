@@ -29,10 +29,14 @@ describe('AppLockService', () => {
   const isHidden = (): boolean => document.body.classList.contains(APP_LOCKED_CLASS);
   const screenEl = (): HTMLElement | null => document.querySelector('app-lock-screen');
 
-  const setup = ({ kind = 'phone' as 'phone' | 'desktop' | 'web' } = {}): void => {
+  const setup = ({
+    kind = 'phone' as 'phone' | 'desktop' | 'web',
+    stored = {} as Pick<AppLockHost, 'loadEnabled' | 'saveEnabled'>,
+  } = {}): void => {
     const base: AppLockHost = {
       getSupport: async () => ({ method: 'touchId', isReady: true }),
       verify,
+      ...stored,
     };
     const host: AppLockHost | null =
       kind === 'web'
@@ -79,8 +83,8 @@ describe('AppLockService', () => {
     }
   });
 
-  afterEach(() => {
-    service.disable();
+  afterEach(async () => {
+    await service.disable();
     for (const [target, type, listener] of added.splice(0)) {
       target.removeEventListener(type, listener, true);
       target.removeEventListener(type, listener);
@@ -104,6 +108,46 @@ describe('AppLockService', () => {
     service.init();
     service.lock();
     expect(service.state()).toBe('open');
+  });
+
+  it('locks by the setting the app around the page keeps, before the first render', async () => {
+    // Signing in opens the Tauri app with empty web storage.
+    localStorage.removeItem(APP_LOCK_KEY);
+    setup({ kind: 'desktop', stored: { loadEnabled: async () => true } });
+    await service.init();
+    expect(service.isLocked()).toBeTrue();
+  });
+
+  it('follows that setting when it was turned off elsewhere', async () => {
+    setup({ kind: 'desktop', stored: { loadEnabled: async () => false } });
+    await service.init();
+    expect(service.state()).toBe('open');
+  });
+
+  it('still starts, with its own copy, when that setting cannot be read', async () => {
+    setup({
+      kind: 'desktop',
+      stored: { loadEnabled: () => Promise.reject(new Error('disk')) },
+    });
+    await service.init();
+    expect(service.isLocked()).toBeTrue();
+  });
+
+  it('only switches once the setting is saved', async () => {
+    localStorage.removeItem(APP_LOCK_KEY);
+    verify.and.resolveTo('verified');
+    const saveEnabled = jasmine
+      .createSpy('saveEnabled')
+      .and.rejectWith(new Error('disk'));
+    setup({ kind: 'desktop', stored: { loadEnabled: async () => false, saveEnabled } });
+    await service.init();
+    await service.enable();
+    expect(service.isEnabled()).toBeFalse();
+    expect(snackOpen.calls.mostRecent().args[0].msg).toBe(T.APP_LOCK.SAVE_FAILED);
+    saveEnabled.and.resolveTo();
+    await service.enable();
+    expect(saveEnabled).toHaveBeenCalledWith(true);
+    expect(service.isEnabled()).toBeTrue();
   });
 
   it('hides the app at once on start and opens it after the check', async () => {
@@ -203,7 +247,7 @@ describe('AppLockService', () => {
       expect(localStorage.getItem(APP_LOCK_KEY)).toBe('true');
       expect(setPreviewHidden).toHaveBeenCalledOnceWith(true);
       expect(service.state()).toBe('open');
-      service.disable();
+      await service.disable();
       expect(localStorage.getItem(APP_LOCK_KEY)).toBe('false');
       expect(setPreviewHidden).toHaveBeenCalledWith(false);
     });

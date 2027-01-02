@@ -40,11 +40,11 @@ export class AppLockSettingsComponent {
 
   async toggle(change: MatSlideToggleChange): Promise<void> {
     if (!change.checked) {
-      this.appLock.disable();
-      return;
+      await this.appLock.disable();
+    } else {
+      await this.appLock.enable();
     }
-    await this.appLock.enable();
-    // The switch moved on its own; it stays on only if the person was confirmed.
+    // The switch moved on its own; it stays there only if that worked.
     change.source.checked = this.appLock.isEnabled();
   }
 }

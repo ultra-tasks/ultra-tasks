@@ -13,13 +13,19 @@ const pretendDesktopApp = (page: Page): Promise<void> =>
     win['__TAURI__'] = {
       core: {
         isTauri: () => true,
-        invoke: async (command: string) => {
+        invoke: async (command: string, args?: { isEnabled?: boolean }) => {
           switch (command) {
             case 'app_lock_support':
               return { method: 'touchId', isReady: true };
             case 'app_lock_verify':
               win.lockRequests!++;
               return win.lockAnswer;
+            // Kept by the app itself, so it outlives a switch to the account profile.
+            case 'app_lock_is_enabled':
+              return sessionStorage.getItem('lockEnabled') === 'true';
+            case 'app_lock_set_enabled':
+              sessionStorage.setItem('lockEnabled', String(args?.isEnabled));
+              return null;
             case 'app_lock_is_window_hidden':
               return false;
             default:
@@ -64,6 +70,8 @@ test('app lock hides the tasks on start and opens after the check', async ({
 
   await answerWith(page, 'canceled');
   await page.goto('/#/project/INBOX_PROJECT/tasks');
+  // Signing in restarts the Tauri app with empty web storage. The lock stays on.
+  await page.evaluate(() => localStorage.removeItem('ultraTasksAppLock'));
   await page.reload();
   const unlock = page.getByRole('button', { name: 'Unlock with Touch ID' });
   await expect(unlock).toBeVisible();
@@ -83,7 +91,7 @@ test('app lock hides the tasks on start and opens after the check', async ({
 
 test('app lock never keeps you out of your tasks', async ({ page, workViewPage }) => {
   await pretendDesktopApp(page);
-  await page.addInitScript(() => localStorage.setItem('ultraTasksAppLock', 'true'));
+  await page.addInitScript(() => sessionStorage.setItem('lockEnabled', 'true'));
   await page.goto('/#/project/INBOX_PROJECT/tasks');
   await page.reload();
   await workViewPage.waitForTaskList();
