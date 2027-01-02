@@ -1,0 +1,67 @@
+# Temporary: checks close to tray on real Mac and Windows machines.
+name: Tray check
+on:
+  push:
+    branches: [claude/project-thread-r8evu1]
+permissions:
+  contents: read
+jobs:
+  electron:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15, windows-2025]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 40
+    env:
+      HUSKY: '0'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - shell: bash
+        run: |
+          git config --global url."https://github.com/".insteadOf ssh://git@github.com/
+          npm ci
+          node node_modules/electron/install.js
+          npm run buildFrontend:prod:es6
+          npm run electron:build
+      - shell: bash
+        timeout-minutes: 6
+        run: node .github/tray-check/electron.cjs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: electron-${{ matrix.runner }}
+          path: tray-check-out
+          if-no-files-found: ignore
+  tauri-mac:
+    runs-on: macos-15
+    timeout-minutes: 50
+    env:
+      HUSKY: '0'
+      APPLE_SIGNING_IDENTITY: '-'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: |
+          git config --global url."https://github.com/".insteadOf ssh://git@github.com/
+          npm ci
+          npm run tauri:build -- --ci --bundles app -- --locked
+      - timeout-minutes: 8
+        run: bash .github/tray-check/tauri-mac.sh "$PWD/src-tauri/.target/release/bundle/macos/Ultra Tasks Tauri.app"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: tauri-mac
+          path: tray-check-out
+          if-no-files-found: ignore
