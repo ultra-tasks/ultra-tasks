@@ -569,6 +569,28 @@ describe('ScheduleEventComponent – isReferenceCalendar', () => {
     expect(taskService.remove).not.toHaveBeenCalled();
   }));
 
+  describe('very short events', () => {
+    const shortEvent = (): ScheduleEvent => ({
+      ...makeTaskScheduleEvent(),
+      timeLeftInHours: 1 / 6,
+    });
+
+    it('should be drawn compactly on the time grid', () => {
+      fixture.componentRef.setInput('event', shortEvent());
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement).toHaveClass('very-short-event');
+    });
+
+    it('should keep their normal size in the all-day row, which has no time scale', () => {
+      fixture.componentRef.setInput('event', shortEvent());
+      fixture.componentRef.setInput('isAllDay', true);
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement).not.toHaveClass('very-short-event');
+    });
+  });
+
   describe('style', () => {
     it('should render overlapping events in equal-width lanes', () => {
       fixture.componentRef.setInput(

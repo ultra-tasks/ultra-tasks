@@ -261,7 +261,8 @@ export class ScheduleEventComponent implements AfterViewInit, OnDestroy {
       addClass = 'split-start';
     }
 
-    if (evt.timeLeftInHours <= 1 / 4) {
+    // The all-day row has no time scale, so a short duration must not shrink the event.
+    if (evt.timeLeftInHours <= 1 / 4 && !this.isAllDay()) {
       addClass += ' very-short-event';
     }
 
