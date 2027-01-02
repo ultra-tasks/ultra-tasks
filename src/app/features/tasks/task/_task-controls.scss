@@ -103,8 +103,39 @@
     }
   }
 
+  .context-counts {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--s-quarter);
+    margin: var(--s-half) 0 0 var(--s);
+    padding: 0;
+    border: 0;
+    border-radius: var(--r-sm);
+    background: none;
+    color: var(--text-color-muted);
+    font: var(--type-meta);
+    cursor: pointer;
+
+    span + mat-icon {
+      margin-left: var(--s);
+    }
+
+    mat-icon {
+      width: var(--icon-sm);
+      height: var(--icon-sm);
+      font-size: var(--icon-sm);
+    }
+
+    &:focus-visible {
+      outline: var(--focus-ring-width) solid var(--palette-focus-ring);
+    }
+  }
+
   .task-description {
+    // Takes what the tags leave, but no more than its text needs.
     flex: 1 1 0;
+    max-width: max-content;
     min-width: 0;
     margin-top: var(--row-meta-gap);
     margin-left: var(--s);
@@ -456,7 +487,6 @@ done-toggle {
   }
 }
 
-.attachment-btn,
 .show-additional-info-btn {
   mat-icon {
     transition: transform var(--transition-duration-m) var(--ani-standard-timing);

@@ -122,6 +122,7 @@ export const cssSelectors = {
   RIGHT_PANEL: '.right-panel',
   DETAIL_PANEL: 'task-detail-panel',
   DETAIL_PANEL_BTN: '.show-additional-info-btn',
+  TASK_UNFOLD_BTN: '.unfold-btn',
   SCHEDULE_TASK_ITEM: 'task-detail-panel .st-planning-actions > button:first-child',
   TASK_SCHEDULE_BTN: '.ico-btn.schedule-btn',
 

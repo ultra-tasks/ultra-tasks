@@ -111,6 +111,9 @@ import { ShortPlannedAtPipe } from '../../../ui/pipes/short-planned-at.pipe';
 import { LocalDateStrPipe } from '../../../ui/pipes/local-date-str.pipe';
 import { LocaleDatePipe } from '../../../ui/pipes/locale-date.pipe';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { TaskContextComponent } from '../task-context/task-context.component';
+import { TaskUnfoldService } from '../task-context/task-unfold.service';
+import { countTaskComments } from '../task-comments/task-comment.util';
 import { SubTaskTotalTimeSpentPipe } from '../pipes/sub-task-total-time-spent.pipe';
 import { TagListComponent } from '../../tag/tag-list/tag-list.component';
 import { TagToggleMenuListComponent } from '../../tag/tag-toggle-menu-list/tag-toggle-menu-list.component';
@@ -196,12 +199,14 @@ const isInteractiveTarget = (target: EventTarget | null): boolean =>
     SwipeBlockComponent,
     SelectOptionRowComponent,
     AddSubtaskInputComponent,
+    TaskContextComponent,
   ],
 })
 export class TaskComponent implements OnDestroy, AfterViewInit {
   private readonly _taskService = inject(TaskService);
   private readonly _taskUndoService = inject(TaskUndoService);
   private readonly _repeatSeriesNotes = inject(RepeatSeriesNotesOfferService);
+  private readonly _taskUnfoldService = inject(TaskUnfoldService);
   private readonly _taskDuplicateService = inject(TaskDuplicateService);
   private readonly _matDialog = inject(MatDialog);
   private readonly _location = inject(Location);
@@ -250,23 +255,25 @@ export class TaskComponent implements OnDestroy, AfterViewInit {
     return this.isSelected() && !this.layoutService.isCompactShell();
   });
 
-  // Determines if the toggle detail panel button should be visible
+  isUnfolded = computed(() => this._taskUnfoldService.ids().has(this.task().id));
+  commentCount = computed(() => countTaskComments(this.task()));
+  // What unfolding the row shows: a description, files, links or comments.
+  hasContext = computed(() => {
+    const t = this.task();
+    return !!t.notes || !!t.attachments?.length || this.commentCount() > 0;
+  });
+
+  // Determines if the toggle detail panel button should be visible. The row's own
+  // description unfolds in place, so this is only for what the panel alone shows.
   isShowToggleButton = computed(() => {
     const t = this.task();
-    // A checklist already shows its own badge (which opens the notes panel), so
-    // suppress the redundant notes indicator. The button is kept for the
-    // 'close' (panel open) and 'sync' (issue changed) states.
-    if (this.checklistProgress() && this.toggleButtonIcon() === 'description') {
-      return false;
-    }
     // iCal and Plainspace mirror all their issue data into native task fields, so
     // their detail panel only repeats what's already on the task. Don't surface the
-    // button just because they carry an issueId — only for real notes, a remote
-    // update (the 'sync' icon), or when the panel is open.
+    // button just because they carry an issueId — only for a remote update
+    // (the 'sync' icon), or when the panel is open.
     const isMirroredIssueType =
       t.issueType === ICAL_TYPE || t.issueType === PLAINSPACE_TYPE;
     return (
-      !!t.notes ||
       (!!t.issueId && !isMirroredIssueType) ||
       !!t.issueWasUpdated ||
       this.isShowCloseButton()
@@ -274,11 +281,11 @@ export class TaskComponent implements OnDestroy, AfterViewInit {
   });
 
   // Determines which icon to show in the toggle button
-  toggleButtonIcon = computed((): 'description' | 'close' | 'sync' => {
+  toggleButtonIcon = computed((): 'right_panel_open' | 'close' | 'sync' => {
     const t = this.task();
     if (t.issueWasUpdated) return 'sync';
     if (this.isShowCloseButton()) return 'close';
-    return 'description';
+    return 'right_panel_open';
   });
 
   isTodayListActive = computed(() => this.workContextService.isTodayListSignal());
@@ -720,8 +727,22 @@ export class TaskComponent implements OnDestroy, AfterViewInit {
 
   openDescription(ev?: Event): void {
     ev?.stopPropagation();
-    this._taskService.setSelectedId(this.task().id, TaskDetailTargetPanel.Notes);
-    this._taskFocusService.requestDescriptionFocus(this.task().id);
+    this._taskUnfoldService.openNote(this.task().id);
+  }
+
+  toggleUnfold(ev: Event): void {
+    ev.stopPropagation();
+    this._taskUnfoldService.toggle(this.task().id);
+  }
+
+  openFromCounts(ev: Event): void {
+    if (this.hasContext()) {
+      this.toggleUnfold(ev);
+      return;
+    }
+    // The attachments of an issue are only in the panel.
+    ev.stopPropagation();
+    this.toggleShowAttachments();
   }
 
   openDeadlineDialog(): void {
@@ -1237,16 +1258,7 @@ export class TaskComponent implements OnDestroy, AfterViewInit {
     if (task.issueWasUpdated) {
       this._taskService.markIssueUpdatesAsRead(task.id);
     }
-    // In its plain 'description' state the button reads as a notes indicator (it also
-    // shows for issue-linked tasks without notes, hence the notes guard), so
-    // land on the notes section — expanded and scrolled into view — rather
-    // than the collapsed accordion; on mobile that used to cost a second tap
-    // on "Note" (#9850).
-    const targetPanel =
-      this.toggleButtonIcon() === 'description' && task.notes
-        ? TaskDetailTargetPanel.Notes
-        : TaskDetailTargetPanel.Default;
-    this.toggleShowDetailPanel(ev, targetPanel);
+    this.toggleShowDetailPanel(ev);
   }
 
   toggleShowDetailPanel(

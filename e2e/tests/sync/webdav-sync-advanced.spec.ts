@@ -130,15 +130,12 @@ test.describe('@webdav WebDAV Sync Advanced Features', () => {
     await save.click();
 
     // Verify attachment indicator appears on task
-    const attachmentBtn = taskA.locator('.attachment-btn');
-    await expect(attachmentBtn).toBeVisible();
-
-    // Click it to open side panel
-    await attachmentBtn.click({ force: true });
+    await expect(taskA.locator('.context-counts')).toHaveText(/1/);
 
     // Verify attachment added on A
-    await expect(pageA.locator('.attachment-link')).toBeVisible();
-    await expect(pageA.locator('.attachment-link')).toContainText('Google');
+    const linkA = pageA.locator('task-detail-panel .attachment-link');
+    await expect(linkA).toBeVisible();
+    await expect(linkA).toContainText('Google');
 
     // Sync A
     await syncPageA.triggerSync();
@@ -164,12 +161,10 @@ test.describe('@webdav WebDAV Sync Advanced Features', () => {
     // Scroll task into view - it may be outside viewport after sync
     await taskB.scrollIntoViewIfNeeded();
 
-    // Click the attachment button to open the side panel with attachments expanded
-    const attachmentBtnB = taskB.locator('.attachment-btn');
-    await expect(attachmentBtnB).toBeVisible();
-    await attachmentBtnB.click();
+    // The count on the row unfolds it and shows the attachment in place
+    await taskB.locator('.context-counts').click();
 
-    await expect(pageB.locator('.attachment-link')).toContainText('Google');
+    await expect(taskB.locator('.attachment-link')).toContainText('Google');
 
     await contextA.close();
     await contextB.close();

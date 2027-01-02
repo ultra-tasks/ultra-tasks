@@ -25,8 +25,18 @@ describe('TaskDescriptionPreviewPipe', () => {
     expect(pipe.transform('> quoted')).toBe('quoted');
   });
 
+  it('shows bold text and links as plain text', () => {
+    expect(pipe.transform('Compare the **grouped menu** now')).toBe(
+      'Compare the grouped menu now',
+    );
+    expect(pipe.transform('See [the draft](https://example.com/a)')).toBe(
+      'See the draft',
+    );
+  });
+
   it('keeps text that only looks like a marker', () => {
     expect(pipe.transform('-5 degrees')).toBe('-5 degrees');
     expect(pipe.transform('#tag')).toBe('#tag');
+    expect(pipe.transform('2 ** 3 ** 4')).toBe('2 ** 3 ** 4');
   });
 });

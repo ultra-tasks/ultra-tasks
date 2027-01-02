@@ -66,7 +66,8 @@
             t.repeatCfgId ||
             t.issueId ||
             t.integration ||
-            t.notes
+            hasContext() ||
+            t.issueAttachmentNr
           ) {
             <div class="task-meta-line">
               @if (
@@ -84,15 +85,38 @@
               }
               <!-- The description's first line, after the last tag; cut with an
                    ellipsis where the row runs out. The tooltip has all of it. -->
-              @if (t.notes | taskDescriptionPreview; as descriptionPreview) {
+              @if (
+                (isUnfolded() ? null : t.notes) | taskDescriptionPreview;
+                as descriptionPreview
+              ) {
                 <span
                   class="task-description"
                   [matTooltip]="t.notes"
                   matTooltipClass="task-description-tooltip"
                   [matTooltipShowDelay]="400"
-                  (click)="openDescription($event)"
+                  (click)="toggleUnfold($event)"
                   >{{ descriptionPreview }}</span
                 >
+              }
+              @if (
+                !isUnfolded() &&
+                (t.attachments.length || t.issueAttachmentNr || commentCount())
+              ) {
+                <button
+                  type="button"
+                  class="context-counts"
+                  [attr.aria-label]="T.F.TASK.CONTEXT.UNFOLD | translate"
+                  (click)="openFromCounts($event)"
+                >
+                  @if (t.attachments.length || t.issueAttachmentNr) {
+                    <mat-icon>attach_file</mat-icon>
+                    <span>{{ t.attachments.length || t.issueAttachmentNr }}</span>
+                  }
+                  @if (commentCount()) {
+                    <mat-icon>chat_bubble_outline</mat-icon>
+                    <span>{{ commentCount() }}</span>
+                  }
+                </button>
               }
             </div>
           }
@@ -158,17 +182,6 @@
               [isSelected]="isSelected()"
               class="hover-controls"
             ></task-hover-controls>
-          }
-          @if (t.attachments?.length || t.issueAttachmentNr) {
-            <button
-              (click)="toggleShowAttachments()"
-              [title]="T.F.TASK.CMP.TOGGLE_ATTACHMENTS | translate"
-              class="ico-btn attachment-btn"
-              color=""
-              mat-icon-button
-            >
-              <mat-icon>attach_file</mat-icon>
-            </button>
           }
           @if (t.remindAt) {
             @let dateLabel =
@@ -348,10 +361,9 @@
             </span>
           }
 
-          <!-- Stands in for the notes icon; like it, yields to the close (X) button -->
-          @if (!isShowCloseButton() && checklistProgress(); as cp) {
+          @if (checklistProgress(); as cp) {
             <button
-              (click)="openNotesPanel()"
+              (click)="toggleUnfold($event)"
               [matTooltip]="
                 T.F.TASK.CMP.CHECKLIST_PROGRESS
                   | translate: { done: cp.done, total: cp.total }
@@ -403,6 +415,20 @@
               </button>
             }
           </div>
+          @if (hasContext() || isUnfolded()) {
+            <button
+              (click)="toggleUnfold($event)"
+              [attr.aria-expanded]="isUnfolded()"
+              [attr.aria-label]="
+                (isUnfolded() ? T.F.TASK.CONTEXT.FOLD : T.F.TASK.CONTEXT.UNFOLD)
+                  | translate
+              "
+              class="ico-btn unfold-btn"
+              mat-icon-button
+            >
+              <mat-icon>{{ isUnfolded() ? 'expand_less' : 'expand_more' }}</mat-icon>
+            </button>
+          }
         </div>
         @if (t.priority; as p) {
           <task-priority-indicator [priority]="p"></task-priority-indicator>
@@ -410,6 +436,15 @@
       </div>
     </div>
 
+    @if (isUnfolded()) {
+      <!-- Text here can be selected, so a drag must not start from it. -->
+      <task-context
+        [@expandFade]
+        [task]="t"
+        (mousedown)="$event.stopPropagation()"
+        (touchstart)="$event.stopPropagation()"
+      ></task-context>
+    }
     @if (isCurrent()) {
       <progress-bar
         [cssClass]="'bg-accent'"

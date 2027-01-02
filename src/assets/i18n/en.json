@@ -2092,6 +2092,21 @@
         "ISSUE_UPDATED": "Issue updated",
         "TOTAL_TIME": "Total time"
       },
+      "CONTEXT": {
+        "ADD": "Add",
+        "COMMENT_DELETED": "Comment deleted",
+        "COMMENTS": {
+          "ONE": "{{nr}} comment",
+          "OTHER": "{{nr}} comments"
+        },
+        "COMPOSER": "Add a comment, link or image",
+        "DELETE_COMMENT": "Delete comment",
+        "EDIT_COMMENT": "Edit comment",
+        "FOLD": "Hide description, files and comments",
+        "SHOW_LESS": "Show less",
+        "SHOW_MORE": "Show more",
+        "UNFOLD": "Show description, files and comments"
+      },
       "D_CONFIRM_DELETE": {
         "MSG": "Are you sure you want to delete the task \"{{title}}\"?",
         "MSG_PLAINSPACE": "Delete the task \"{{title}}\"? It is also deleted in Plainspace for everyone in the Space.",

@@ -78,6 +78,15 @@
     </section>
   }
 
+  @if (hasComments) {
+    <section class="section">
+      <task-comments
+        [task]="task"
+        [isReadOnly]="true"
+      ></task-comments>
+    </section>
+  }
+
   @if (issueUrl()) {
     <section class="section">
       <h3>

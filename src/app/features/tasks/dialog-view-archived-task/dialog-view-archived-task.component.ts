@@ -16,6 +16,8 @@ import { MatButton } from '@angular/material/button';
 import { MarkdownComponent } from 'ngx-markdown';
 import { MsToStringPipe } from '../../../ui/duration/ms-to-string.pipe';
 import { LocaleDatePipe } from '../../../ui/pipes/locale-date.pipe';
+import { TaskCommentsComponent } from '../task-comments/task-comments.component';
+import { countTaskComments } from '../task-comments/task-comment.util';
 import { TaskAttachmentListComponent } from '../task-attachment/task-attachment-list/task-attachment-list.component';
 import { IssueIconPipe } from '../../issue/issue-icon/issue-icon.pipe';
 import { IssueService } from '../../issue/issue.service';
@@ -54,6 +56,7 @@ export interface ViewArchivedTaskData {
     MsToStringPipe,
     LocaleDatePipe,
     TaskAttachmentListComponent,
+    TaskCommentsComponent,
     IssueIconPipe,
   ],
 })
@@ -86,6 +89,8 @@ export class DialogViewArchivedTaskComponent {
   get task(): Task {
     return this.data.task;
   }
+
+  readonly hasComments = countTaskComments(this.data.task) > 0;
 
   constructor() {
     this._restoreArchivedTaskService

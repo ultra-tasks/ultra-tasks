@@ -1,0 +1,95 @@
+@if (latest(); as last) {
+  <button
+    type="button"
+    class="comments-toggle"
+    [attr.aria-expanded]="isExpanded()"
+    (click)="isExpanded.set(!isExpanded())"
+  >
+    <mat-icon aria-hidden="true">{{
+      isExpanded() ? 'expand_more' : 'chevron_right'
+    }}</mat-icon>
+    <span class="count">{{
+      (comments().length === 1
+        ? T.F.TASK.CONTEXT.COMMENTS.ONE
+        : T.F.TASK.CONTEXT.COMMENTS.OTHER
+      ) | translate: { nr: comments().length }
+    }}</span>
+    @if (!isExpanded()) {
+      <span class="latest">{{ last.text }}</span>
+    }
+  </button>
+}
+@if (isExpanded()) {
+  <ol class="comments">
+    @for (comment of comments(); track comment.key) {
+      <li class="comment">
+        <time class="date">{{ comment.created | localeDate: 'short' }}</time>
+        @if (editedKey() === comment.key) {
+          <textarea
+            #editEl
+            class="text-field"
+            rows="1"
+            [value]="comment.text"
+            [attr.aria-label]="T.F.TASK.CONTEXT.EDIT_COMMENT | translate"
+            (keydown)="onEditKeydown($event, comment)"
+            (blur)="saveEdit(comment, editEl.value)"
+          ></textarea>
+        } @else {
+          <p
+            class="text"
+            [innerHTML]="comment.text | renderLinks"
+          ></p>
+          @if (!isReadOnly()) {
+            <span class="comment-controls">
+              <button
+                type="button"
+                mat-icon-button
+                [matTooltip]="T.F.TASK.CONTEXT.EDIT_COMMENT | translate"
+                [attr.aria-label]="T.F.TASK.CONTEXT.EDIT_COMMENT | translate"
+                (click)="editedKey.set(comment.key)"
+              >
+                <mat-icon>edit</mat-icon>
+              </button>
+              <button
+                type="button"
+                mat-icon-button
+                [matTooltip]="T.F.TASK.CONTEXT.DELETE_COMMENT | translate"
+                [attr.aria-label]="T.F.TASK.CONTEXT.DELETE_COMMENT | translate"
+                (click)="remove(comment)"
+              >
+                <mat-icon>delete</mat-icon>
+              </button>
+            </span>
+          }
+        }
+      </li>
+    }
+  </ol>
+}
+@if (!isReadOnly()) {
+  <div class="composer">
+    <textarea
+      class="text-field e2e-comment-input"
+      rows="1"
+      [value]="draft()"
+      [placeholder]="T.F.TASK.CONTEXT.COMPOSER | translate"
+      [attr.aria-label]="T.F.TASK.CONTEXT.COMPOSER | translate"
+      (input)="draft.set($any($event.target).value)"
+      (keydown)="onDraftKeydown($event)"
+      (paste)="onPaste($event)"
+    ></textarea>
+    <!-- Keeps what the field holds on a desktop click, which would blur it. -->
+    <button
+      type="button"
+      mat-icon-button
+      class="submit-btn e2e-comment-submit"
+      [disabled]="!draft().trim()"
+      [attr.aria-label]="T.F.TASK.CONTEXT.ADD | translate"
+      (mousedown)="$event.preventDefault()"
+      (click)="submit()"
+    >
+      <mat-icon>send</mat-icon>
+    </button>
+    <ng-content></ng-content>
+  </div>
+}

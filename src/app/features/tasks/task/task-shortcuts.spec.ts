@@ -1031,38 +1031,35 @@ describe('TaskComponent shortcut handling', () => {
     const isCompactShell = (): WritableSignal<boolean> =>
       TestBed.inject(LayoutService).isCompactShell as unknown as WritableSignal<boolean>;
 
-    it('opens the notes section directly when the task has notes', () => {
-      setTask({ notes: 'some notes' });
-
-      component.onToggleDetailPanelBtnClick();
-
-      expect(taskServiceSpy.setSelectedId).toHaveBeenCalledWith(
-        'top-1',
-        TaskDetailTargetPanel.Notes,
-      );
-    });
-
-    it('opens the notes section on mobile, where the bug was reported', () => {
-      isCompactShell().set(true);
-      setTask({ notes: 'some notes' });
-
-      component.onToggleDetailPanelBtnClick();
-
-      expect(taskServiceSpy.setSelectedId).toHaveBeenCalledWith(
-        'top-1',
-        TaskDetailTargetPanel.Notes,
-      );
-    });
-
-    it('prefers the notes section for an issue-linked task that has notes', () => {
+    it('opens the default panel, as the notes unfold in the row', () => {
       setTask({ notes: 'some notes', issueId: 'GH-1', issueType: 'GITHUB' });
 
       component.onToggleDetailPanelBtnClick();
 
       expect(taskServiceSpy.setSelectedId).toHaveBeenCalledWith(
         'top-1',
-        TaskDetailTargetPanel.Notes,
+        TaskDetailTargetPanel.Default,
       );
+    });
+
+    it('unfolds the row for a task with notes, files or comments only', () => {
+      setTask({ notes: '', attachments: [] });
+      expect(component.hasContext()).toBe(false);
+      setTask({ notes: 'some notes' });
+      expect(component.hasContext()).toBe(true);
+      setTask({
+        notes: '',
+        comment_abc: { text: 'Hi', created: 1 },
+      } as Partial<TaskWithSubTasks>);
+      expect(component.hasContext()).toBe(true);
+      expect(component.commentCount()).toBe(1);
+
+      const ev = { stopPropagation: () => undefined } as Event;
+      component.toggleUnfold(ev);
+      expect(component.isUnfolded()).toBe(true);
+      expect(taskServiceSpy.setSelectedId).not.toHaveBeenCalled();
+      component.toggleUnfold(ev);
+      expect(component.isUnfolded()).toBe(false);
     });
 
     it('opens the default panel for an issue-linked task without notes', () => {
