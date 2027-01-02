@@ -321,7 +321,14 @@ export class NativePersonalBridgeService {
       this.opStore.getFirstOpEntry(),
       this.opStore.getLastSeq(),
     ]);
-    if (!this.tabFrontier.isReplacementSafeAt(first?.seq ?? null, lastSeq))
+    // An empty log does not mean that another tab changed it: installing a snapshot also
+    // retires a restored backup's only operation. Then the saved state holds the last
+    // applied sequence, and every other tab's replacement or compaction moves it.
+    const appliedSeq =
+      lastSeq === 0 && this.tabFrontier.frontierSeq !== null
+        ? ((await this.opStore.loadStateCache())?.lastAppliedOpSeq ?? 0)
+        : lastSeq;
+    if (!this.tabFrontier.isReplacementSafeAt(first?.seq ?? null, appliedSeq))
       throw new Error(errorKey);
   }
   async capture(): Promise<void> {

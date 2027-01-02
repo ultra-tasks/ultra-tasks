@@ -94,6 +94,7 @@ describe('NativePersonalBridgeService', () => {
               .createSpy('getFirstOpEntry')
               .and.resolveTo(undefined),
             getLastSeq: jasmine.createSpy('getLastSeq').and.resolveTo(0),
+            loadStateCache: jasmine.createSpy('loadStateCache').and.resolveTo(null),
           },
         },
         {
@@ -270,6 +271,32 @@ describe('NativePersonalBridgeService', () => {
       }),
     ).toBeRejectedWithError('choice guard reached');
   });
+  // Adopting an account snapshot retires a restored backup's operation, the only one in the log.
+  it('keeps syncing when the log is empty and the saved state matches this tab', async () => {
+    await baseline();
+    await service.bind(client);
+    TestBed.inject(TabSeqFrontierService).establishFrontier(1);
+    (
+      TestBed.inject(OperationLogStoreService).loadStateCache as jasmine.Spy
+    ).and.resolveTo({ lastAppliedOpSeq: 1 });
+    await expectAsync(service.capture()).toBeResolved();
+  });
+  for (const [change, cache] of [
+    ['replaced the state and emptied the log', { lastAppliedOpSeq: 2 }],
+    ['wiped the saved state', null],
+  ] as const) {
+    it(`stops when another tab ${change}`, async () => {
+      await baseline();
+      await service.bind(client);
+      TestBed.inject(TabSeqFrontierService).establishFrontier(1);
+      (
+        TestBed.inject(OperationLogStoreService).loadStateCache as jasmine.Spy
+      ).and.resolveTo(cache);
+      await expectAsync(service.capture()).toBeRejectedWithError(
+        'NATIVE_SYNC.ERROR_RELOAD_TAB',
+      );
+    });
+  }
   it('saves a recovery copy of THIS device first, then reports downloading and applying in order', async () => {
     await service.bind(client);
     const steps: string[] = [];
