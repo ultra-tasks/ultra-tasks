@@ -8,13 +8,11 @@
 .task-list-add-action {
   display: flex;
   align-items: center;
-  gap: calc(
-    var(--s2) - var(--st-line-width) + (var(--task-icon-size) - var(--ctl-md)) / 2
-  );
+  gap: calc(var(--s2) - var(--st-line-width) + (var(--task-icon-size) - var(--s5)) / 2);
   width: 100%;
   min-height: var(--task-first-line-min-height);
   padding: 0 var(--s) 0
-    calc(var(--s2) + var(--st-line-width) + (var(--task-icon-size) - var(--ctl-md)) / 2);
+    calc(var(--s2) + var(--st-line-width) + (var(--task-icon-size) - var(--s5)) / 2);
   border: 0;
   border-radius: var(--r-md);
   background: transparent;

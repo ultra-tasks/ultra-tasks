@@ -221,6 +221,27 @@ Under `(pointer: coarse)` `--ctl-sm` becomes 40px, so no hit area on a touch
 device is below 40px. See [Touch scale](#touch-scale) for everything else that
 steps up on a phone or tablet.
 
+### Spacing levels
+
+Settings → Appearance → Spacing sets `data-density="comfy"` or `"crowded"` on
+`<html>` (no attribute for Default). One block in `_css-variables.scss` re-points
+the tokens below; components inherit it and never query the level themselves.
+Text, icons and the `--s*` grid do not change.
+
+| Token                            | Crowded | Default | Comfy | Touch (crowded / default / comfy) |
+| -------------------------------- | ------- | ------- | ----- | --------------------------------- |
+| `--ctl-sm`                       | 28      | 32      | 36    | 40 / 40 / 44                      |
+| `--ctl-md`                       | 32      | 40      | 44    | 40 / 40 / 44                      |
+| `--ctl-lg`                       | 48      | 48      | 48    | 44 / 48 / 52                      |
+| `--row-pad` (in a task row)      | 2       | 4       | 8     | same                              |
+| `--row-gap` (between task cards) | 2       | 4       | 8     | same                              |
+| `--planner-item-height`          | 32      | 42      | 52    | 40 / 48 / 56                      |
+| `--page-gutter` from 960px       | 16      | 24      | 32    | same                              |
+
+- A row or control height written as a literal ignores the level. Use the tokens.
+- A box that must stay a fixed size (the 56px nav rail's buttons, the week strip's
+  days) uses the grid (`--s5`), not a control height.
+
 ### Touch scale
 
 One `(pointer: coarse)` block in `_css-variables.scss` (plus the button and field

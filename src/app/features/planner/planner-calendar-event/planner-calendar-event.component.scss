@@ -71,7 +71,7 @@
   font: inherit;
   text-align: start;
   cursor: pointer;
-  padding: var(--s-quarter) 0;
+  padding: var(--planner-row-pad) 0;
 
   &:focus-visible {
     outline: var(--focus-ring-width) solid var(--focus-ring-color);

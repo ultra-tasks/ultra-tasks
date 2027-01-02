@@ -200,6 +200,7 @@ export class GlobalThemeService {
       });
       this._initHandlersForInitialBodyClasses();
       this._initGlass();
+      this._initDensity();
       this._initThemeWatchers();
 
       // Set up dark mode persistence effect
@@ -327,6 +328,20 @@ export class GlobalThemeService {
         });
       });
     }
+  }
+
+  /** Spacing level: an attribute on <html>, where the scale's tokens live. */
+  private _initDensity(): void {
+    const applyDensity = (): void => {
+      const density = this._appearanceService.density();
+      if (density === 'default') {
+        this.document.documentElement.removeAttribute('data-density');
+      } else {
+        this.document.documentElement.setAttribute('data-density', density);
+      }
+    };
+    applyDensity();
+    effect(applyDensity);
   }
 
   private _initThemeWatchers(): void {

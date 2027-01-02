@@ -1,10 +1,20 @@
 import { computed, Injectable, Signal, signal } from '@angular/core';
-import { lsSetItem, readBoolLS } from '../../util/ls-util';
+import { lsGetItem, lsSetItem, readBoolLS } from '../../util/ls-util';
 import { NativeGlassMaterial } from '../../../../electron/shared-with-frontend/native-glass.model';
 import { tauriDesktop } from '../platform/tauri-desktop';
 
 // Keep the saved preference from builds released under the former product name.
 export const ULTRA_TASKS_GLASS_KEY = 'superTasksGlassEnabled';
+export const ULTRA_TASKS_DENSITY_KEY = 'ultraTasksDensity';
+
+/** Spacing levels; the values are the `data-density` of `_css-variables.scss`. */
+export const UI_DENSITIES = ['default', 'comfy', 'crowded'] as const;
+export type UiDensity = (typeof UI_DENSITIES)[number];
+
+const readDensity = (): UiDensity => {
+  const saved = lsGetItem(ULTRA_TASKS_DENSITY_KEY);
+  return UI_DENSITIES.find((density) => density === saved) ?? 'default';
+};
 
 /**
  * What sits behind the glass surfaces:
@@ -48,6 +58,9 @@ export class UltraTasksAppearanceService {
   private readonly _glassEnabled = signal(readBoolLS(ULTRA_TASKS_GLASS_KEY, true));
   readonly glassEnabled = this._glassEnabled.asReadonly();
 
+  private readonly _density = signal(readDensity());
+  readonly density = this._density.asReadonly();
+
   /** Fixed for the window's lifetime; null outside the desktop app. */
   readonly nativeMaterial: NativeGlassMaterial | null =
     (typeof window !== 'undefined' &&
@@ -67,6 +80,11 @@ export class UltraTasksAppearanceService {
       nativeMaterial: this.nativeMaterial,
     }),
   );
+
+  setDensity(density: UiDensity): void {
+    lsSetItem(ULTRA_TASKS_DENSITY_KEY, density);
+    this._density.set(density);
+  }
 
   setGlass(enabled: boolean): void {
     lsSetItem(ULTRA_TASKS_GLASS_KEY, enabled);

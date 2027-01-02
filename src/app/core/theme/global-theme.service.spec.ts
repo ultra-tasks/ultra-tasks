@@ -13,7 +13,7 @@ import {
   ANDROID_BAR_REAPPLY_DEBOUNCE_MS,
 } from './android-system-bars.util';
 import { Log } from '../log';
-import { GlassBackdrop } from './ultra-tasks-appearance.service';
+import { GlassBackdrop, UiDensity } from './ultra-tasks-appearance.service';
 import { NativeGlassState } from '../../../../electron/shared-with-frontend/native-glass.model';
 import { tauriDesktop } from '../platform/tauri-desktop';
 
@@ -28,6 +28,7 @@ interface GlobalThemeInitHarness {
   _initIcons(): void;
   _initHandlersForInitialBodyClasses(): void;
   _initGlass(): void;
+  _initDensity(): void;
   _initThemeWatchers(): void;
 }
 
@@ -92,6 +93,7 @@ describe('GlobalThemeService palette initialization', () => {
     service._initIcons = (): void => undefined;
     service._initHandlersForInitialBodyClasses = (): void => undefined;
     service._initGlass = (): void => undefined;
+    service._initDensity = (): void => undefined;
     service._initThemeWatchers = (): void => undefined;
     service.init();
     TestBed.tick();
@@ -100,6 +102,33 @@ describe('GlobalThemeService palette initialization', () => {
     TestBed.tick();
     expect(apply).toHaveBeenCalledWith(true);
     expect(service.darkMode()).toBe('light');
+  });
+});
+
+describe('GlobalThemeService spacing level', () => {
+  it('sets the attribute on <html>, and none for the default', () => {
+    TestBed.configureTestingModule({});
+    const injector = createEnvironmentInjector([], TestBed.inject(EnvironmentInjector));
+    const density = signal<UiDensity>('comfy');
+    const service = Object.assign(Object.create(GlobalThemeService.prototype), {
+      document,
+      _appearanceService: { density },
+    }) as { _initDensity(): void };
+    const attribute = (): string | null =>
+      document.documentElement.getAttribute('data-density');
+    try {
+      runInInjectionContext(injector, () => service._initDensity());
+      expect(attribute()).toBe('comfy');
+      density.set('crowded');
+      TestBed.tick();
+      expect(attribute()).toBe('crowded');
+      density.set('default');
+      TestBed.tick();
+      expect(attribute()).toBeNull();
+    } finally {
+      injector.destroy();
+      document.documentElement.removeAttribute('data-density');
+    }
   });
 });
 

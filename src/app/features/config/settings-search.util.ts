@@ -90,6 +90,12 @@ const CUSTOM_TARGETS: readonly SettingsSearchTarget[] = [
     scrollSelector: '.dark-mode-select',
   },
   {
+    labelKey: T.PS.REDESIGN.DENSITY,
+    tabLabelKey: T.PS.REFINEMENT.APPEARANCE,
+    tabIndex: 6,
+    scrollSelector: '.density-select',
+  },
+  {
     labelKey: T.GCF.MISC.PALETTE.TITLE,
     descriptionKey: T.PS.REDESIGN.PALETTE_HELP,
     tabLabelKey: T.PS.REFINEMENT.APPEARANCE,
