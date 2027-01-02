@@ -1,9 +1,15 @@
 //! Asks the operating system to confirm the person in front of the computer. The
 //! renderer owns the lock itself; nothing here reads or protects stored data.
 
+use std::fs;
+use std::io;
+use std::path::Path;
+
 use serde::Serialize;
 use tauri::async_runtime;
-use tauri::WebviewWindow;
+use tauri::{AppHandle, Manager, WebviewWindow};
+
+const ENABLED_FILE: &str = "app-lock-enabled";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -28,6 +34,34 @@ pub(crate) enum LockResult {
     Canceled,
     Unavailable,
     Error,
+}
+
+/// The local and the account profile keep separate web data, but the lock belongs to the
+/// computer. So the setting is a file next to both, whichever of them is open.
+#[tauri::command]
+pub(crate) fn app_lock_is_enabled(app: AppHandle) -> tauri::Result<bool> {
+    Ok(app
+        .path()
+        .app_local_data_dir()?
+        .join(ENABLED_FILE)
+        .try_exists()?)
+}
+
+#[tauri::command]
+pub(crate) fn app_lock_set_enabled(app: AppHandle, is_enabled: bool) -> tauri::Result<()> {
+    Ok(save_enabled(&app.path().app_local_data_dir()?, is_enabled)?)
+}
+
+fn save_enabled(root: &Path, is_enabled: bool) -> io::Result<()> {
+    let file = root.join(ENABLED_FILE);
+    if is_enabled {
+        fs::create_dir_all(root)?;
+        return fs::write(file, []);
+    }
+    match fs::remove_file(file) {
+        Err(error) if error.kind() != io::ErrorKind::NotFound => Err(error),
+        _ => Ok(()),
+    }
 }
 
 #[tauri::command]
@@ -184,7 +218,22 @@ mod platform {
 
 #[cfg(test)]
 mod tests {
-    use super::{platform, LockResult};
+    use super::{platform, save_enabled, LockResult, ENABLED_FILE};
+
+    #[test]
+    fn the_setting_can_be_saved_and_removed_repeatedly() {
+        let root = tempfile::tempdir().unwrap();
+        let data = root.path().join("not-created-yet");
+        let is_enabled = || data.join(ENABLED_FILE).exists();
+        save_enabled(&data, false).unwrap();
+        assert!(!is_enabled());
+        save_enabled(&data, true).unwrap();
+        save_enabled(&data, true).unwrap();
+        assert!(is_enabled());
+        save_enabled(&data, false).unwrap();
+        save_enabled(&data, false).unwrap();
+        assert!(!is_enabled());
+    }
 
     /// Runs the real query, which never opens a prompt.
     #[test]

@@ -78,11 +78,22 @@ export class AppLockService {
   private _removeScreen: (() => void) | null = null;
 
   /** Before the first render, so that a locked start never shows a task. */
-  init(): void {
+  init(): void | Promise<void> {
     if (!this._host) {
       return;
     }
     void this.refreshSupport();
+    if (this._host.loadEnabled) {
+      return this._host
+        .loadEnabled()
+        .then((isEnabled) => this._isEnabled.set(isEnabled))
+        .catch((e) => Log.err('App lock setting could not be read', e))
+        .then(() => this._lockOnStart());
+    }
+    this._lockOnStart();
+  }
+
+  private _lockOnStart(): void {
     if (this._isEnabled()) {
       this._start();
       this.lock();
@@ -101,19 +112,34 @@ export class AppLockService {
   async enable(): Promise<void> {
     const result = await this._verify();
     if (result === 'verified') {
-      lsSetItem(APP_LOCK_KEY, true);
-      this._isEnabled.set(true);
-      this._start();
+      if (await this._save(true)) {
+        this._start();
+      }
     } else if (result !== 'canceled') {
       this._snackService.open({ type: 'ERROR', msg: T.APP_LOCK.ENABLE_FAILED });
     }
   }
 
-  disable(): void {
-    lsSetItem(APP_LOCK_KEY, false);
-    this._isEnabled.set(false);
+  async disable(): Promise<void> {
+    if (!(await this._save(false))) {
+      return;
+    }
     this._stopPolling();
     this._setPreviewHidden(false);
+  }
+
+  /** The switch shows what was saved, so that the next start does not surprise anyone. */
+  private async _save(isEnabled: boolean): Promise<boolean> {
+    try {
+      await this._host?.saveEnabled?.(isEnabled);
+    } catch (e) {
+      Log.err('App lock setting could not be saved', e);
+      this._snackService.open({ type: 'ERROR', msg: T.APP_LOCK.SAVE_FAILED });
+      return false;
+    }
+    lsSetItem(APP_LOCK_KEY, isEnabled);
+    this._isEnabled.set(isEnabled);
+    return true;
   }
 
   lock(): void {

@@ -39,7 +39,9 @@ fn main() {
         .manage(Relaunch::default())
         .manage(OAuthCallback::default())
         .invoke_handler(tauri::generate_handler![
+            app_lock::app_lock_is_enabled,
             app_lock::app_lock_is_window_hidden,
+            app_lock::app_lock_set_enabled,
             app_lock::app_lock_support,
             app_lock::app_lock_verify,
             assistant_server::assistant_access_create,

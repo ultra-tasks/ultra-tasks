@@ -12,6 +12,12 @@ export interface AppLockHost {
   /** Null where the operating system has nothing to ask with. */
   getSupport(): Promise<AppLockSupport | null>;
   verify(reason: string): Promise<AppLockResult>;
+  /**
+   * Tauri only: its local and account profiles have separate web storage, so the host
+   * keeps the setting for both.
+   */
+  loadEnabled?(): Promise<boolean>;
+  saveEnabled?(isEnabled: boolean): Promise<void>;
   /** Desktop only: minimized or in the tray. Phones report this as page visibility. */
   isWindowHidden?(): Promise<boolean>;
   /** Phones only: keeps the tasks out of the app switcher's picture. */
@@ -32,6 +38,10 @@ const createHost = (): AppLockHost | null => {
       getSupport: () => desktop.getAppLockSupport(),
       verify: (reason) => desktop.verifyAppLock(reason),
       isWindowHidden: () => desktop.isAppWindowHidden(),
+      ...(IS_TAURI && {
+        loadEnabled: () => tauriDesktop.loadAppLockEnabled(),
+        saveEnabled: (isEnabled: boolean) => tauriDesktop.saveAppLockEnabled(isEnabled),
+      }),
     };
   }
   // The old Android shell has no Capacitor bridge, and so no lock.
