@@ -35,6 +35,16 @@ struct Lifecycle {
     last_close_request: u32,
     exiting: bool,
     close_to_tray: bool,
+    #[cfg(target_os = "macos")]
+    full_screen: FullScreen,
+}
+
+/// A window that was closed in full screen.
+#[cfg(target_os = "macos")]
+#[derive(Default)]
+struct FullScreen {
+    hide_after_leaving: bool,
+    restore: bool,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -84,6 +94,15 @@ pub(crate) fn show_main_window(app: &AppHandle) -> Result<(), String> {
         .ok_or_else(|| "The main window is unavailable".to_owned())?;
     window.show().map_err(|error| error.to_string())?;
     window.unminimize().map_err(|error| error.to_string())?;
+    #[cfg(target_os = "macos")]
+    {
+        let full_screen = std::mem::take(&mut app.state::<DesktopState>().lifecycle().full_screen);
+        if full_screen.restore {
+            window
+                .set_fullscreen(true)
+                .map_err(|error| error.to_string())?;
+        }
+    }
     window.set_focus().map_err(|error| error.to_string())
 }
 
@@ -141,10 +160,60 @@ pub(crate) fn close_window(window: &Window) {
     // Asking the session bus takes a moment, so it stays off the event loop.
     let window = window.clone();
     std::thread::spawn(move || {
-        if !can_show_tray_icon() || window.hide().is_err() {
+        if !can_show_tray_icon() || hide_window(&window).is_err() {
             request_close(window.app_handle());
         }
     });
+}
+
+#[cfg(not(target_os = "macos"))]
+fn hide_window(window: &Window) -> tauri::Result<()> {
+    window.hide()
+}
+
+/// macOS keeps an empty black screen behind when a full-screen window is hidden, so it
+/// leaves full screen first and `hide_after_full_screen` does the rest.
+#[cfg(target_os = "macos")]
+fn hide_window(window: &Window) -> tauri::Result<()> {
+    if !window.is_fullscreen()? {
+        return window.hide();
+    }
+    window.state::<DesktopState>().lifecycle().full_screen = FullScreen {
+        hide_after_leaving: true,
+        restore: true,
+    };
+    window.set_fullscreen(false)
+}
+
+/// Tauri has no event for the end of the full-screen animation.
+#[cfg(target_os = "macos")]
+pub(crate) fn hide_after_full_screen(app: &AppHandle) {
+    use objc2_app_kit::NSWindowDidExitFullScreenNotification;
+    use objc2_foundation::NSNotificationCenter;
+
+    let app = app.clone();
+    let on_exit = block2::RcBlock::new(move |_| {
+        let hide = std::mem::take(
+            &mut app
+                .state::<DesktopState>()
+                .lifecycle()
+                .full_screen
+                .hide_after_leaving,
+        );
+        if let Some(window) = app.get_webview_window(MAIN_WINDOW).filter(|_| hide) {
+            let _ = window.hide();
+        }
+    });
+    // SAFETY: AppKit posts this on the main thread, and the block owns what it uses.
+    // The observer stays for as long as the app runs.
+    unsafe {
+        NSNotificationCenter::defaultCenter().addObserverForName_object_queue_usingBlock(
+            Some(NSWindowDidExitFullScreenNotification),
+            None,
+            None,
+            &on_exit,
+        );
+    }
 }
 
 /// Whether the desktop can show the tray icon, by the same rules as `canShowTrayIcon`

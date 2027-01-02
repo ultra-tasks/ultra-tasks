@@ -180,6 +180,8 @@ fn main() {
             }
 
             assistant_server::start(app.handle());
+            #[cfg(target_os = "macos")]
+            desktop::hide_after_full_screen(app.handle());
             if desktop::create_tray(app.handle()).is_err() {
                 eprintln!("The desktop tray is unavailable");
             }

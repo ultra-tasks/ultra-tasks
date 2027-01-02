@@ -41,6 +41,7 @@ import {
 } from './window-maximized-state';
 import {
   getWasFullScreen,
+  hideWindow,
   initWasFullScreen,
   setWasFullScreen,
 } from './window-full-screen-state';
@@ -814,7 +815,7 @@ function createMenu(quitApp: () => void): void {
         return;
       }
       if (!mainWin.isDestroyed() && mainWin.isVisible()) {
-        mainWin.hide();
+        hideWindow(mainWin);
       }
     },
     onQuit: () => closeWinAndQuit(quitApp),
@@ -870,7 +871,7 @@ const appCloseHandler = (app: App): void => {
               return;
             }
             if (isShown) {
-              mainWin.hide();
+              hideWindow(mainWin);
               showTaskWidget();
             } else {
               log('No tray to keep the app in, quitting');

@@ -98,3 +98,36 @@ test('a value adopted from the window-state library is saved when asked', () => 
   assert.equal(getWasFullScreen(), true);
   assert.deepEqual(savedCalls, [{ key: 'windowWasFullScreen', value: true }]);
 });
+
+const hideOn = (platform, isFullScreen) => {
+  const { hideWindow } = loadModule();
+  const calls = [];
+  const listeners = {};
+  const original = Object.getOwnPropertyDescriptor(process, 'platform');
+  Object.defineProperty(process, 'platform', { value: platform });
+  try {
+    hideWindow({
+      isFullScreen: () => isFullScreen,
+      hide: () => calls.push('hide'),
+      setFullScreen: (value) => calls.push(`setFullScreen ${value}`),
+      prependOnceListener: (name, fn) => (listeners[name] = fn),
+    });
+  } finally {
+    Object.defineProperty(process, 'platform', original);
+  }
+  return { calls, listeners };
+};
+
+test('on macOS a full-screen window leaves full screen before it hides', () => {
+  const { calls, listeners } = hideOn('darwin', true);
+
+  assert.deepEqual(calls, ['setFullScreen false']);
+  listeners['leave-full-screen']();
+  assert.deepEqual(calls, ['setFullScreen false', 'hide']);
+});
+
+test('other windows hide at once', () => {
+  assert.deepEqual(hideOn('darwin', false).calls, ['hide']);
+  assert.deepEqual(hideOn('win32', true).calls, ['hide']);
+  assert.deepEqual(hideOn('linux', true).calls, ['hide']);
+});

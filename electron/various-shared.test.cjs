@@ -35,7 +35,10 @@ const installMocks = () => {
       };
     }
     if (request === './window-full-screen-state') {
-      return { getWasFullScreen: () => mockWasFullScreen };
+      return {
+        getWasFullScreen: () => mockWasFullScreen,
+        hideWindow: (win) => win.hide(),
+      };
     }
     if (request === './task-widget/task-widget') {
       return {
