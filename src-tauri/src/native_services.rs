@@ -9,7 +9,7 @@ use tauri::{AppHandle, Url, UserAttentionType, WebviewWindow};
 /// custom scheme on WebKit.
 #[cfg(windows)]
 pub(crate) const PACKAGED_ORIGIN: &str = "http://tauri.localhost";
-#[cfg(target_os = "macos")]
+#[cfg(not(windows))]
 pub(crate) const PACKAGED_ORIGIN: &str = "tauri://localhost";
 
 pub(crate) fn is_renderer_url(url: &Url, dev_url: Option<&Url>) -> bool {

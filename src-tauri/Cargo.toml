@@ -26,6 +26,9 @@ tauri-plugin-single-instance = "2"
 tempfile = "3"
 tokio = { version = "1", features = ["net", "rt", "sync", "time"] }
 
+[target.'cfg(target_os = "linux")'.dependencies]
+secret-service = { version = "6", features = ["crypto-rust"] }
+
 [target.'cfg(target_os = "macos")'.dependencies]
 security-framework = "3"
 

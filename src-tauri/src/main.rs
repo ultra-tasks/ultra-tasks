@@ -73,7 +73,7 @@ fn main() {
                 WebviewWindowBuilder::new(app, MAIN_WINDOW, WebviewUrl::App("index.html".into()));
             if let Some(account_window) = account_window {
                 window = window.initialization_script(account_window.script);
-                #[cfg(windows)]
+                #[cfg(not(target_os = "macos"))]
                 {
                     window = window.data_directory(account_window.data_dir);
                 }

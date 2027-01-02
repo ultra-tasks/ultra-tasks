@@ -72,7 +72,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y \
             libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev \
-            libxdo-dev libssl-dev librsvg2-dev patchelf xvfb xauth xdotool dbus-x11
+            libxdo-dev libssl-dev librsvg2-dev patchelf xvfb xauth xdotool dbus-x11 gnome-keyring
       - name: Install Rust target
         shell: bash
         run: |
@@ -142,7 +142,16 @@ jobs:
       - name: Run native unit tests
         if: env.CAN_RUN == 'true'
         shell: bash
-        run: npm run quiet -- tauri:test --release --target "$TAURI_TARGET"
+        run: |
+          test=(npm run quiet -- tauri:test --release --target "$TAURI_TARGET")
+          if [ "$RUNNER_OS" != Linux ]; then
+            "${test[@]}"
+            exit
+          fi
+          # The account session lives in the desktop's keyring, which a runner lacks.
+          XDG_DATA_HOME=$(mktemp -d) dbus-run-session -- bash -euo pipefail -c '
+            echo | gnome-keyring-daemon --unlock --components=secrets
+            "$@"' _ "${test[@]}"
       - name: Install and smoke-test the packaged Windows app
         if: runner.os == 'Windows'
         shell: pwsh
@@ -183,6 +192,25 @@ jobs:
           timeout 45s xdotool search --sync --onlyvisible --pid "$app" --name '^Ultra Tasks Tauri$'
           SMOKE
           dbus-run-session -- xvfb-run --auto-servernum npm run quiet -- tauri:smoke:assistant-access "$TAURI_LINUX_EXE"
+      - name: Reopen the Linux account profile from a plain launch
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          app="$RUNNER_TEMP/tauri-deb/usr/bin/ultra-tasks-tauri"
+          XDG_CACHE_HOME=$(mktemp -d)
+          XDG_DATA_HOME=$(mktemp -d)
+          export XDG_CACHE_HOME XDG_DATA_HOME
+          site_data="$XDG_DATA_HOME/app.ultratasks.tauri/account-webview/localstorage"
+          # Opens the app and says whether it used the account's web data.
+          opened_account() {
+            rm -rf "$site_data"
+            dbus-run-session -- xvfb-run --auto-servernum timeout 15 "$app" "$@" >&2 || test $? -eq 124
+            if [ -d "$site_data" ]; then echo yes; else echo no; fi
+          }
+          test "$(opened_account)" = no
+          test "$(opened_account --account-sync)" = yes
+          test "$(opened_account)" = yes
+          test "$(opened_account --local-profile)" = no
       - name: Verify the macOS disk image and app bundle
         if: runner.os == 'macOS'
         shell: bash
