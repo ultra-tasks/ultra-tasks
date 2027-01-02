@@ -1,0 +1,29 @@
+:host {
+  display: block;
+}
+
+figure {
+  max-width: 480px;
+  margin: var(--s3) 0;
+  padding-inline-start: var(--s2);
+  border-inline-start: 2px solid var(--c-primary);
+}
+
+blockquote {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font:
+    400 var(--font-size-lg) / 1.5 'Iowan Old Style',
+    'Palatino Linotype',
+    Palatino,
+    Georgia,
+    serif;
+  color: var(--text-color);
+}
+
+figcaption {
+  margin-block: var(--s-half);
+  font: var(--type-meta);
+  color: var(--text-color-muted);
+}
