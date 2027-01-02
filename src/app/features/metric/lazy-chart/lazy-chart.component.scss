@@ -25,7 +25,7 @@
 }
 
 .timeframe-label {
-  font-size: 0.875rem;
+  font-size: calc(0.875rem * var(--text-scale));
   color: var(--text-color-muted);
 }
 
@@ -45,7 +45,7 @@
 }
 
 .timeframe-radios ::ng-deep .mat-mdc-radio-button .mdc-label {
-  font-size: 0.75rem;
+  font-size: calc(0.75rem * var(--text-scale));
   letter-spacing: 0;
 }
 

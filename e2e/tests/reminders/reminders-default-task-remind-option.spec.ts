@@ -16,10 +16,10 @@ test.describe('Default task reminder option', () => {
   const changedOptionText = 'Never';
 
   const changeDefaultTaskReminderOption = async (page: Page): Promise<void> => {
-    // Tab 1 is "Tasks & planning", which holds the Reminders section. The
+    // Tab 8 is "Notifications & sound", which holds the Reminders section. The
     // settings window lays its sections out open, so nothing needs expanding:
     // the default reminder timing is one of the section's primary fields.
-    await page.goto('/#/config?tab=1');
+    await page.goto('/#/config?tab=8');
     const settingsDialog = page.getByRole('dialog', { name: 'Settings', exact: true });
     await settingsDialog.waitFor({ state: 'visible', timeout: 10000 });
 

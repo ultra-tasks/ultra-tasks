@@ -60,34 +60,34 @@ $not-material-title: ':where(:not([mat-dialog-title], .mat-mdc-dialog-title, .ma
 
 .mat-typography h1#{$not-material-title} {
   font-size: var(--font-size-3xl);
-  line-height: 36px;
+  line-height: calc(36px * var(--text-scale));
   letter-spacing: var(--letter-spacing-tighter);
 }
 
 .mat-typography h2#{$not-material-title} {
   font-size: var(--font-size-2xl);
-  line-height: 28px;
+  line-height: calc(28px * var(--text-scale));
   letter-spacing: var(--letter-spacing-tighter);
 }
 
 .mat-typography h3#{$not-material-title} {
   font-size: var(--font-size-xl);
-  line-height: 24px;
+  line-height: calc(24px * var(--text-scale));
 }
 
 .mat-typography h4#{$not-material-title} {
   font-size: var(--font-size-lg);
-  line-height: 24px;
+  line-height: calc(24px * var(--text-scale));
 }
 
 .mat-typography h5#{$not-material-title} {
   font-size: var(--font-size-md);
-  line-height: 20px;
+  line-height: calc(20px * var(--text-scale));
 }
 
 .mat-typography h6#{$not-material-title} {
   font-size: var(--font-size-sm);
-  line-height: 16px;
+  line-height: calc(16px * var(--text-scale));
   text-transform: uppercase;
   letter-spacing: var(--letter-spacing-wide);
   color: var(--text-color-muted);

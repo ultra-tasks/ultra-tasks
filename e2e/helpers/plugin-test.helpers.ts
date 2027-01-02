@@ -40,7 +40,7 @@ export const setApiTestPluginEnabled = (page: Page, enabled: boolean): Promise<v
 export const openDocModeSetting = async (page: Page): Promise<Locator> => {
   await page.locator('a[href="#/config"]').click();
   const settings = page.getByRole('dialog', { name: 'Settings', exact: true });
-  await settings.getByRole('button', { name: 'Tasks & planning', exact: true }).click();
+  await settings.getByRole('button', { name: 'Features', exact: true }).click();
   return settings.locator('[data-plugin-id="doc-mode"]').getByRole('switch');
 };
 

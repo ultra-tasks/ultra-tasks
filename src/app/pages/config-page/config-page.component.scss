@@ -28,7 +28,7 @@
 }
 .settings-layout {
   display: grid;
-  grid-template-columns: 210px minmax(0, 1fr);
+  grid-template-columns: 236px minmax(0, 1fr);
   flex: 1;
   min-height: 0;
 }
@@ -94,6 +94,18 @@
 }
 .config-section {
   margin-bottom: var(--s4);
+}
+.appearance-section .config-section {
+  margin-top: var(--s4);
+}
+// The heading of a config-section, for the one section that is not one.
+.sound-section h3 {
+  display: flex;
+  align-items: center;
+  min-height: var(--ctl-md);
+  margin: 0 0 var(--s);
+  font: var(--type-heading);
+  letter-spacing: 0;
 }
 .date-examples {
   display: grid;

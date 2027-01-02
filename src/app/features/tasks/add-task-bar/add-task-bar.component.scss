@@ -206,7 +206,7 @@
     font-style: normal;
     font-variant: normal;
     font-stretch: normal;
-    line-height: 24px;
+    line-height: calc(24px * var(--text-scale));
     letter-spacing: normal;
     word-spacing: normal;
     text-transform: none;
@@ -217,7 +217,7 @@
     white-space: pre-wrap;
     overflow-wrap: break-word;
     @media (pointer: coarse) {
-      font-size: 16px;
+      font-size: calc(16px * var(--text-scale));
     }
     // `inherit`, not a fixed value: the app's RTL comes from `[dir]` on a shared
     // ancestor (app.component.html), which both layers must keep following. What

@@ -9,11 +9,11 @@
 
 .task-title-label,
 .worked-for-label {
-  font-size: 14px;
+  font-size: calc(14px * var(--text-scale));
 }
 
 .worked-for-value {
-  font-size: 20px;
+  font-size: calc(20px * var(--text-scale));
   font-weight: bold;
   margin: auto;
   margin-top: var(--s2);
@@ -29,7 +29,7 @@
 
 .task-title {
   margin-top: var(--s);
-  font-size: 18px;
+  font-size: calc(18px * var(--text-scale));
 }
 
 .btn-wrapper {

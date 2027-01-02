@@ -4,46 +4,48 @@ import { searchSettings, SettingsSearchTab } from './settings-search.util';
 // assertions read like the English strings users actually type.
 const translate = (key: string): string => key.split('.').pop() as string;
 
-const TABS: SettingsSearchTab[] = [
-  {
-    labelKey: 'PS.TABS.General',
-    sections: [
-      {
-        title: 'GCF.IDLE.Idle handling',
-        key: 'idle',
-        help: 'GCF.IDLE.Pauses tracking when you step away',
-        items: [
-          { key: 'minIdleTime', templateOptions: { label: 'GCF.IDLE.Min idle time' } },
-          {
-            key: 'isOnlyOpenIdleWhenCurrentTask',
-            props: { label: 'GCF.IDLE.Only when tracking' },
-          },
-        ],
-      },
-    ],
-  },
-  {
-    labelKey: 'PS.TABS.Sync & Backup',
-    sections: [
-      {
-        title: 'GCF.SYNC.Synchronisation',
-        key: 'sync',
-        items: [
-          {
-            key: 'webdav',
-            fieldGroup: [
-              { key: 'baseUrl', templateOptions: { label: 'GCF.SYNC.Server URL' } },
-            ],
-          },
-        ],
-      },
-    ],
-  },
-  ...Array.from({ length: 7 }, (_, index) => ({
-    labelKey: 'PS.TABS.Empty ' + index,
-    sections: [],
-  })),
-];
+const TABS: SettingsSearchTab[] = (
+  [
+    {
+      labelKey: 'PS.TABS.General',
+      sections: [
+        {
+          title: 'GCF.IDLE.Idle handling',
+          key: 'idle',
+          help: 'GCF.IDLE.Pauses tracking when you step away',
+          items: [
+            { key: 'minIdleTime', templateOptions: { label: 'GCF.IDLE.Min idle time' } },
+            {
+              key: 'isOnlyOpenIdleWhenCurrentTask',
+              props: { label: 'GCF.IDLE.Only when tracking' },
+            },
+          ],
+        },
+      ],
+    },
+    {
+      labelKey: 'PS.TABS.Sync & Backup',
+      sections: [
+        {
+          title: 'GCF.SYNC.Synchronisation',
+          key: 'sync',
+          items: [
+            {
+              key: 'webdav',
+              fieldGroup: [
+                { key: 'baseUrl', templateOptions: { label: 'GCF.SYNC.Server URL' } },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+    ...Array.from({ length: 7 }, (_, index) => ({
+      labelKey: 'PS.TABS.Empty ' + index,
+      sections: [],
+    })),
+  ] as Omit<SettingsSearchTab, 'tabIndex'>[]
+).map((tab, tabIndex) => ({ ...tab, tabIndex }));
 
 describe('searchSettings', () => {
   it('should return nothing for an empty query', () => {
@@ -66,14 +68,14 @@ describe('searchSettings', () => {
     expect(searchSettings(TABS, 'step away', translate).length).toBe(1);
   });
 
-  it('should report which field label matched', () => {
+  it('should name the section a matching field is in', () => {
     const [hit] = searchSettings(TABS, 'min idle', translate);
-    expect(hit.matchedLabelKey).toBe('GCF.IDLE.Min idle time');
+    expect(hit.matchedLabelKey).toBe('GCF.IDLE.Idle handling');
   });
 
   it('should match a label declared via the modern `props` API', () => {
     const [hit] = searchSettings(TABS, 'only when tracking', translate);
-    expect(hit.matchedLabelKey).toBe('GCF.IDLE.Only when tracking');
+    expect(hit.matchedLabelKey).toBe('GCF.IDLE.Idle handling');
   });
 
   it('should match a label nested inside a fieldGroup', () => {
@@ -105,6 +107,7 @@ describe('searchSettings', () => {
   it('should find the Todoist and TickTick importers and expand Import/Export', () => {
     // Pad to the real tab count: the importer targets live on Sync & Backup (index 5).
     const allTabs: SettingsSearchTab[] = [0, 1, 2, 3, 4, 5].map((i) => ({
+      tabIndex: i,
       labelKey: `PS.TABS.Tab ${i}`,
       sections: [],
     }));
@@ -141,8 +144,32 @@ describe('searchSettings', () => {
       expect(hits.length).withContext(query).toBe(1);
       expect(hits[0].scrollSelector).withContext(query).toBe('.sound-section');
       expect(hits[0].tabIndex).withContext(query).toBe(8);
-      expect(hits[0].tabLabelKey).withContext(query).toBe('PS.REFINEMENT.SOUND');
+      expect(hits[0].tabLabelKey).withContext(query).toBe('PS.REGROUP.NOTIFICATIONS');
     }
+  });
+
+  it('should find a button of a section, and name the part of a split section', () => {
+    const [hit] = searchSettings(
+      [
+        {
+          tabIndex: 5,
+          labelKey: 'PS.TABS.Data',
+          sections: [
+            {
+              title: 'X.Recovery',
+              key: 'misc',
+              id: 'part',
+              actions: [{ label: 'X.Browse copies', onClick: () => undefined }],
+            },
+          ],
+        },
+      ],
+      'browse',
+      translate,
+    );
+    expect(hit.labelKey).toBe('X.Browse copies');
+    expect(hit.sectionKey).toBe('part');
+    expect(hit.scrollSelector).toBe('.section-part');
   });
 
   it('should return an empty array when nothing matches', () => {

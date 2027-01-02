@@ -94,7 +94,7 @@
 
 .shepherd-title,
 .shepherd-text {
-  font-size: 16px;
+  font-size: calc(16px * var(--text-scale));
   line-height: 1.5;
 
   color: var(--text-color);

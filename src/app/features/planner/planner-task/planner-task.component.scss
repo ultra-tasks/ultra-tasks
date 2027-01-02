@@ -71,10 +71,10 @@
   flex-shrink: 1;
   min-width: 0;
   position: relative;
-  padding: var(--s-half) 0;
+  padding: var(--row-pad) 0;
 
   @include mq(xs) {
-    padding: var(--s-quarter) 0;
+    padding: var(--planner-row-pad) 0;
   }
 }
 
@@ -185,7 +185,7 @@ task-priority-indicator {
 
 .original-time-remaining {
   white-space: nowrap;
-  font-size: 10px;
+  font-size: calc(10px * var(--text-scale));
   margin-left: -6px;
 }
 

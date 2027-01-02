@@ -8,7 +8,6 @@ import { IS_ELECTRON } from '../../../app.constants';
 
 export const TIME_TRACKING_FORM_CFG: ConfigFormSection<TimeTrackingConfig> = {
   title: T.GCF.TIME_TRACKING.TITLE,
-  help: T.GCF.TIME_TRACKING.HELP,
   key: 'timeTracking',
   items: [
     {

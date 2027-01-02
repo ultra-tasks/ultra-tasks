@@ -15,7 +15,7 @@
   -webkit-touch-callout: default;
 
   pre {
-    font-size: 14px;
+    font-size: calc(14px * var(--text-scale));
     max-width: 100%;
     white-space: normal;
   }

@@ -1,7 +1,9 @@
 import {
   ConfigSectionPlatform,
-  GLOBAL_TIME_TRACKING_FORM_CONFIG,
+  getSectionId,
+  GLOBAL_TIME_FORM_CONFIG,
   isConfigSectionAvailable,
+  splitSection,
 } from './global-config-form-config.const';
 import { IDLE_FORM_CFG } from './form-cfgs/idle-form.const';
 import { KEYBOARD_SETTINGS_FORM_CFG } from './form-cfgs/keyboard-form.const';
@@ -77,7 +79,7 @@ describe('isConfigSectionAvailable', () => {
     });
 
     it('is listed on the desktop test browser', () => {
-      expect(GLOBAL_TIME_TRACKING_FORM_CONFIG.map((s) => s.key)).toContain('idle');
+      expect(GLOBAL_TIME_FORM_CONFIG.map((s) => s.key)).toContain('idle');
     });
   });
 
@@ -89,5 +91,29 @@ describe('isConfigSectionAvailable', () => {
         isMobile: true,
       }),
     ).toBeFalse();
+  });
+});
+
+describe('splitSection', () => {
+  const CFG = {
+    title: 'ALL',
+    key: 'misc' as const,
+    help: 'HELP',
+    items: [{ key: 'a' }, { key: 'b' }, { type: 'keyless' }, { id: 'named', type: 'x' }],
+  } as Parameters<typeof splitSection<Record<string, unknown>>>[0];
+  const [rest, part] = splitSection(CFG, [
+    { id: 'part', title: 'PART', fields: ['b', 'keyless', 'named'] },
+  ]);
+
+  it('moves the named fields, also those without a key, and saves to the same slice', () => {
+    expect(part.items).toEqual([CFG.items![1], CFG.items![2], CFG.items![3]]);
+    expect(part.key).toBe('misc');
+    expect(getSectionId(part)).toBe('part');
+  });
+
+  it('keeps every field no part claims in the first section', () => {
+    expect(rest.items).toEqual([CFG.items![0]]);
+    expect(rest.title).toBe('ALL');
+    expect(getSectionId(rest)).toBe('misc');
   });
 });

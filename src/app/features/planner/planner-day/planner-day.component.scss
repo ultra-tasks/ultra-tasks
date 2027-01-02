@@ -200,9 +200,9 @@
   .time {
     text-align: center;
     border-radius: 50%;
-    width: 40px;
-    height: 40px;
-    min-width: 40px;
+    width: calc(40px * var(--text-scale));
+    height: calc(40px * var(--text-scale));
+    min-width: calc(40px * var(--text-scale));
     margin-right: var(--s-half);
     flex-grow: 0;
     display: flex;
@@ -235,11 +235,11 @@
     text-align: center;
     white-space: wrap;
     display: inline-flex;
-    max-width: 30px;
+    max-width: calc(30px * var(--text-scale));
 
     ::ng-deep span {
       text-align: center;
-      font-size: 9px;
+      font-size: calc(9px * var(--text-scale));
     }
   }
 

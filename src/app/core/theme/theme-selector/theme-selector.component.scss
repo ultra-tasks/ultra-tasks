@@ -30,6 +30,8 @@ h4 {
   letter-spacing: 0;
 }
 .dark-mode-select,
+.density-select,
+.text-size-select,
 .theme-select {
   display: grid;
   gap: var(--s2);
@@ -154,14 +156,18 @@ h4 {
     grid-template-columns: 1fr;
   }
 }
-.dark-mode-select mat-button-toggle-group {
+.dark-mode-select mat-button-toggle-group,
+.density-select mat-button-toggle-group,
+.text-size-select mat-button-toggle-group {
   justify-self: start;
 }
 .theme-select > button {
   justify-self: start;
 }
 
-.dark-mode-select {
+.dark-mode-select,
+.density-select,
+.text-size-select {
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   > span {

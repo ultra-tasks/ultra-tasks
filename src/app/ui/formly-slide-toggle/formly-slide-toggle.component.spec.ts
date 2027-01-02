@@ -54,6 +54,15 @@ describe('FormlySlideToggleComponent', () => {
     expect(formControl.value).toBe(true);
   });
 
+  it('shows a stored "off" flag the other way round and saves it back as it was', () => {
+    const el = setup({ label: 'Animations', isInverted: true });
+    expect(switchBtn(el).getAttribute('aria-checked')).toBe('true');
+
+    switchBtn(el).click();
+
+    expect(formControl.value).toBe(true);
+  });
+
   it('keeps the plain toggle layout without a description', () => {
     const el = setup({ label: 'Planner' });
 

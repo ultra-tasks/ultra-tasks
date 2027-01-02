@@ -3,8 +3,8 @@ import type { Page } from '@playwright/test';
 import { SettingsPage } from '../pages/settings.page';
 
 /**
- * Open the "misc" section of the settings window (General category) with all of
- * its fields reachable, including the ones behind the section's "More options".
+ * Open the "Interface" section of the settings window (Appearance category), the
+ * part of the synced "misc" config with the animation and celebration switches.
  *
  * When `forceReload` is true, navigates away first then back to ensure the
  * OnPush config component is fully re-created with fresh store data.
@@ -18,7 +18,7 @@ export const navigateToMiscSettings = async (
     await page.goto('/#/tag/TODAY/tasks');
     await page.waitForURL(/tag\/TODAY/);
   }
-  await new SettingsPage(page).openSettingsSection('misc');
+  await new SettingsPage(page).openSettingsSection('interface');
 };
 
 /**

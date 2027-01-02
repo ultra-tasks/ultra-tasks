@@ -1,7 +1,7 @@
 import { test, expect } from '../../fixtures/test.fixture';
 
 test('switch thumbs have symmetric end insets in both directions', async ({ page }) => {
-  await page.goto('/#/config');
+  await page.goto('/#/config?section=appFeatures');
   const dialog = page.getByRole('dialog', { name: 'Settings', exact: true });
   const toggle = dialog
     .locator('[data-setting-key="isBoardsEnabled"]')

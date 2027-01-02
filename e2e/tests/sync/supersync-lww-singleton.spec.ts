@@ -43,10 +43,10 @@ test.describe('@supersync SuperSync LWW Singleton Conflict Resolution', () => {
    * 1. Client A + Client B set up with SuperSync
    * 2. Client A drives both settings ON, syncs
    * 3. Client B syncs (downloads config), verifies both toggles are ON
-   * 4. Client B toggles "Disable all animations" OFF (earlier timestamp)
+   * 4. Client B toggles "Interface animations" OFF (earlier timestamp)
    * 5. Client B syncs first → uploads B's change to server
    * 6. Wait for timestamp gap
-   * 7. Client A toggles "Disable celebration" OFF (later timestamp)
+   * 7. Client A toggles "Celebrations" OFF (later timestamp)
    * 8. Client A syncs → upload conflicts with B's server op
    *    → LOCAL A wins (later timestamp) → creates [GLOBAL_CONFIG] LWW Update
    * 9. Client A syncs again → uploads LWW Update to server
@@ -89,8 +89,8 @@ test.describe('@supersync SuperSync LWW Singleton Conflict Resolution', () => {
       // All this test needs is "both ON before the conflict"; asserting the
       // defaults broke it the day isDisableCelebration started defaulting to
       // true, which says nothing about singleton LWW resolution.
-      await ensureSettingState(clientA.page, 'Disable all animations', true);
-      await ensureSettingState(clientA.page, 'Disable celebration', true);
+      await ensureSettingState(clientA.page, 'Interface animations', true);
+      await ensureSettingState(clientA.page, 'Celebrations', true);
       console.log('[LWW-Singleton] Client A set both settings ON');
 
       // The settings window's backdrop would swallow the sync click.
@@ -103,17 +103,14 @@ test.describe('@supersync SuperSync LWW Singleton Conflict Resolution', () => {
       console.log('[LWW-Singleton] Client B synced (download)');
 
       await navigateToMiscSettings(clientB.page, true);
-      const bAnimAfterSync = await isSettingChecked(
-        clientB.page,
-        'Disable all animations',
-      );
-      const bCelebAfterSync = await isSettingChecked(clientB.page, 'Disable celebration');
+      const bAnimAfterSync = await isSettingChecked(clientB.page, 'Interface animations');
+      const bCelebAfterSync = await isSettingChecked(clientB.page, 'Celebrations');
       expect(bAnimAfterSync).toBe(true);
       expect(bCelebAfterSync).toBe(true);
       console.log('[LWW-Singleton] Client B confirmed both settings ON');
 
-      // 4. Client B toggles "Disable all animations" OFF (earlier timestamp)
-      await toggleSetting(clientB.page, 'Disable all animations');
+      // 4. Client B toggles "Interface animations" OFF (earlier timestamp)
+      await toggleSetting(clientB.page, 'Interface animations');
       console.log(
         '[LWW-Singleton] Client B toggled animations OFF (B: anim=OFF, celeb=ON)',
       );
@@ -130,9 +127,9 @@ test.describe('@supersync SuperSync LWW Singleton Conflict Resolution', () => {
       // 6. Wait for timestamp gap to ensure A's change has a later timestamp
       await clientA.page.waitForTimeout(2000);
 
-      // 7. Client A toggles "Disable celebration" OFF (later timestamp)
+      // 7. Client A toggles "Celebrations" OFF (later timestamp)
       await navigateToMiscSettings(clientA.page);
-      await toggleSetting(clientA.page, 'Disable celebration');
+      await toggleSetting(clientA.page, 'Celebrations');
       console.log(
         '[LWW-Singleton] Client A toggled celebration OFF (A: anim=ON, celeb=OFF)',
       );
@@ -167,12 +164,12 @@ test.describe('@supersync SuperSync LWW Singleton Conflict Resolution', () => {
       // A's state should win (later timestamp): anim=ON, celeb=OFF
       // Force reload to re-create the OnPush config component with fresh store data.
       await navigateToMiscSettings(clientA.page, true);
-      const aAnimFinal = await isSettingChecked(clientA.page, 'Disable all animations');
-      const aCelebFinal = await isSettingChecked(clientA.page, 'Disable celebration');
+      const aAnimFinal = await isSettingChecked(clientA.page, 'Interface animations');
+      const aCelebFinal = await isSettingChecked(clientA.page, 'Celebrations');
 
       await navigateToMiscSettings(clientB.page, true);
-      const bAnimFinal = await isSettingChecked(clientB.page, 'Disable all animations');
-      const bCelebFinal = await isSettingChecked(clientB.page, 'Disable celebration');
+      const bAnimFinal = await isSettingChecked(clientB.page, 'Interface animations');
+      const bCelebFinal = await isSettingChecked(clientB.page, 'Celebrations');
 
       console.log(
         `[LWW-Singleton] A: anim=${aAnimFinal}, celeb=${aCelebFinal}` +

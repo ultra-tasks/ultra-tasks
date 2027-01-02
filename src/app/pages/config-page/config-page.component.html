@@ -107,18 +107,18 @@
           class="settings-categories"
           [attr.aria-label]="T.PS.GLOBAL_SETTINGS | translate"
         >
-          @for (category of categories(); track category.index) {
+          @for (entry of categories(); track entry.index) {
             <!-- The open category is marked in the two-pane window only: in the
                  drill-down the list is shown while nothing is open. -->
             <button
               type="button"
               [attr.aria-current]="
-                !isDrillDown() && selectedTabIndex === category.index ? 'page' : null
+                !isDrillDown() && selectedTabIndex === entry.index ? 'page' : null
               "
-              (click)="selectCategory(category.index)"
+              (click)="selectCategory(entry.index)"
             >
-              <mat-icon aria-hidden="true">{{ category.icon }}</mat-icon
-              >{{ category.label | translate }}
+              <mat-icon aria-hidden="true">{{ entry.icon }}</mat-icon
+              >{{ entry.label | translate }}
             </button>
           }
           <!-- Keep integrations reachable before any connection is configured. -->
@@ -143,174 +143,74 @@
           #settingsContent
           class="settings-content"
         >
-          @if (selectedTabIndex === 0) {
-            <div class="tab-content">
-              <h2 class="section-title">
-                {{ 'PS.TABS.GENERAL' | translate }}
-              </h2>
+          @if (sectionsOf(selectedTabIndex); as sections) {
+            @if (sections.length) {
+              <div
+                class="tab-content"
+                [class.appearance-section]="selectedTabIndex === category.appearance"
+              >
+                <h2 class="section-title">{{ categoryTitle | translate }}</h2>
 
-              @for (section of generalSections; track section.key; let index = $index) {
-                <section class="config-section section-{{ section.key }}">
-                  <config-section
-                    [settingsLayout]="true"
-                    [expandedField]="expandedField"
-                    (save)="saveGlobalCfg($event)"
-                    (isExpandedChange)="onSectionExpandedChange(section, $event)"
-                    [cfg]="getGlobalCfgSection(section.key)"
-                    [isExpanded]="isSectionExpanded(section)"
-                    [section]="section"
-                  ></config-section>
-                  @if (section.key === 'localization') {
-                    <div class="date-examples">
-                      <span
-                        >{{ T.PS.REFINEMENT.REGIONAL | translate }}:
-                        {{ dateExamples.regional }}</span
-                      >
-                      <span
-                        >{{ T.PS.REFINEMENT.TASK_DATE | translate }}:
-                        {{ dateExamples.task }}</span
-                      >
-                    </div>
-                  }
-                </section>
-              }
-            </div>
-          }
+                @if (selectedTabIndex === category.appearance) {
+                  <theme-selector [colorsExpanded]="true" />
+                  <glass-settings />
+                }
 
-          @if (selectedTabIndex === 1) {
-            <div class="tab-content">
-              <h2 class="section-title">
-                {{ T.PS.REDESIGN.TASKS | translate }}
-              </h2>
-              <built-in-features
-                class="config-section"
-                [heading]="T.PLUGINS.BUILT_IN.CAPTURE"
-                [ids]="builtInGroups.capture"
-              />
-              <built-in-features
-                class="config-section"
-                [heading]="T.PLUGINS.BUILT_IN.VIEWS"
-                [ids]="builtInGroups.views"
-              />
-              @for (section of globalTasksFormCfg; track section.key) {
-                <section class="config-section section-{{ section.key }}">
-                  <config-section
-                    [settingsLayout]="true"
-                    [expandedField]="expandedField"
-                    (save)="saveGlobalCfg($event)"
-                    (isExpandedChange)="onSectionExpandedChange(section, $event)"
-                    [cfg]="getGlobalCfgSection(section.key)"
-                    [isExpanded]="isSectionExpanded(section)"
-                    [section]="section"
+                @for (section of sections; track getSectionId(section)) {
+                  <!-- Import/Export is the only section linked to with a highlight (first-run tip) -->
+                  <section
+                    class="config-section section-{{ getSectionId(section) }}"
+                    [class.imex-section]="section.customSection === 'FILE_IMPORT_EXPORT'"
+                    [class.onboarding-pulse]="
+                      section.customSection === 'FILE_IMPORT_EXPORT' &&
+                      highlightedSection() === section.key
+                    "
                   >
-                    @if (section.key === 'reminder') {
-                      <built-in-features [ids]="builtInGroups.reminders" />
+                    <config-section
+                      [settingsLayout]="true"
+                      [expandedField]="expandedField"
+                      (save)="saveGlobalCfg($event)"
+                      (isExpandedChange)="onSectionExpandedChange(section, $event)"
+                      [cfg]="getGlobalCfgSection(section.key)"
+                      [isExpanded]="isSectionExpanded(section)"
+                      [section]="section"
+                    ></config-section>
+                    @if (section.key === 'localization') {
+                      <div class="date-examples">
+                        <span
+                          >{{ T.PS.REFINEMENT.REGIONAL | translate }}:
+                          {{ dateExamples.regional }}</span
+                        >
+                        <span
+                          >{{ T.PS.REFINEMENT.TASK_DATE | translate }}:
+                          {{ dateExamples.task }}</span
+                        >
+                      </div>
                     }
-                  </config-section>
-                </section>
-              }
-              <built-in-features
-                class="config-section"
-                [heading]="T.PLUGINS.BUILT_IN.OPTIONAL_FEATURES"
-                [ids]="builtInGroups.taskOptions"
-              />
-            </div>
-          }
+                  </section>
+                }
 
-          @if (selectedTabIndex === 2) {
-            <div class="tab-content">
-              <h2 class="section-title">
-                {{ T.PS.REDESIGN.TIME | translate }}
-              </h2>
-              @for (section of timeTrackingFormCfg; track section.key) {
-                <section class="config-section section-{{ section.key }}">
-                  <config-section
-                    [settingsLayout]="true"
-                    [expandedField]="expandedField"
-                    (save)="saveGlobalCfg($event)"
-                    (isExpandedChange)="onSectionExpandedChange(section, $event)"
-                    [cfg]="getGlobalCfgSection(section.key)"
-                    [isExpanded]="isSectionExpanded(section)"
-                    [section]="section"
-                  >
-                    @if (section.key === 'timeTracking') {
-                      <built-in-features [ids]="builtInGroups.tracking" />
-                    }
-                  </config-section>
-                </section>
-              }
-              <built-in-features
-                class="config-section"
-                [heading]="T.PLUGINS.BUILT_IN.OPTIONAL_FEATURES"
-                [ids]="builtInGroups.timeOptions"
-              />
-            </div>
-          }
-
-          @if (selectedTabIndex === 5) {
-            <div class="tab-content">
-              <h2 class="section-title">
-                {{ T.PS.REFINEMENT.DATA | translate }}
-              </h2>
-
-              @for (section of globalImexFormCfg; track section.key) {
-                <!-- Import/Export is the only section linked to with a highlight (first-run tip) -->
-                <section
-                  class="config-section imex-section section-{{ section.key }}"
-                  [class.onboarding-pulse]="highlightedSection() === section.key"
-                >
-                  <config-section
-                    [settingsLayout]="true"
-                    [expandedField]="expandedField"
-                    (save)="saveGlobalCfg($event)"
-                    (isExpandedChange)="onSectionExpandedChange(section, $event)"
-                    [cfg]="getGlobalCfgSection(section.key)"
-                    [isExpanded]="isSectionExpanded(section)"
-                    [section]="section"
-                  ></config-section>
-                </section>
-              }
-              <built-in-features
-                class="config-section"
-                [heading]="T.PLUGINS.BUILT_IN.FILE_INTEGRATIONS"
-                [ids]="builtInGroups.files"
-              />
-            </div>
-          }
-
-          @if (selectedTabIndex === 6) {
-            <div class="tab-content appearance-section">
-              <h2 class="section-title">{{ T.PS.REFINEMENT.APPEARANCE | translate }}</h2>
-              <theme-selector [colorsExpanded]="true" /><glass-settings />
-            </div>
-          }
-          @if (selectedTabIndex === 7) {
-            <div class="tab-content">
-              <h2 class="section-title">{{ T.PS.REFINEMENT.KEYBOARD | translate }}</h2>
-              @for (section of keyboardSections; track section.key) {
-                <section class="config-section section-keyboard">
-                  <config-section
-                    [settingsLayout]="true"
-                    [expandedField]="expandedField"
-                    (save)="saveGlobalCfg($event)"
-                    [cfg]="getGlobalCfgSection(section.key)"
-                    [section]="section"
+                @if (selectedTabIndex === category.features) {
+                  <built-in-features
+                    class="config-section"
+                    [heading]="T.PS.REGROUP.OPTIONAL_FEATURES"
+                    [ids]="builtInIds"
                   />
-                </section>
-              }
-            </div>
+                }
+                @if (selectedTabIndex === category.notifications) {
+                  <section class="config-section sound-section">
+                    <h3>{{ T.PS.REFINEMENT.SOUND | translate }}</h3>
+                    <config-sound-form
+                      [expanded]="true"
+                      [cfg]="getGlobalCfgSection('sound')"
+                      (save)="saveGlobalCfg($event)"
+                    />
+                  </section>
+                }
+              </div>
+            }
           }
-          @if (selectedTabIndex === 8) {
-            <div class="tab-content sound-section">
-              <h2 class="section-title">{{ T.PS.REFINEMENT.SOUND | translate }}</h2>
-              <config-sound-form
-                [expanded]="true"
-                [cfg]="getGlobalCfgSection('sound')"
-                (save)="saveGlobalCfg($event)"
-              />
-            </div>
-          }
-          @if (selectedTabIndex === 9) {
+          @if (selectedTabIndex === category.account) {
             <div class="tab-content">
               <!-- One summary for every state: the connected account (locked, offline or
                    signed out by the server included), a legacy provider, or local only. -->
@@ -325,7 +225,7 @@
               </section>
             </div>
           }
-          @if (selectedTabIndex === aboutCategoryIndex) {
+          @if (selectedTabIndex === category.about) {
             <!-- What the window footer holds on a desktop, for the drill-down where
                  the footer is gone: the version (tap to copy), the changelog, the
                  update check, the logs and the privacy policy. -->

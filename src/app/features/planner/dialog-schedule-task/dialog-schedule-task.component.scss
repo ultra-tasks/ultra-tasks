@@ -23,7 +23,7 @@
 :host h4 {
   text-align: center;
   padding-top: var(--s2);
-  font-size: 14px;
+  font-size: calc(14px * var(--text-scale));
   font-weight: bold;
 }
 
@@ -70,7 +70,7 @@ mat-dialog-actions {
   border: 1px solid color-mix(in srgb, var(--text-color-muted) 32%, transparent);
   background: color-mix(in srgb, var(--bg-lighter) 90%, var(--text-color-muted) 10%);
   color: var(--text-color-muted);
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
   line-height: 1.4;
 
   mat-icon {

@@ -42,7 +42,7 @@ input {
   color: var(--text-color);
   padding: var(--s-half) var(--s-half);
   text-align: center;
-  font-size: 14px;
+  font-size: calc(14px * var(--text-scale));
   // Overlays .value-wrapper, which has no size of its own and inherits from
   // whatever row hosts it. Raising this unconditionally would resize the
   // overlay on plain desktop hover (see the :host:hover rule below), so it is

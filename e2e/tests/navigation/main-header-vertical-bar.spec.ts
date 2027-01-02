@@ -21,9 +21,7 @@ test('teleports the action bar into a single column when enabled', async ({
   await workViewPage.waitForTaskList();
   await page.setViewportSize({ width: 1400, height: 900 });
 
-  // The switch is a secondary option of the "Startup & interface" section, so
-  // it sits behind that section's "More options" toggle.
-  await settingsPage.openSettingsSection('misc');
+  await settingsPage.openSettingsSection('interface');
   const toggle = page.getByText('Vertical action bar on the side (experimental)').first();
   await toggle.waitFor({ state: 'visible' });
   await toggle.click();

@@ -483,6 +483,11 @@ export interface ConfigSectionAction {
 export interface ConfigFormSection<FormModel> {
   title: string;
   key: GlobalConfigFormSectionKey | ProjectCfgFormKey;
+  /**
+   * Names one part of a config slice that Settings shows in several places (see
+   * splitSection()). Absent: the whole slice is one section, named by its `key`.
+   */
+  id?: string;
   help?: string;
   helpArr?: { h?: string; p: string; p2?: string; p3?: string; p4?: string }[];
   customSection?: CustomCfgSection;

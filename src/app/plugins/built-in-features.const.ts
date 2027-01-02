@@ -66,13 +66,3 @@ export const BUILT_IN_FEATURES: Record<BuiltInFeatureId, BuiltInFeature> = {
   },
 };
 /* eslint-enable @typescript-eslint/naming-convention */
-
-export const BUILT_IN_FEATURE_GROUPS = {
-  capture: ['brain-dump'],
-  views: ['doc-mode', 'yesterday-tasks'],
-  reminders: ['voice-reminder'],
-  taskOptions: ['automations', 'parallel-code'],
-  tracking: ['app-auto-track'],
-  timeOptions: ['procrastination-buster', 'ai-productivity-prompts'],
-  files: ['sync-md'],
-} as const satisfies Record<string, readonly BuiltInFeatureId[]>;

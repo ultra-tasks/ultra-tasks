@@ -64,7 +64,7 @@
 
 .backup-label,
 .backup-tasks {
-  font-size: 0.875rem;
+  font-size: calc(0.875rem * var(--text-scale));
   opacity: 0.7;
 }
 
