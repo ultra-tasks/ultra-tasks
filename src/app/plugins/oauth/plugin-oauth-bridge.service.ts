@@ -11,7 +11,8 @@ import {
   deleteOAuthTokensByPrefix,
   moveOAuthTokens,
 } from './plugin-oauth-token-store';
-import { IS_ELECTRON } from '../../app.constants';
+import { IS_DESKTOP, IS_ELECTRON } from '../../app.constants';
+import { tauriDesktop } from '../../core/platform/tauri-desktop';
 import {
   IS_NATIVE_PLATFORM,
   IS_IOS_NATIVE,
@@ -42,7 +43,7 @@ export class PluginOAuthBridgeService {
     onCode: (authorization: GitHubDeviceAuthorization) => void,
     signal: AbortSignal,
   ): Promise<void> {
-    if (!IS_ELECTRON && !IS_NATIVE_PLATFORM)
+    if (!IS_DESKTOP && !IS_NATIVE_PLATFORM)
       throw new Error('GitHub browser sign-in requires the desktop or mobile app.');
     const authorization = await this._githubDeviceFlow.requestCode(clientId, signal);
     onCode(authorization);
@@ -117,7 +118,7 @@ export class PluginOAuthBridgeService {
     // pure, platform-parameterized util so every branch is unit-testable (the IS_*
     // consts are module-level and cannot be mocked in karma).
     const effectiveConfig = resolveEffectiveOAuthConfig(config, {
-      isElectron: IS_ELECTRON,
+      isElectron: IS_DESKTOP,
       isNative: IS_NATIVE_PLATFORM,
       isAndroid: IS_ANDROID_NATIVE,
       isIos: IS_IOS_NATIVE,
@@ -231,12 +232,18 @@ export class PluginOAuthBridgeService {
   }
 
   private _isUnavailableInWeb(config?: OAuthFlowConfig): boolean {
-    return !!config && !IS_ELECTRON && !IS_NATIVE_PLATFORM && !config.webClientId;
+    return !!config && !IS_DESKTOP && !IS_NATIVE_PLATFORM && !config.webClientId;
   }
 
   private _openOAuthWindow(url: string): void {
     if (IS_ELECTRON) {
       window.ea.pluginOAuthStart(url);
+    } else if (IS_DESKTOP) {
+      tauriDesktop
+        .openExternal(url)
+        .catch(() =>
+          this._pluginOAuthService.handleRedirectError('failed_to_open_browser'),
+        );
     } else if (IS_NATIVE_PLATFORM) {
       // On mobile, Google blocks OAuth in embedded WebViews (Error 400: invalid_request).
       // Use Capacitor Browser to open the system browser instead.

@@ -42,7 +42,7 @@ describe('TauriProfileSwitchComponent', () => {
   it('offers to bring tasks along only when there are any', async () => {
     await create(false, false);
     expect(element('mat-checkbox')).toBeNull();
-    element<HTMLButtonElement>('button[mat-flat-button]')!.click();
+    element<HTMLButtonElement>('.sign-in')!.click();
     expect(profiles.openAccountProfile).toHaveBeenCalledOnceWith(false);
   });
 

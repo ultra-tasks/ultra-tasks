@@ -4,7 +4,8 @@ import { firstValueFrom, Subject } from 'rxjs';
 import { OAuthFlowConfig, OAuthTokenResult } from '@super-productivity/plugin-api';
 import { generateCodeChallenge, generateCodeVerifier } from '@sp/sync-providers/pkce';
 import { PluginOAuthTokens } from './plugin-oauth.model';
-import { IS_ELECTRON } from '../../app.constants';
+import { IS_DESKTOP, IS_ELECTRON } from '../../app.constants';
+import { tauriDesktop } from '../../core/platform/tauri-desktop';
 import { IS_NATIVE_PLATFORM } from '../../util/is-native-platform';
 import { PluginLog } from '../../core/log';
 import {
@@ -90,9 +91,11 @@ export class PluginOAuthService {
       this._validateRedirectUri(redirectUri);
     }
 
-    if (IS_ELECTRON) {
+    if (IS_DESKTOP) {
       const loopbackPort = redirectUri ? Number(new URL(redirectUri).port) : undefined;
-      const { port } = await window.ea.pluginOAuthPrepare(loopbackPort);
+      const port = IS_ELECTRON
+        ? (await window.ea.pluginOAuthPrepare(loopbackPort)).port
+        : await tauriDesktop.preparePluginOAuth(loopbackPort);
       return redirectUri || `http://127.0.0.1:${port}`;
     }
     if (redirectUri) {
@@ -152,7 +155,7 @@ export class PluginOAuthService {
 
   private _validateRedirectUri(redirectUri: string): void {
     validateOAuthRedirectUri(redirectUri, {
-      isElectron: IS_ELECTRON,
+      isElectron: IS_DESKTOP,
       isNative: IS_NATIVE_PLATFORM,
       origin: window.location.origin,
     });

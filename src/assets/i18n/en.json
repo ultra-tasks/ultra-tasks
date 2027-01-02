@@ -4065,7 +4065,7 @@
     }
   },
   "PLUGINS": {
-    "ACCOUNT_PROFILE_UNAVAILABLE": "Plugins are unavailable in the Windows account-sync profile.",
+    "ACCOUNT_PROFILE_UNAVAILABLE": "Only the built-in plugins work while you use an account in this app.",
     "ACTION_TYPE_NOT_ALLOWED": "Action type \"{{type}}\" is not allowed",
     "ALREADY_INITIALIZED": "Plugin is already initialized",
     "AUTHORED_BY": "by {{author}}",
@@ -4956,14 +4956,13 @@
     "BRING_TASKS_HELP": "They are copied, so they also stay here. If your account already has tasks, you choose which ones to keep.",
     "IMPORT_FAILED": "Couldn't bring your tasks along. They are still in the app without an account.",
     "IMPORTED": "Your tasks are here. Sign in to sync them.",
-    "LOCAL_DETAIL": "Your tasks stay on this computer. Sign in to your Ultra Tasks account to sync them across your devices.",
     "OPEN_LOCAL": "Use the app without an account",
     "OPEN_LOCAL_HELP": "Restarts the app with the tasks that stay only on this computer.",
     "REPLACE_CANCEL": "Keep these tasks",
     "REPLACE_MSG": "The app already has tasks here that are not in an account. Replace them with the tasks you brought along? A recovery copy of these tasks is saved first.",
     "REPLACE_OK": "Replace",
     "REPLACE_TITLE": "Use the tasks you brought along?",
-    "RESTART_HELP": "The app restarts to open the sign-in page. Plugins are off while you use an account.",
+    "RESTART_HELP": "The app restarts to open the sign-in page. Only the built-in plugins work while you use an account.",
     "SWITCH_FAILED": "Couldn't open the other data. An account needs macOS 14 or later on a Mac."
   }
 }

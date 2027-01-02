@@ -603,7 +603,7 @@ async function runSmoke() {
         window.location.hash = '#/account';
       });
       // Without an account the page only offers to sign in, which restarts the app.
-      await expect(page.locator('tauri-profile-switch button')).toBeVisible();
+      await expect(page.locator('tauri-profile-switch .sign-in')).toBeVisible();
       await expect(page.locator('account-sync-summary')).toHaveCount(0);
     });
 

@@ -6,6 +6,7 @@ mod assistant_store;
 mod backup_files;
 mod desktop;
 mod native_services;
+mod oauth_callback;
 mod profile_switch;
 mod web_requests;
 
@@ -17,6 +18,7 @@ use assistant_server::AssistantServer;
 use backup_files::BackupFiles;
 use desktop::{request_close, show_main_window, DesktopState, MAIN_WINDOW};
 use native_services::{is_renderer_url, open_url};
+use oauth_callback::OAuthCallback;
 use profile_switch::Relaunch;
 use web_requests::WebRequests;
 
@@ -33,6 +35,7 @@ fn main() {
         }))
         .manage(DesktopState::default())
         .manage(Relaunch::default())
+        .manage(OAuthCallback::default())
         .invoke_handler(tauri::generate_handler![
             assistant_server::assistant_access_create,
             assistant_server::assistant_access_revoke,
@@ -58,6 +61,7 @@ fn main() {
             native_services::request_attention,
             native_services::save_text_file,
             native_services::show_notification,
+            oauth_callback::prepare_plugin_oauth,
             profile_switch::clear_account_handover,
             profile_switch::load_account_handover,
             profile_switch::switch_profile,
@@ -77,7 +81,6 @@ fn main() {
             };
 
             let account_window = account_launch.configure(app)?;
-            let account_sync = account_window.is_some();
             // Each profile has its own tasks, so a key for one never opens the other, and a
             // backup of one is never offered in the other.
             let (assistant_settings, backups, local_servers) = match &account_window {
@@ -144,7 +147,7 @@ fn main() {
                     // WebKit reports iframe loads here too. The plugin UI uses
                     // srcdoc and these opaque URLs have no app permissions.
                     url.as_str() == "about:blank"
-                        || (!account_sync && url.as_str() == "about:srcdoc")
+                        || url.as_str() == "about:srcdoc"
                         || is_renderer_url(url, dev_url.as_ref())
                 })
                 .on_new_window(|url, _features| {

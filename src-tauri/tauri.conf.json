@@ -20,7 +20,8 @@
         "assistant-access",
         "profile-switch",
         "backup-files",
-        "web-requests"
+        "web-requests",
+        "plugin-oauth"
       ],
       "dangerousDisableAssetCspModification": ["script-src", "style-src"],
       "csp": {

@@ -48,7 +48,12 @@ import { IssueProviderActions } from '../store/issue-provider.actions';
 import { NgClass } from '@angular/common';
 import { OpenProjectAdditionalCfgComponent } from '../providers/open-project/open-project-view-components/openproject-cfg/open-project-additional-cfg.component';
 import { nanoid } from 'nanoid';
-import { HelperClasses, IS_ELECTRON, IS_WEB_BROWSER } from '../../../app.constants';
+import {
+  HelperClasses,
+  IS_DESKTOP,
+  IS_ELECTRON,
+  IS_WEB_BROWSER,
+} from '../../../app.constants';
 import { MatInputModule } from '@angular/material/input';
 import { IssueService } from '../issue.service';
 import { SnackService } from '../../../core/snack/snack.service';
@@ -595,7 +600,7 @@ export class DialogEditIssueProviderComponent {
   }
 
   protected isOAuthUnavailableInWeb(oauthConfig: OAuthFlowConfig): boolean {
-    return !IS_ELECTRON && !IS_NATIVE_PLATFORM && !oauthConfig.webClientId;
+    return !IS_DESKTOP && !IS_NATIVE_PLATFORM && !oauthConfig.webClientId;
   }
 
   /**
@@ -1063,7 +1068,7 @@ export class DialogEditIssueProviderComponent {
         string,
         unknown
       >,
-      IS_ELECTRON,
+      IS_DESKTOP,
     );
   }
 

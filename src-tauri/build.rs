@@ -19,6 +19,7 @@ fn main() {
             "load_backup",
             "open_backup_folder",
             "open_external",
+            "prepare_plugin_oauth",
             "protected_account_session",
             "remove_backups",
             "request_attention",

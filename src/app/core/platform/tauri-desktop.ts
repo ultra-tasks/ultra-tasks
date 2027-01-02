@@ -40,6 +40,12 @@ export const getTauriApi = (): TauriApi => {
   return tauriApi;
 };
 
+export interface TauriOAuthAnswer {
+  code: string | null;
+  error: string | null;
+  state: string | null;
+}
+
 export interface TauriAssistantRequest {
   requestId: number;
   connectionId: string;
@@ -93,6 +99,15 @@ export const tauriDesktop = {
     getTauriApi().core.invoke('complete_close', { requestId, allow }),
   showOrFocus: (): Promise<void> => getTauriApi().core.invoke('show_or_focus'),
   requestAttention: (): Promise<void> => getTauriApi().core.invoke('request_attention'),
+  /** Waits for the browser on a local port, and returns it. Only one sign-in at a time. */
+  preparePluginOAuth: (port?: number): Promise<number> =>
+    getTauriApi().core.invoke('prepare_plugin_oauth', { port }),
+  listenForPluginOAuth: (
+    callback: (answer: TauriOAuthAnswer) => void,
+  ): Promise<() => void> =>
+    getTauriApi().event.listen<TauriOAuthAnswer>('plugin-oauth:callback', ({ payload }) =>
+      callback(payload),
+    ),
   /** See tauri-fetch.ts for what the bytes hold. */
   webRequest: (frame: Uint8Array): Promise<ArrayBuffer | number[]> =>
     getTauriApi().core.invoke('web_request', frame),

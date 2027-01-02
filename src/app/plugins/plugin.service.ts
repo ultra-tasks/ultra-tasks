@@ -112,7 +112,6 @@ export class PluginService implements OnDestroy {
   public readonly activeSidePanelPlugin$ = this._activeSidePanelPlugin$.asObservable();
 
   async initializePlugins(): Promise<void> {
-    if (IS_TAURI_ACCOUNT_SYNC) return; // Preserve synced plugin preferences.
     return (this._initialization ??= this._initializePlugins().catch((error) => {
       this._initialization = undefined;
       throw error;
@@ -124,9 +123,12 @@ export class PluginService implements OnDestroy {
 
     try {
       await this._discoverBuiltInPlugins();
-      await this._archiveLock.request(PLUGIN_ARCHIVE_LOCK, () =>
-        this._discoverUploadedPlugins(),
-      );
+      // Plugins from elsewhere could reach the signed-in account, see PluginRunner.
+      if (!IS_TAURI_ACCOUNT_SYNC) {
+        await this._archiveLock.request(PLUGIN_ARCHIVE_LOCK, () =>
+          this._discoverUploadedPlugins(),
+        );
+      }
       await this._loadEnabledPlugins();
       this._isInitialized = true;
       PluginLog.log('Plugin system initialized successfully');
@@ -360,7 +362,7 @@ export class PluginService implements OnDestroy {
    * Enable and activate a plugin. Returns the activated instance.
    */
   async enableAndActivatePlugin(pluginId: string): Promise<PluginInstance | null> {
-    const state = IS_TAURI_ACCOUNT_SYNC ? undefined : this._getPluginState(pluginId);
+    const state = this._getPluginState(pluginId);
     if (!state) {
       PluginLog.err(`Plugin ${pluginId} not found`);
       return null;
@@ -439,7 +441,7 @@ export class PluginService implements OnDestroy {
     pluginId: string,
     isManualActivation: boolean = false,
   ): Promise<PluginInstance | null> {
-    const state = IS_TAURI_ACCOUNT_SYNC ? undefined : this._getPluginState(pluginId);
+    const state = this._getPluginState(pluginId);
     if (!state) {
       PluginLog.err(`Plugin ${pluginId} not found`);
       return null;
@@ -987,7 +989,6 @@ export class PluginService implements OnDestroy {
   private _canServePluginIndexHtml(pluginId: string): boolean {
     const state = this._getPluginState(pluginId);
     return (
-      !IS_TAURI_ACCOUNT_SYNC &&
       !!state &&
       state.status === 'loaded' &&
       state.isEnabled &&

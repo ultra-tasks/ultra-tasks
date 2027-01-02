@@ -1,5 +1,5 @@
 import { OAuthFlowConfig } from '@super-productivity/plugin-api';
-import { IS_ELECTRON } from '../../app.constants';
+import { IS_DESKTOP } from '../../app.constants';
 import { getEnvOptional } from '../../util/env';
 import { NATIVE_MS_TODO_REDIRECT_URI } from './validate-redirect-uri.util';
 import { IS_NATIVE_PLATFORM } from '../../util/is-native-platform';
@@ -42,7 +42,7 @@ export const isMsTodoOAuthAvailable = (
         /^(https:\/\/|http:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?$)/.test(origin));
 
 export const MS_TODO_OAUTH_CONFIG = isMsTodoOAuthAvailable(
-  IS_ELECTRON,
+  IS_DESKTOP,
   IS_NATIVE_PLATFORM,
   window.location.origin,
   getEnvOptional('ULTRA_MS_TODO_WEB_ORIGIN'),
