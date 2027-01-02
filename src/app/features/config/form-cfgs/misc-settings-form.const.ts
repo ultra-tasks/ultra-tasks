@@ -18,6 +18,14 @@ export const MISC_SETTINGS_FORM_CFG: ConfigFormSection<MiscConfig> = {
   help: T.GCF.MISC.HELP,
   items: [
     {
+      key: 'defaultStartPage',
+      type: 'start-page-select',
+      defaultValue: 0,
+      templateOptions: {
+        label: T.GCF.MISC.DEFAULT_START_PAGE,
+      },
+    },
+    {
       key: 'isHideNavTaskCount',
       type: 'checkbox',
       templateOptions: { label: T.GCF.MISC.IS_HIDE_NAV_TASK_COUNT },
@@ -190,13 +198,5 @@ export const MISC_SETTINGS_FORM_CFG: ConfigFormSection<MiscConfig> = {
           },
         ]
       : []) as LimitedFormlyFieldConfig<MiscConfig>[]),
-    {
-      key: 'defaultStartPage',
-      type: 'start-page-select',
-      defaultValue: 0,
-      templateOptions: {
-        label: T.GCF.MISC.DEFAULT_START_PAGE,
-      },
-    },
   ],
 };

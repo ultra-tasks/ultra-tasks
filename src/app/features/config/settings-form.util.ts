@@ -3,16 +3,12 @@ import { T } from '../../t.const';
 import { HelperClasses } from '../../app.constants';
 
 // Presentation metadata only. Grouping keeps each field's existing model key and save path.
+// A section that is not listed, or a part of one without any of these, shows all its fields.
 const PRIMARY_FIELDS: Record<string, readonly string[]> = {
-  localization: ['lng', 'dateTimeLocale', 'taskDateStyle', 'isShowWeekdayForNextWeek'],
-  misc: ['defaultStartPage'],
   tasks: ['defaultProjectId', 'isConfirmBeforeDelete'],
-  appFeatures: ['isPlannerEnabled', 'isBoardsEnabled', 'isProjectNotesEnabled'],
-  timeTracking: ['defaultEstimate', 'defaultEstimateSubTasks'],
   idle: ['isEnableIdleTimeTracking', 'minIdleTime'],
   reminder: ['disableReminders', 'defaultTaskRemindOption'],
   takeABreak: ['isTakeABreakEnabled', 'takeABreakMinWorkingTime'],
-  taskWidget: ['isEnabled'],
 };
 
 /** Set on a keyless field (e.g. a section's intro text) to keep it out of "More options". */
@@ -64,6 +60,7 @@ export const prepareSettingsFields = (
   const isUpFront = (field: FormlyFieldConfig): boolean =>
     primary.includes(String(field.key)) || !!field.props?.[SETTINGS_INTRO_PROP];
   const visible = decorated.filter(isUpFront);
+  if (!visible.length) return decorated;
   const more = decorated.filter((field) => !isUpFront(field));
   // Hidden where all of its content is (e.g. idle options in the web build
   // without the browser extension), instead of expanding to nothing

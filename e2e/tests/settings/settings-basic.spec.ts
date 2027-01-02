@@ -14,7 +14,7 @@ test.describe('Settings', () => {
     await workViewPage.waitForTaskList();
 
     // Navigate to settings
-    await page.goto('/#/config');
+    await page.goto('/#/config?section=tasks');
     await page.waitForLoadState('networkidle');
 
     // The settings window lays its sections out open; a section's secondary
@@ -57,7 +57,7 @@ test.describe('Settings', () => {
     await workViewPage.waitForTaskList();
 
     // Navigate to settings
-    await page.goto('/#/config');
+    await page.goto('/#/config?section=tasks');
     await page.waitForLoadState('networkidle');
 
     await expect(page.locator('.page-settings')).toBeVisible();
@@ -78,4 +78,29 @@ test.describe('Settings', () => {
     await firstSection.locator('formly-collapsible > .collapsible-header').click();
     await expect.poll(() => formElements.count()).toBeGreaterThan(primaryCount);
   });
+});
+
+// Settings shows one stored config in several places: saving one part must not
+// undo a change made in another.
+test('parts of one config save without undoing each other', async ({
+  page,
+  workViewPage,
+  settingsPage,
+}) => {
+  await workViewPage.waitForTaskList();
+  const animations = page.getByRole('switch', { name: 'Disable all animations' });
+  const quote = page.getByRole('switch', { name: 'Keep the quote on screen' });
+
+  await settingsPage.openSettingsSection('interface');
+  await animations.click();
+  await expect(animations).toBeChecked();
+  await page.getByRole('button', { name: 'General', exact: true }).click();
+  await quote.click();
+  await expect(quote).toBeChecked();
+
+  await page.reload();
+  await settingsPage.openSettingsSection('interface');
+  await expect(animations).toBeChecked();
+  await page.getByRole('button', { name: 'General', exact: true }).click();
+  await expect(quote).toBeChecked();
 });

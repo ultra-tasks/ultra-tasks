@@ -1,5 +1,6 @@
 import { FormlyFieldConfig } from '@ngx-formly/core';
 import { GenericConfigFormSection } from './global-config.model';
+import { getSectionId } from './global-config-form-config.const';
 import { T } from '../../t.const';
 import { IMEX_FORM } from './form-cfgs/imex-form.const';
 import { IS_DESKTOP } from '../../app.constants';
@@ -19,6 +20,8 @@ export interface SettingsSearchTarget {
   /** Translation key of the field label that matched, when it wasn't the title. */
   matchedLabelKey?: string;
   fieldKey?: string;
+  /** Opens this window instead of a place in Settings. */
+  route?: string;
 }
 
 /** Index of the Plugins tab in the config page's `mat-tab-group`. */
@@ -30,15 +33,17 @@ export const SETTINGS_SYNC_BACKUP_TAB_INDEX = 5;
 export const SETTINGS_ASSISTANT_ACCESS_TARGET: SettingsSearchTarget = {
   labelKey: T.GCF.MISC.ASSISTANT_ACCESS.TITLE,
   descriptionKey: T.GCF.MISC.IS_ASSISTANT_ACCESS_ENABLED,
-  tabLabelKey: T.PS.TABS.GENERAL,
-  tabIndex: 0,
+  tabLabelKey: T.PS.REGROUP.DESKTOP,
+  tabIndex: 12,
   scrollSelector: 'formly-assistant-access-settings',
-  sectionKey: 'misc',
+  sectionKey: 'localAccess',
   fieldKey: ASSISTANT_ACCESS_SETTING_ID,
 };
 
-/** Tab order must mirror the `mat-tab-group` in `config-page.component.html`. */
+/** One category of Settings; hits are listed in the order of the categories. */
 export interface SettingsSearchTab {
+  /** The category's index, shared with the `?tab=` links. */
+  tabIndex: number;
   labelKey: string;
   sections: readonly GenericConfigFormSection[];
 }
@@ -46,7 +51,7 @@ export interface SettingsSearchTab {
 /** A setting of the bespoke Sound form, which expands when its row is picked. */
 const _soundTarget = (labelKey: string): SettingsSearchTarget => ({
   labelKey,
-  tabLabelKey: T.PS.REFINEMENT.SOUND,
+  tabLabelKey: T.PS.REGROUP.NOTIFICATIONS,
   tabIndex: 8,
   scrollSelector: '.sound-section',
 });
@@ -86,6 +91,7 @@ const CUSTOM_TARGETS: readonly SettingsSearchTarget[] = [
   },
   {
     labelKey: T.GCF.MISC.PALETTE.TITLE,
+    descriptionKey: T.PS.REDESIGN.PALETTE_HELP,
     tabLabelKey: T.PS.REFINEMENT.APPEARANCE,
     tabIndex: 6,
     scrollSelector: '.theme-select',
@@ -165,7 +171,8 @@ export const searchSettings = (
     !!key && translate(key).toLowerCase().includes(q);
   const customTargets = [...CUSTOM_TARGETS, ...supplementalTargets];
 
-  return tabs.flatMap((tab, tabIndex) => {
+  return tabs.flatMap((tab) => {
+    const { tabIndex } = tab;
     const isTabMatch = has(tab.labelKey);
     const sectionTargets = tab.sections.flatMap((section) => {
       const matchedFields = _allFields(section.items).filter((field) => {
@@ -178,25 +185,38 @@ export const searchSettings = (
             .includes(q)
         );
       });
+      const sectionId = getSectionId(section);
       const isMatch = isTabMatch || has(section.title) || has(section.help);
-      if (!isMatch && matchedFields.length === 0) return [];
-      if (!isMatch)
-        return matchedFields.map((field) => ({
+      if (!isMatch) {
+        // A row or button of the section, e.g. "Browse backups"
+        const matchedActions = (section.actions ?? [])
+          .filter((action) => has(action.label))
+          .map((action) => ({
+            labelKey: action.label,
+            tabLabelKey: tab.labelKey,
+            tabIndex,
+            scrollSelector: '.section-' + sectionId,
+            sectionKey: sectionId,
+            matchedLabelKey: section.title,
+          }));
+        const fieldTargets = matchedFields.map((field) => ({
           labelKey: (field.props ?? field.templateOptions)?.label ?? section.title,
           tabLabelKey: tab.labelKey,
           tabIndex,
-          scrollSelector: '.section-' + section.key,
-          sectionKey: section.key,
+          scrollSelector: '.section-' + sectionId,
+          sectionKey: sectionId,
           fieldKey: String(field.key ?? ''),
-          matchedLabelKey: (field.props ?? field.templateOptions)?.label,
+          matchedLabelKey: section.title,
         }));
+        return [...fieldTargets, ...matchedActions];
+      }
       return [
         {
           labelKey: section.title,
           tabLabelKey: tab.labelKey,
           tabIndex,
-          scrollSelector: `.section-${section.key}`,
-          sectionKey: section.key,
+          scrollSelector: `.section-${sectionId}`,
+          sectionKey: sectionId,
           // Only worth showing when the title itself didn't match.
         },
       ];

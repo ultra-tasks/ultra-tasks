@@ -29,11 +29,16 @@ import {
   TaskWidgetConfig,
 } from '../../features/config/global-config.model';
 import {
+  getSectionId,
+  GLOBAL_APPEARANCE_FORM_CONFIG,
+  GLOBAL_DATA_FORM_CONFIG,
+  GLOBAL_DESKTOP_FORM_CONFIG,
+  GLOBAL_FEATURES_FORM_CONFIG,
   GLOBAL_GENERAL_FORM_CONFIG,
-  GLOBAL_IMEX_FORM_CONFIG,
-  GLOBAL_PRODUCTIVITY_FORM_CONFIG,
-  GLOBAL_TIME_TRACKING_FORM_CONFIG,
+  GLOBAL_KEYBOARD_FORM_CONFIG,
+  GLOBAL_NOTIFICATIONS_FORM_CONFIG,
   GLOBAL_TASKS_FORM_CONFIG,
+  GLOBAL_TIME_FORM_CONFIG,
 } from '../../features/config/global-config-form-config.const';
 import {
   ConfigFormConfig,
@@ -71,8 +76,8 @@ import { AccountAttentionBadgeComponent } from '../../features/native-sync/accou
 import { PluginBridgeService } from '../../plugins/plugin-bridge.service';
 import { BuiltInPluginService } from '../../plugins/built-in-plugin.service';
 import {
-  BUILT_IN_FEATURE_GROUPS,
   BUILT_IN_FEATURES,
+  BuiltInFeatureId,
 } from '../../plugins/built-in-features.const';
 import { BuiltInFeaturesComponent } from '../../features/config/built-in-features/built-in-features.component';
 import { createPluginShortcutFormItems } from '../../features/config/form-cfgs/plugin-keyboard-shortcuts';
@@ -109,14 +114,23 @@ import { ASSISTANT_ACCESS_PROJECTS } from '../../ui/formly-assistant-access-sett
 import {
   searchSettings,
   SETTINGS_ASSISTANT_ACCESS_TARGET,
+  SettingsSearchTab,
   SettingsSearchTarget,
 } from '../../features/config/settings-search.util';
 import { ASSISTANT_ACCESS_SETTING_ID } from '../../features/config/settings-form.util';
 import {
   ABOUT_CATEGORY_INDEX,
+  APPEARANCE_CATEGORY_INDEX,
+  DATA_CATEGORY_INDEX,
+  DESKTOP_CATEGORY_INDEX,
+  FEATURES_CATEGORY_INDEX,
+  GENERAL_CATEGORY_INDEX,
   getSettingsCategories,
   KEYBOARD_CATEGORY_INDEX,
+  NOTIFICATIONS_CATEGORY_INDEX,
   SettingsCategory,
+  TASKS_CATEGORY_INDEX,
+  TIME_CATEGORY_INDEX,
 } from './settings-categories.util';
 
 /**
@@ -201,7 +215,15 @@ export class ConfigPageComponent implements OnInit {
   private readonly _updateCheckService = inject(UpdateCheckService);
 
   readonly configService = inject(GlobalConfigService);
-  readonly builtInGroups = BUILT_IN_FEATURE_GROUPS;
+  readonly builtInIds = Object.keys(BUILT_IN_FEATURES) as BuiltInFeatureId[];
+  readonly category = {
+    general: GENERAL_CATEGORY_INDEX,
+    appearance: APPEARANCE_CATEGORY_INDEX,
+    features: FEATURES_CATEGORY_INDEX,
+    notifications: NOTIFICATIONS_CATEGORY_INDEX,
+    account: ACCOUNT_TAB_INDEX,
+    about: ABOUT_CATEGORY_INDEX,
+  } as const;
   readonly syncSettingsService = inject(SyncConfigService);
   readonly taskWidgetSettingsService = inject(TaskWidgetSettingsService);
   readonly focusModeLocalSettingsService = inject(FocusModeLocalSettingsService);
@@ -221,12 +243,11 @@ export class ConfigPageComponent implements OnInit {
   /** Flat, cross-tab search hits in tab order. Empty while not searching. */
   searchResults: SettingsSearchTarget[] = [];
 
-  // @todo - find better names for tabs configs forms
-  // Tab-specific form configurations
-  generalFormCfg: ConfigFormConfig;
-  globalTasksFormCfg: ConfigFormConfig;
-  timeTrackingFormCfg: ConfigFormConfig;
-  globalImexFormCfg: ConfigFormConfig;
+  /** Replaced as a whole when the plugin shortcuts change. */
+  keyboardSections: ConfigFormConfig = GLOBAL_KEYBOARD_FORM_CONFIG;
+  /** Replaced as a whole when the desktop's backup path arrives. */
+  dataSections: ConfigFormConfig;
+  private readonly _timeSections: ConfigFormConfig;
   globalCfg?: GlobalConfigState;
 
   // `providerId === null` ⇒ empty state (sync disabled or no provider chosen).
@@ -300,11 +321,11 @@ export class ConfigPageComponent implements OnInit {
   readonly categories = computed<SettingsCategory[]>(() =>
     getSettingsCategories({
       hasKeyboardSections: this.keyboardSections.length > 0,
+      hasDesktopSections: GLOBAL_DESKTOP_FORM_CONFIG.length > 0,
       isDrillDown: this.isDrillDown(),
       isTouchPrimary: this.isTouchPrimary,
     }),
   );
-  readonly aboutCategoryIndex = ABOUT_CATEGORY_INDEX;
   readonly changelogUrl = CHANGELOG_URL;
   readonly privacyPolicyUrl = PRIVACY_POLICY_URL;
   readonly feedbackUrl = FEEDBACK_URL;
@@ -328,6 +349,7 @@ export class ConfigPageComponent implements OnInit {
     {
       path: '/integrations',
       label: T.F.INTEGRATIONS.TITLE,
+      searchHint: T.PS.REGROUP.FIND_INTEGRATIONS,
       icon: 'hub',
       isPhoneOnly: false,
       hasAccountAttention: false,
@@ -335,6 +357,7 @@ export class ConfigPageComponent implements OnInit {
     {
       path: '/plugins',
       label: T.PLUGINS.MARKETPLACE,
+      searchHint: T.PS.REGROUP.FIND_MARKETPLACE,
       icon: 'storefront',
       isPhoneOnly: false,
       hasAccountAttention: false,
@@ -342,6 +365,7 @@ export class ConfigPageComponent implements OnInit {
     {
       path: '/account',
       label: T.PS.REFINEMENT.ACCOUNT,
+      searchHint: T.PS.REGROUP.FIND_ACCOUNT,
       icon: 'account_circle',
       isPhoneOnly: true,
       // A small "!" while sync needs the user, so the way to Account is marked on a phone too.
@@ -367,12 +391,33 @@ export class ConfigPageComponent implements OnInit {
     };
   }
 
-  get generalSections(): ConfigFormConfig {
-    return this.generalFormCfg.filter((section) => section.key !== 'keyboard');
+  /** The form sections of a category; the template adds what is not a form. */
+  sectionsOf(categoryIndex: number): ConfigFormConfig {
+    switch (categoryIndex) {
+      case GENERAL_CATEGORY_INDEX:
+        return GLOBAL_GENERAL_FORM_CONFIG;
+      case APPEARANCE_CATEGORY_INDEX:
+        return GLOBAL_APPEARANCE_FORM_CONFIG;
+      case FEATURES_CATEGORY_INDEX:
+        return GLOBAL_FEATURES_FORM_CONFIG;
+      case TASKS_CATEGORY_INDEX:
+        return GLOBAL_TASKS_FORM_CONFIG;
+      case TIME_CATEGORY_INDEX:
+        return this._timeSections;
+      case NOTIFICATIONS_CATEGORY_INDEX:
+        return GLOBAL_NOTIFICATIONS_FORM_CONFIG;
+      case KEYBOARD_CATEGORY_INDEX:
+        return this.keyboardSections;
+      case DESKTOP_CATEGORY_INDEX:
+        return GLOBAL_DESKTOP_FORM_CONFIG;
+      case DATA_CATEGORY_INDEX:
+        return this.dataSections;
+      default:
+        return [];
+    }
   }
-  get keyboardSections(): ConfigFormConfig {
-    return this.generalFormCfg.filter((section) => section.key === 'keyboard');
-  }
+  readonly getSectionId = getSectionId;
+
   mobileCategoryVisible = false;
 
   /** The drill-down shows one category, with its own header, instead of the list. */
@@ -382,6 +427,9 @@ export class ConfigPageComponent implements OnInit {
   /** In the short drill-down the search sits in the window header, on the list only. */
   get isSearchInHeader(): boolean {
     return this.isShortTouch() && !this.isAccount && !this.isCategoryOpen;
+  }
+  get categoryTitle(): string {
+    return this._selectedCategory()?.label ?? '';
   }
   /** The title of the window: the open category inside the drill-down. */
   get headerTitle(): string {
@@ -394,15 +442,32 @@ export class ConfigPageComponent implements OnInit {
   }
 
   constructor() {
-    // Initialize tab-specific form configurations
-    this.generalFormCfg = GLOBAL_GENERAL_FORM_CONFIG.slice();
-    this.timeTrackingFormCfg = [
-      ...GLOBAL_TIME_TRACKING_FORM_CONFIG,
-      ...GLOBAL_PRODUCTIVITY_FORM_CONFIG,
-    ];
+    // The timers' lengths have their own dialogs: link to them, next to the
+    // other focus settings, instead of only from inside a running focus screen.
+    this._timeSections = GLOBAL_TIME_FORM_CONFIG.map((section) =>
+      section.key === 'focusMode'
+        ? {
+            ...section,
+            actions: [
+              {
+                label: T.PS.REGROUP.POMODORO,
+                icon: 'timer',
+                isRow: true,
+                onClick: () => this._openPomodoroSettings(),
+              },
+              {
+                label: T.PS.REGROUP.FLOWTIME,
+                icon: 'timelapse',
+                isRow: true,
+                onClick: () => this._openFlowtimeSettings(),
+              },
+            ],
+          }
+        : section,
+    );
     // "Browse backups" lives on the Import/Export section so every platform
     // (incl. web, which has no automatic backups) can reach the recovery ring.
-    this.globalImexFormCfg = GLOBAL_IMEX_FORM_CONFIG.map((section) =>
+    this.dataSections = GLOBAL_DATA_FORM_CONFIG.map((section) =>
       section.customSection === 'FILE_IMPORT_EXPORT'
         ? {
             ...section,
@@ -421,12 +486,11 @@ export class ConfigPageComponent implements OnInit {
           }
         : section,
     );
-    this.globalTasksFormCfg = GLOBAL_TASKS_FORM_CONFIG.slice();
 
     // NOTE: needs special handling cause of the async stuff
     if (this._isAndroidWebView) {
-      this.globalImexFormCfg = [
-        ...this.globalImexFormCfg,
+      this.dataSections = [
+        ...this.dataSections,
         getAutomaticBackUpFormCfg(
           undefined,
           [
@@ -447,8 +511,8 @@ export class ConfigPageComponent implements OnInit {
       ];
     } else if (IS_ELECTRON) {
       window.ea.getBackupPath().then((backupPath) => {
-        this.globalImexFormCfg = [
-          ...this.globalImexFormCfg,
+        this.dataSections = [
+          ...this.dataSections,
           getAutomaticBackUpFormCfg(backupPath, [
             {
               label: T.GCF.AUTO_BACKUPS.D_LIST.CLEAR_ALL,
@@ -517,38 +581,19 @@ export class ConfigPageComponent implements OnInit {
         }
         if (params['tab'] !== undefined) {
           const tabIndex = parseInt(params['tab'], 10);
-          if (
-            !isNaN(tabIndex) &&
-            tabIndex >= 0 &&
-            tabIndex <= 9 &&
-            (tabIndex !== KEYBOARD_CATEGORY_INDEX || this._isCategoryListed(tabIndex))
-          ) {
-            this.selectedTabIndex = tabIndex === 3 ? 2 : tabIndex;
+          // Links to the former Productivity tab
+          const index = tabIndex === 3 ? TIME_CATEGORY_INDEX : tabIndex;
+          if (index === ACCOUNT_TAB_INDEX || this._isCategoryListed(index)) {
+            this.selectedTabIndex = index;
             this._cd.detectChanges();
           }
         }
         if (params['section'] !== undefined) {
           this.expandedSection = params['section'];
+          const index = this._categoryOfSection(params['section']);
           // A phone has no keyboard category (and the Android app no shortcuts at all).
-          if (this.expandedSection === 'keyboard' && this._isCategoryListed(7)) {
-            this.selectedTabIndex = 7;
-          }
-          if (this.expandedSection === 'sound') this.selectedTabIndex = 8;
-          if (this.expandedSection === 'appearance') this.selectedTabIndex = 6;
-          // Backups, import and export: the first-run Restore and Import land here.
-          if (this.expandedSection === 'data') this.selectedTabIndex = 5;
-          if (
-            this.globalTasksFormCfg.some(
-              (section) => section.key === this.expandedSection,
-            )
-          ) {
-            this.selectedTabIndex = 1;
-          } else if (
-            this.timeTrackingFormCfg.some(
-              (section) => section.key === this.expandedSection,
-            )
-          ) {
-            this.selectedTabIndex = 2;
+          if (index !== undefined && this._isCategoryListed(index)) {
+            this.selectedTabIndex = index;
           }
           this._cd.detectChanges();
           this._revealLinkedSection(params['section']);
@@ -575,18 +620,12 @@ export class ConfigPageComponent implements OnInit {
   }
 
   private _updateKeyboardFormWithPluginShortcuts(shortcuts: PluginShortcutCfg[]): void {
-    // @todo - make separate core shortcuts and plugins shortcuts settings
-    // Find keyboard form section in general tab configuration
-    const keyboardFormIndex = this.generalFormCfg.findIndex(
-      (section) => section.key === 'keyboard',
-    );
+    const [keyboardSection] = this.keyboardSections;
 
     // The Android app has no keyboard section (isHideForAndroidApp): nothing to update.
-    if (keyboardFormIndex === -1) {
+    if (!keyboardSection) {
       return;
     }
-
-    const keyboardSection = this.generalFormCfg[keyboardFormIndex];
 
     // Remove existing plugin shortcuts and header from the form
     const filteredItems = (keyboardSection.items || []).filter((item) => {
@@ -615,18 +654,8 @@ export class ConfigPageComponent implements OnInit {
       Log.log('No plugin shortcuts to add to keyboard form');
     }
 
-    // Create a new keyboard section object to trigger change detection
-    const newKeyboardSection = {
-      ...keyboardSection,
-      items: newItems,
-    };
-
-    // Create a new config array to ensure Angular detects the change
-    this.generalFormCfg = [
-      ...this.generalFormCfg.slice(0, keyboardFormIndex),
-      newKeyboardSection,
-      ...this.generalFormCfg.slice(keyboardFormIndex + 1),
-    ];
+    // New objects, so Angular detects the change
+    this.keyboardSections = [{ ...keyboardSection, items: newItems }];
 
     // Trigger change detection
     this._cd.detectChanges();
@@ -695,70 +724,49 @@ export class ConfigPageComponent implements OnInit {
     // Picking an option makes the autocomplete write the result object back
     // into the model — ignore it, `goToSearchResult` clears the field anyway.
     this.searchQuery = typeof query === 'string' ? query : '';
-    // Tab order must match the `mat-tab-group` — the index is what we navigate to.
     this.searchResults = searchSettings(
-      [
-        { labelKey: T.PS.TABS.GENERAL, sections: this.generalSections },
-        { labelKey: T.PS.REDESIGN.TASKS, sections: this.globalTasksFormCfg },
-        { labelKey: T.PS.REDESIGN.TIME, sections: this.timeTrackingFormCfg },
-        {
-          labelKey: T.PS.TABS.PRODUCTIVITY,
-          sections: [],
-        },
-        { labelKey: T.PS.TABS.PLUGINS, sections: [] },
-        { labelKey: T.PS.REFINEMENT.DATA, sections: this.globalImexFormCfg },
-        { labelKey: T.PS.REFINEMENT.APPEARANCE, sections: [] },
-        {
-          labelKey: T.PS.REFINEMENT.KEYBOARD,
-          // No hits in a category the window does not list.
-          sections: this._isCategoryListed(KEYBOARD_CATEGORY_INDEX)
-            ? this.keyboardSections
-            : [],
-        },
-        { labelKey: T.PS.REFINEMENT.SOUND, sections: [] },
-      ],
+      this.categories().map(
+        ({ index, label }): SettingsSearchTab => ({
+          tabIndex: index,
+          labelKey: label,
+          sections: this.sectionsOf(index),
+        }),
+      ),
       this.searchQuery,
       (key) => this._translateService.instant(key),
-      this._builtInSearchTargets(),
+      [...this._builtInSearchTargets(), ...this._windowSearchTargets()],
     );
   }
 
+  /** The rows that leave Settings, so "sync" or "plugins" is not a dead end. */
+  private _windowSearchTargets(): SettingsSearchTarget[] {
+    return this.windowLinks
+      .filter((link) => IS_SYNC_AVAILABLE || link.path !== '/account')
+      .map((link) => ({
+        labelKey: link.label,
+        descriptionKey: link.searchHint,
+        tabLabelKey: link.searchHint,
+        tabIndex: GENERAL_CATEGORY_INDEX,
+        scrollSelector: '',
+        route: link.path,
+      }));
+  }
+
   private _builtInSearchTargets(): SettingsSearchTarget[] {
-    const groups = this.builtInGroups;
-    const tabs = [
-      {
-        index: 1,
-        labelKey: T.PS.REDESIGN.TASKS,
-        ids: [
-          ...groups.capture,
-          ...groups.views,
-          ...groups.reminders,
-          ...groups.taskOptions,
-        ],
-      },
-      {
-        index: 2,
-        labelKey: T.PS.REDESIGN.TIME,
-        ids: [...groups.tracking, ...groups.timeOptions],
-      },
-      { index: 5, labelKey: T.PS.REFINEMENT.DATA, ids: groups.files },
-    ];
     const states = this._builtInPlugins.states();
-    return tabs.flatMap(({ index, labelKey, ids }) =>
-      ids
-        .filter(
-          (id) =>
-            states.has(id) &&
-            (this._builtInPlugins.supports(id) || states.get(id)?.isEnabled),
-        )
-        .map((id) => ({
-          labelKey: BUILT_IN_FEATURES[id].label,
-          descriptionKey: BUILT_IN_FEATURES[id].description,
-          tabLabelKey: labelKey,
-          tabIndex: index,
-          scrollSelector: `[data-plugin-id="${id}"]`,
-        })),
-    );
+    return this.builtInIds
+      .filter(
+        (id) =>
+          states.has(id) &&
+          (this._builtInPlugins.supports(id) || states.get(id)?.isEnabled),
+      )
+      .map((id) => ({
+        labelKey: BUILT_IN_FEATURES[id].label,
+        descriptionKey: BUILT_IN_FEATURES[id].description,
+        tabLabelKey: T.PS.REGROUP.FEATURES,
+        tabIndex: FEATURES_CATEGORY_INDEX,
+        scrollSelector: `[data-plugin-id="${id}"]`,
+      }));
   }
 
   selectCategory(index: number): void {
@@ -831,6 +839,36 @@ export class ConfigPageComponent implements OnInit {
     );
   }
 
+  /** Links name a section, so they keep working when it moves to another category. */
+  private _categoryOfSection(sectionId: string): number | undefined {
+    switch (sectionId) {
+      case 'appearance':
+        return APPEARANCE_CATEGORY_INDEX;
+      case 'sound':
+        return NOTIFICATIONS_CATEGORY_INDEX;
+      // Backups, import and export: the first-run Restore and Import land here.
+      case 'data':
+        return DATA_CATEGORY_INDEX;
+    }
+    return this.categories().find((category) =>
+      this.sectionsOf(category.index).some(
+        (section) => getSectionId(section) === sectionId,
+      ),
+    )?.index;
+  }
+
+  private async _openPomodoroSettings(): Promise<void> {
+    const { DialogPomodoroSettingsComponent } =
+      await import('../../features/focus-mode/dialog-pomodoro-settings/dialog-pomodoro-settings.component');
+    this._matDialog.open(DialogPomodoroSettingsComponent, { restoreFocus: true });
+  }
+
+  private async _openFlowtimeSettings(): Promise<void> {
+    const { DialogFlowtimeSettingsComponent } =
+      await import('../../features/focus-mode/dialog-flowtime-settings/dialog-flowtime-settings.component');
+    this._matDialog.open(DialogFlowtimeSettingsComponent, { restoreFocus: true });
+  }
+
   private _isCategoryListed(index: number): boolean {
     return this.categories().some((category) => category.index === index);
   }
@@ -864,6 +902,10 @@ export class ConfigPageComponent implements OnInit {
   /** Jumps to a hit: right tab, section expanded, scrolled into view. */
   goToSearchResult(target: SettingsSearchTarget): void {
     this.onSearchChange('');
+    if (target.route) {
+      this.openWindow(target.route);
+      return;
+    }
     this.expandedField = '';
     this._cd.detectChanges();
     this.selectedTabIndex = target.tabIndex;
@@ -910,7 +952,7 @@ export class ConfigPageComponent implements OnInit {
   /** Shared `[isExpanded]` check for the `config-section` repeated across every tab. */
   isSectionExpanded(section: GenericConfigFormSection): boolean {
     return (
-      section.key === this.expandedSection ||
+      getSectionId(section) === this.expandedSection ||
       section.customSection === this.expandedSection ||
       (section.key === OPEN_BY_DEFAULT_SECTION_KEY && !this._isDefaultSectionCollapsed)
     );

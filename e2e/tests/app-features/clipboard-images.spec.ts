@@ -3,18 +3,17 @@ import { test, expect } from '../../fixtures/test.fixture';
 test.describe('Clipboard Images Settings', () => {
   test('should show IndexedDB manager button in web but not in config', async ({
     page,
-    settingsPage,
   }) => {
     test.setTimeout(30000);
 
     // Navigate to settings
-    await settingsPage.navigateToSettings();
+    await page.goto('/#/config?section=clipboardImages');
 
     // Wait for settings page to load
     await page.waitForLoadState('networkidle');
 
     // The settings window lays its sections out open; Clipboard images is a
-    // section with a heading on the General tab, not a collapsible.
+    // section with a heading under Import & export, not a collapsible.
     const section = page.locator('.section-clipboardImages');
     const sectionHeading = section
       .locator('.settings-section-heading h3')
@@ -36,11 +35,11 @@ test.describe('Clipboard Images Settings', () => {
     await expect(section.locator('.image-path-section')).toHaveCount(0);
   });
 
-  test('should open clipboard images manager dialog', async ({ page, settingsPage }) => {
+  test('should open clipboard images manager dialog', async ({ page }) => {
     test.setTimeout(30000);
 
     // Navigate to settings
-    await settingsPage.navigateToSettings();
+    await page.goto('/#/config?section=clipboardImages');
     await page.waitForLoadState('networkidle');
 
     // Find the clipboard images section (a heading, not a collapsible)
