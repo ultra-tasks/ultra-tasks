@@ -43,6 +43,7 @@ import {
   CSS_VAR_KEYBOARD_OVERLAY_OFFSET,
   CSS_VAR_VISUAL_VIEWPORT_HEIGHT,
 } from './keyboard-css-vars.const';
+import { getScrollBehavior } from '../../util/prefers-reduced-motion';
 
 /**
  * iOS keyboard geometry → layout, for the Capacitor iOS build.
@@ -439,7 +440,7 @@ export class IosKeyboardService {
       if (scrollable.scrollIntoViewIfNeeded) {
         scrollable.scrollIntoViewIfNeeded(true);
       } else {
-        activeEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        activeEl.scrollIntoView({ behavior: getScrollBehavior(), block: 'center' });
       }
     }
   }

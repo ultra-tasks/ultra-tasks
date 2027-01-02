@@ -193,7 +193,7 @@ export class PlannerCalendarNavComponent {
     // unbounded and render full-size rows rather than guess at a clamp.
     if (!container) return;
     // offsetTop/clientHeight rather than getBoundingClientRect: the route enter
-    // animation (warpRoute) starts this view at scale(1.2), and a rect read
+    // animation (settlePage) starts this view offset, and a rect read
     // while that is in flight is 20% too generous. Measured 227px of room where
     // there were 178, which is a whole extra row.
     const topWithinContainer = this._layoutTop(el) - this._layoutTop(container);

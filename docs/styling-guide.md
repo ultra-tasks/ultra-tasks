@@ -403,7 +403,7 @@ behind them is blurred.
 - **Tracked task:** below 600px the tracked-task pill is a one-line chip (`.is-phone-chip`, at most 60% wide, a 40px tap target that opens the task). It hangs under the header band at the end of the row, so the glass stays 56px, and it can cover the first row at the right edge.
 - **Today:** the time summary row appears only when time has been worked or tasks are planned for today, never for overdue tasks' estimates alone. On a phone the remaining estimate ends in "left" (the long label is hidden there) and the worked-today figure is left out while it is 0.
 - **Add task row:** below 600px each list's inline "Add task" row (`add-task-inline.pin-above-nav`) is `position: sticky` above the nav (`bottom: var(--s)`, `z-index: var(--z-pinned-add-row)`) while its natural place at the end of a long list is off screen; on screen it sits in the list as usual, so a short list is unchanged. It gets a card surface (`--card-bg`, `--elev-1`) only while pinned (`@container scroll-state(stuck: bottom)`; a browser without scroll-state queries keeps the surface on). With sections, each section pins its own row only while that section is at the bottom of the screen. It is the existing row made reachable, not a second capture control.
-- **Route changes:** the page transition is skipped on a phone and whenever the list being left or entered has more than 40 rows (`ROUTE_ANIMATION_MAX_ROWS`). It is a `skip` parameter of the `warpRoute` state binding, not `[@.disabled]`, so animations inside the page and the daily-summary warp keep running; a small list on desktop still animates.
+- **Route changes:** the same short fade and rise as on a larger screen, whatever the length of the list (`settlePage`). Only the new page is in the DOM and only its container moves, on the compositor, so a long list costs no extra layout.
 - Both insets are 0 from 600px up, so the same rules are inert on desktop.
 - The header's banner row stays inside the header, so a banner covers the first rows while it is shown.
 
@@ -774,23 +774,36 @@ input, use a class instead (see `highlight-searched-task`).
 
 ## Transitions & Animations
 
-Motion is quick and settles softly: an element decelerates into place like a
-physical object, and leaves without a hard cut-off. Durations are about 15% under
-the Material defaults. The CSS tokens in `_css-variables.scss` and the Angular
+Motion answers one question: where did this come from, or where did it go? It
+starts at full speed, so the app answers a click within a frame or two, and only
+its end is soft. The CSS tokens in `_css-variables.scss` and the Angular
 constants in `src/app/ui/animations/animation.const.ts` mirror each other; change
 both together.
+
+**Three levels.** The larger the change, the more motion it gets. Nothing else
+moves at the same time.
+
+| Level    | What                                                   | Motion                                                                                           |
+| -------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
+| Feedback | Hover, press, selection, a check being drawn           | Colour or opacity, `--transition-duration-xs` / `-s`. Never size, weight or position             |
+| Content  | A row, a section, a page, the task in the detail panel | In: fade, plus opening its height (rows) or rising 8px (pages, panels), `-m`. Out: 130ms         |
+| Surface  | Menu, dialog, bottom sheet, phone drawer, focus mode   | Comes from the edge or point it belongs to. Large ones take `-l` on the enter curve. Out: faster |
 
 | Type       | Variables                                                                                                                                   |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | Shorthands | `--transition-fast`, `--transition-standard`, `--transition-enter`, `--transition-leave`                                                    |
 | Durations  | `--transition-duration-xs` (80ms), `-s` (130ms), `-m` (190ms), `-l` (320ms)                                                                 |
-| Additional | `--transition-duration-enter` (190ms), `--transition-duration-leave` (165ms), `--page-transition-duration` (190ms)                          |
+| Additional | `--transition-duration-enter` (190ms), `--transition-duration-leave` (130ms), `--page-transition-duration` (190ms)                          |
 | Timing     | `--ani-standard-timing` (.25, .8, .25, 1), `--ani-enter-timing` (.16, 1, .3, 1), `--ani-leave-timing` (.4, 0, .9, .5), `--ani-sharp-timing` |
 
+- **The shorthands already contain `all`.** `transition: opacity var(--transition-standard)` names two properties, so the browser drops the whole line and nothing animates. Write `opacity var(--transition-duration-m) var(--ani-standard-timing)`, or the shorthand followed by `transition-property`. `npm run lint:css-vars` finds these.
+- **The old content never lingers under the new.** A page, a project and the task in the detail panel are swapped in one frame and only the new one moves (`settlePage`, `SETTLE_IN_ANI`). Two fading pages on top of each other are unreadable, and both are in the DOM.
+- **No zoom for content.** Scaling a page or a row redraws its text on every frame. Scale is for surfaces (dialogs, menus, focus mode) and small icons.
+- **Lists move as one.** No stagger: it makes the wait grow with the list.
+- **State that is merely shown does not animate.** Use a transition (runs on a change), not a keyframe animation (runs on every render): a done task's check is drawn when it is ticked, not each time its list opens.
 - When migrating hardcoded durations, pick the nearest bucket; up to ~15% drift is acceptable.
 - Under touch intent (`body.isTouchPrimary`) the `-s` and `-m` durations are shorter.
-- **Ordinary view switches** fade and scale slightly (the new page settles in from 1.04, the old one leaves toward 1.02). The large "warp" is for the daily summary only. A phone, and a switch to or from a list of more than 40 rows, skip the transition ([Phone shell](#phone-shell)).
-- **Reduced motion:** animations are off when the in-app "Disable all animations" setting is on or the OS asks for reduced motion (`isAnimationDisabled`). The app follows the OS setting; it does not override it. New CSS animations need no extra work (`body.isDisableAnimations` zeroes them); JS timers that wait for an animation must use the same flag.
+- **Animations off** when the in-app setting is off or the OS asks for reduced motion (`isAnimationDisabled`). The app follows the OS setting; it does not override it. CSS and Angular animations need no extra work (`body.isDisableAnimations` and `@.disabled` on `<body>`, which covers dialogs and sheets). Everything else has to ask: scrolling with `getScrollBehavior()`, and any timer or script that waits for a motion with `isMotionOff()`. What is left must be the end state at once, without a gap, a pause or an empty frame.
 - Code that waits on a duration (the side nav's width collapse, the header's reveal pin) must be at least as long as the token it waits for; check those constants when you change a duration.
 
 ## Focus Ring

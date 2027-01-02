@@ -332,7 +332,7 @@ describe('PlannerCalendarNavComponent', () => {
       expect(component['_availableForRows']()).toBe(178);
     });
 
-    // The route enter animation (warpRoute) starts the view at scale(1.2) and
+    // The route enter animation (once a scale of 1.2) runs on the view and
     // the first measurement lands while it is in flight. Read through
     // getBoundingClientRect that reported 227px of room where there were 178 —
     // a whole extra row, and the handle ended up below the route content.

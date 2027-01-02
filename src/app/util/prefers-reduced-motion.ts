@@ -1,4 +1,5 @@
 import { Signal, signal } from '@angular/core';
+import { BodyClass } from '../app.constants';
 
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 
@@ -25,3 +26,15 @@ export const isAnimationDisabled = (
   misc: { isDisableAnimations?: boolean } | null | undefined,
   prefersReducedMotion: Signal<boolean> = PREFERS_REDUCED_MOTION,
 ): boolean => !!misc?.isDisableAnimations || prefersReducedMotion();
+
+/**
+ * The same answer for code without injection (gesture handlers, scrolling), read
+ * at the moment of the motion. The body class carries both settings.
+ */
+export const isMotionOff = (): boolean =>
+  document.body.classList.contains(BodyClass.isDisableAnimations) ||
+  !!globalThis.matchMedia?.(REDUCED_MOTION_QUERY)?.matches;
+
+/** `behavior` for `scrollTo()` and `scrollIntoView()`: glides only when motion is on. */
+export const getScrollBehavior = (): ScrollBehavior =>
+  isMotionOff() ? 'auto' : 'smooth';

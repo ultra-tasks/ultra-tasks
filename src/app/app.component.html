@@ -78,10 +78,10 @@
 
         <div
           #routeWrapper
-          [@warpRoute]="{ value: getPage(o), params: { skip: isSkipRouteAnimation() } }"
+          [@.disabled]="isPageSettling()"
           class="route-wrapper"
         >
-          <router-outlet #o="outlet"></router-outlet>
+          <router-outlet (activate)="settlePage()"></router-outlet>
         </div>
       </right-panel>
       <global-progress-bar></global-progress-bar>

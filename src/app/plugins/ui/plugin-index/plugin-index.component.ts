@@ -14,7 +14,8 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { firstValueFrom, Subscription } from 'rxjs';
 import { DataInitStateService } from '../../../core/data-init/data-init-state.service';
-import { trigger, transition, style, animate } from '@angular/animations';
+import { transition, trigger } from '@angular/animations';
+import { SETTLE_IN_ANI } from '../../../ui/animations/settle.ani';
 import { PluginService } from '../../plugin.service';
 import { PluginBridgeService } from '../../plugin-bridge.service';
 import { PluginCleanupService } from '../../plugin-cleanup.service';
@@ -58,18 +59,7 @@ import {
     MatCardTitle,
     TranslatePipe,
   ],
-  animations: [
-    trigger('pluginSwitch', [
-      transition(':enter', [
-        style({ opacity: 0, transform: 'translateX(20px)' }),
-        animate('300ms ease-in-out', style({ opacity: 1, transform: 'translateX(0)' })),
-      ]),
-      transition('* => *', [
-        style({ opacity: 0, transform: 'translateX(-20px)' }),
-        animate('300ms ease-in-out', style({ opacity: 1, transform: 'translateX(0)' })),
-      ]),
-    ]),
-  ],
+  animations: [trigger('pluginSwitch', [transition('* => *', SETTLE_IN_ANI)])],
 })
 export class PluginIndexComponent implements OnInit, OnDestroy {
   @ViewChild('iframe', { static: false }) iframeRef?: ElementRef<HTMLIFrameElement>;

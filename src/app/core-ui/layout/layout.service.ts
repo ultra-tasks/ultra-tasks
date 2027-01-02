@@ -23,7 +23,7 @@ import {
 import { map } from 'rxjs/operators';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { PREFERS_REDUCED_MOTION } from '../../util/prefers-reduced-motion';
+import { getScrollBehavior } from '../../util/prefers-reduced-motion';
 import { isInputElement } from '../../util/dom-element';
 
 // Mirror $layout-xs and $layout-sm in styles/mixins/_media-queries.scss: `mq(xs, max)`
@@ -281,7 +281,7 @@ export class LayoutService {
     if (!page) {
       return;
     }
-    const behavior: ScrollBehavior = PREFERS_REDUCED_MOTION() ? 'auto' : 'smooth';
+    const behavior = getScrollBehavior();
     const scrollUp = (el: Element, depthLeft: number): void => {
       if (el.scrollTop > 0) {
         el.scrollTo({ top: 0, behavior });

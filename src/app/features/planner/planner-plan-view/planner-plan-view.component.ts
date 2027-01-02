@@ -25,6 +25,7 @@ import {
 import { PlannerDayOverdueComponent } from '../planner-day-overdue/planner-day-overdue.component';
 import { MatProgressSpinner } from '@angular/material/progress-spinner';
 import { filterTasksByProject, ProjectScope } from '../../project/filter-by-project.util';
+import { getScrollBehavior } from '../../../util/prefers-reduced-motion';
 
 @Component({
   selector: 'planner-plan-view',
@@ -123,7 +124,7 @@ export class PlannerPlanViewComponent {
   }
 
   private _scrollToElement(host: HTMLElement, el: HTMLElement): void {
-    host.scrollTo({ top: el.offsetTop - host.offsetTop, behavior: 'smooth' });
+    host.scrollTo({ top: el.offsetTop - host.offsetTop, behavior: getScrollBehavior() });
     this._waitForScrollEnd();
   }
 

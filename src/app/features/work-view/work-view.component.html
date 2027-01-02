@@ -1,9 +1,9 @@
-@if (!(workContextService.isContextChangingWithDelay$ | async)) {
+<!-- Keyed by context, so switching the list swaps the whole view in one frame. -->
+@for (contextId of [activeContextId()]; track contextId) {
   <div
     #containerEl
     class="wrapper"
     cdkDropListGroup
-    @projectChange
   >
     <div
       #splitTopEl

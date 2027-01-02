@@ -57,7 +57,7 @@ main {
   right: calc(var(--s) + var(--safe-area-right));
   z-index: var(--z-focus-mode-close-btn);
   @include mousePrimaryDevice {
-    transition: opacity var(--transition-leave);
+    transition: opacity var(--transition-duration-leave) var(--ani-leave-timing);
     //visibility: hidden;
     opacity: 0;
 
@@ -67,7 +67,7 @@ main {
   }
 
   :host:hover & {
-    transition: opacity var(--transition-enter);
+    transition: opacity var(--transition-duration-enter) var(--ani-enter-timing);
     //visibility: visible;
     opacity: 1;
   }

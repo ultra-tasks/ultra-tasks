@@ -1,3 +1,5 @@
+import { isMotionOff } from '../../../util/prefers-reduced-motion';
+
 /** Height of one week row where there is room for six of them. */
 export const ROW_HEIGHT = 40;
 // 6, not 5: the expanded grid anchors to the week containing the 1st, and a
@@ -66,9 +68,6 @@ export class CalendarGestureHandler {
   private _dragActiveIdx = 0;
   /** Sampled once per drag: reading it per touchmove interleaves layout reads with writes. */
   private _dragExpandedHeight = ROW_HEIGHT * WEEKS_SHOWN;
-  private _prefersReducedMotion =
-    typeof window !== 'undefined' &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   constructor(
     private _el: HTMLElement,
@@ -234,7 +233,7 @@ export class CalendarGestureHandler {
   }
 
   private _animDuration(base: number): number {
-    return this._prefersReducedMotion ? 0 : base;
+    return isMotionOff() ? 0 : base;
   }
 
   private _onTouchStart = (e: TouchEvent): void => {

@@ -12,10 +12,13 @@ import {
   inject,
   NgZone,
   OnDestroy,
+  RendererFactory2,
   signal,
+  untracked,
   ViewChild,
+  ViewEncapsulation,
 } from '@angular/core';
-import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { ShortcutService } from './core-ui/shortcut/shortcut.service';
 import { GlobalConfigService } from './features/config/global-config.service';
 import { TaskWidgetSettingsService } from './features/config/task-widget-settings.service';
@@ -26,7 +29,7 @@ import { IS_MAC } from './util/is-mac';
 import { handleHomeEndInTextField } from './util/handle-home-end-in-text-field';
 import { handleMenuItemHotkey } from './util/handle-menu-item-hotkey';
 import { expandAnimation } from './ui/animations/expand.ani';
-import { warpRouteAnimation } from './ui/animations/warp-route';
+import { PAGE_SETTLE_MS, settlePage } from './ui/animations/page-settle';
 import { firstValueFrom, Subscription } from 'rxjs';
 import { fadeAnimation } from './ui/animations/fade.ani';
 import { BannerService } from './core/banner/banner.service';
@@ -40,8 +43,8 @@ import { GlassBackdropComponent } from './core/theme/glass-backdrop/glass-backdr
 import { LanguageService } from './core/language/language.service';
 import { WorkContextService } from './features/work-context/work-context.service';
 import { SyncTriggerService } from './imex/sync/sync-trigger.service';
-import { ActivatedRoute, NavigationStart, Router, RouterOutlet } from '@angular/router';
-import { distinctUntilChanged, filter, first, map, take } from 'rxjs/operators';
+import { ActivatedRoute, Router, RouterOutlet } from '@angular/router';
+import { first, take } from 'rxjs/operators';
 
 import { recordSearchNavDebug } from './util/search-nav-debug';
 import { warpAnimation, warpInAnimation } from './ui/animations/warp.ani';
@@ -107,8 +110,6 @@ import { isAnimationDisabled } from './util/prefers-reduced-motion';
 import { DIALOG_AUTO_FOCUS_TYPING } from './util/dialog-auto-focus';
 
 const ENTRANCE_ANIMATION_DURATION = 1500;
-// A route switch that involves a list of more rows than this goes without its animation.
-const ROUTE_ANIMATION_MAX_ROWS = 40;
 
 interface BeforeInstallPromptEvent extends Event {
   prompt(): Promise<void>;
@@ -119,13 +120,7 @@ interface BeforeInstallPromptEvent extends Event {
   selector: 'app-root',
   templateUrl: './app.component.html',
   styleUrls: ['./app.component.scss'],
-  animations: [
-    expandAnimation,
-    warpRouteAnimation,
-    fadeAnimation,
-    warpAnimation,
-    warpInAnimation,
-  ],
+  animations: [expandAnimation, fadeAnimation, warpAnimation, warpInAnimation],
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     AddTaskBarComponent,
@@ -210,28 +205,6 @@ export class AppComponent implements OnDestroy, AfterViewInit {
   readonly layoutService = inject(LayoutService);
   readonly globalThemeService = inject(GlobalThemeService);
   readonly _store = inject(Store);
-
-  // Rows of the active list (a project, a tag, Today): what the page entering renders,
-  // and, as of the start of a navigation, what the page leaving still holds.
-  private readonly _activeListRows = toSignal(
-    this.workContextService.activeWorkContext$.pipe(
-      map((context) => context.taskIds.length),
-      distinctUntilChanged(),
-    ),
-    { initialValue: 0 },
-  );
-  private readonly _leavingListRows = signal(0);
-
-  /**
-   * No route animation on a phone, and none when a big list is on either side of the
-   * switch (state binding in app.component.html; see `warpRouteAnimation`).
-   */
-  readonly isSkipRouteAnimation = computed(
-    () =>
-      this.layoutService.isXs() ||
-      Math.max(this._leavingListRows(), this._activeListRows()) >
-        ROUTE_ANIMATION_MAX_ROWS,
-  );
   private _sectionService = inject(SectionService);
   private _browserTitleService = inject(BrowserTitleService);
   private _hasShownLegacyFileBgSnack = false;
@@ -247,14 +220,6 @@ export class AppComponent implements OnDestroy, AfterViewInit {
   @HostBinding('class.isWorkViewScrolled') get isWorkViewScrolledClass(): boolean {
     return this.layoutService.isWorkViewScrolled();
   }
-
-  @HostBinding('@.disabled') get isDisableAnimations(): boolean {
-    return this._isDisableAnimations();
-  }
-
-  private _isDisableAnimations = computed(() =>
-    isAnimationDisabled(this._globalConfigService.misc()),
-  );
 
   // Experimental: vertical action strip on the right edge instead of the
   // horizontal top header. Switches the DOM layout live (see template).
@@ -280,6 +245,9 @@ export class AppComponent implements OnDestroy, AfterViewInit {
     { initialValue: null },
   );
 
+  readonly isPageSettling = signal(false);
+  private _pageSettleTimeout?: number;
+
   readonly resolvedBgImage = signal<string | null>(null);
 
   private _subs: Subscription = new Subscription();
@@ -304,6 +272,30 @@ export class AppComponent implements OnDestroy, AfterViewInit {
       }, ENTRANCE_ANIMATION_DURATION);
     }
 
+    // On <body>, not on this component: dialogs, menus and sheets are rendered
+    // next to it, and their contents kept animating with animations off. The empty
+    // animation list makes the async renderer load the engine that reads the flag.
+    const renderer = inject(RendererFactory2).createRenderer(null, {
+      id: 'app-animation-switch',
+      encapsulation: ViewEncapsulation.None,
+      styles: [],
+      data: { animation: [] },
+    });
+    effect(() => {
+      renderer.setProperty(
+        document.body,
+        '@.disabled',
+        isAnimationDisabled(this._globalConfigService.misc()),
+      );
+    });
+
+    // Another project or tag on the same page: the router keeps the component, so
+    // there is no `activate`.
+    effect(() => {
+      if (this._activeWorkContextId()) untracked(() => this.settlePage());
+    });
+    this._destroyRef.onDestroy(() => window.clearTimeout(this._pageSettleTimeout));
+
     // Use effect to react to language RTL changes
     effect(() => {
       const val = this._languageService.isLangRTL();
@@ -322,13 +314,6 @@ export class AppComponent implements OnDestroy, AfterViewInit {
         }
       }),
     );
-
-    this._router.events
-      .pipe(
-        filter((event): event is NavigationStart => event instanceof NavigationStart),
-        takeUntilDestroyed(this._destroyRef),
-      )
-      .subscribe(() => this._leavingListRows.set(this._activeListRows()));
 
     // init theme and body class handlers
     this._globalThemeService.init();
@@ -476,6 +461,26 @@ export class AppComponent implements OnDestroy, AfterViewInit {
         });
       },
       2 * 60 * 1000,
+    );
+  }
+
+  /** The page in the outlet was swapped, or shows another project or tag. */
+  settlePage(): void {
+    const page = this.routeWrapper?.nativeElement.querySelector<HTMLElement>(
+      ':scope > router-outlet + *',
+    );
+    // The first page comes with the app itself.
+    if (!page) {
+      return;
+    }
+    settlePage(page);
+    // Its lists fill up and its sections open while it settles. Without this
+    // each of them would animate on its own on top of that.
+    this.isPageSettling.set(true);
+    window.clearTimeout(this._pageSettleTimeout);
+    this._pageSettleTimeout = window.setTimeout(
+      () => this.isPageSettling.set(false),
+      PAGE_SETTLE_MS,
     );
   }
 

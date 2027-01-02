@@ -54,6 +54,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { FocusButtonComponent } from './focus-button/focus-button.component';
 import { ProjectViewMenuComponent } from './project-view-menu/project-view-menu.component';
 import { wheelDeltaPx } from '../../util/wheel-delta-px';
+import { isMotionOff } from '../../util/prefers-reduced-motion';
 
 /**
  * How long a reveal keeps re-asserting its edge while the row's own box is
@@ -439,15 +440,8 @@ export class MainHeaderComponent implements OnDestroy {
     const left = pending.edge === 'start' ? 0 : towardsEnd * maxScroll;
     el.scrollTo({
       left,
-      behavior: this._prefersReducedMotion() ? 'auto' : behavior,
+      behavior: isMotionOff() ? 'auto' : behavior,
     });
-  }
-
-  private _prefersReducedMotion(): boolean {
-    return (
-      typeof window.matchMedia === 'function' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    );
   }
 
   /**

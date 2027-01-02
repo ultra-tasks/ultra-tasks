@@ -1,5 +1,10 @@
 import { animate, state, style, transition, trigger } from '@angular/animations';
-import { ANI_ENTER_TIMING, ANI_LEAVE_TIMING } from '../../ui/animations/animation.const';
+import {
+  ANI_ENTER_TIMING,
+  ANI_LEAVE_TIMING,
+  ANI_STANDARD_TIMING,
+  ANI_SURFACE_TIMING,
+} from '../../ui/animations/animation.const';
 
 const HIDE_CONTENT_PROP = CSS.supports('content-visibility', 'hidden')
   ? 'contentVisibility'
@@ -29,10 +34,10 @@ export const magicSideNavAnimations = [
         boxShadow: '*',
         [HIDE_CONTENT_PROP]: 'visible',
       }),
-      animate(ANI_ENTER_TIMING, style({ transform: 'translateX(0)', opacity: 1 })),
+      animate(ANI_SURFACE_TIMING, style({ transform: 'translateX(0)', opacity: 1 })),
     ]),
     transition('visible => hidden, visible => void', [
-      animate(ANI_LEAVE_TIMING, style({ transform: 'translateX(100%)' })),
+      animate(ANI_STANDARD_TIMING, style({ transform: 'translateX(100%)' })),
     ]),
   ]),
   trigger('mobileBackdrop', [

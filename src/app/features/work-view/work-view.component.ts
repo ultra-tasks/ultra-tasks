@@ -52,7 +52,6 @@ import {
 import { of } from 'rxjs';
 import { fadeAnimation } from '../../ui/animations/fade.ani';
 import { T } from '../../t.const';
-import { workViewProjectChangeAnimation } from '../../ui/animations/work-view-project-change.ani';
 import { WorkContextService } from '../work-context/work-context.service';
 import { ProjectService } from '../project/project.service';
 import {
@@ -137,12 +136,7 @@ const INITIAL_CUSTOMIZED_UNDONE_TASKS: CustomizedUndoneTasks = { list: [] };
   selector: 'work-view',
   templateUrl: './work-view.component.html',
   styleUrls: ['./work-view.component.scss'],
-  animations: [
-    expandFadeAnimation,
-    expandAnimation,
-    fadeAnimation,
-    workViewProjectChangeAnimation,
-  ],
+  animations: [expandFadeAnimation, expandAnimation, fadeAnimation],
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     CdkDropListGroup,
@@ -487,6 +481,10 @@ export class WorkViewComponent implements OnInit, OnDestroy {
       switchMap(() => zip(from([true, false]), timer(1, 200))),
       map((v) => v[0]),
     );
+  readonly activeContextId = toSignal(this.workContextService.activeWorkContextId$, {
+    initialValue: null,
+  });
+
   splitTopEl$: ReplaySubject<HTMLElement> = new ReplaySubject(1);
 
   // TODO make this work for tag page without backlog

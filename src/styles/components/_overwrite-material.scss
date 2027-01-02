@@ -773,6 +773,33 @@ body .mat-mdc-button-base .mat-icon {
   text-overflow: ellipsis !important;
 }
 
+// OVERLAYS
+// -----------------
+// The dimming follows the surface it belongs to. CDK fades it for 400ms both ways,
+// so the page stayed grey long after a dialog (75ms) had closed.
+.cdk-overlay-backdrop:not(.cdk-overlay-transparent-backdrop) {
+  transition: opacity var(--transition-duration-leave) var(--ani-standard-timing);
+
+  &.cdk-overlay-backdrop-showing {
+    transition: opacity var(--transition-duration-enter) var(--ani-standard-timing);
+  }
+}
+
+// Bottom sheet: in on the long, soft-ending step (ANI_SURFACE_TIMING in
+// animation.const.ts), out at once. Material takes 375ms to close, on a curve that
+// has hardly moved the sheet after the first 100.
+.cdk-overlay-container .mat-bottom-sheet-container-animations-enabled {
+  &.mat-bottom-sheet-container-enter {
+    animation-duration: var(--transition-duration-l);
+    animation-timing-function: var(--ani-enter-timing);
+  }
+
+  &.mat-bottom-sheet-container-exit {
+    animation-duration: var(--transition-duration-enter);
+    animation-timing-function: var(--ani-standard-timing);
+  }
+}
+
 // CDK DRAG
 /* Animate items as they're being sorted. */
 .cdk-drop-list-dragging .cdk-drag {
@@ -982,7 +1009,7 @@ body.isVerticalActionBar .cdk-overlay-pane.mat-mdc-tooltip-panel {
         var(--bottom-nav-extra-offset) + var(--s3)
     ) !important;
     pointer-events: auto;
-    transition: 150ms margin;
+    transition: margin var(--transition-duration-m) var(--ani-standard-timing);
   }
   // A native shell already pads the overlay wrapper by the bottom inset (see
   // `body.isNativeMobile .cdk-global-overlay-wrapper`): counting it again here

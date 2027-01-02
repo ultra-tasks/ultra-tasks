@@ -459,7 +459,7 @@ export class TaskContextMenuInnerComponent implements AfterViewInit, OnDestroy {
           menuPanel.style.opacity = '0';
           void menuPanel.offsetHeight;
           menuPanel.style.transition =
-            'transform 250ms cubic-bezier(0.2, 0, 0, 1), opacity 150ms ease-out';
+            'transform var(--transition-duration-enter) var(--ani-enter-timing), opacity var(--transition-duration-s) ease-out';
           this._touchMenuRafId = requestAnimationFrame(() => {
             menuPanel.style.transform = 'translateY(0)';
             menuPanel.style.opacity = '1';
