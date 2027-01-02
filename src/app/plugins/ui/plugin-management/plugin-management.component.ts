@@ -62,7 +62,12 @@ import {
 } from '../../util/community-plugin.util';
 import { RepoPluginPreview, RepoPluginService } from '../../repo-plugin.service';
 import { MarketplaceCatalogService } from '../../marketplace-catalog.service';
-import { MarketplaceCatalogEntry } from '../../marketplace-catalog.model';
+import {
+  isOfficialEntry,
+  MarketplaceCatalogEntry,
+} from '../../marketplace-catalog.model';
+import { ALL_TASKS_REPORT_SCOPE } from '../../marketplace-report-data.service';
+import { MarketplaceSummaryDialogComponent } from '../marketplace-summary-dialog/marketplace-summary-dialog.component';
 import {
   MarketplaceInstallation,
   MarketplaceInstallationError,
@@ -220,6 +225,7 @@ export class PluginManagementComponent implements OnInit {
   private readonly _initialState = getInitialPluginBrowserState(
     inject(MAT_DIALOG_DATA, { optional: true }),
   );
+  readonly isOfficial = isOfficialEntry;
   readonly view = signal<PluginBrowserView>(this._initialState.view);
   readonly supportsRepoLink = inject(IS_ELECTRON_TOKEN);
   readonly startSubmission = signal(false);
@@ -276,20 +282,12 @@ export class PluginManagementComponent implements OnInit {
   private _discoverScroll = { resultsTop: 0, hostTop: 0 };
   private readonly _fileInput = viewChild<ElementRef<HTMLInputElement>>('fileInput');
   readonly filteredMarketplaceListings = computed(() =>
-    this.supportsRepoLink
-      ? this._marketplaceCatalog
-          .entries()
-          .filter((entry) =>
-            this._matchesSearch(
-              'plugin',
-              entry.name,
-              entry.description,
-              entry.owner,
-              entry.id,
-            ),
-          )
-          .sort((a, b) => a.name.localeCompare(b.name))
-      : [],
+    this._marketplaceCatalog
+      .entries()
+      .filter((entry) =>
+        this._matchesTerms(entry.name, entry.description, entry.owner, entry.id),
+      )
+      .sort((a, b) => a.name.localeCompare(b.name)),
   );
   readonly pageCount = computed(() =>
     Math.max(1, Math.ceil(this.resultCount() / this.pageSize)),
@@ -333,7 +331,6 @@ export class PluginManagementComponent implements OnInit {
   }
 
   openApprovedMarketplaceListing(listing: { id: string; sha256: string }): void {
-    if (!this.supportsRepoLink) return;
     if (this.view() !== 'discover') this.setView('discover');
     if (!this.selectedMarketplaceListing()) {
       this._discoverScroll = {
@@ -364,7 +361,7 @@ export class PluginManagementComponent implements OnInit {
   }
 
   async acceptReviewedRelease(entry: MarketplaceCatalogEntry): Promise<void> {
-    if (!this.supportsRepoLink || this.reviewedBusy()) return;
+    if (this.reviewedBusy()) return;
     const current = this.reviewedInstallations().find(
       (record) => record.entry.id === entry.id,
     );
@@ -410,6 +407,12 @@ export class PluginManagementComponent implements OnInit {
     }
   }
 
+  runReviewedReport({ entry }: MarketplaceInstallation): void {
+    this._dialog.open(MarketplaceSummaryDialogComponent, {
+      data: { scope: ALL_TASKS_REPORT_SCOPE, reportId: entry.id },
+    });
+  }
+
   setReviewedEnabled(
     installation: MarketplaceInstallation,
     change: MatSlideToggleChange,
@@ -451,7 +454,7 @@ export class PluginManagementComponent implements OnInit {
   }
 
   async refreshMarketplaceCatalog(): Promise<void> {
-    if (!this.supportsRepoLink || this.catalogLoading()) return;
+    if (this.catalogLoading()) return;
     this.catalogLoading.set(true);
     try {
       this.catalogFailed.set((await this._marketplaceCatalog.refresh()) === null);
@@ -481,11 +484,15 @@ export class PluginManagementComponent implements OnInit {
   }
 
   private _matchesSearch(category: string, ...values: string[]): boolean {
-    const text = values.join(' ').toLocaleLowerCase();
     return (
       (this.typeFilter() === 'all' || this.typeFilter() === category) &&
-      this._searchTerms().every((term) => text.includes(term))
+      this._matchesTerms(...values)
     );
+  }
+
+  private _matchesTerms(...values: string[]): boolean {
+    const text = values.join(' ').toLocaleLowerCase();
+    return this._searchTerms().every((term) => text.includes(term));
   }
 
   /** Listed entries with a newer release than the installed plugin, by plugin id. */

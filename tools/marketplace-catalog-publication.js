@@ -9,7 +9,7 @@ const {
 } = require('./marketplace-release');
 
 const REF = 'heads/marketplace-catalog';
-const CATALOG_PATH = 'marketplace/catalog.json';
+const CATALOG_PATH = 'marketplace/catalog-v2.json';
 const STATE_PATH = 'marketplace/publication-state.json';
 const RAW_BASE =
   'https://raw.githubusercontent.com/' + REPOSITORY + '/marketplace-catalog/';
@@ -128,7 +128,7 @@ async function readCatalog(github) {
   if (!ref) {
     return {
       commit: null,
-      catalog: { schemaVersion: 1, revision: 0, entries: [], revoked: [] },
+      catalog: { schemaVersion: 2, revision: 0, entries: [], revoked: [] },
       state: { revoked: [], sources: {} },
     };
   }
@@ -139,7 +139,7 @@ async function readCatalog(github) {
     readFile(github, STATE_PATH, commit),
   ]);
   if (
-    catalog?.schemaVersion !== 1 ||
+    catalog?.schemaVersion !== 2 ||
     !Number.isSafeInteger(catalog.revision) ||
     catalog.revision < 1 ||
     !Array.isArray(catalog.entries) ||
@@ -168,7 +168,7 @@ async function commitCatalog(github, parent, mutation, zip, digest) {
       (value) => Buffer.byteLength(value) > MAX_CATALOG_BYTES,
     )
   ) {
-    throw new MarketplaceError('The pilot catalog has reached its supported size.');
+    throw new MarketplaceError('The catalog has reached its supported size.');
   }
   const baseTree = parent
     ? (await github(REPO_API + '/git/commits/' + parent)).tree?.sha

@@ -13,7 +13,10 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
 import { TranslatePipe } from '@ngx-translate/core';
 import { T } from '../../../t.const';
-import { MarketplaceCatalogEntry } from '../../marketplace-catalog.model';
+import {
+  isOfficialEntry,
+  MarketplaceCatalogEntry,
+} from '../../marketplace-catalog.model';
 import { MARKETPLACE_REVIEW_URL } from '../../marketplace-submissions.model';
 
 @Component({
@@ -40,6 +43,7 @@ export class MarketplaceCatalogComponent {
   readonly refresh = output<void>();
 
   readonly T = T;
+  readonly isOfficial = isOfficialEntry;
   readonly L = T.PLUGINS.SUBMISSIONS;
   readonly securityUrl = MARKETPLACE_REVIEW_URL + '/security/policy';
 

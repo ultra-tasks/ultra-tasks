@@ -1,9 +1,5 @@
 import { strToU8, zipSync } from 'fflate';
-import {
-  parseMarketplaceSummaryDefinition,
-  readMarketplaceSummaryPackage,
-  renderMarketplaceSummary,
-} from './marketplace-summary';
+import { readMarketplaceSummaryPackage } from './marketplace-summary';
 
 const MANIFEST_FILE = 'manifest.json';
 const SUMMARY_FILE = 'summary.json';
@@ -15,20 +11,29 @@ const MANIFEST = {
   version: '1.0.0',
   manifestVersion: 1,
   hooks: [],
-  permissions: ['getSelectedTasks'],
+  permissions: [],
   ultraTasks: {
     formatVersion: 1,
     apiVersion: 1,
-    platforms: ['desktop'],
-    publicCapability: 'selected-tasks-summary',
+    publicCapability: 'task-report',
   },
 } as const;
 
 const SUMMARY = {
-  schemaVersion: 1,
+  schemaVersion: 2,
   heading: 'Focus Snapshot',
-  columns: ['title', 'estimate', 'tracked'],
-  includeTotals: true,
+  period: 'all',
+  format: 'markdown',
+  sections: [
+    {
+      title: 'Tasks',
+      tasks: 'all',
+      rows: 'task',
+      columns: ['title', 'estimate', 'tracked'],
+      layout: 'table',
+      totals: true,
+    },
+  ],
 } as const;
 
 const toBytes = (value: unknown): Uint8Array => strToU8(JSON.stringify(value));
@@ -145,85 +150,5 @@ describe('reviewed Marketplace summary packages', () => {
         [MANIFEST_FILE]: toBytes({ ...MANIFEST, iFrame: false }),
       }),
     ).toBeRejectedWithError('Invalid Marketplace summary manifest');
-  });
-
-  it('requires a closed report schema with a distinct title column', () => {
-    for (const definition of [
-      { ...SUMMARY, extra: 'https://example.invalid' },
-      { ...SUMMARY, columns: ['estimate'] },
-      { ...SUMMARY, columns: ['title', 'title'] },
-      { ...SUMMARY, columns: ['title', 'notes'] },
-      { ...SUMMARY, heading: ' leading space' },
-      { ...SUMMARY, includeTotals: 'true' },
-    ]) {
-      expect(() => parseMarketplaceSummaryDefinition(definition)).toThrowError(
-        'Invalid Marketplace summary definition',
-      );
-    }
-  });
-
-  it('renders plain text from only the selected task fields and strips line controls', () => {
-    const definition = parseMarketplaceSummaryDefinition({
-      ...SUMMARY,
-      heading: '<script>sample</script>',
-    });
-    const task = {
-      title: 'First\n<img src=x onerror=alert(1)>',
-      timeEstimate: 30 * 60 * 1000,
-      timeSpent: 123 * 1000,
-      notes: 'private task notes',
-    };
-    const result = renderMarketplaceSummary(definition, [task], {
-      title: 'Title',
-      estimate: 'Planned',
-      tracked: 'Logged',
-      total: 'Sum',
-    });
-    expect(result).toBe(
-      [
-        '<script>sample</script>',
-        '',
-        'Title | Planned | Logged',
-        'First <img src=x onerror=alert(1)> | 30m | 2m 3s',
-        'Sum (1) | 30m | 2m 3s',
-      ].join('\n'),
-    );
-    expect(result).not.toContain('private task notes');
-  });
-
-  it('includes a selected subtask row without double-counting its time in a selected parent', () => {
-    const definition = parseMarketplaceSummaryDefinition(SUMMARY);
-    const result = renderMarketplaceSummary(definition, [
-      { title: 'Parent', timeEstimate: 60000, timeSpent: 30000 },
-      {
-        title: 'Covered child',
-        timeEstimate: 90000,
-        timeSpent: 30000,
-        coveredBySelectedParent: true,
-      },
-      { title: 'Individually selected child', timeEstimate: 60000, timeSpent: 10000 },
-    ]);
-
-    expect(result.split('\n').slice(-4)).toEqual([
-      'Parent | 1m | 30s',
-      'Covered child | 1m 30s | 30s',
-      'Individually selected child | 1m | 10s',
-      'Total (3) | 2m | 40s',
-    ]);
-  });
-
-  it('quotes title cells that contain the column separator or double quotes', () => {
-    const definition = parseMarketplaceSummaryDefinition(SUMMARY);
-    const tasks = [
-      { title: 'Review "draft" | photos', timeEstimate: 60000, timeSpent: 0 },
-    ];
-    const result = renderMarketplaceSummary(definition, tasks);
-
-    expect(result.split('\n')).toContain('"Review ""draft"" | photos" | 1m | -');
-    const titleOnly = renderMarketplaceSummary(
-      { ...definition, columns: ['title'] },
-      tasks,
-    );
-    expect(titleOnly.split('\n')).toContain('Review "draft" | photos');
   });
 });

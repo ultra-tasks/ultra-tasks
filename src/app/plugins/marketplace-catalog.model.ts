@@ -1,4 +1,6 @@
-/** Exact public desktop release listed by the maintainer-controlled catalog. */
+import type { MARKETPLACE_PUBLIC_CAPABILITY } from './marketplace-submissions.model';
+
+/** Exact public release listed by the maintainer-controlled catalog. */
 export interface MarketplaceCatalogEntry {
   readonly id: string;
   readonly name: string;
@@ -12,13 +14,19 @@ export interface MarketplaceCatalogEntry {
   readonly issueNumber: number;
   readonly reviewedAt: string;
   readonly publishedAt: string;
-  readonly capability: 'selected-tasks-summary';
+  readonly capability: typeof MARKETPLACE_PUBLIC_CAPABILITY;
   readonly artifactUrl: string;
 }
 
 export interface MarketplaceCatalog {
-  readonly schemaVersion: 1;
+  readonly schemaVersion: 2;
   readonly revision: number;
   readonly entries: readonly MarketplaceCatalogEntry[];
   readonly revoked?: readonly string[];
 }
+
+/** Ultra Tasks publishes these itself, so nobody independent reviewed them. */
+export const isOfficialEntry = ({
+  owner,
+}: Pick<MarketplaceCatalogEntry, 'owner'>): boolean =>
+  owner.toLowerCase() === 'ultra-tasks';

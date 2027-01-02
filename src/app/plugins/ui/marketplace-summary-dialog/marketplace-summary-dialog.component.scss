@@ -1,31 +1,41 @@
-.summary-content,
-.report-chooser {
+.summary-content {
   display: grid;
   gap: var(--s2);
   min-width: 0;
+
+  container-type: inline-size;
 
   p {
     margin: 0;
   }
 }
 
-.summary-content {
-  container-type: inline-size;
-}
-
-.report-chooser {
-  gap: var(--s);
-}
-
-.report-options {
+.report-options,
+.report-settings {
   display: flex;
+  align-items: center;
   flex-wrap: wrap;
   gap: var(--s);
   min-width: 0;
 }
 
+// The chosen report takes the "selected" role, like other segmented choices.
 .report-option {
   max-inline-size: 100%;
+  min-block-size: var(--ctl-md);
+  padding: var(--s-half) var(--s2);
+  border: 1px solid var(--separator);
+  border-radius: var(--r-md);
+  background: transparent;
+  color: var(--text-color);
+  font: var(--type-body-strong);
+  cursor: pointer;
+
+  &.is-active {
+    border-color: var(--palette-selected);
+    background: var(--palette-selected);
+    color: var(--palette-selected-ink);
+  }
 }
 
 .report-option-name {
@@ -36,16 +46,100 @@
   white-space: nowrap;
 }
 
+.report-output,
+.report-table {
+  display: grid;
+  gap: var(--s2);
+  min-width: 0;
+}
+
 .report-output {
-  margin: 0;
   padding: var(--s2);
   border: 1px solid var(--palette-border);
   border-radius: var(--r-md);
-  background: var(--palette-hover);
-  font: var(--type-body);
-  font-family: var(--font-mono-stack);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.report-table {
+  gap: var(--s-half);
+  overflow-x: auto;
+}
+
+h3,
+h4,
+ul {
+  margin: 0;
+}
+
+h3 {
+  font: var(--type-heading);
+}
+
+h4 {
+  font: var(--type-body-strong);
+}
+
+ul {
+  padding-inline-start: var(--s2);
+}
+
+.meta {
+  color: var(--text-color-muted);
+  font: var(--type-meta);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: var(--s-half) var(--s) var(--s-half) 0;
+  border-block-end: 1px solid var(--palette-border);
+  text-align: start;
+  vertical-align: top;
+}
+
+th {
+  color: var(--text-color-muted);
+  font: var(--type-meta);
+}
+
+tfoot td {
+  border-block-end: 0;
+  font: var(--type-body-strong);
+}
+
+.time {
+  padding-inline-end: 0;
+  text-align: end;
+}
+
+.time,
+.date {
+  white-space: nowrap;
+}
+
+// Four columns fit a phone without scrolling sideways.
+@container (max-width: 400px) {
+  .report-output {
+    padding: var(--s);
+  }
+
+  td,
+  tfoot td {
+    font-size: var(--font-size-sm);
+  }
+
+  td {
+    overflow-wrap: anywhere;
+  }
+
+  .time,
+  .date {
+    overflow-wrap: normal;
+  }
 }
 
 .copy-status {

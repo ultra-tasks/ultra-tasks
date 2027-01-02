@@ -3,7 +3,7 @@ const { execFileSync } = require('node:child_process');
 const { join } = require('node:path');
 
 const REPOSITORY = 'ultra-tasks/ultra-tasks';
-const CAPABILITY = 'selected-tasks-summary';
+const CAPABILITY = 'task-report';
 const MAX_ZIP_BYTES = 10 * 1024 * 1024;
 const MAX_MEMBER_BYTES = 16 * 1024;
 const MAX_RESPONSE_BYTES = 2 * 1024 * 1024;
@@ -20,14 +20,35 @@ const MANIFEST_KEYS = new Set([
   'minSupVersion',
   'type',
 ]);
-const DESKTOP_CAPABILITY_KEYS = new Set([
-  'formatVersion',
-  'apiVersion',
-  'platforms',
-  'publicCapability',
-]);
-const SUMMARY_KEYS = new Set(['schemaVersion', 'heading', 'columns', 'includeTotals']);
-const SUMMARY_COLUMNS = new Set(['title', 'estimate', 'tracked']);
+const CAPABILITY_KEYS = new Set(['formatVersion', 'apiVersion', 'publicCapability']);
+const REPORT_KEYS = ['schemaVersion', 'heading', 'period', 'format', 'sections'];
+const SECTION_KEYS = ['title', 'tasks', 'rows', 'columns', 'layout', 'totals'];
+const PERIODS = [
+  'today',
+  'yesterday',
+  'lastWorkday',
+  'thisWeek',
+  'lastWeek',
+  'thisMonth',
+  'lastMonth',
+  'all',
+];
+const FORMATS = ['markdown', 'csv'];
+const TASK_FILTERS = ['all', 'worked', 'done', 'planned', 'open'];
+const ROWS = ['task', 'day', 'project'];
+const LAYOUTS = ['table', 'list'];
+const COLUMNS = [
+  'date',
+  'title',
+  'project',
+  'tags',
+  'due',
+  'done',
+  'estimate',
+  'tracked',
+];
+const PROJECT_COLUMNS = ['project', 'estimate', 'tracked'];
+const MAX_SECTIONS = 6;
 const GITHUB_API = 'https://api.github.com';
 const GITHUB_DOWNLOAD_ORIGINS = new Set([
   'https://github.com',
@@ -230,45 +251,64 @@ function validateManifest(manifest, submission) {
     !description.trim() ||
     description.trim().length > 500 ||
     !isRecord(config) ||
-    Object.keys(config).some((key) => !DESKTOP_CAPABILITY_KEYS.has(key)) ||
+    Object.keys(config).some((key) => !CAPABILITY_KEYS.has(key)) ||
     config?.formatVersion !== 1 ||
     config?.apiVersion !== 1 ||
     config?.publicCapability !== CAPABILITY ||
-    !Array.isArray(config?.platforms) ||
-    config.platforms.length !== 1 ||
-    config.platforms[0] !== 'desktop' ||
     !Array.isArray(manifest.hooks) ||
     manifest.hooks.length !== 0 ||
     !Array.isArray(manifest.permissions) ||
-    manifest.permissions.length > 1 ||
-    !manifest.permissions.every((permission) => permission === 'getSelectedTasks') ||
+    manifest.permissions.length !== 0 ||
     (manifest.minSupVersion !== undefined &&
       typeof manifest.minSupVersion !== 'string') ||
     (manifest.type !== undefined && manifest.type !== 'standard')
   ) {
-    throw new MarketplaceError(
-      'The manifest does not match the selected-tasks-summary desktop pilot.',
-    );
+    throw new MarketplaceError('The manifest does not match the task-report format.');
   }
   return { name: name.trim(), description: description.trim() };
 }
 
+const hasExactKeys = (data, keys) =>
+  isRecord(data) &&
+  Object.keys(data).length === keys.length &&
+  keys.every((key) => Object.hasOwn(data, key));
+const isReportText = (value) =>
+  typeof value === 'string' && !!value && value === value.trim() && value.length <= 120;
+
+function isReportSection(section) {
+  if (!hasExactKeys(section, SECTION_KEYS)) return false;
+  const { title, tasks, rows, columns, layout, totals } = section;
+  return (
+    isReportText(title) &&
+    TASK_FILTERS.includes(tasks) &&
+    ROWS.includes(rows) &&
+    LAYOUTS.includes(layout) &&
+    typeof totals === 'boolean' &&
+    Array.isArray(columns) &&
+    columns.every((column) => COLUMNS.includes(column)) &&
+    new Set(columns).size === columns.length &&
+    columns.includes(rows === 'project' ? 'project' : 'title') &&
+    (rows !== 'project' || columns.every((column) => PROJECT_COLUMNS.includes(column))) &&
+    (rows === 'day' || !columns.includes('date')) &&
+    (rows !== 'day' || tasks === 'worked')
+  );
+}
+
+/** Keep in step with `parseMarketplaceReportDefinition` in the app. */
 function validateSummary(summary) {
   if (
-    !isRecord(summary) ||
-    Object.keys(summary).some((key) => !SUMMARY_KEYS.has(key)) ||
-    summary.schemaVersion !== 1 ||
-    typeof summary.heading !== 'string' ||
-    summary.heading !== summary.heading.trim() ||
-    !summary.heading ||
-    summary.heading.length > 120 ||
-    !Array.isArray(summary.columns) ||
-    !summary.columns.includes('title') ||
-    !summary.columns.every((column) => SUMMARY_COLUMNS.has(column)) ||
-    new Set(summary.columns).size !== summary.columns.length ||
-    typeof summary.includeTotals !== 'boolean'
+    !hasExactKeys(summary, REPORT_KEYS) ||
+    summary.schemaVersion !== 2 ||
+    !isReportText(summary.heading) ||
+    !PERIODS.includes(summary.period) ||
+    !FORMATS.includes(summary.format) ||
+    !Array.isArray(summary.sections) ||
+    !summary.sections.length ||
+    summary.sections.length > MAX_SECTIONS ||
+    !summary.sections.every(isReportSection) ||
+    (summary.format === 'csv' && summary.sections.length > 1)
   ) {
-    throw new MarketplaceError('summary.json does not match the desktop summary format.');
+    throw new MarketplaceError('summary.json does not match the report format.');
   }
 }
 
@@ -457,5 +497,7 @@ module.exports = {
   parseMarker,
   parseSubmission,
   sha256,
+  validateManifest,
+  validateSummary,
   verifySourceRelease,
 };

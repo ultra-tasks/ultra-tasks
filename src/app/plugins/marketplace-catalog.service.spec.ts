@@ -4,7 +4,7 @@ import {
   MarketplaceCatalogService,
 } from './marketplace-catalog.service';
 
-const CACHE_KEY = 'ultra-marketplace-catalog-v1';
+const CACHE_KEY = 'ultra-marketplace-catalog-v2';
 const SHA256 = 'a'.repeat(64);
 const ENTRY: MarketplaceCatalogEntry = {
   id: 'studio-tools.focus-snapshot',
@@ -19,12 +19,12 @@ const ENTRY: MarketplaceCatalogEntry = {
   issueNumber: 42,
   reviewedAt: '2026-11-18T12:00:00.000Z',
   publishedAt: '2026-11-18T12:00:01.000Z',
-  capability: 'selected-tasks-summary',
+  capability: 'task-report',
   artifactUrl: new URL(`artifacts/${SHA256}.zip`, MARKETPLACE_CATALOG_URL).href,
 };
 
 const index = (revision: number, entries: readonly MarketplaceCatalogEntry[] = [ENTRY]) =>
-  ({ schemaVersion: 1, revision, entries }) as const;
+  ({ schemaVersion: 2, revision, entries }) as const;
 const catalogResponse = (
   revision: number,
   entries?: readonly MarketplaceCatalogEntry[],
@@ -129,7 +129,7 @@ describe('MarketplaceCatalogService', () => {
 
   it('refuses a wrong schema, wrong artifact URL, inconsistent identity, and duplicate rows', async () => {
     const malformedCatalogs = [
-      { ...index(1), schemaVersion: 2 },
+      { ...index(1), schemaVersion: 1 },
       index(1, [{ ...ENTRY, artifactUrl: 'https://example.com/package.zip' }]),
       index(1, [{ ...ENTRY, artifactUrl: ENTRY.artifactUrl + '?query=1' }]),
       index(1, [{ ...ENTRY, owner: 'unrelated' }]),
@@ -138,7 +138,7 @@ describe('MarketplaceCatalogService', () => {
       index(1, [{ ...ENTRY, publishedAt: '2026-11-17T12:00:01.000Z' }]),
       index(1, [ENTRY, ENTRY]),
       index(1, [ENTRY, { ...ENTRY, id: 'studio-tools.other' }]),
-      { ...index(1), entries: [{ ...ENTRY, capability: 'unrestricted' }] },
+      { ...index(1), entries: [{ ...ENTRY, capability: 1 }] },
       { ...index(1), revoked: null },
       { ...index(1), revoked: ['malformed'] },
       { ...index(1), revoked: [SHA256] },
@@ -148,6 +148,12 @@ describe('MarketplaceCatalogService', () => {
       expect(await service.refresh()).toBeNull();
       expect(service.entries()).toEqual([]);
     }
+  });
+
+  it('skips kinds of plugins a later version may add instead of losing the catalog', async () => {
+    const later = { ...ENTRY, id: 'studio-tools.later', capability: 'interactive' };
+    fetchSpy.and.resolveTo(Response.json({ ...index(1), entries: [later, ENTRY] }));
+    expect(await service.refresh()).toEqual([ENTRY]);
   });
 
   it('bounds an untrusted response body without depending on Content-Length', async () => {

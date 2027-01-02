@@ -5,6 +5,8 @@
 - **Verified** — November 18, 2026 against the `0.4.0-beta.1` checkout.
 - **Complete when** — Shipped features have app-native homes, authors can link a release from their own public or private GitHub repo on desktop, and a small public catalog has shipped and exercised review, update, and revocation.
 
+> **Update, 0.6.0 (2027-01-02):** the public format is now data-only reports that run on every platform (desktop, web, mobile), replacing the desktop-only selected-task pilot below. Official plugins may be approved by their own submitter. Interactive public plugins stay out until their isolation is solved. Current behavior: [plugin development guide](../plugin-development.md#get-listed-in-the-app).
+
 ## Recommendation
 
 Make **Integrations** the place to connect accounts and **Marketplace** the place to add software. Treat every feature we ship as part of Ultra Tasks from the user's point of view. Keep the provider modules and adapters that already work. Offer two ways to install extensions from a repository. Authors can link their own builds locally for personal use, and maintainers can approve a specific release for public discovery.

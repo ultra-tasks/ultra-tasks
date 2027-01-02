@@ -16,7 +16,7 @@ const ENTRY: MarketplaceCatalogEntry = {
   issueNumber: 42,
   reviewedAt: '2026-11-18T12:00:00.000Z',
   publishedAt: '2026-11-18T12:00:01.000Z',
-  capability: 'selected-tasks-summary',
+  capability: 'task-report',
   artifactUrl: 'https://example.com/package.zip',
 };
 
@@ -57,6 +57,17 @@ describe('MarketplaceCatalogComponent', () => {
     expect(element.querySelector('details')?.textContent).toContain(ENTRY.commit);
     expect(element.querySelector('details')?.textContent).toContain(ENTRY.sha256);
     expect(element.querySelectorAll('button').length).toBe(1);
+  });
+
+  it('does not call a plugin Ultra Tasks published itself independently reviewed', () => {
+    const official = { ...ENTRY, owner: 'ultra-tasks' };
+    fixture.componentRef.setInput('entries', [official]);
+    fixture.componentRef.setInput('selected', official);
+    fixture.detectChanges();
+    expect(element.querySelector('.reviewed')?.textContent).toContain(
+      'PLUGINS.SUBMISSIONS.OFFICIAL',
+    );
+    expect(element.textContent).toContain('PLUGINS.SUBMISSIONS.CATALOG_OFFICIAL_SCOPE');
   });
 
   it('requests installation of the exact listing only after the user clicks install', () => {

@@ -4,7 +4,7 @@ import type { RepoPluginRelease } from './repo-plugin-release.service';
 export const MARKETPLACE_GITHUB_REPO = 'ultra-tasks/ultra-tasks';
 export const MARKETPLACE_REVIEW_URL = 'https://github.com/' + MARKETPLACE_GITHUB_REPO;
 export const MARKETPLACE_SUBMISSIONS_KEY = 'marketplace-submissions-v1';
-export const MARKETPLACE_PUBLIC_CAPABILITY = 'selected-tasks-summary';
+export const MARKETPLACE_PUBLIC_CAPABILITY = 'task-report';
 
 export type MarketplaceSubmissionPhase =
   | 'awaiting-issue'

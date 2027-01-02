@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 2,
+  "heading": "Task export",
+  "period": "all",
+  "format": "csv",
+  "sections": [
+    {
+      "title": "Tasks",
+      "tasks": "all",
+      "rows": "task",
+      "columns": ["title", "project", "tags", "due", "done", "estimate", "tracked"],
+      "layout": "table",
+      "totals": false
+    }
+  ]
+}

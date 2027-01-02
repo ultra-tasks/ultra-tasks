@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 2,
+  "heading": "Daily standup",
+  "period": "lastWorkday",
+  "format": "markdown",
+  "sections": [
+    {
+      "title": "Done",
+      "tasks": "done",
+      "rows": "task",
+      "columns": ["title", "project"],
+      "layout": "list",
+      "totals": false
+    },
+    {
+      "title": "Worked on",
+      "tasks": "worked",
+      "rows": "task",
+      "columns": ["title", "tracked"],
+      "layout": "list",
+      "totals": false
+    },
+    {
+      "title": "Planned for today",
+      "tasks": "planned",
+      "rows": "task",
+      "columns": ["title", "project"],
+      "layout": "list",
+      "totals": false
+    }
+  ]
+}

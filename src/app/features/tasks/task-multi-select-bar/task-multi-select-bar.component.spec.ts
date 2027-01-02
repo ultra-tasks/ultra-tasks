@@ -18,9 +18,7 @@ import { WorkContextType } from '../../work-context/work-context.model';
 import { DEFAULT_TASK, Task } from '../task.model';
 import { DEFAULT_PROJECT } from '../../project/project.const';
 import { T } from '../../../t.const';
-import { IS_ELECTRON_TOKEN } from '../../../app.constants';
-import { MarketplaceInstallationsService } from '../../../plugins/marketplace-installations.service';
-import { MarketplaceSummaryDialogComponent } from '../../../plugins/ui/marketplace-summary-dialog/marketplace-summary-dialog.component';
+import { MarketplaceReportLauncherService } from '../../../plugins/marketplace-report-launcher.service';
 
 describe('TaskMultiSelectBarComponent', () => {
   let fixture: ComponentFixture<TaskMultiSelectBarComponent>;
@@ -29,18 +27,14 @@ describe('TaskMultiSelectBarComponent', () => {
   let routerEvents$: Subject<unknown>;
   let workContext$: Subject<{ activeId: string; activeType: WorkContextType }>;
   let selectedTasks: ReturnType<typeof signal<Task[]>>;
-  let hasReports: ReturnType<typeof signal<boolean>>;
-  let createReports: jasmine.Spy;
+  let openReports: jasmine.Spy;
   let openDialog: jasmine.Spy;
 
   beforeEach(async () => {
     routerEvents$ = new Subject();
     workContext$ = new Subject();
     selectedTasks = signal<Task[]>([]);
-    hasReports = signal(false);
-    createReports = jasmine
-      .createSpy('createReports')
-      .and.callFake(() => ({ runnable: () => (hasReports() ? [{}] : []) }));
+    openReports = jasmine.createSpy('openReports');
     openDialog = jasmine.createSpy('open');
     await TestBed.configureTestingModule({
       imports: [
@@ -98,10 +92,9 @@ describe('TaskMultiSelectBarComponent', () => {
         },
         { provide: GlobalConfigService, useValue: { cfg: signal(undefined) } },
         { provide: MatDialog, useValue: { open: openDialog, openDialogs: [] } },
-        { provide: IS_ELECTRON_TOKEN, useValue: true },
         {
-          provide: MarketplaceInstallationsService,
-          useFactory: createReports,
+          provide: MarketplaceReportLauncherService,
+          useValue: { hasReports: signal(true), open: openReports },
         },
       ],
     }).compileComponents();
@@ -131,82 +124,13 @@ describe('TaskMultiSelectBarComponent', () => {
     expect(multiSelect.count()).toBe(0);
   });
 
-  it('loads summaries after selecting a task and passes only the three supported fields', async () => {
-    expect(createReports).not.toHaveBeenCalled();
+  it('runs a report on exactly the selected tasks', () => {
     selectedTasks.set([
-      {
-        ...DEFAULT_TASK,
-        id: 'private-id',
-        projectId: 'private-project',
-        title: 'Selected task',
-        notes: 'Private notes',
-        timeEstimate: 60000,
-        timeSpent: 30000,
-      },
+      { ...DEFAULT_TASK, id: 'a', title: 'A', projectId: 'p1' },
+      { ...DEFAULT_TASK, id: 'b', title: 'B', projectId: 'p1' },
     ]);
-    multiSelect.toggle('private-id');
-    fixture.detectChanges();
-    await fixture.whenStable();
-    expect(createReports).toHaveBeenCalledTimes(1);
-    fixture.componentInstance.openTaskSummaries();
-    expect(openDialog).not.toHaveBeenCalled();
-    hasReports.set(true);
-    fixture.componentInstance.openTaskSummaries();
-    expect(openDialog).toHaveBeenCalledOnceWith(MarketplaceSummaryDialogComponent, {
-      data: [{ title: 'Selected task', timeEstimate: 60000, timeSpent: 30000 }],
-    });
-  });
-
-  it('identifies already aggregated subtasks without giving the summary task IDs', async () => {
-    hasReports.set(true);
-    selectedTasks.set([
-      {
-        ...DEFAULT_TASK,
-        id: 'parent',
-        projectId: 'private-project',
-        subTaskIds: ['child'],
-        title: 'Parent',
-        timeEstimate: 60000,
-        timeSpent: 30000,
-      },
-      {
-        ...DEFAULT_TASK,
-        id: 'child',
-        projectId: 'private-project',
-        parentId: 'parent',
-        title: 'Covered child',
-        timeEstimate: 90000,
-        timeSpent: 30000,
-      },
-      {
-        ...DEFAULT_TASK,
-        id: 'other-child',
-        projectId: 'private-project',
-        parentId: 'unselected-parent',
-        title: 'Individually selected child',
-        timeEstimate: 60000,
-        timeSpent: 10000,
-      },
-    ]);
-    multiSelect.toggle('parent');
-    multiSelect.toggle('child');
-    multiSelect.toggle('other-child');
-    fixture.detectChanges();
-    await fixture.whenStable();
-    fixture.componentInstance.openTaskSummaries();
-
-    expect(openDialog).toHaveBeenCalledOnceWith(MarketplaceSummaryDialogComponent, {
-      data: [
-        { title: 'Parent', timeEstimate: 60000, timeSpent: 30000 },
-        {
-          title: 'Covered child',
-          timeEstimate: 90000,
-          timeSpent: 30000,
-          coveredBySelectedParent: true,
-        },
-        { title: 'Individually selected child', timeEstimate: 60000, timeSpent: 10000 },
-      ],
-    });
+    fixture.componentInstance.openReports();
+    expect(openReports).toHaveBeenCalledOnceWith({ taskIds: ['a', 'b'] });
   });
 
   it('offers both projects when selecting a mixed-project list from empty', async () => {

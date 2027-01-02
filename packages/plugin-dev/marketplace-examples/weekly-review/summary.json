@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 2,
+  "heading": "Weekly review",
+  "period": "thisWeek",
+  "format": "markdown",
+  "sections": [
+    {
+      "title": "Time per project",
+      "tasks": "worked",
+      "rows": "project",
+      "columns": ["project", "tracked"],
+      "layout": "table",
+      "totals": true
+    },
+    {
+      "title": "Finished",
+      "tasks": "done",
+      "rows": "task",
+      "columns": ["done", "title", "project", "tracked"],
+      "layout": "table",
+      "totals": false
+    },
+    {
+      "title": "Still due",
+      "tasks": "planned",
+      "rows": "task",
+      "columns": ["due", "title", "project"],
+      "layout": "table",
+      "totals": false
+    }
+  ]
+}

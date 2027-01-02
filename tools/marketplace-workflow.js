@@ -149,7 +149,7 @@ async function checkSubmission(github, issue, submission, verify) {
       issue.number,
       submission,
       'review',
-      'The desktop summary files match the exact tagged source. Package, license, and compatibility checks passed. A maintainer will review this release.\n\n' +
+      'The report files match the exact tagged source. Package, license, and compatibility checks passed. A maintainer will review this release.\n\n' +
         '- Release: ' +
         submission.releaseUrl +
         '\n' +
@@ -183,6 +183,12 @@ async function checkSubmission(github, issue, submission, verify) {
     );
   }
 }
+
+// Nobody else can review what the maintainers publish themselves. The release check
+// has confirmed with GitHub that this owner holds the repository, and the app
+// labels these plugins "By Ultra Tasks" instead of "Reviewed".
+const isOfficial = (submission) =>
+  submission.owner.toLowerCase() === REPOSITORY.split('/')[0];
 
 async function maintainer(github, event, triggeringActor, issueAuthorId) {
   const sender = event.sender;
@@ -219,7 +225,12 @@ async function recordDecision(
   triggeringActor,
 ) {
   const inputs = event.inputs;
-  const reviewer = await maintainer(github, event, triggeringActor, issue.user.id);
+  const reviewer = await maintainer(
+    github,
+    event,
+    triggeringActor,
+    isOfficial(submission) ? undefined : issue.user.id,
+  );
   const last = history.at(-1);
   if (inputs.sha256 !== submission.sha256 || !last) {
     throw new Error('The decision must match a checked submission and its ZIP digest');

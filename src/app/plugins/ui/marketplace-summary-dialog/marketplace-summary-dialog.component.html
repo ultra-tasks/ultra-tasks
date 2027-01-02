@@ -1,57 +1,152 @@
-<h2 mat-dialog-title>{{ L.TASK_SUMMARIES | translate }}</h2>
+<h2 mat-dialog-title>{{ L.TITLE | translate }}</h2>
 <mat-dialog-content>
   <div class="summary-content">
-    @if (reports().length) {
-      <div class="report-chooser">
-        <p>{{ L.CHOOSE_TASK_SUMMARY | translate }}</p>
-        <div class="report-options">
-          @for (report of reports(); track report.entry.id) {
-            @let selected = result()?.id === report.entry.id;
-            <button
-              class="report-option"
-              [matButton]="selected ? 'tonal' : 'outlined'"
-              [attr.aria-pressed]="selected"
-              type="button"
-              (click)="run(report)"
-            >
-              <span
-                class="report-option-name"
-                [attr.title]="report.entry.name"
-              >
-                {{ report.entry.name }}
-              </span>
-            </button>
-          }
-        </div>
-      </div>
-    } @else {
-      <p role="status">{{ L.NO_TASK_SUMMARIES | translate }}</p>
-    }
-    @if (message(); as error) {
+    @if (report(); as selected) {
       <div
-        class="callout callout--danger"
-        role="alert"
+        class="report-options"
+        role="group"
+        [attr.aria-label]="L.TITLE | translate"
       >
-        <p>{{ error | translate }}</p>
+        @for (item of reports(); track item.entry.id) {
+          @let isSelected = item.entry.id === selected.entry.id;
+          <button
+            class="report-option focus-ring"
+            [class.is-active]="isSelected"
+            [attr.aria-pressed]="isSelected"
+            type="button"
+            (click)="selectReport(item.entry.id)"
+          >
+            <span
+              class="report-option-name"
+              [attr.title]="item.entry.name"
+            >
+              {{ item.entry.name }}
+            </span>
+          </button>
+        }
       </div>
-    }
-    @if (result(); as summary) {
-      <pre
-        class="report-output focus-ring"
-        tabindex="0"
-        [textContent]="summary.text"
-      ></pre>
+      <div class="report-settings">
+        <mat-form-field subscriptSizing="dynamic">
+          <mat-label>{{ L.PERIOD | translate }}</mat-label>
+          <mat-select
+            [value]="period()"
+            (selectionChange)="setPeriod($event.value)"
+          >
+            @for (option of PERIODS; track option) {
+              <mat-option [value]="option">{{
+                PERIOD_KEYS[option] | translate
+              }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        @if (canExportCsv()) {
+          <mat-button-toggle-group
+            hideSingleSelectionIndicator
+            [value]="format()"
+            (change)="setFormat($event.value)"
+            [attr.aria-label]="L.FORMAT | translate"
+          >
+            <mat-button-toggle value="markdown">Markdown</mat-button-toggle>
+            <mat-button-toggle value="csv">CSV</mat-button-toggle>
+          </mat-button-toggle-group>
+        }
+      </div>
+      @if (loadFailed()) {
+        <div
+          class="callout callout--danger"
+          role="alert"
+        >
+          <p>{{ L.LOAD_FAILED | translate }}</p>
+        </div>
+      } @else if (result(); as content) {
+        <section class="report-output">
+          <header>
+            <h3>{{ content.heading }}</h3>
+            @if (content.days) {
+              <p class="meta">{{ content.days }}</p>
+            }
+          </header>
+          @for (table of content.tables; track $index) {
+            <div class="report-table">
+              @if (table.title) {
+                <h4>{{ table.title }}</h4>
+              }
+              @if (!table.rows.length) {
+                <p class="meta">{{ L.EMPTY | translate }}</p>
+              } @else if (table.layout === 'list') {
+                <ul>
+                  @for (row of table.rows | slice: 0 : MAX_PREVIEW_ROWS; track $index) {
+                    <li>{{ row[0] }}</li>
+                  }
+                </ul>
+                @if (table.totals) {
+                  <p>{{ table.totals[0] }}</p>
+                }
+              } @else {
+                <table>
+                  <thead>
+                    <tr>
+                      @for (column of table.columns; track $index) {
+                        <th
+                          scope="col"
+                          [class.time]="column.isTime"
+                        >
+                          {{ column.label }}
+                        </th>
+                      }
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (row of table.rows | slice: 0 : MAX_PREVIEW_ROWS; track $index) {
+                      <tr>
+                        @for (cell of row; track $index) {
+                          <td
+                            [class.time]="table.columns[$index].isTime"
+                            [class.date]="table.columns[$index].isDate"
+                          >
+                            {{ cell }}
+                          </td>
+                        }
+                      </tr>
+                    }
+                  </tbody>
+                  @if (table.totals) {
+                    <tfoot>
+                      <tr>
+                        @for (cell of table.totals; track $index) {
+                          <td [class.time]="table.columns[$index].isTime">{{ cell }}</td>
+                        }
+                      </tr>
+                    </tfoot>
+                  }
+                </table>
+              }
+              @if (table.rows.length > MAX_PREVIEW_ROWS) {
+                <p class="meta">
+                  {{
+                    L.PREVIEW_LIMIT
+                      | translate: { shown: MAX_PREVIEW_ROWS, count: table.rows.length }
+                  }}
+                </p>
+              }
+            </div>
+          }
+        </section>
+      } @else {
+        <p role="status">{{ L.LOADING | translate }}</p>
+      }
+    } @else {
+      <p role="status">{{ L.NONE_ENABLED | translate }}</p>
     }
   </div>
 </mat-dialog-content>
 <mat-dialog-actions align="end">
   <p
     class="copy-status"
-    [class.cdk-visually-hidden]="!result() || !copyStatus()"
     role="status"
   >
-    @if (result() && copyStatus(); as status) {
-      {{ status | translate }}
+    @if (status(); as key) {
+      {{ key | translate }}
     }
   </p>
   <button
@@ -63,11 +158,20 @@
   </button>
   @if (result()) {
     <button
+      mat-button
+      type="button"
+      (click)="save()"
+    >
+      <mat-icon>download</mat-icon>
+      {{ L.SAVE | translate }}
+    </button>
+    <button
       mat-flat-button
       type="button"
       (click)="copy()"
     >
-      {{ L.COPY_SUMMARY | translate }}
+      <mat-icon>content_copy</mat-icon>
+      {{ L.COPY | translate }}
     </button>
   }
 </mat-dialog-actions>

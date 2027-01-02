@@ -53,17 +53,15 @@
           </p>
         </div>
         <p>{{ listing.description }}</p>
-        <ng-container
-          *ngTemplateOutlet="reviewed; context: { $implicit: listing.version }"
-        />
+        <ng-container *ngTemplateOutlet="reviewed; context: { $implicit: listing }" />
         <dl>
           <div>
             <dt>{{ T.PLUGINS.REPO.COMPATIBILITY | translate }}</dt>
-            <dd>{{ L.DESKTOP | translate }}</dd>
+            <dd>{{ L.ALL_PLATFORMS | translate }}</dd>
           </div>
           <div>
             <dt>{{ L.CATALOG_DATA_ACCESS | translate }}</dt>
-            <dd>{{ L.SELECTED_TASKS | translate }}</dd>
+            <dd>{{ L.REPORT_DATA | translate }}</dd>
           </div>
           <div>
             <dt>{{ L.NETWORK_ACCESS | translate }}</dt>
@@ -115,7 +113,12 @@
 
       <div class="card stack">
         <h3>{{ L.CATALOG_SECURITY_REVIEW | translate }}</h3>
-        <p>{{ L.CATALOG_REVIEW_SCOPE | translate }}</p>
+        <p>
+          {{
+            (isOfficial(listing) ? L.CATALOG_OFFICIAL_SCOPE : L.CATALOG_REVIEW_SCOPE)
+              | translate
+          }}
+        </p>
         <dl>
           <div>
             <dt>{{ L.CATALOG_REVIEWED_ON | translate }}</dt>
@@ -168,15 +171,15 @@
       <article class="listing-row">
         <div class="listing-summary">
           <h3>{{ entry.name }}</h3>
-          <p class="meta">
-            {{ T.PLUGINS.AUTHORED_BY | translate: { author: entry.owner } }}
-          </p>
+          @if (!isOfficial(entry)) {
+            <p class="meta">
+              {{ T.PLUGINS.AUTHORED_BY | translate: { author: entry.owner } }}
+            </p>
+          }
           <p>{{ entry.description }}</p>
         </div>
         <div class="row">
-          <ng-container
-            *ngTemplateOutlet="reviewed; context: { $implicit: entry.version }"
-          />
+          <ng-container *ngTemplateOutlet="reviewed; context: { $implicit: entry }" />
           <button
             #listingButton
             type="button"
@@ -198,10 +201,10 @@
 
 <ng-template
   #reviewed
-  let-version
+  let-entry
 >
   <p class="reviewed">
     <mat-icon aria-hidden="true">verified</mat-icon>
-    {{ L.REVIEWED | translate }} v{{ version }}
+    {{ (isOfficial(entry) ? L.OFFICIAL : L.REVIEWED) | translate }} v{{ entry.version }}
   </p>
 </ng-template>

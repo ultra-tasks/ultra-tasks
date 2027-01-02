@@ -1,27 +1,20 @@
-import { msToString } from '../ui/duration/ms-to-string.pipe';
 import {
   asMarketplaceRecord,
   MARKETPLACE_PUBLIC_CAPABILITY,
 } from './marketplace-submissions.model';
+import {
+  MarketplaceReportDefinition,
+  parseMarketplaceReportDefinition,
+} from './marketplace-report';
 import { MAX_PLUGIN_ZIP_SIZE } from './plugin.const';
 
 const FILE_LIMIT = 16 * 1024;
-const HEADING_LIMIT = 120;
 const FILE_NAMES = ['manifest.json', 'summary.json'] as const;
 const OWNER_PREFIX = /^[a-z0-9-]+\.[a-z0-9][a-z0-9._-]{0,100}$/;
 const VERSION = /^(0|[1-9]\d{0,8})\.(0|[1-9]\d{0,8})\.(0|[1-9]\d{0,8})$/;
 const SHA256 = /^[a-f0-9]{64}$/;
-const COLUMNS = ['title', 'estimate', 'tracked'] as const;
 
-type SummaryColumn = (typeof COLUMNS)[number];
 type PackageFile = (typeof FILE_NAMES)[number];
-
-export interface MarketplaceSummaryDefinition {
-  readonly schemaVersion: 1;
-  readonly heading: string;
-  readonly columns: readonly SummaryColumn[];
-  readonly includeTotals: boolean;
-}
 
 export interface MarketplaceSummaryManifest {
   readonly id: string;
@@ -30,11 +23,10 @@ export interface MarketplaceSummaryManifest {
   readonly version: string;
   readonly manifestVersion: 1;
   readonly hooks: readonly [];
-  readonly permissions: readonly [] | readonly ['getSelectedTasks'];
+  readonly permissions: readonly [];
   readonly ultraTasks: {
     readonly formatVersion: 1;
     readonly apiVersion: 1;
-    readonly platforms: readonly ['desktop'];
     readonly publicCapability: typeof MARKETPLACE_PUBLIC_CAPABILITY;
   };
   readonly minSupVersion?: string;
@@ -43,65 +35,11 @@ export interface MarketplaceSummaryManifest {
 
 export interface MarketplaceSummaryPackage {
   readonly manifest: MarketplaceSummaryManifest;
-  readonly definition: MarketplaceSummaryDefinition;
+  readonly definition: MarketplaceReportDefinition;
 }
-
-export interface MarketplaceSummaryTask {
-  readonly title: string;
-  readonly timeEstimate: number;
-  readonly timeSpent: number;
-  /** Another selected row already includes this task's time. */
-  readonly coveredBySelectedParent?: boolean;
-}
-
-export interface MarketplaceSummaryLabels {
-  readonly title: string;
-  readonly estimate: string;
-  readonly tracked: string;
-  readonly total: string;
-}
-
-const DEFAULT_LABELS: MarketplaceSummaryLabels = {
-  title: 'Task',
-  estimate: 'Estimate',
-  tracked: 'Tracked',
-  total: 'Total',
-};
 
 const hasOnlyKeys = (data: Record<string, unknown>, keys: readonly string[]): boolean =>
   Object.keys(data).every((key) => keys.includes(key));
-
-export const parseMarketplaceSummaryDefinition = (
-  value: unknown,
-): MarketplaceSummaryDefinition => {
-  const definition = asMarketplaceRecord(value);
-  const heading = definition?.['heading'];
-  const columns = definition?.['columns'];
-  const includeTotals = definition?.['includeTotals'];
-  if (
-    !definition ||
-    !hasOnlyKeys(definition, ['schemaVersion', 'heading', 'columns', 'includeTotals']) ||
-    definition['schemaVersion'] !== 1 ||
-    typeof heading !== 'string' ||
-    heading !== heading.trim() ||
-    !heading ||
-    heading.length > HEADING_LIMIT ||
-    !Array.isArray(columns) ||
-    columns.length > COLUMNS.length ||
-    !columns.includes('title') ||
-    !columns.every((column) => COLUMNS.includes(column)) ||
-    new Set(columns).size !== columns.length ||
-    typeof includeTotals !== 'boolean'
-  ) {
-    throw new Error('Invalid Marketplace summary definition');
-  }
-  return Object.freeze({
-    schemaVersion: 1,
-    heading,
-    columns: Object.freeze([...columns] as SummaryColumn[]),
-    includeTotals,
-  });
-};
 
 const parseManifest = (value: unknown): MarketplaceSummaryManifest => {
   const manifest = asMarketplaceRecord(value);
@@ -112,7 +50,6 @@ const parseManifest = (value: unknown): MarketplaceSummaryManifest => {
   const permissions = manifest?.['permissions'];
   const hooks = manifest?.['hooks'];
   const metadata = asMarketplaceRecord(manifest?.['ultraTasks']);
-  const platforms = metadata?.['platforms'];
   const minSupVersion = manifest?.['minSupVersion'];
   const type = manifest?.['type'];
   if (
@@ -143,21 +80,12 @@ const parseManifest = (value: unknown): MarketplaceSummaryManifest => {
     !Array.isArray(hooks) ||
     hooks.length !== 0 ||
     !Array.isArray(permissions) ||
-    permissions.length > 1 ||
-    permissions.some((permission) => permission !== 'getSelectedTasks') ||
+    permissions.length !== 0 ||
     !metadata ||
-    !hasOnlyKeys(metadata, [
-      'formatVersion',
-      'apiVersion',
-      'platforms',
-      'publicCapability',
-    ]) ||
+    !hasOnlyKeys(metadata, ['formatVersion', 'apiVersion', 'publicCapability']) ||
     metadata['formatVersion'] !== 1 ||
     metadata['apiVersion'] !== 1 ||
     metadata['publicCapability'] !== MARKETPLACE_PUBLIC_CAPABILITY ||
-    !Array.isArray(platforms) ||
-    platforms.length !== 1 ||
-    platforms[0] !== 'desktop' ||
     (minSupVersion !== undefined && typeof minSupVersion !== 'string') ||
     (type !== undefined && type !== 'standard')
   ) {
@@ -170,13 +98,10 @@ const parseManifest = (value: unknown): MarketplaceSummaryManifest => {
     version,
     manifestVersion: 1,
     hooks: Object.freeze([] as const),
-    permissions: permissions.length
-      ? Object.freeze(['getSelectedTasks'] as const)
-      : Object.freeze([] as const),
+    permissions: Object.freeze([] as const),
     ultraTasks: Object.freeze({
       formatVersion: 1,
       apiVersion: 1,
-      platforms: Object.freeze(['desktop'] as const),
       publicCapability: MARKETPLACE_PUBLIC_CAPABILITY,
     }),
     ...(typeof minSupVersion === 'string' ? { minSupVersion } : {}),
@@ -386,54 +311,6 @@ export const readMarketplaceSummaryPackage = async (
   }
   return Object.freeze({
     manifest: parseManifest(files.get('manifest.json')),
-    definition: parseMarketplaceSummaryDefinition(files.get('summary.json')),
+    definition: parseMarketplaceReportDefinition(files.get('summary.json')),
   });
-};
-
-const singleLine = (value: string): string =>
-  value.replace(/[\p{Cc}\u2028\u2029]/gu, ' ');
-const formatTitleCell = (title: string): string => {
-  const line = singleLine(title);
-  return line.includes('|') || line.includes('"')
-    ? '"' + line.replaceAll('"', '""') + '"'
-    : line;
-};
-const formatTime = (milliseconds: number): string => msToString(milliseconds, true);
-const safeTime = (milliseconds: number): number =>
-  Number.isFinite(milliseconds) && milliseconds > 0 ? milliseconds : 0;
-
-/** Returns plain text. The host renders it through text binding and chooses when to copy. */
-export const renderMarketplaceSummary = (
-  definition: MarketplaceSummaryDefinition,
-  selectedTasks: readonly MarketplaceSummaryTask[],
-  labels: MarketplaceSummaryLabels = DEFAULT_LABELS,
-): string => {
-  const columns = definition.columns;
-  const heading = singleLine(definition.heading);
-  const headers = columns.map((column) => labels[column]).join(' | ');
-  let estimate = 0;
-  let tracked = 0;
-  const lines = selectedTasks.map((task) => {
-    const taskEstimate = safeTime(task.timeEstimate);
-    const taskTracked = safeTime(task.timeSpent);
-    if (!task.coveredBySelectedParent) {
-      estimate += taskEstimate;
-      tracked += taskTracked;
-    }
-    const row: Record<SummaryColumn, string> = {
-      title: columns.length > 1 ? formatTitleCell(task.title) : singleLine(task.title),
-      estimate: formatTime(taskEstimate),
-      tracked: formatTime(taskTracked),
-    };
-    return columns.map((column) => row[column]).join(' | ');
-  });
-  if (definition.includeTotals) {
-    const totals: Record<SummaryColumn, string> = {
-      title: labels.total + ' (' + selectedTasks.length + ')',
-      estimate: formatTime(safeTime(estimate)),
-      tracked: formatTime(safeTime(tracked)),
-    };
-    lines.push(columns.map((column) => totals[column]).join(' | '));
-  }
-  return [heading, '', headers, ...lines].join('\n');
 };

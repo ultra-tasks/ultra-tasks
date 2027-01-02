@@ -62,10 +62,7 @@
       </div>
     }
   </div>
-  @if (
-    (view() === 'installed' || (view() === 'discover' && supportsRepoLink)) &&
-    !selectedMarketplaceListing()
-  ) {
+  @if (view() !== 'submissions' && !selectedMarketplaceListing()) {
     <div class="plugin-browser-filter-row">
       <div class="plugin-search-controls">
         <mat-form-field
@@ -93,28 +90,31 @@
             </button>
           }
         </mat-form-field>
-        <mat-form-field
-          subscriptSizing="dynamic"
-          class="plugin-type"
-        >
-          <!-- No visible label: in the toolbar every control is as tall as the search
-           field, so the filter is named for assistive tech only. -->
-          <mat-select
-            [aria-label]="T.PLUGINS.BROWSER.TYPE | translate"
-            [value]="typeFilter()"
-            (selectionChange)="setTypeFilter($event.value)"
+        <!-- Discover lists only reports so far, so there is nothing to tell apart. -->
+        @if (view() === 'installed') {
+          <mat-form-field
+            subscriptSizing="dynamic"
+            class="plugin-type"
           >
-            <mat-option value="all">{{
-              T.PLUGINS.BROWSER.ALL_TYPES | translate
-            }}</mat-option>
-            <mat-option value="integration">{{
-              T.PLUGINS.BROWSER.INTEGRATIONS | translate
-            }}</mat-option>
-            <mat-option value="plugin">{{
-              T.PLUGINS.BROWSER.PLUGINS | translate
-            }}</mat-option>
-          </mat-select>
-        </mat-form-field>
+            <!-- No visible label: in the toolbar every control is as tall as the search
+           field, so the filter is named for assistive tech only. -->
+            <mat-select
+              [aria-label]="T.PLUGINS.BROWSER.TYPE | translate"
+              [value]="typeFilter()"
+              (selectionChange)="setTypeFilter($event.value)"
+            >
+              <mat-option value="all">{{
+                T.PLUGINS.BROWSER.ALL_TYPES | translate
+              }}</mat-option>
+              <mat-option value="integration">{{
+                T.PLUGINS.BROWSER.INTEGRATIONS | translate
+              }}</mat-option>
+              <mat-option value="plugin">{{
+                T.PLUGINS.BROWSER.PLUGINS | translate
+              }}</mat-option>
+            </mat-select>
+          </mat-form-field>
+        }
       </div>
       @if (
         view() === 'installed' || resultCount() || (!catalogLoading() && !catalogFailed())
@@ -214,11 +214,7 @@
       </div>
     } @else if (
       resultCount() === 0 &&
-      (view() === 'installed' ||
-        (supportsRepoLink &&
-          !catalogLoading() &&
-          !catalogFailed() &&
-          (searchQuery() || typeFilter() !== 'all')))
+      (view() === 'installed' || (!catalogLoading() && !catalogFailed() && searchQuery()))
     ) {
       <div class="empty-state">
         <mat-icon>search_off</mat-icon>
@@ -254,9 +250,13 @@
             <h3>{{ report.entry.name }}</h3>
             <p class="plugin-meta">
               <span
-                >{{ T.PLUGINS.SUBMISSIONS.REVIEWED | translate }} v{{
-                  report.entry.version
-                }}</span
+                >{{
+                  (isOfficial(report.entry)
+                    ? T.PLUGINS.SUBMISSIONS.OFFICIAL
+                    : T.PLUGINS.SUBMISSIONS.REVIEWED
+                  ) | translate
+                }}
+                v{{ report.entry.version }}</span
               >
               <span>{{ report.entry.owner }}/{{ report.entry.repository }}</span>
             </p>
@@ -271,6 +271,16 @@
             }
           </div>
           <div class="reviewed-controls">
+            @if (!revoked && report.enabled) {
+              <button
+                mat-stroked-button
+                type="button"
+                (click)="runReviewedReport(report)"
+              >
+                <mat-icon>summarize</mat-icon>
+                {{ T.PLUGINS.REPORTS.RUN | translate }}
+              </button>
+            }
             @if (!revoked) {
               <mat-slide-toggle
                 [checked]="report.enabled"
@@ -558,13 +568,7 @@
         </article>
       }
     } @else {
-      @if (
-        supportsRepoLink &&
-        (resultCount() ||
-          (!searchQuery() && typeFilter() === 'all') ||
-          catalogLoading() ||
-          catalogFailed())
-      ) {
+      @if (resultCount() || !searchQuery() || catalogLoading() || catalogFailed()) {
         <marketplace-catalog
           [entries]="visibleMarketplaceListings()"
           [selected]="null"
@@ -573,10 +577,6 @@
           (selectEntry)="openMarketplaceListing($event)"
           (refresh)="refreshMarketplaceCatalog()"
         />
-      } @else if (!supportsRepoLink) {
-        <p class="plugin-meta">
-          {{ T.PLUGINS.SUBMISSIONS.CATALOG_DESKTOP_ONLY | translate }}
-        </p>
       }
     }
     @if (
