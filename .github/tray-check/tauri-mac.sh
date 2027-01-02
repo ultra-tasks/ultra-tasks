@@ -38,7 +38,8 @@ check "Cmd+W hides the window" "$(shown)" 0
 open "$app"; sleep 4
 check "reopens after Cmd+W" "$(shown)" 1
 ui 'set value of attribute "AXFullScreen" of window 1 to true'; sleep 5; shot tauri-4-full-screen
-press_close 5; shot tauri-5-full-screen-closed
+ui 'set frontmost to true' >/dev/null
+osascript -e 'tell application "System Events" to keystroke "w" using command down'; sleep 5; shot tauri-5-full-screen-closed
 check "close hides a full-screen window" "$(shown)" 0
 open "$app"; sleep 5; shot tauri-6-full-screen-reopened
 check "reopens after full screen" "$(shown)" 1
@@ -47,8 +48,20 @@ ui 'set value of attribute "AXFullScreen" of window 1 to false'; sleep 4
 press_close
 check "hidden before quit" "$(shown)" 0
 ui 'get name of every menu bar item of menu bar 2'
-ui 'click menu bar item 1 of menu bar 2'; sleep 2; shot tauri-7-menu
-ui 'click menu item "Quit" of menu 1 of menu bar item 1 of menu bar 2'; sleep 5
+at=$(ui 'get {position, size} of menu bar item 1 of menu bar 2'); echo "icon at $at"
+x=$(echo "$at" | awk -F', ' '{print int($1+$3/2)}'); y=$(echo "$at" | awk -F', ' '{print int($2+$4/2)}')
+cat > /tmp/click.swift <<'S'
+import CoreGraphics
+import Foundation
+let p = CGPoint(x: Double(CommandLine.arguments[1])!, y: Double(CommandLine.arguments[2])!)
+for t in [CGEventType.mouseMoved, .leftMouseDown, .leftMouseUp] {
+  CGEvent(mouseEventSource: nil, mouseType: t, mouseCursorPosition: p, mouseButton: .left)!.post(tap: .cghidEventTap)
+  usleep(150000)
+}
+S
+swiftc /tmp/click.swift -o /tmp/click
+/tmp/click "$x" "$y"; sleep 2; shot tauri-7-menu
+osascript -e 'tell application "System Events" to keystroke "Quit"' -e 'delay 0.5' -e 'tell application "System Events" to key code 36'; sleep 5
 check "Quit in the menu bar icon quits while hidden" "$(pid)" ""
 open "$app"; sleep 15
 check "starts again" "$(shown)" 1

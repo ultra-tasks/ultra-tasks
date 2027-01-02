@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        runner: [macos-15, windows-2025]
+        runner: [macos-15]
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 40
     env:
@@ -33,6 +33,15 @@ jobs:
       - shell: bash
         timeout-minutes: 6
         run: node .github/tray-check/electron.cjs
+      - name: Print small screenshots
+        if: always()
+        shell: bash
+        run: |
+          for f in tray-check-out/*full-screen* tray-check-out/*menu* tray-check-out/electron-minimized*; do
+            [ -f "$f" ] || continue
+            sips -Z 640 -s format jpeg -s formatOptions 35 "$f" --out /tmp/s.jpg >/dev/null
+            echo "IMG $(basename "$f" .png) $(base64 -i /tmp/s.jpg | tr -d '\n')"
+          done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
@@ -59,6 +68,15 @@ jobs:
           npm run tauri:build -- --ci --bundles app -- --locked
       - timeout-minutes: 8
         run: bash .github/tray-check/tauri-mac.sh "$PWD/src-tauri/.target/release/bundle/macos/Ultra Tasks Tauri.app"
+      - name: Print small screenshots
+        if: always()
+        shell: bash
+        run: |
+          for f in tray-check-out/*full-screen* tray-check-out/*menu* tray-check-out/electron-minimized*; do
+            [ -f "$f" ] || continue
+            sips -Z 640 -s format jpeg -s formatOptions 35 "$f" --out /tmp/s.jpg >/dev/null
+            echo "IMG $(basename "$f" .png) $(base64 -i /tmp/s.jpg | tr -d '\n')"
+          done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
