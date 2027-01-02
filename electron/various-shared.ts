@@ -1,7 +1,7 @@
 import { app, BrowserWindow } from 'electron';
 import { info } from 'electron-log/main';
 import { getWin, getWasMaximizedBeforeHide } from './main-window';
-import { getWasFullScreen } from './window-full-screen-state';
+import { getWasFullScreen, hideWindow } from './window-full-screen-state';
 import {
   getIsTaskWidgetAlwaysShow,
   getIsTaskWidgetUserForcedVisible,
@@ -156,7 +156,7 @@ export function toggleWindowVisibility(passedWin: BrowserWindow): void {
   //   handle remains as a safety net. blur() is a Windows focus workaround (electron#20464)
   //   and a no-op elsewhere.
   if (IS_MAC) {
-    win.hide();
+    hideWindow(win);
   } else if (getIsMinimizeToTray() && ensureIndicator()) {
     win.blur();
     win.hide();

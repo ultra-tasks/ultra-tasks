@@ -1,3 +1,4 @@
+import type { BrowserWindow } from 'electron';
 import { error } from 'electron-log/main';
 import { saveSimpleStore } from './simple-store';
 import { SimpleStoreKey } from './shared-with-frontend/simple-store.const';
@@ -40,4 +41,19 @@ export const initWasFullScreen = (
       error('Failed to persist full-screen window state:', e),
     );
   }
+};
+
+/**
+ * Hide the window. macOS keeps an empty black screen behind when a full-screen
+ * window is hidden, so there it leaves full screen first.
+ */
+export const hideWindow = (win: BrowserWindow): void => {
+  if (process.platform !== 'darwin' || !win.isFullScreen()) {
+    win.hide();
+    return;
+  }
+  // First in line, so that the tracking above sees a hidden window and brings
+  // it back in full screen.
+  win.prependOnceListener('leave-full-screen', () => win.hide());
+  win.setFullScreen(false);
 };

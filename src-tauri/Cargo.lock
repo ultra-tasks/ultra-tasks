@@ -4331,11 +4331,14 @@ name = "ultra-tasks-tauri"
 version = "0.1.0"
 dependencies = [
  "base64 0.23.1",
+ "block2",
  "getrandom 0.4.3",
  "http-body-util",
  "hyper",
  "hyper-util",
  "notify-rust",
+ "objc2-app-kit",
+ "objc2-foundation",
  "rfd",
  "security-framework",
  "serde",
