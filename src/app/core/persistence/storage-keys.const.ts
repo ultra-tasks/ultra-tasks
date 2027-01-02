@@ -56,6 +56,8 @@ export enum LS {
   STARTUP_QUOTES = 'SUP_STARTUP_QUOTES',
   STARTUP_QUOTE_HOLD = 'SUP_STARTUP_QUOTE_HOLD',
   STARTUP_QUOTES_LAST_REFRESH = 'SUP_STARTUP_QUOTES_LAST_REFRESH',
+  // Text of the quote dismissed in Today, so the next day's quote shows again.
+  STARTUP_QUOTE_DISMISSED = 'SUP_STARTUP_QUOTE_DISMISSED',
 
   // Per-install delay (ms) added to Android due-date notifications so devices
   // don't all hit SuperSync at the same second. Device-local on purpose: the
