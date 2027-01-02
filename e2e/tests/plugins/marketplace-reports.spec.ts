@@ -17,6 +17,7 @@ const publishTimesheet = (): { catalog: unknown; zip: Buffer } => {
   );
   /* eslint-enable @typescript-eslint/no-require-imports */
   const zip = execFileSync('python3', [
+    '-B',
     '-c',
     'import sys; from pathlib import Path; sys.path.insert(0, sys.argv[1]); ' +
       'import pack; sys.stdout.buffer.write(pack.build(source_dir=Path(sys.argv[2])))',
