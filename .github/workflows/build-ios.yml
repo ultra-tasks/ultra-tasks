@@ -21,6 +21,15 @@ on:
         type: choice
         options: [macos-26, macos-26-intel]
         default: macos-26
+      listing_mode:
+        description: 'Work on the draft App Store listing instead of building'
+        type: choice
+        options: ['off', report, apply, screenshots]
+        default: 'off'
+      listing_data:
+        description: 'apply: JSON list of requests. screenshots: version localization id'
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -34,7 +43,25 @@ env:
   TRELLO_OAUTH_CLIENT_ID: ${{ vars.OAUTH_TRELLO_CLIENT_ID }}
 
 jobs:
+  app-store-listing:
+    if: github.event_name == 'workflow_dispatch' && inputs.listing_mode != 'off'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v6
+        with:
+          persist-credentials: false
+      - name: Read or fill the draft listing
+        env:
+          ASC_KEY_ID: ${{ secrets.mac_api_key_id }}
+          ASC_ISSUER_ID: ${{ secrets.mac_api_key_issuer_id }}
+          ASC_KEY_CONTENT: ${{ secrets.mac_api_key }}
+          LISTING_MODE: ${{ inputs.listing_mode }}
+          LISTING_DATA: ${{ inputs.listing_data }}
+        run: node tools/app-store-listing.js
+
   ios-app-store-release:
+    if: github.event_name != 'workflow_dispatch' || inputs.listing_mode == 'off'
     runs-on: ${{ inputs.runner || 'macos-26' }}
     timeout-minutes: 45
     env:
