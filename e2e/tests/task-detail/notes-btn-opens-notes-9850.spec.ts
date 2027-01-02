@@ -2,23 +2,21 @@ import { expect, test } from '../../fixtures/test.fixture';
 import { cssSelectors } from '../../constants/selectors';
 import { expandTaskNotes } from '../../utils/task-notes';
 
-const { DETAIL_PANEL, DETAIL_PANEL_BTN } = cssSelectors;
+const { DETAIL_PANEL, DETAIL_PANEL_BTN, TASK_UNFOLD_BTN } = cssSelectors;
 
 /**
  * Issue #9850: on a phone the notes icon on a task row opened the detail panel
  * bottom sheet with every section collapsed, so reaching the note took a second
- * tap on "Notes". The icon now opens the panel with the notes section expanded
- * (the same target the checklist badge and the N shortcut use).
+ * tap on "Notes". The row now unfolds and shows the note in the list.
  *
  * Run: npm run e2e:file e2e/tests/task-detail/notes-btn-opens-notes-9850.spec.ts -- --retries=0
  */
 
-// Below the 600px breakpoint the detail panel renders as the mobile bottom sheet.
 const PHONE = { width: 480, height: 800 };
 const NOTE_TEXT = 'Note reachable in one tap 9850';
 
-test.describe('Notes icon opens the notes section (#9850)', () => {
-  test('should expand the notes section when tapping the notes icon on a phone', async ({
+test.describe('A task note is one tap away (#9850)', () => {
+  test('should show the note in the list after one tap on a phone', async ({
     page,
     workViewPage,
     taskPage,
@@ -49,16 +47,9 @@ test.describe('Notes icon opens the notes section (#9850)', () => {
 
     await page.setViewportSize(PHONE);
 
-    await task.locator(DETAIL_PANEL_BTN).click();
-    await expect(detailPanel).toBeVisible();
-    // Before the fix the notes section stayed collapsed in the bottom sheet.
-    // mat-expansion-panel keeps collapsed content in the DOM (hidden, height 0),
-    // so check the expanded state itself, not just that the text exists.
-    const notesItem = detailPanel.locator('task-detail-item', {
-      has: page.locator('inline-markdown'),
-    });
-    await expect(notesItem.locator('mat-expansion-panel')).toHaveClass(/mat-expanded/);
-    await expect(notesItem.locator('inline-markdown')).toBeVisible();
-    await expect(notesItem.locator('inline-markdown')).toContainText(NOTE_TEXT);
+    await task.locator(TASK_UNFOLD_BTN).click();
+    await expect(task.locator('task-context inline-markdown')).toBeVisible();
+    await expect(task.locator('task-context inline-markdown')).toContainText(NOTE_TEXT);
+    await expect(detailPanel).toHaveCount(0);
   });
 });

@@ -55,6 +55,8 @@ export class TaskAttachmentListComponent {
   readonly taskId = input<string>();
   readonly attachments = input<TaskAttachment[]>();
   readonly isDisableControls = input<boolean>(false);
+  /** Links and files as one-line chips beside small image previews. */
+  readonly isCompact = input<boolean>(false);
 
   private readonly _resolvedUrlsMap = signal<Map<string, string>>(new Map());
   private readonly _loadingUrls = signal<Set<string>>(new Set());

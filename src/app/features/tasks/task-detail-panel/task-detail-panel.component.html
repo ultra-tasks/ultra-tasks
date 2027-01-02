@@ -316,6 +316,9 @@
       <ng-container input-value></ng-container>
     </task-detail-item>
   }
+  <div class="comments-wrapper">
+    <task-comments [task]="task()"></task-comments>
+  </div>
   <task-detail-item
     #tagEditDetailItemElRef
     (collapseParent)="collapseParent()"

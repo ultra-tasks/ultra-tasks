@@ -137,6 +137,17 @@
   }
 }
 
+// Starts under the title text. On a phone it takes the width of the card.
+task-context {
+  display: flex;
+  position: relative;
+  margin: 0 var(--s1-5) var(--s1-5) calc(var(--s6) + var(--s));
+
+  @include mq(xs, max) {
+    margin-left: var(--s1-5);
+  }
+}
+
 .sub-tasks {
   // Rows inside the parent card (hairlines between siblings are drawn by
   // _ultra-tasks.scss), indented so a subtask's toggle sits under the parent's

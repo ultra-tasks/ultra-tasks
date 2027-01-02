@@ -1,0 +1,48 @@
+<div
+  class="note"
+  [class.isFolded]="isNoteFolded()"
+>
+  <inline-markdown
+    [model]="task().notes || ''"
+    [taskId]="task().id"
+    [isFocus]="isNoteFocusRequested()"
+    [placeholderTxt]="T.F.TASK.D_DESCRIPTION.ADD | translate"
+    [ariaLabel]="T.F.TASK.D_DESCRIPTION.TITLE | translate"
+    (focused)="onNoteFocused()"
+    (blurred)="onNoteBlurred()"
+    (changed)="changeNotes($event)"
+  ></inline-markdown>
+</div>
+@if (isLongNote()) {
+  <button
+    type="button"
+    class="text-btn"
+    [attr.aria-expanded]="!isNoteFolded()"
+    (click)="isNoteExpanded.set(!isNoteExpanded())"
+  >
+    {{
+      (isNoteFolded() ? T.F.TASK.CONTEXT.SHOW_MORE : T.F.TASK.CONTEXT.SHOW_LESS)
+        | translate
+    }}
+  </button>
+}
+@if (task().attachments.length) {
+  <task-attachment-list
+    class="files"
+    [attachments]="task().attachments"
+    [taskId]="task().id"
+    [isCompact]="true"
+  ></task-attachment-list>
+}
+<task-comments [task]="task()">
+  <button
+    type="button"
+    mat-icon-button
+    class="e2e-context-attach"
+    [matTooltip]="T.F.TASK.ADDITIONAL_INFO.ADD_ATTACHMENT | translate"
+    [attr.aria-label]="T.F.TASK.ADDITIONAL_INFO.ADD_ATTACHMENT | translate"
+    (click)="addAttachment()"
+  >
+    <mat-icon>attach_file</mat-icon>
+  </button>
+</task-comments>

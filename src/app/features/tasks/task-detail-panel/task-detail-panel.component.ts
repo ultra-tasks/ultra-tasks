@@ -77,6 +77,7 @@ import { IssueContentComponent } from '../../issue/issue-content/issue-content.c
 import { IssueSyncStateComponent } from '../../issue/issue-sync-state/issue-sync-state.component';
 import { IssueSyncStateService } from '../../issue/two-way-sync/issue-sync-state.service';
 import { InlineMarkdownComponent } from '../../../ui/inline-markdown/inline-markdown.component';
+import { TaskCommentsComponent } from '../task-comments/task-comments.component';
 import { TaskAttachmentListComponent } from '../task-attachment/task-attachment-list/task-attachment-list.component';
 import { TagEditComponent } from '../../tag/tag-edit/tag-edit.component';
 import { DialogSelectDateTimeComponent } from '../dialog-select-date-time/dialog-select-date-time.component';
@@ -135,6 +136,7 @@ import { hasModifierKey } from '@angular/cdk/keycodes';
     IssueSyncStateComponent,
     InlineMarkdownComponent,
     TaskAttachmentListComponent,
+    TaskCommentsComponent,
     TagEditComponent,
     LocaleDatePipe,
     MsToStringPipe,

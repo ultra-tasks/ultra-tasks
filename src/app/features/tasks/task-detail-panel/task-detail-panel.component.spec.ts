@@ -5,6 +5,7 @@ import { EMPTY, of } from 'rxjs';
 import { TaskDetailPanelComponent } from './task-detail-panel.component';
 import { ClipboardImageService } from '../../../core/clipboard-image/clipboard-image.service';
 import { TaskAttachmentService } from '../task-attachment/task-attachment.service';
+import { TaskCommentService } from '../task-comments/task-comment.service';
 import { TaskService } from '../task.service';
 import { LayoutService } from '../../../core-ui/layout/layout.service';
 import { GlobalConfigService } from '../../config/global-config.service';
@@ -135,6 +136,7 @@ describe('TaskDetailPanelComponent', () => {
         provideRouter([]),
         { provide: ClipboardImageService, useValue: mockClipboardImageService },
         { provide: TaskAttachmentService, useValue: mockAttachmentService },
+        { provide: TaskCommentService, useValue: {} },
         { provide: TaskService, useValue: mockTaskService },
         { provide: LayoutService, useValue: mockLayoutService },
         { provide: GlobalConfigService, useValue: mockGlobalConfigService },
@@ -723,6 +725,7 @@ describe('TaskDetailPanelComponent stale-focus guard', () => {
           },
         },
         { provide: TaskAttachmentService, useValue: {} },
+        { provide: TaskCommentService, useValue: {} },
         { provide: ClipboardImageService, useValue: {} },
         {
           provide: LayoutService,
@@ -967,6 +970,7 @@ describe('TaskDetailPanelComponent description target focuses the editor', () =>
           },
         },
         { provide: TaskAttachmentService, useValue: {} },
+        { provide: TaskCommentService, useValue: {} },
         { provide: ClipboardImageService, useValue: {} },
         {
           provide: LayoutService,
@@ -1083,6 +1087,7 @@ describe('TaskDetailPanelComponent add sub-task', () => {
           },
         },
         { provide: TaskAttachmentService, useValue: {} },
+        { provide: TaskCommentService, useValue: {} },
         { provide: ClipboardImageService, useValue: {} },
         {
           provide: LayoutService,

@@ -1,6 +1,7 @@
 <ul
   [@standardList]="$safeNavigationMigration(attachments()?.length)"
   class="attachments"
+  [class.isCompact]="isCompact()"
 >
   @for (
     attachment of resolvedAttachments();

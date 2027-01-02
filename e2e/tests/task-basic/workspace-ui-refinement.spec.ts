@@ -134,10 +134,12 @@ test('description previews stay usable in a large task list', async ({
   const preview = page.locator('#t-description-299 .task-description');
   await expect(preview).toHaveText('Summary 299');
   await preview.click();
-  await expect(
-    page.locator('task-detail-panel .cm-content[contenteditable="true"]'),
-  ).toBeFocused();
-  await expect(page.locator('task-detail-panel')).toContainText('More detail');
+  await expect(page.locator('#t-description-299 task-context')).toContainText(
+    'More detail',
+  );
+  // Only the row that is unfolded builds its content.
+  await expect(page.locator('task-context')).toHaveCount(1);
+  await expect(page.locator('task-detail-panel')).toHaveCount(0);
 });
 
 test('desktop chrome, selected tags and long move menus follow the workspace layout', async ({

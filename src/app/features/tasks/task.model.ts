@@ -154,6 +154,8 @@ export interface TaskCopy
   /** Reminder timestamp for the deadline. */
   deadlineRemindAt?: number | null;
   attachments: TaskAttachment[];
+  // Comments are stored here too, one `comment_<id>` field each, see
+  // task-comments/task-comment.model.ts.
   reminderId?: string | null;
 
   // Ensure type compatibility for internal fields

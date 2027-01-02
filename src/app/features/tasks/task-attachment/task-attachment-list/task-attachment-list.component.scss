@@ -270,3 +270,75 @@
     opacity: 0.8;
   }
 }
+
+// The chips and small previews of an unfolded task row.
+.isCompact {
+  --this-margin: var(--s-half);
+  align-items: flex-start;
+
+  .attachment-link {
+    flex-direction: row;
+    gap: var(--s-half);
+    height: auto;
+    min-width: 0;
+    min-height: var(--ctl-sm);
+    padding: 0 var(--s);
+    font: var(--type-body);
+    // Flat like the card it sits on.
+    box-shadow: none;
+
+    mat-icon {
+      width: var(--icon-sm);
+      height: var(--icon-sm);
+      font-size: var(--icon-sm);
+    }
+
+    &.isImage {
+      padding: 0;
+
+      img {
+        height: var(--s8);
+      }
+    }
+  }
+
+  .title {
+    max-width: min(240px, 50vw);
+  }
+
+  // Open is the chip itself. Edit and delete cover its end on hover.
+  .view-btn,
+  .copy-btn {
+    display: none;
+  }
+
+  .edit-btn,
+  .trash-btn {
+    flex: none;
+    width: var(--ctl-sm);
+    min-width: var(--ctl-sm);
+    height: 100%;
+    margin: 0;
+    border-radius: 0;
+    line-height: normal;
+    transform: none;
+  }
+
+  @media (hover: hover) {
+    .controls {
+      inset-inline-start: auto;
+      flex-wrap: nowrap;
+      height: var(--ctl-sm);
+    }
+  }
+
+  @media (hover: none) {
+    .attachment {
+      display: flex;
+    }
+
+    .controls {
+      align-items: center;
+    }
+  }
+}

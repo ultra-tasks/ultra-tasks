@@ -1,0 +1,40 @@
+@use '../../../../styles/globals' as *;
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s);
+  cursor: auto;
+}
+
+// The editor keeps its text off its own edge, so it starts further out to line
+// up with what is below it.
+.note {
+  margin-inline: calc(-1 * var(--s2));
+
+  @include mq(xs, max) {
+    margin-inline: calc(-1 * var(--s1-5));
+  }
+}
+
+.note.isFolded {
+  max-height: calc(var(--s5) * 2);
+  overflow: hidden;
+  mask-image: linear-gradient(to bottom, black 60%, transparent);
+}
+
+.text-btn {
+  align-self: flex-start;
+  min-height: var(--ctl-sm);
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--palette-accent-text);
+  font: var(--type-body-strong);
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: var(--focus-ring-width) solid var(--palette-focus-ring);
+  }
+}

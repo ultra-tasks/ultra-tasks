@@ -1,0 +1,132 @@
+@use '../../../../styles/globals' as *;
+
+:host {
+  display: block;
+}
+
+.comments-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--s-half);
+  width: 100%;
+  min-height: var(--ctl-sm);
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--text-color);
+  font: var(--type-body);
+  text-align: start;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: var(--focus-ring-width) solid var(--palette-focus-ring);
+  }
+
+  mat-icon {
+    flex: none;
+    color: var(--text-color-muted);
+  }
+
+  .count {
+    flex: none;
+    font: var(--type-body-strong);
+  }
+
+  .latest {
+    @include truncateText();
+    min-width: 0;
+    color: var(--text-color-muted);
+  }
+}
+
+.comments {
+  margin: 0;
+  padding: 0 0 var(--s);
+  list-style: none;
+}
+
+.comment {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  column-gap: var(--s1-5);
+  padding: var(--s-half) 0;
+}
+
+.date {
+  flex: 0 0 auto;
+  min-width: 120px;
+  font: var(--type-meta);
+  line-height: 20px;
+  color: var(--text-color-muted);
+
+  @include mq(xs, max) {
+    flex-basis: 100%;
+  }
+}
+
+.text {
+  flex: 1 1 0;
+  min-width: 0;
+  margin: 0;
+  font: var(--type-body);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+// Takes its room from the start, so revealing it moves nothing.
+.comment-controls {
+  flex: none;
+  display: flex;
+  margin: calc(-1 * var(--s1-5)) 0;
+
+  @media (hover: hover) {
+    opacity: 0;
+
+    .comment:hover &,
+    &:focus-within {
+      opacity: 1;
+    }
+  }
+}
+
+.composer {
+  display: flex;
+  align-items: center;
+  margin-top: var(--s-half);
+  padding-inline-end: var(--s-quarter);
+  border: var(--st-line-width) solid var(--palette-border);
+  border-radius: var(--r-md);
+
+  &:focus-within {
+    border-color: var(--palette-focus-ring);
+  }
+
+  .text-field {
+    border: 0;
+  }
+}
+
+.text-field {
+  // Grows with its text where the browser can; elsewhere it scrolls.
+  field-sizing: content;
+  flex: 1 1 0;
+  min-width: 0;
+  max-height: calc(var(--s5) * 4);
+  box-sizing: border-box;
+  padding: calc(var(--s1-5) - var(--s-quarter)) var(--s1-5);
+  border: var(--st-line-width) solid var(--palette-border);
+  border-radius: var(--r-md);
+  outline: 0;
+  resize: none;
+  background: transparent;
+  color: var(--text-color-most-intense);
+  font: var(--type-body);
+  @include noIosFocusZoom();
+
+  &::placeholder {
+    color: var(--text-color-muted);
+  }
+}

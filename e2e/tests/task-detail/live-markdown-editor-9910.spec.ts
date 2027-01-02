@@ -307,12 +307,10 @@ test.describe('Live markdown editor (#9910)', () => {
     const task = taskPage.getTaskByText('checklist toolbar task');
     await task.locator(DETAIL_PANEL_BTN).click();
     await expect(page.locator(DETAIL_PANEL)).not.toBeVisible();
-    // Once the notes hold a checklist the row swaps the plain notes toggle for
-    // the progress badge, so reopen through that (see `isShowToggleButton`).
-    await task.hover();
+    // The progress badge of the checklist unfolds the row.
     await task.locator('.checklist-progress-btn').click();
 
-    const reopened = page.locator(DETAIL_PANEL).locator('inline-markdown').first();
+    const reopened = task.locator('task-context inline-markdown');
     await reopened.locator('.cm-content').waitFor({ state: 'visible' });
     await expect(reopened.locator('.cm-md-task-checkbox')).toHaveText([
       'check_box',

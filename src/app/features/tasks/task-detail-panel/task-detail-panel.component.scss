@@ -80,6 +80,10 @@ progress-bar {
 }
 
 .created,
+.comments-wrapper {
+  padding: var(--s) var(--s2);
+}
+
 .date-info {
   padding: var(--s) var(--s2);
   text-align: start;
