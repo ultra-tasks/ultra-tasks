@@ -3512,7 +3512,7 @@
         "HOSTED_DOCS": "Hosted relay instructions",
         "EXTENSION_DOCS": "Claude Desktop extension instructions"
       },
-      "IS_MINIMIZE_TO_TRAY": "Minimize to tray (desktop only)",
+      "IS_MINIMIZE_TO_TRAY": "Keep running in the tray or menu bar when the window is closed",
       "IS_SHOW_TIP_LONGER": "Keep the quote on screen long enough to read it",
       "IS_TRAY_SHOW_CURRENT_COUNTDOWN": "Show current countdown in the tray / status menu (macOS only)",
       "IS_SHOW_DUE_TASK_BADGE": "Show the number of tasks due today or overdue on the app icon",

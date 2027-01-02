@@ -267,6 +267,16 @@ export class StartupService {
       });
       this._destroyRef.onDestroy(stopListeningForClose);
       await tauriDesktop.ready();
+      // Follows the setting, including a change that arrives through sync.
+      effect(
+        () => {
+          const isEnabled = !!this._globalConfigService.cfg()?.misc.isMinimizeToTray;
+          void tauriDesktop.setCloseToTray(isEnabled).catch(() => {
+            Log.err('Tauri: Could not update the close-to-tray setting');
+          });
+        },
+        { injector: this._injector },
+      );
     } catch {
       Log.err('Tauri: Could not initialize desktop lifecycle events');
     }

@@ -16,6 +16,7 @@ fn main() {
             "protected_account_session",
             "request_attention",
             "save_text_file",
+            "set_close_to_tray",
             "set_window_theme",
             "show_notification",
             "show_or_focus",

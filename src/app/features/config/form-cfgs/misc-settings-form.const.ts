@@ -68,7 +68,7 @@ export const MISC_SETTINGS_FORM_CFG: ConfigFormSection<MiscConfig> = {
         ]
       : []) as LimitedFormlyFieldConfig<MiscConfig>[]),
     // Tray options only exist in the desktop app
-    ...(IS_ELECTRON
+    ...(IS_DESKTOP
       ? ([
           {
             key: 'isMinimizeToTray',

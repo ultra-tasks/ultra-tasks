@@ -55,7 +55,8 @@ export const DEFAULT_GLOBAL_CONFIG: GlobalConfigState = {
   misc: {
     isConfirmBeforeExit: false,
     isConfirmBeforeExitWithoutFinishDay: true,
-    isMinimizeToTray: false,
+    // On for new installs (2027-01). Existing installs keep their persisted value.
+    isMinimizeToTray: true,
     isHideNavTaskCount: false,
     isShowDueTaskBadge: false,
     isCheckForUpdates: true,

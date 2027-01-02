@@ -6,11 +6,12 @@ mod assistant_store;
 mod desktop;
 mod native_services;
 
+use tauri::utils::config::BackgroundThrottlingPolicy;
 use tauri::webview::{NewWindowResponse, PageLoadEvent, PermissionResponse};
 use tauri::{Manager, RunEvent, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 
 use assistant_server::AssistantServer;
-use desktop::{request_close, show_main_window, DesktopState, MAIN_WINDOW};
+use desktop::{close_window, request_close, show_main_window, DesktopState, MAIN_WINDOW};
 use native_services::{is_renderer_url, open_url};
 
 fn main() {
@@ -37,6 +38,7 @@ fn main() {
             assistant_server::assistant_respond,
             desktop::complete_close,
             desktop::desktop_ready,
+            desktop::set_close_to_tray,
             desktop::set_window_theme,
             desktop::show_or_focus,
             native_services::open_external,
@@ -48,7 +50,7 @@ fn main() {
         .on_window_event(|window, event| {
             if let WindowEvent::CloseRequested { api, .. } = event {
                 api.prevent_close();
-                request_close(window.app_handle());
+                close_window(window);
             }
         })
         .setup(move |app| {
@@ -101,6 +103,9 @@ fn main() {
                 .inner_size(1200.0, 800.0)
                 .min_inner_size(360.0, 480.0)
                 .disable_drag_drop_handler()
+                // Reminders and timers keep running while the window is hidden.
+                // Only macOS 14 and later support this.
+                .background_throttling(BackgroundThrottlingPolicy::Disabled)
                 .on_navigation(move |url| {
                     // WebKit reports iframe loads here too. The plugin UI uses
                     // srcdoc and these opaque URLs have no app permissions.
@@ -129,13 +134,18 @@ fn main() {
         })
         .build(tauri::generate_context!())
         .expect("could not build the Ultra Tasks desktop host")
-        .run(|app, event| {
-            if let RunEvent::ExitRequested {
+        .run(|app, event| match event {
+            RunEvent::ExitRequested {
                 code: None, api, ..
-            } = event
-            {
+            } => {
                 api.prevent_exit();
                 request_close(app);
             }
+            // A Dock click while the window is hidden.
+            #[cfg(target_os = "macos")]
+            RunEvent::Reopen { .. } => {
+                let _ = show_main_window(app);
+            }
+            _ => (),
         });
 }

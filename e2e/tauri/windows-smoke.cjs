@@ -114,18 +114,51 @@ async function withApp(executable, profile, run) {
   }
 }
 
-async function enableExitConfirmation(page) {
+// Not MainWindowHandle: once the app window hides, that finds the event loop's
+// helper window, which Windows also counts as visible.
+const isWindowShown = async () => {
+  const { stdout } = await execFileAsync(
+    'powershell.exe',
+    [
+      '-NoProfile',
+      '-NonInteractive',
+      '-Command',
+      `
+      $user32 = Add-Type -PassThru -Name User32 -Namespace Smoke -MemberDefinition '
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+        public static extern IntPtr FindWindow(IntPtr className, string title);
+        [DllImport("user32.dll")]
+        public static extern bool IsWindowVisible(IntPtr window);'
+      $window = $user32::FindWindow([IntPtr]::Zero, 'Ultra Tasks Tauri')
+      if ($window -eq [IntPtr]::Zero) { throw 'The app window is gone' }
+      $user32::IsWindowVisible($window)
+    `,
+    ],
+    { windowsHide: true, timeout: 20_000 },
+  );
+  return stdout.trim() === 'True';
+};
+
+async function checkCloseToTray(page, child) {
+  expect(await isWindowShown()).toBe(true);
+  await requestWindowClose(child);
+  await expect.poll(() => isWindowShown(), { timeout: 30_000 }).toBe(false);
+  expect(child.exitCode).toBe(null);
+  await page.evaluate(() => window.__TAURI__.core.invoke('show_or_focus'));
+  await expect.poll(() => isWindowShown(), { timeout: 30_000 }).toBe(true);
+}
+
+async function setSetting(page, label, isOn) {
   await page.locator('magic-side-nav .tour-settingsMenuBtn').first().click();
-  const label = 'Confirm before exiting the app';
   await page.getByRole('combobox', { name: 'Search settings' }).fill(label);
   await page.getByRole('option', { name: label }).click();
   const toggle = page.getByRole('switch', { name: label });
   await toggle.click();
-  await expect(toggle).toBeChecked();
-  await page
-    .locator('.settings-window-header')
-    .getByRole('button', { name: 'Close' })
-    .click();
+  await expect(toggle).toBeChecked({ checked: isOn });
+  const header = page.locator('.settings-window-header');
+  await header.getByRole('button', { name: 'Close' }).click();
+  // Opening settings again during the closing animation would search the old window.
+  await expect(header).toBeHidden();
 }
 
 function exitConfirmation(page) {
@@ -234,7 +267,13 @@ async function runSmoke() {
       });
       await saved;
       if (await input.isVisible()) await input.press('Escape');
-      await enableExitConfirmation(page);
+      await checkCloseToTray(page, child);
+      await setSetting(
+        page,
+        'Keep running in the tray or menu bar when the window is closed',
+        false,
+      );
+      await setSetting(page, 'Confirm before exiting the app', true);
       await closeMainWindow(child, async () => {
         const dialog = exitConfirmation(page);
         await dialog.getByRole('button', { name: 'Cancel' }).click();
@@ -254,7 +293,7 @@ async function runSmoke() {
       });
     });
     console.log(
-      '1 passed (WebView2 APIs, native permissions, task creation, cancel and confirm quit, and restart persistence)',
+      '1 passed (WebView2 APIs, native permissions, task creation, close to tray, cancel and confirm quit, and restart persistence)',
     );
   } finally {
     await fs.rm(profile, {
