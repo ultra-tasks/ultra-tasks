@@ -2,8 +2,9 @@
   "CFG": {
     "HOST": "Värd (t.ex.: https://redmine.org)",
     "API_KEY": "API-åtkomstnyckel",
+    "HOW_TO_GET_TOKEN": "Så hittar du din API-nyckel (My account → API access key)",
     "PROJECT_ID": "Projektidentifierare",
-    "PROJECT_ID_DESC": "Finns som en del av webbadressen när du visar projektet i webbläsaren.",
+    "PROJECT_ID_DESC": "Finns som en del av webbadressen när du visar projektet i webbläsaren. Lämna tomt för att söka i hela Redmine-instansen.",
     "SCOPE": "Omfattning",
     "SCOPE_ALL": "Alla",
     "SCOPE_CREATED": "Skapad av mig",
@@ -29,5 +30,5 @@
     "TIME_SPENT": "Tid som spenderats",
     "DESCRIPTION": "Beskrivning"
   },
-  "FORM_HELP": "<p>Här kan du konfigurera SuperProductivity så att öppna Redmine-ärenden (antingen onlineversionen eller en egenhostad instans) för ett specifikt projekt listas i panelen för uppgiftskapande i den dagliga planeringsvyn. De listas som förslag och innehåller en länk till ärendet samt mer information om det.</p><p>Dessutom kan du automatiskt importera alla öppna ärenden.</p>"
+  "FORM_HELP": "<p>Här kan du konfigurera Ultra Tasks så att öppna Redmine-ärenden (antingen onlineversionen eller en egenhostad instans) för ett specifikt projekt listas i panelen för att skapa uppgifter i den dagliga planeringsvyn. De listas som förslag och innehåller en länk till ärendet samt mer information om det.</p><p>Dessutom kan du automatiskt importera alla öppna ärenden.</p>"
 }

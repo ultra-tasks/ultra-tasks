@@ -1,0 +1,71 @@
+{
+  "TITLE": {
+    "IMPORT": "Importer fra Microsoft To Do",
+    "PREVIEW": "Forhåndsvisning av import",
+    "IMPORTING": "Importerer…",
+    "FINISHED": "Importen er ferdig",
+    "INCOMPLETE": "Importen er ufullstendig"
+  },
+  "SIGN_IN": {
+    "INTRO": "Henter de åpne listene, oppgavene, trinnene, notatene, forfallsdatoene, påminnelsene og gjentakelsene dine fra Microsoft To Do til Ultra Tasks. Importen legger bare til data — ingenting i Ultra Tasks endres eller fjernes.",
+    "HELP": "Du logger inn med Microsoft i et nettleservindu. Importen ber bare om å få lese oppgavene dine; tilgangen brukes til denne importen og glemmes deretter.",
+    "LOADING": "Laster inn dataene dine fra Microsoft To Do…",
+    "NO_LISTS": "Fant ingen lister for denne Microsoft-kontoen.",
+    "NOT_CONFIGURED": "Innlogging med Microsoft er ikke konfigurert i denne versjonen.",
+    "LEGAL": "Microsoft beholder tillatelsen din til du trekker den tilbake i Microsoft-kontoen. Ikke tilknyttet eller godkjent av Microsoft; Microsoft gir ingen garanti og påtar seg ikke noe ansvar for denne importen.",
+    "PRIVACY_LINK": "Personverndetaljer"
+  },
+  "ERROR": {
+    "LOAD_FAILED": "Kunne ikke laste inn data fra Microsoft To Do: {{error}} — prøv å logge inn på nytt og sjekk tilkoblingen.",
+    "IMPORT_FAILED": "Importen mislyktes: {{error}}",
+    "IMPORT_STOPPED": "Importen stoppet ved «{{project}}»: {{error}}. Prosjektet ble bare delvis opprettet — slett «{{project}}» før du kjører på nytt, og velg det deretter sammen med de gjenværende listene."
+  },
+  "BUTTON": {
+    "SIGN_IN": "Logg inn med Microsoft",
+    "IMPORT": "Importer",
+    "BACK": "Tilbake"
+  },
+  "PREVIEW": {
+    "INTRO": "Dette legger til nye prosjekter og beholder de eksisterende oppgavene. Hvis du importerer samme liste på nytt, opprettes duplikater.",
+    "CHOOSE_PROJECTS": "Lister å importere",
+    "LISTS": "Lister: {{count}}",
+    "TASKS": "Oppgaver: {{count}}",
+    "STEPS": "Trinn: {{count}}",
+    "ALREADY_EXISTS": "Det finnes allerede et prosjekt med dette navnet. Det kan være fra en tidligere import.",
+    "TAG_IMPORTANT": "Tagg viktige oppgaver",
+    "TAG_IMPORTANT_HELP": "Oppgaver med stjerne får taggen «important».",
+    "SELECT_PROJECT": "Velg minst én liste å importere."
+  },
+  "LOSS": {
+    "HEADING": "Ikke overført",
+    "RECURRING": "Gjentakelser som Ultra Tasks ikke kan uttrykke (regelen står i oppgavenotatene): {{count}}.",
+    "REMINDERS": "Påminnelser som ikke ble importert (passert, tidssone uten støtte, gjentatt oppgave eller annen dag enn forfallsdatoen): {{count}}.",
+    "ATTACHMENTS": "Oppgaver med filvedlegg, importert uten filene: {{count}}.",
+    "TRUNCATED_FIELDS": "Uvanlig lange verdier forkortet til trygge importgrenser: {{count}}.",
+    "ALWAYS": "Fullførte oppgaver, Min dag og koblede e-poster eller filer."
+  },
+  "IMPORT": {
+    "STARTING": "Starter…",
+    "PHASE_PROJECT": "oppretter prosjekt",
+    "PHASE_TASKS": "oppretter oppgaver",
+    "PHASE_DETAILS": "legger til datoer, påminnelser, tagger og gjentakelser {{current}}/{{total}}",
+    "PROGRESS": "Liste {{current}} av {{total}}: {{title}} — {{detail}}"
+  },
+  "SUMMARY": {
+    "PROJECTS": "Importerte prosjekter",
+    "TASKS": "{{landed}} av {{planned}} oppgaver",
+    "STEPS": "{{landed}} av {{planned}} trinn",
+    "SHORTFALL": "Noen elementer kom ikke fram. Sjekk dette prosjektet.",
+    "UNVERIFIED": "Kunne ikke kontrollere de importerte antallene — tallene over kan vise 0 selv for oppgaver som kom fram.",
+    "REPEATS_FAILED": "Gjentatte oppgaver der gjentakelsen ikke kunne angis (regelen står i oppgavenotatene): {{count}}.",
+    "CREATED_TAGS": "Opprettede tagger: {{tags}}",
+    "SNACK_FINISHED": "Importen fra Microsoft To Do er ferdig",
+    "OPEN_PROJECT": "Åpne «{{title}}»",
+    "UNDO": "Ingenting som allerede var her, ble endret. Slett prosjektene importen opprettet, for å angre den."
+  },
+  "PARSE": {
+    "UNTITLED_LIST": "Liste uten navn",
+    "UNTITLED_TASK": "Oppgave uten tittel",
+    "REPEATS": "Gjentas: {{rule}}"
+  }
+}

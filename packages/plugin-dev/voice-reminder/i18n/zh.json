@@ -1,0 +1,18 @@
+{
+  "SETTINGS": {
+    "TITLE": "语音提醒设置",
+    "ENABLE": "启用语音提醒",
+    "TEXT_LABEL": "文本（使用 ${currentTaskTitle} 表示任务名称）",
+    "INTERVAL_LABEL": "间隔（秒）",
+    "VOLUME_LABEL": "音量",
+    "VOICE_LABEL": "语音",
+    "VOICE_DEFAULT": "-- 默认 --",
+    "TEST": "测试",
+    "SAVE": "保存",
+    "CANCEL": "取消",
+    "SAVED_MSG": "语音提醒设置已保存",
+    "TEST_NO_TEXT": "未配置语音提醒文本",
+    "TEST_PLACEHOLDER": "当前任务标题",
+    "DESCRIPTION": "追踪任务时间时，按设定的间隔重复播报配置的短语。"
+  }
+}

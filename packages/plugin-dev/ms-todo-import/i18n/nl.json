@@ -1,0 +1,71 @@
+{
+  "TITLE": {
+    "IMPORT": "Importeren uit Microsoft To Do",
+    "PREVIEW": "Importvoorbeeld",
+    "IMPORTING": "Importeren…",
+    "FINISHED": "Import voltooid",
+    "INCOMPLETE": "Import onvolledig"
+  },
+  "SIGN_IN": {
+    "INTRO": "Haalt je open Microsoft To Do-lijsten, taken, stappen, notities, vervaldatums, herinneringen en herhalingen naar Ultra Tasks. De import voegt alleen gegevens toe — in Ultra Tasks wordt niets gewijzigd of verwijderd.",
+    "HELP": "Je meldt je met Microsoft aan in een browservenster. De import vraagt alleen om je taken te lezen; de toegang wordt voor deze import gebruikt en daarna vergeten.",
+    "LOADING": "Je Microsoft To Do-gegevens laden…",
+    "NO_LISTS": "Geen lijsten gevonden voor dit Microsoft-account.",
+    "NOT_CONFIGURED": "In deze build is aanmelden bij Microsoft niet ingesteld.",
+    "LEGAL": "Microsoft bewaart je toestemming totdat je die in je Microsoft-account intrekt. Niet gelieerd aan of goedgekeurd door Microsoft; Microsoft geeft geen garantie en aanvaardt geen aansprakelijkheid voor deze import.",
+    "PRIVACY_LINK": "Privacydetails"
+  },
+  "ERROR": {
+    "LOAD_FAILED": "Gegevens konden niet uit Microsoft To Do worden geladen: {{error}} — meld je opnieuw aan en controleer je verbinding.",
+    "IMPORT_FAILED": "Import mislukt: {{error}}",
+    "IMPORT_STOPPED": "Import gestopt bij \"{{project}}\": {{error}}. Dat project is maar gedeeltelijk aangemaakt — verwijder \"{{project}}\" voordat je opnieuw importeert en selecteer het dan samen met de resterende lijsten."
+  },
+  "BUTTON": {
+    "SIGN_IN": "Aanmelden met Microsoft",
+    "IMPORT": "Importeren",
+    "BACK": "Terug"
+  },
+  "PREVIEW": {
+    "INTRO": "Dit voegt nieuwe projecten toe en behoudt je bestaande taken. Dezelfde lijst opnieuw importeren maakt duplicaten.",
+    "CHOOSE_PROJECTS": "Te importeren lijsten",
+    "LISTS": "Lijsten: {{count}}",
+    "TASKS": "Taken: {{count}}",
+    "STEPS": "Stappen: {{count}}",
+    "ALREADY_EXISTS": "Er bestaat al een project met deze naam. Het kan van een eerdere import zijn.",
+    "TAG_IMPORTANT": "Belangrijke taken taggen",
+    "TAG_IMPORTANT_HELP": "Taken met een ster krijgen de tag \"important\".",
+    "SELECT_PROJECT": "Selecteer minstens één lijst om te importeren."
+  },
+  "LOSS": {
+    "HEADING": "Niet overgenomen",
+    "RECURRING": "Herhalingen die Ultra Tasks niet kan weergeven (de regel staat in de taaknotities): {{count}}.",
+    "REMINDERS": "Niet geïmporteerde herinneringen (verstreken, niet-ondersteunde tijdzone, herhalende taak of andere dag dan de vervaldatum): {{count}}.",
+    "ATTACHMENTS": "Taken met bijlagen, geïmporteerd zonder de bestanden: {{count}}.",
+    "TRUNCATED_FIELDS": "Ongebruikelijk lange waarden, ingekort tot veilige importlimieten: {{count}}.",
+    "ALWAYS": "Voltooide taken, Mijn dag en gekoppelde e-mails of bestanden."
+  },
+  "IMPORT": {
+    "STARTING": "Starten…",
+    "PHASE_PROJECT": "project aanmaken",
+    "PHASE_TASKS": "taken aanmaken",
+    "PHASE_DETAILS": "datums, herinneringen, tags en herhalingen toepassen {{current}}/{{total}}",
+    "PROGRESS": "Lijst {{current}} van {{total}}: {{title}} — {{detail}}"
+  },
+  "SUMMARY": {
+    "PROJECTS": "Geïmporteerde projecten",
+    "TASKS": "{{landed}} van {{planned}} taken",
+    "STEPS": "{{landed}} van {{planned}} stappen",
+    "SHORTFALL": "Sommige items zijn niet aangekomen. Controleer dit project.",
+    "UNVERIFIED": "De geïmporteerde aantallen konden niet worden gecontroleerd — de getallen hierboven kunnen 0 tonen, zelfs voor taken die zijn aangekomen.",
+    "REPEATS_FAILED": "Terugkerende taken waarvoor geen herhaling kon worden ingesteld (de regel staat in de taaknotities): {{count}}.",
+    "CREATED_TAGS": "Aangemaakte tags: {{tags}}",
+    "SNACK_FINISHED": "Import uit Microsoft To Do voltooid",
+    "OPEN_PROJECT": "\"{{title}}\" openen",
+    "UNDO": "Wat hier al stond, is niet gewijzigd. Verwijder de aangemaakte projecten om de import ongedaan te maken."
+  },
+  "PARSE": {
+    "UNTITLED_LIST": "Naamloze lijst",
+    "UNTITLED_TASK": "Naamloze taak",
+    "REPEATS": "Herhaling: {{rule}}"
+  }
+}

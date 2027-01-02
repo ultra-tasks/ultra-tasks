@@ -1,15 +1,18 @@
 {
   "CFG": {
-    "HOST": "Host (organization or collection URL)",
-    "HOST_DESC": "Use the full Azure DevOps URL, for example https://dev.azure.com/your-org or https://server:8080/tfs/DefaultCollection.",
-    "PROJECT": "Project",
-    "TOKEN": "Personal Access Token",
-    "SCOPE": "Scope (Auto Import only)",
-    "SCOPE_ALL": "All",
-    "SCOPE_CREATED": "Created by me",
-    "SCOPE_ASSIGNED": "Assigned to me",
-    "AUTO_IMPORT_LIMIT": "Auto import limit",
-    "AUTO_IMPORT_LIMIT_DESC": "Maximum number of Azure DevOps work items to fetch for automatic backlog import. Max {{max}}."
+    "HOST": "主機（組織或集合 URL）",
+    "HOST_DESC": "請使用完整的 Azure DevOps URL，例如 https://dev.azure.com/your-org 或 https://server:8080/tfs/DefaultCollection 。",
+    "PROJECT": "專案",
+    "TOKEN": "個人存取權杖",
+    "HOW_TO_GET_TOKEN": "如何建立權杖（需要 Work Items: Read & write）",
+    "SCOPE": "範圍（僅限自動匯入）",
+    "SCOPE_ALL": "全部",
+    "SCOPE_CREATED": "由我建立",
+    "SCOPE_ASSIGNED": "指派給我",
+    "AUTO_IMPORT_LIMIT": "自動匯入上限",
+    "AUTO_IMPORT_LIMIT_DESC": "自動匯入待辦清單時要擷取的 Azure DevOps 工作項目數量上限。最多 {{max}} 個。",
+    "AUTO_IMPORT_WIQL": "自動匯入 WIQL 查詢（僅限自動匯入）",
+    "AUTO_IMPORT_WIQL_DESC": "選填。設定後，此 WIQL 查詢會完全取代自動匯入查詢，由您控制範圍、狀態篩選和排序（上方的「範圍」會被忽略）。適合依反覆項目路徑、區域路徑或工作項目類型篩選，或用來比對自訂的完成狀態名稱。留空則使用「範圍」設定。請使用扁平的 WorkItems 查詢，例如 Select [System.Id] From WorkItems Where [System.TeamProject] = 'MyProject' AND [System.IterationPath] = 'MyProject\\Sprint 1' AND [System.State] <> 'Closed'。"
   },
   "DISPLAY": {
     "SUMMARY": "摘要",
@@ -17,7 +20,12 @@
     "ASSIGNEE": "指派人",
     "DUE_DATE": "截止日期",
     "PRIORITY": "優先順序",
-    "DESCRIPTION": "描述"
+    "DESCRIPTION": "描述",
+    "ACCEPTANCE_CRITERIA": "驗收條件",
+    "SYSTEM_INFO": "系統資訊"
   },
-  "FORM_HELP": "<p>Here you can configure Super Productivity to list Azure DevOps work items for a project in the task creation panel. They are shown as suggestions and link back to the work item.</p><p>In addition, you can automatically import open work items. Provide a Personal Access Token with work-item read access.</p>"
+  "FORM_HELP": "<p>您可以在此設定 Ultra Tasks，在建立任務的面板中列出某個專案的 Azure DevOps 工作項目。它們會以建議的形式顯示，並附上工作項目的連結。</p><p>此外，您也可以自動匯入未關閉的工作項目。請提供具有工作項目讀取權限的個人存取權杖。</p>",
+  "ERRORS": {
+    "NO_TARGET_STATE": "Azure DevOps 工作項目類型「{{type}}」沒有可移至的狀態。"
+  }
 }

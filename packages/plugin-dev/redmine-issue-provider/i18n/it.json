@@ -2,8 +2,9 @@
   "CFG": {
     "HOST": "Host (es.: https://redmine.org)",
     "API_KEY": "Chiave di accesso API",
+    "HOW_TO_GET_TOKEN": "Come trovare la tua chiave API (My account → API access key)",
     "PROJECT_ID": "Identificatore progetto",
-    "PROJECT_ID_DESC": "Può essere trovato come parte dell'URL, quando si visualizza il progetto nel Browser.",
+    "PROJECT_ID_DESC": "Si trova nell'URL quando si visualizza il progetto nel browser. Lascia vuoto per cercare nell'intera istanza di Redmine.",
     "SCOPE": "Scopo",
     "SCOPE_ALL": "Tutti",
     "SCOPE_CREATED": "Create da me",
@@ -29,5 +30,5 @@
     "TIME_SPENT": "Tempo impiegato",
     "DESCRIPTION": "Descrizione"
   },
-  "FORM_HELP": "<p>Qui è possibile configurare SuperProductivity per elencare le issue aperte di Redmine (sia la versione online che un'istanza self-hosted) per un progetto specifico nel pannello di creazione delle attività nella vista di pianificazione giornaliera. Saranno elencate come suggerimenti e forniranno un link all'issue e ulteriori informazioni su di esso.</p><p>Inoltre è possibile importare automaticamente tutte le issue aperte.</p>"
+  "FORM_HELP": "<p>Qui puoi configurare Ultra Tasks per elencare le issue aperte di Redmine (sia la versione online che un'istanza self-hosted) per un progetto specifico nel pannello di creazione delle attività nella vista di pianificazione giornaliera. Saranno elencate come suggerimenti e forniranno un link all'issue e ulteriori informazioni su di essa.</p><p>Inoltre puoi importare automaticamente tutte le issue aperte.</p>"
 }

@@ -3,11 +3,12 @@
     "BASE_URL": "Nextcloud 기본 URL",
     "USERNAME": "Nextcloud 사용자명",
     "PASSWORD": "Nextcloud 앱 비밀번호",
-    "BOARD": "Board",
-    "IMPORT_STACKS": "Import from stacks (leave empty for all)",
-    "DONE_STACK": "Done stack (cards are moved here on completion)",
-    "STACKS_DESC": "Select a board first, then use the load button to list its stacks.",
-    "NONE": "None",
+    "HOW_TO_GET_TOKEN": "앱 비밀번호 만드는 방법(설정 → 보안)",
+    "BOARD": "보드",
+    "IMPORT_STACKS": "가져올 스택(모두 가져오려면 비워 두세요)",
+    "DONE_STACK": "완료 스택(완료하면 카드가 여기로 이동)",
+    "STACKS_DESC": "먼저 보드를 선택한 다음 불러오기 버튼으로 스택 목록을 표시하세요.",
+    "NONE": "없음",
     "FILTER_BY_ASSIGNEE": "나에게 할당된 카드만 가져오기",
     "TITLE_TEMPLATE": "작업 제목 템플릿",
     "TITLE_TEMPLATE_DESC": "변수: {CARD_TITLE}, {BOARD}, {COLUMN}, {ID}, {LABELS}. 예: [{BOARD}: {COLUMN}] {CARD_TITLE}. 카드 제목만 사용하려면 비워두세요."
@@ -21,8 +22,8 @@
     "LABELS": "레이블"
   },
   "ERRORS": {
-    "NO_BOARD": "Nextcloud Deck: No board selected",
-    "CARD_NOT_FOUND": "Nextcloud Deck: Card not found on the selected board"
+    "NO_BOARD": "Nextcloud Deck: 선택한 보드가 없습니다",
+    "CARD_NOT_FOUND": "Nextcloud Deck: 선택한 보드에서 카드를 찾을 수 없습니다"
   },
   "FORM_HELP": "카드를 작업으로 가져오기 위해 Nextcloud Deck 통합을 설정하세요. 인증에는 앱 비밀번호를 사용하세요."
 }

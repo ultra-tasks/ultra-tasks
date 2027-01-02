@@ -1,0 +1,19 @@
+{
+  "PLUGIN": {
+    "NAME": "Tâches d'hier",
+    "DESCRIPTION": "Affiche toutes les tâches sur lesquelles vous avez travaillé hier avec le temps passé sur chacune."
+  },
+  "SHORTCUT": {
+    "SHOW_YESTERDAY_TASKS": "Afficher les tâches d'hier"
+  },
+  "DATE": {
+    "YESTERDAY": "Hier",
+    "DAYS_AGO": "il y a {{count}} jours"
+  },
+  "MESSAGES": {
+    "LOADING_TASKS": "Chargement des tâches...",
+    "NO_RECENT_TASKS_FOUND": "Aucune tâche récente trouvée",
+    "NO_TASKS_LAST_30_DAYS": "Aucune tâche suivie au cours des 30 derniers jours.",
+    "ERROR_LOADING_TASKS": "Erreur lors du chargement des tâches. Réessayez."
+  }
+}

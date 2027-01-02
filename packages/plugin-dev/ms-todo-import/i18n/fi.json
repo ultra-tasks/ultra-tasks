@@ -1,0 +1,71 @@
+{
+  "TITLE": {
+    "IMPORT": "Tuo Microsoft To Dosta",
+    "PREVIEW": "Tuonnin esikatselu",
+    "IMPORTING": "Tuodaan…",
+    "FINISHED": "Tuonti on valmis",
+    "INCOMPLETE": "Tuonti on puutteellinen"
+  },
+  "SIGN_IN": {
+    "INTRO": "Tuo avoimet Microsoft To Do -luettelosi, tehtäväsi, vaiheesi, muistiinpanosi, eräpäiväsi, muistutuksesi ja toistosi Ultra Tasksiin. Tuonti vain lisää tietoja — mitään Ultra Tasksissa ei muuteta eikä poisteta.",
+    "HELP": "Kirjaudut Microsoftilla selainikkunassa. Tuonti pyytää vain lukuoikeutta tehtäviisi; oikeutta käytetään tähän tuontiin ja se unohdetaan sen jälkeen.",
+    "LOADING": "Ladataan Microsoft To Do -tietojasi…",
+    "NO_LISTS": "Tältä Microsoft-tililtä ei löytynyt luetteloita.",
+    "NOT_CONFIGURED": "Microsoft-kirjautumista ei ole määritetty tässä versiossa.",
+    "LEGAL": "Microsoft säilyttää suostumuksesi, kunnes peruutat sen Microsoft-tililläsi. Ei yhteydessä Microsoftiin eikä sen hyväksymä; Microsoft ei anna takuuta eikä vastaa tästä tuonnista.",
+    "PRIVACY_LINK": "Tietosuojan tiedot"
+  },
+  "ERROR": {
+    "LOAD_FAILED": "Microsoft To Do -tietojen lataaminen epäonnistui: {{error}} — yritä kirjautua uudelleen ja tarkista yhteys.",
+    "IMPORT_FAILED": "Tuonti epäonnistui: {{error}}",
+    "IMPORT_STOPPED": "Tuonti pysähtyi kohtaan \"{{project}}\": {{error}}. Projekti luotiin vain osittain — poista \"{{project}}\" ennen uutta yritystä ja valitse se sitten jäljellä olevien luetteloiden kanssa."
+  },
+  "BUTTON": {
+    "SIGN_IN": "Kirjaudu Microsoftilla",
+    "IMPORT": "Tuo",
+    "BACK": "Takaisin"
+  },
+  "PREVIEW": {
+    "INTRO": "Tämä lisää uusia projekteja ja säilyttää nykyiset tehtäväsi. Saman luettelon tuominen uudelleen luo kaksoiskappaleita.",
+    "CHOOSE_PROJECTS": "Tuotavat luettelot",
+    "LISTS": "Luetteloita: {{count}}",
+    "TASKS": "Tehtäviä: {{count}}",
+    "STEPS": "Vaiheita: {{count}}",
+    "ALREADY_EXISTS": "Tämänniminen projekti on jo olemassa. Se voi olla peräisin aiemmasta tuonnista.",
+    "TAG_IMPORTANT": "Merkitse tärkeät tehtävät tunnisteella",
+    "TAG_IMPORTANT_HELP": "Tähdellä merkityt tehtävät saavat tunnisteen \"important\".",
+    "SELECT_PROJECT": "Valitse vähintään yksi tuotava luettelo."
+  },
+  "LOSS": {
+    "HEADING": "Ei siirretä",
+    "RECURRING": "Toistot, joita Ultra Tasks ei voi ilmaista (sääntö on tehtävän muistiinpanoissa): {{count}}.",
+    "REMINDERS": "Muistutukset, joita ei tuotu (mennyt aika, ei-tuettu aikavyöhyke, toistuva tehtävä tai muu päivä kuin eräpäivä): {{count}}.",
+    "ATTACHMENTS": "Tehtävät, joissa on liitetiedostoja, tuotu ilman tiedostoja: {{count}}.",
+    "TRUNCATED_FIELDS": "Turvallisiin tuontirajoihin lyhennetyt poikkeuksellisen pitkät arvot: {{count}}.",
+    "ALWAYS": "Valmiit tehtävät, Oma päiväni ja linkitetyt sähköpostit tai tiedostot."
+  },
+  "IMPORT": {
+    "STARTING": "Aloitetaan…",
+    "PHASE_PROJECT": "luodaan projektia",
+    "PHASE_TASKS": "luodaan tehtäviä",
+    "PHASE_DETAILS": "lisätään päivämääriä, muistutuksia, tunnisteita ja toistoja {{current}}/{{total}}",
+    "PROGRESS": "Luettelo {{current}}/{{total}}: {{title}} — {{detail}}"
+  },
+  "SUMMARY": {
+    "PROJECTS": "Tuodut projektit",
+    "TASKS": "{{landed}}/{{planned}} tehtävää",
+    "STEPS": "{{landed}}/{{planned}} vaihetta",
+    "SHORTFALL": "Osa kohteista ei tullut perille. Tarkista tämä projekti.",
+    "UNVERIFIED": "Tuotuja määriä ei voitu tarkistaa — yllä olevat luvut voivat olla 0, vaikka tehtävät tulivat perille.",
+    "REPEATS_FAILED": "Toistuvat tehtävät, joiden toistoa ei voitu asettaa (sääntö on tehtävän muistiinpanoissa): {{count}}.",
+    "CREATED_TAGS": "Luodut tunnisteet: {{tags}}",
+    "SNACK_FINISHED": "Microsoft To Do -tuonti on valmis",
+    "OPEN_PROJECT": "Avaa \"{{title}}\"",
+    "UNDO": "Mitään täällä jo ollutta ei muutettu. Peru tuonti poistamalla sen luomat projektit."
+  },
+  "PARSE": {
+    "UNTITLED_LIST": "Nimetön luettelo",
+    "UNTITLED_TASK": "Nimetön tehtävä",
+    "REPEATS": "Toistuu: {{rule}}"
+  }
+}

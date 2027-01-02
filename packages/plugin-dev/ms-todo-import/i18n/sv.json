@@ -1,0 +1,71 @@
+{
+  "TITLE": {
+    "IMPORT": "Importera från Microsoft To Do",
+    "PREVIEW": "Förhandsgranskning av import",
+    "IMPORTING": "Importerar…",
+    "FINISHED": "Importen är klar",
+    "INCOMPLETE": "Importen är ofullständig"
+  },
+  "SIGN_IN": {
+    "INTRO": "Hämtar dina öppna Microsoft To Do-listor med uppgifter, steg, anteckningar, förfallodatum, påminnelser och upprepningar till Ultra Tasks. Importen lägger bara till data — inget i Ultra Tasks ändras eller tas bort.",
+    "HELP": "Du loggar in med Microsoft i ett webbläsarfönster. Importen ber bara om att få läsa dina uppgifter; åtkomsten används för den här importen och glöms sedan.",
+    "LOADING": "Läser in dina data från Microsoft To Do…",
+    "NO_LISTS": "Inga listor hittades för det här Microsoft-kontot.",
+    "NOT_CONFIGURED": "Microsoft-inloggning är inte konfigurerad i den här versionen.",
+    "LEGAL": "Microsoft behåller ditt medgivande tills du återkallar det i Microsoft-kontot. Inte knutet till eller godkänt av Microsoft; Microsoft lämnar ingen garanti och tar inget ansvar för den här importen.",
+    "PRIVACY_LINK": "Integritetsdetaljer"
+  },
+  "ERROR": {
+    "LOAD_FAILED": "Det gick inte att läsa in data från Microsoft To Do: {{error}} — prova att logga in igen och kontrollera anslutningen.",
+    "IMPORT_FAILED": "Importen misslyckades: {{error}}",
+    "IMPORT_STOPPED": "Importen stoppades vid \"{{project}}\": {{error}}. Projektet skapades bara delvis — radera \"{{project}}\" innan du kör igen och välj det sedan tillsammans med de återstående listorna."
+  },
+  "BUTTON": {
+    "SIGN_IN": "Logga in med Microsoft",
+    "IMPORT": "Importera",
+    "BACK": "Tillbaka"
+  },
+  "PREVIEW": {
+    "INTRO": "Detta lägger till nya projekt och behåller dina befintliga uppgifter. Om du importerar samma lista igen skapas dubbletter.",
+    "CHOOSE_PROJECTS": "Listor att importera",
+    "LISTS": "Listor: {{count}}",
+    "TASKS": "Uppgifter: {{count}}",
+    "STEPS": "Steg: {{count}}",
+    "ALREADY_EXISTS": "Det finns redan ett projekt med det här namnet. Det kan komma från en tidigare import.",
+    "TAG_IMPORTANT": "Tagga viktiga uppgifter",
+    "TAG_IMPORTANT_HELP": "Uppgifter med stjärna får taggen \"important\".",
+    "SELECT_PROJECT": "Välj minst en lista att importera."
+  },
+  "LOSS": {
+    "HEADING": "Förs inte över",
+    "RECURRING": "Upprepningar som Ultra Tasks inte kan uttrycka (regeln finns i uppgiftens anteckningar): {{count}}.",
+    "REMINDERS": "Påminnelser som inte importerades (passerad tid, tidszon utan stöd, återkommande uppgift eller annan dag än förfallodatumet): {{count}}.",
+    "ATTACHMENTS": "Uppgifter med bifogade filer, importerade utan filerna: {{count}}.",
+    "TRUNCATED_FIELDS": "Ovanligt långa värden förkortade till säkra importgränser: {{count}}.",
+    "ALWAYS": "Slutförda uppgifter, Min dag och länkade e-postmeddelanden eller filer."
+  },
+  "IMPORT": {
+    "STARTING": "Startar…",
+    "PHASE_PROJECT": "skapar projekt",
+    "PHASE_TASKS": "skapar uppgifter",
+    "PHASE_DETAILS": "lägger till datum, påminnelser, taggar och upprepningar {{current}}/{{total}}",
+    "PROGRESS": "Lista {{current}} av {{total}}: {{title}} — {{detail}}"
+  },
+  "SUMMARY": {
+    "PROJECTS": "Importerade projekt",
+    "TASKS": "{{landed}} av {{planned}} uppgifter",
+    "STEPS": "{{landed}} av {{planned}} steg",
+    "SHORTFALL": "Vissa objekt kom inte fram. Kontrollera projektet.",
+    "UNVERIFIED": "Det gick inte att kontrollera de importerade antalen — siffrorna ovan kan visa 0 även för uppgifter som kom fram.",
+    "REPEATS_FAILED": "Återkommande uppgifter vars upprepning inte kunde ställas in (regeln finns i uppgiftens anteckningar): {{count}}.",
+    "CREATED_TAGS": "Skapade taggar: {{tags}}",
+    "SNACK_FINISHED": "Importen från Microsoft To Do är klar",
+    "OPEN_PROJECT": "Öppna \"{{title}}\"",
+    "UNDO": "Inget som redan fanns här ändrades. Ta bort projekten som importen skapade för att ångra den."
+  },
+  "PARSE": {
+    "UNTITLED_LIST": "Namnlös lista",
+    "UNTITLED_TASK": "Namnlös uppgift",
+    "REPEATS": "Upprepas: {{rule}}"
+  }
+}

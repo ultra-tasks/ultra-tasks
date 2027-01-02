@@ -1,0 +1,6 @@
+{
+  "SUGGEST": "\"{{title}}\" izlensin mi?",
+  "TRACK": "Kaydet",
+  "PROBE_ERROR": "App Auto Track etkin pencereyi okuyamıyor. macOS'ta Gizlilik ve Güvenlik → Otomasyon ve Erişilebilirlik altında Ultra Tasks'a izin verin.",
+  "UNSUPPORTED": "App Auto Track yalnızca macOS ve Windows'ta çalışır."
+}

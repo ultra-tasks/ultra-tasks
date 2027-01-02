@@ -1,15 +1,18 @@
 {
   "CFG": {
-    "HOST": "Host (organization or collection URL)",
-    "HOST_DESC": "Use the full Azure DevOps URL, for example https://dev.azure.com/your-org or https://server:8080/tfs/DefaultCollection.",
-    "PROJECT": "Project",
-    "TOKEN": "Personal Access Token",
-    "SCOPE": "Scope (Auto Import only)",
-    "SCOPE_ALL": "All",
-    "SCOPE_CREATED": "Created by me",
-    "SCOPE_ASSIGNED": "Assigned to me",
-    "AUTO_IMPORT_LIMIT": "Auto import limit",
-    "AUTO_IMPORT_LIMIT_DESC": "Maximum number of Azure DevOps work items to fetch for automatic backlog import. Max {{max}}."
+    "HOST": "Host (adres URL organizacji lub kolekcji)",
+    "HOST_DESC": "Użyj pełnego adresu URL Azure DevOps, na przykład https://dev.azure.com/your-org lub https://server:8080/tfs/DefaultCollection.",
+    "PROJECT": "Projekt",
+    "TOKEN": "Osobisty token dostępu",
+    "HOW_TO_GET_TOKEN": "Jak utworzyć token (wymaga Work Items: Read & write)",
+    "SCOPE": "Zakres (tylko automatyczny import)",
+    "SCOPE_ALL": "Wszystkie",
+    "SCOPE_CREATED": "Stworzone przeze mnie",
+    "SCOPE_ASSIGNED": "Przydzielone do mnie",
+    "AUTO_IMPORT_LIMIT": "Limit automatycznego importu",
+    "AUTO_IMPORT_LIMIT_DESC": "Maksymalna liczba elementów roboczych Azure DevOps pobieranych podczas automatycznego importu do rejestru zadań. Maks. {{max}}.",
+    "AUTO_IMPORT_WIQL": "Zapytanie WIQL automatycznego importu (tylko automatyczny import)",
+    "AUTO_IMPORT_WIQL_DESC": "Opcjonalne. Ustawione zapytanie WIQL w pełni zastępuje zapytanie automatycznego importu, więc to ty określasz zakres, filtr stanu i kolejność (powyższy zakres jest ignorowany). Przydatne do filtrowania według Iteration Path, Area Path lub typu elementu roboczego albo do dopasowania niestandardowych nazw stanów ukończenia. Pozostaw puste, aby używać ustawienia zakresu. Użyj płaskiego zapytania WorkItems, np. Select [System.Id] From WorkItems Where [System.TeamProject] = 'MyProject' AND [System.IterationPath] = 'MyProject\\Sprint 1' AND [System.State] <> 'Closed'."
   },
   "DISPLAY": {
     "SUMMARY": "Podsumowanie",
@@ -17,7 +20,12 @@
     "ASSIGNEE": "Osoba przypisana",
     "DUE_DATE": "Termin",
     "PRIORITY": "Priorytet",
-    "DESCRIPTION": "Opis"
+    "DESCRIPTION": "Opis",
+    "ACCEPTANCE_CRITERIA": "Kryteria akceptacji",
+    "SYSTEM_INFO": "Informacje o systemie"
   },
-  "FORM_HELP": "<p>Here you can configure Super Productivity to list Azure DevOps work items for a project in the task creation panel. They are shown as suggestions and link back to the work item.</p><p>In addition, you can automatically import open work items. Provide a Personal Access Token with work-item read access.</p>"
+  "FORM_HELP": "<p>Tutaj możesz skonfigurować Ultra Tasks tak, aby w panelu tworzenia zadań wyświetlać elementy robocze Azure DevOps z wybranego projektu. Pojawiają się jako sugestie z linkiem do elementu roboczego.</p><p>Możesz też automatycznie importować otwarte elementy robocze. Podaj osobisty token dostępu z prawem odczytu elementów roboczych.</p>",
+  "ERRORS": {
+    "NO_TARGET_STATE": "Typ elementu roboczego Azure DevOps „{{type}}” nie ma stanu, do którego można go przenieść."
+  }
 }

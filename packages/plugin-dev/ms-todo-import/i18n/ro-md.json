@@ -1,0 +1,71 @@
+{
+  "TITLE": {
+    "IMPORT": "Importă din Microsoft To Do",
+    "PREVIEW": "Previzualizarea importului",
+    "IMPORTING": "Se importă…",
+    "FINISHED": "Import finalizat",
+    "INCOMPLETE": "Import incomplet"
+  },
+  "SIGN_IN": {
+    "INTRO": "Aduce în Ultra Tasks listele, sarcinile deschise, pașii, notițele, datele scadente, mementourile și repetările tale din Microsoft To Do. Importul doar adaugă date — nimic din Ultra Tasks nu este modificat sau eliminat.",
+    "HELP": "Te autentifici cu Microsoft într-o fereastră de browser. Importul cere doar dreptul de a-ți citi sarcinile; accesul este folosit pentru acest import și apoi uitat.",
+    "LOADING": "Se încarcă datele tale din Microsoft To Do…",
+    "NO_LISTS": "Nu s-au găsit liste pentru acest cont Microsoft.",
+    "NOT_CONFIGURED": "Acest build nu are configurată autentificarea Microsoft.",
+    "LEGAL": "Microsoft păstrează permisiunea ta pînă o revoci în contul Microsoft. Fără afiliere cu Microsoft și fără aprobarea acestuia; Microsoft nu oferă nicio garanție și nu își asumă nicio răspundere pentru acest import.",
+    "PRIVACY_LINK": "Detalii privind confidențialitatea"
+  },
+  "ERROR": {
+    "LOAD_FAILED": "Datele din Microsoft To Do nu au putut fi încărcate: {{error}} — încearcă să te autentifici din nou și verifică conexiunea.",
+    "IMPORT_FAILED": "Importul a eșuat: {{error}}",
+    "IMPORT_STOPPED": "Importul s-a oprit la „{{project}}”: {{error}}. Acest proiect a fost creat doar parțial — șterge „{{project}}” înainte de a relua, apoi selectează-l din nou împreună cu listele rămase."
+  },
+  "BUTTON": {
+    "SIGN_IN": "Autentifică-te cu Microsoft",
+    "IMPORT": "Importă",
+    "BACK": "Înapoi"
+  },
+  "PREVIEW": {
+    "INTRO": "Se adaugă proiecte noi, iar sarcinile tale existente se păstrează. Importarea din nou a aceleiași liste creează duplicate.",
+    "CHOOSE_PROJECTS": "Liste de importat",
+    "LISTS": "Liste: {{count}}",
+    "TASKS": "Sarcini: {{count}}",
+    "STEPS": "Pași: {{count}}",
+    "ALREADY_EXISTS": "Există deja un proiect cu acest nume. Ar putea proveni dintr-un import anterior.",
+    "TAG_IMPORTANT": "Etichetează sarcinile importante",
+    "TAG_IMPORTANT_HELP": "Sarcinile marcate cu stea primesc eticheta „important”.",
+    "SELECT_PROJECT": "Selectează cel puțin o listă de importat."
+  },
+  "LOSS": {
+    "HEADING": "Ce nu se preia",
+    "RECURRING": "Repetări pe care Ultra Tasks nu le poate exprima (regula este notată în notițele sarcinii): {{count}}.",
+    "REMINDERS": "Mementouri neimportate (trecute, fus orar neacceptat, sarcină repetitivă sau altă zi decît data scadentă): {{count}}.",
+    "ATTACHMENTS": "Sarcini cu fișiere atașate, importate fără fișiere: {{count}}.",
+    "TRUNCATED_FIELDS": "Valori neobișnuit de lungi, scurtate la limitele sigure de import: {{count}}.",
+    "ALWAYS": "Sarcinile finalizate, Ziua mea și e-mailurile sau fișierele asociate."
+  },
+  "IMPORT": {
+    "STARTING": "Se pornește…",
+    "PHASE_PROJECT": "se creează proiectul",
+    "PHASE_TASKS": "se creează sarcinile",
+    "PHASE_DETAILS": "se aplică datele, mementourile, etichetele și repetările {{current}}/{{total}}",
+    "PROGRESS": "Lista {{current}} din {{total}}: {{title}} — {{detail}}"
+  },
+  "SUMMARY": {
+    "PROJECTS": "Proiecte importate",
+    "TASKS": "Sarcini: {{landed}} din {{planned}}",
+    "STEPS": "Pași: {{landed}} din {{planned}}",
+    "SHORTFALL": "Unele elemente nu au ajuns. Verifică acest proiect.",
+    "UNVERIFIED": "Numărul elementelor importate nu a putut fi verificat — cifrele de mai sus pot arăta 0 chiar și pentru sarcini care au ajuns.",
+    "REPEATS_FAILED": "Sarcini recurente pentru care repetarea nu a putut fi setată (regula este notată în notițele sarcinii): {{count}}.",
+    "CREATED_TAGS": "Etichete create: {{tags}}",
+    "SNACK_FINISHED": "Importul din Microsoft To Do s-a încheiat",
+    "OPEN_PROJECT": "Deschide „{{title}}”",
+    "UNDO": "Nimic din ce exista deja aici nu s-a schimbat. Pentru a anula importul, șterge proiectele pe care le-a creat."
+  },
+  "PARSE": {
+    "UNTITLED_LIST": "Listă fără titlu",
+    "UNTITLED_TASK": "Sarcină fără titlu",
+    "REPEATS": "Repetări: {{rule}}"
+  }
+}

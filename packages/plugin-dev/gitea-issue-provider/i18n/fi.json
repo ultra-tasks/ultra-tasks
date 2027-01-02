@@ -7,8 +7,9 @@
     "SCOPE_ALL": "Kaikki",
     "SCOPE_CREATED": "Minun luomat",
     "SCOPE_ASSIGNED": "Minulle osoitetut",
-    "FILTER_LABELS": "Filter by labels (optional)",
-    "EXCLUDE_LABELS": "Exclude labels (optional)",
+    "FILTER_LABELS": "Suodata tunnisteiden mukaan (valinnainen)",
+    "EXCLUDE_LABELS": "Poissuljettavat tunnisteet (valinnainen)",
+    "INCLUDE_PULL_REQUESTS": "Sisällytä pull requestit (haku ja työjono palauttavat PR:t ongelmien rinnalla)",
     "HOW_TO_GET_TOKEN": "Miten saan tunnuksen?"
   },
   "DISPLAY": {
@@ -18,5 +19,5 @@
     "LABELS": "Tunnisteet",
     "DESCRIPTION": "Kuvaus"
   },
-  "FORM_HELP": "<p>Tässä voit määrittää SuperProductivityn listamaan avoimet Gitea-ongelmat tietystä arkistosta tehtävänluontipaneelissa päivittäisessä suunnittelinäkymässä. Ne listataan ehdotuksina ja tarjoavat linkin ongelmaan sekä lisätietoja siitä.</p> <p>Lisäksi voit automaattisesti lisätä ja tuoda kaikki avoimet ongelmat.</p><p>Käyttörajoitusten ja pääsyn saamiseksi voit antaa käyttöoikeustunnuksen."
+  "FORM_HELP": "<p>Tässä voit määrittää Ultra Tasksin näyttämään tietyn arkiston avoimet Gitea-ongelmat päivittäisen suunnittelunäkymän tehtävänluontipaneelissa. Ne näytetään ehdotuksina, joissa on linkki ongelmaan ja lisätietoja siitä.</p><p>Lisäksi voit lisätä ja tuoda kaikki avoimet ongelmat automaattisesti.</p><p>Voit antaa käyttöoikeustunnuksen käyttörajoitusten välttämiseksi ja pääsyn saamiseksi."
 }

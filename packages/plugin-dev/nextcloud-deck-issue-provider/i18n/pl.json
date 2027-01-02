@@ -3,11 +3,12 @@
     "BASE_URL": "Bazowy URL Nextcloud",
     "USERNAME": "Nazwa użytkownika Nextcloud",
     "PASSWORD": "Hasło aplikacji Nextcloud",
-    "BOARD": "Board",
-    "IMPORT_STACKS": "Import from stacks (leave empty for all)",
-    "DONE_STACK": "Done stack (cards are moved here on completion)",
-    "STACKS_DESC": "Select a board first, then use the load button to list its stacks.",
-    "NONE": "None",
+    "HOW_TO_GET_TOKEN": "Jak utworzyć hasło aplikacji (Ustawienia → Bezpieczeństwo)",
+    "BOARD": "Tablica",
+    "IMPORT_STACKS": "Importuj ze stosów (pozostaw puste, aby uwzględnić wszystkie)",
+    "DONE_STACK": "Stos ukończonych (karty są tu przenoszone po ukończeniu)",
+    "STACKS_DESC": "Najpierw wybierz tablicę, a następnie użyj przycisku wczytywania, aby wyświetlić jej stosy.",
+    "NONE": "Brak",
     "FILTER_BY_ASSIGNEE": "Importuj tylko karty przypisane do mnie",
     "TITLE_TEMPLATE": "Szablon tytułu zadania",
     "TITLE_TEMPLATE_DESC": "Zmienne: {CARD_TITLE}, {BOARD}, {COLUMN}, {ID}, {LABELS}. Przykład: [{BOARD}: {COLUMN}] {CARD_TITLE}. Pozostaw puste, aby użyć tylko tytułu karty."
@@ -21,8 +22,8 @@
     "LABELS": "Etykiety"
   },
   "ERRORS": {
-    "NO_BOARD": "Nextcloud Deck: No board selected",
-    "CARD_NOT_FOUND": "Nextcloud Deck: Card not found on the selected board"
+    "NO_BOARD": "Nextcloud Deck: nie wybrano tablicy",
+    "CARD_NOT_FOUND": "Nextcloud Deck: nie znaleziono karty na wybranej tablicy"
   },
   "FORM_HELP": "Skonfiguruj integrację z Nextcloud Deck, aby importować karty jako zadania. Użyj hasła aplikacji do uwierzytelnienia."
 }

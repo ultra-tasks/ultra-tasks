@@ -1,0 +1,108 @@
+{
+  "HOME": {
+    "TITLE": "Ce te reține?",
+    "SUBTITLE": "Alege ce se potrivește cel mai bine cu starea ta de acum:",
+    "LEARN_MORE_BUTTON": "Află despre procrastinare →"
+  },
+  "NAVIGATION": {
+    "BACK": "← Înapoi"
+  },
+  "STRATEGIES": {
+    "TITLE": "Strategii recomandate:",
+    "ACTION_BUTTON": "🎯 Începe sesiunea de concentrare",
+    "ACTION_BUTTON_TITLE": "Începe o sesiune de concentrare"
+  },
+  "TYPES": {
+    "OVERWHELM": {
+      "TITLE": "Copleșire",
+      "EMOTION": "Prea multe deodată",
+      "STRATEGY_1": "Creează micro-sarcini (pași de 5 min)",
+      "STRATEGY_2": "Intenții de implementare (dacă X, atunci Y)",
+      "STRATEGY_3": "Alege un singur lucru",
+      "STRATEGY_4": "Începe sesiunea de concentrare"
+    },
+    "PERFECTIONISM": {
+      "TITLE": "Perfecționism",
+      "EMOTION": "Nu este suficient de perfect",
+      "STRATEGY_1": "Limitează timpul pentru prima ciornă (30 min)",
+      "STRATEGY_2": "Notează în jurnal: ce înseamnă „suficient de bine”?",
+      "STRATEGY_3": "Exersează blândețea față de tine",
+      "STRATEGY_4": "Progres, nu perfecțiune"
+    },
+    "UNCLEAR": {
+      "TITLE": "Neclaritate",
+      "EMOTION": "Nu știu ce să fac",
+      "STRATEGY_1": "Definește următorul pas concret",
+      "STRATEGY_2": "Vorbește cu cineva despre asta",
+      "STRATEGY_3": "Creează o hartă mentală",
+      "STRATEGY_4": "Notează-ți întrebările"
+    },
+    "BORING": {
+      "TITLE": "Plictiseală",
+      "EMOTION": "Este plictisitor",
+      "STRATEGY_1": "Adaugă elemente de joc",
+      "STRATEGY_2": "Combină cu muzică sau un podcast",
+      "STRATEGY_3": "Planifică o recompensă",
+      "STRATEGY_4": "Împarte în părți mai mici"
+    },
+    "FEAR": {
+      "TITLE": "Teamă",
+      "EMOTION": "Aș putea eșua",
+      "STRATEGY_1": "Gândește-te la cel mai rău scenariu",
+      "STRATEGY_2": "Fă mici experimente",
+      "STRATEGY_3": "Apelează la cei care te sprijină",
+      "STRATEGY_4": "Notează-ți reușitele"
+    },
+    "ENERGY": {
+      "TITLE": "Energie scăzută",
+      "EMOTION": "Sunt prea obosit",
+      "STRATEGY_1": "Pauză de mișcare de 5 minute",
+      "STRATEGY_2": "Bea apă",
+      "STRATEGY_3": "Întâi cea mai ușoară sarcină",
+      "STRATEGY_4": "Pui de somn (20 min)"
+    },
+    "DISTRACTION": {
+      "TITLE": "Distragere",
+      "EMOTION": "Alte lucruri sunt mai interesante",
+      "STRATEGY_1": "Blochează distragerile",
+      "STRATEGY_2": "Planifică un bloc de muncă profundă",
+      "STRATEGY_3": "Eliberează-ți spațiul de lucru",
+      "STRATEGY_4": "Începe ritualul de concentrare"
+    },
+    "RESISTANCE": {
+      "TITLE": "Rezistență",
+      "EMOTION": "Nu vreau să fac asta",
+      "STRATEGY_1": "De ce este important?",
+      "STRATEGY_2": "Combină cu ceva plăcut",
+      "STRATEGY_3": "Ia în calcul să delegi",
+      "STRATEGY_4": "Schimbă perspectiva: ce voi învăța?"
+    }
+  },
+  "INFO": {
+    "TITLE": "Să înțelegem procrastinarea",
+    "INTRO": "Procrastinarea este o problemă de reglare a emoțiilor, nu de gestionare a timpului.",
+    "CYCLE_TITLE": "Ciclul procrastinării",
+    "CYCLE_INTRO": "Când ne confruntăm cu sarcini care declanșează emoții neplăcute, intrăm într-un cerc vicios:",
+    "CYCLE_STEP_1": "Teama de eșec",
+    "CYCLE_STEP_2": "Evitarea sarcinii",
+    "CYCLE_STEP_3": "Ușurare temporară",
+    "CYCLE_STEP_4": "Anxietate crescută",
+    "BREAKING_TITLE": "Ruperea ciclului",
+    "BREAKING_INTRO": "Cheia este să abordezi procrastinarea cu curiozitate și compasiune, nu cu judecată. Întreabă-te:",
+    "BREAKING_Q1": "Ce emoții apar când mă gândesc la această sarcină?",
+    "BREAKING_Q2": "Ce aspect anume pare cel mai dificil?",
+    "BREAKING_Q3": "Ce mă tem că s-ar putea întâmpla dacă încep?",
+    "STRATEGIES_TITLE": "Strategii practice",
+    "STRATEGY_START_SMALL": "Începe cu puțin:",
+    "STRATEGY_START_SMALL_DESC": "Care este cel mai mic prim pas pe care l-ai putea face?",
+    "STRATEGY_TIMEBOX": "Limitează timpul:",
+    "STRATEGY_TIMEBOX_DESC": "Lucrează doar 10-25 de minute, apoi ia o pauză",
+    "STRATEGY_REFRAME": "Schimbă perspectiva:",
+    "STRATEGY_REFRAME_DESC": "Concentrează-te pe progres, nu pe perfecțiune",
+    "STRATEGY_COMPASSION": "Blândețe față de tine:",
+    "STRATEGY_COMPASSION_DESC": "Vorbește-ți așa cum ai vorbi cu un prieten bun",
+    "TRIGGERS_TITLE": "Declanșatori frecvenți",
+    "TRIGGERS_TEXT": "Procrastinarea este adesea declanșată de perfecționism, teama de eșec, senzația de copleșire, așteptări neclare sau plictiseala față de sarcină. Identificarea declanșatorului tău specific este primul pas înainte.",
+    "BACK_TO_WORK": "Înapoi la treabă!"
+  }
+}

@@ -1,14 +1,24 @@
 {
   "CFG": {
-    "API_KEY": "Trello API key",
-    "API_KEY_DESC": "Insert the Trello API key here.",
-    "TOKEN": "Trello API token",
-    "TOKEN_DESC": "Insert the Trello API token here.",
-    "BOARD": "Trello board",
-    "BOARD_DESC": "Select the board to search and import cards from. Enter your API key and token first, then the list loads.",
-    "FILTER_USERNAME": "Filter by Trello username",
-    "FILTER_USERNAME_DESC": "If provided, only imports cards assigned to this Trello username.",
-    "HOW_TO_GET_TOKEN": "Як отримати токен?"
+    "API_KEY": "Ключ API Trello",
+    "API_KEY_DESC": "Вставте сюди ключ API Trello.",
+    "TOKEN": "Токен API Trello",
+    "TOKEN_DESC": "Вставте сюди токен API Trello.",
+    "BOARD": "Дошка Trello",
+    "BOARD_DESC": "Увійдіть або введіть ключ API і токен та завантажте варіанти, а потім виберіть дошку, на якій шукати картки й з якої їх імпортувати.",
+    "FILTER_USERNAME": "Фільтр за іменем користувача Trello",
+    "FILTER_USERNAME_DESC": "Якщо вказано, імпортуються лише картки, призначені цьому користувачеві Trello.",
+    "DEFAULT_LIST_ID": "Стандартний список Trello",
+    "DEFAULT_LIST_ID_DESC": "Виберіть список, до якого додаються автоматично створені картки Trello. Якщо не задано, використовується перший відкритий список на дошці. Виберіть дошку та натисніть «Перезавантажити варіанти», щоб заповнити цей список.",
+    "HOW_TO_GET_TOKEN": "Як отримати токен?",
+    "MOVE_TO_DONE_LIST": "Завершувати картки, переміщуючи їх до списку готових",
+    "DONE_LIST": "Список готових",
+    "COMPLETION_PREVIEW": "Перегляд: після виконання завдання його картка переміщується до списку готових без архівування. Після повторного відкриття вона переміщується до стандартного списку та повертається з архіву. Виберіть два різні списки на цій дошці. Зміни надсилаються лише для полів, напрямок синхронізації яких дозволяє зворотний запис."
+  },
+  "ERRORS": {
+    "DEFAULT_LIST_ID_REQUIRED": "На вибраній дошці Trello немає відкритого списку для створення карток.",
+    "COMPLETION_LISTS_REQUIRED": "Перш ніж синхронізувати виконання, виберіть на дошці два різні відкриті списки: стандартний і список готових.",
+    "WRONG_BOARD": "Ця картка належить до іншої дошки Trello. Змін не надіслано."
   },
   "DISPLAY": {
     "SUMMARY": "Підсумок",
@@ -19,5 +29,5 @@
     "ATTACHMENTS": "Вкладення",
     "DESCRIPTION": "Опис"
   },
-  "FORM_HELP": "<p>Configure Super Productivity to list and import cards from a Trello board in the task creation panel. Generate an API key and token at <a href=\"https://trello.com/power-ups/admin\">trello.com/power-ups/admin</a>, then load and select your board. See the <a href=\"https://developer.atlassian.com/cloud/trello/guides/rest-api/api-introduction/\">Trello REST API docs</a> for details.</p>"
+  "FORM_HELP": "<p>Увійдіть, щоб вибрати дошку Trello, або скористайтеся ключем API і токеном зі сторінки <a href=\"https://trello.com/power-ups/admin\">trello.com/power-ups/admin</a>. Після вибору дошки завантажте варіанти ще раз, щоб вибрати її списки. Докладніше див. у <a href=\"https://developer.atlassian.com/cloud/trello/guides/rest-api/api-introduction/\">документації REST API Trello</a>.</p>"
 }

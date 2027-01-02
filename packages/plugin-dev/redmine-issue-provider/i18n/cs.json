@@ -2,8 +2,9 @@
   "CFG": {
     "HOST": "Hostitel (např.: https://redmine.org)",
     "API_KEY": "API klíč přístupu",
+    "HOW_TO_GET_TOKEN": "Jak najít klíč API (My account → API access key)",
     "PROJECT_ID": "Identifikátor projektu",
-    "PROJECT_ID_DESC": "Lze nalézt jako část adresy URL při prohlížení projektu v prohlížeči.",
+    "PROJECT_ID_DESC": "Lze nalézt jako část adresy URL při prohlížení projektu v prohlížeči. Ponechte prázdné, chcete-li prohledávat celou instanci Redmine.",
     "SCOPE": "Rozsah",
     "SCOPE_ALL": "Všechny",
     "SCOPE_CREATED": "Vytvořeno mnou",
@@ -29,5 +30,5 @@
     "TIME_SPENT": "Strávený čas",
     "DESCRIPTION": "Popis"
   },
-  "FORM_HELP": "<p>Zde můžete nakonfigurovat SuperProductivity tak, aby zobrazoval otevřené problémy Redmine (buď online verze, nebo samonosné instance) pro konkrétní projekt v panelu vytváření úkolů v denním plánovacím zobrazení. Budou uvedeny jako návrhy a poskytnou odkaz na problém a další informace o něm.</p><p>Kromě toho můžete automaticky importovat všechny otevřené problémy.</p>"
+  "FORM_HELP": "<p>Zde můžete nakonfigurovat Ultra Tasks tak, aby zobrazoval otevřené problémy Redmine (z online verze, nebo z vlastní hostované instance) pro konkrétní projekt v panelu vytváření úkolů v denním plánovacím zobrazení. Budou uvedeny jako návrhy a poskytnou odkaz na problém a další informace o něm.</p><p>Kromě toho můžete automaticky importovat všechny otevřené problémy.</p>"
 }

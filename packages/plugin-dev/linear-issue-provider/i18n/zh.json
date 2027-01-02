@@ -1,0 +1,17 @@
+{
+  "CFG": {
+    "API_KEY": "API 密钥",
+    "TEAM_ID": "团队（创建问题时必填）",
+    "PROJECT_ID": "项目（可选）",
+    "HOW_TO_GET_TOKEN": "获取您的 API 密钥"
+  },
+  "DISPLAY": {
+    "SUMMARY": "摘要",
+    "STATE": "状态",
+    "PRIORITY": "优先级",
+    "ASSIGNEE": "负责人",
+    "LABELS": "类别",
+    "DESCRIPTION": "描述"
+  },
+  "FORM_HELP": "<p>配置 Ultra Tasks，在任务创建面板中列出并导入分配给您的 Linear 问题。它们会以建议形式列出，并附有问题链接和更多相关信息。</p>"
+}

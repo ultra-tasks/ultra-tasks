@@ -7,8 +7,9 @@
     "SCOPE_ALL": "Všetky",
     "SCOPE_CREATED": "Vytvorené mnou",
     "SCOPE_ASSIGNED": "Pridelené mne",
-    "FILTER_LABELS": "Filter by labels (optional)",
-    "EXCLUDE_LABELS": "Exclude labels (optional)",
+    "FILTER_LABELS": "Filtrovať podľa štítkov (voliteľné)",
+    "EXCLUDE_LABELS": "Vylúčiť štítky (voliteľné)",
+    "INCLUDE_PULL_REQUESTS": "Zahrnúť pull requesty (hľadanie a backlog vracajú popri problémoch aj PR)",
     "HOW_TO_GET_TOKEN": "Ako získať token?"
   },
   "DISPLAY": {
@@ -18,5 +19,5 @@
     "LABELS": "Štítky",
     "DESCRIPTION": "Popis"
   },
-  "FORM_HELP": "<p>Tu môžete nakonfigurovať program SuperProductivity tak, aby na paneli vytvárania úloh v zobrazení denného plánovania zobrazoval zoznam otvorených problémov Gitea pre konkrétny repozitár. Budú uvedené ako návrhy a budú obsahovať odkaz na problém, ako aj ďalšie informácie o ňom.</p> <p>Okrem toho môžete automaticky pridať a importovať všetky otvorené problémy.</p><p>Ak chcete obísť obmedzenia používania a získať prístup, môžete zadať prístupový token."
+  "FORM_HELP": "<p>Tu môžete nakonfigurovať Ultra Tasks tak, aby na paneli vytvárania úloh v zobrazení denného plánovania zobrazoval zoznam otvorených problémov Gitea pre konkrétny repozitár. Budú uvedené ako návrhy a budú obsahovať odkaz na problém, ako aj ďalšie informácie o ňom.</p><p>Okrem toho môžete automaticky pridať a importovať všetky otvorené problémy.</p><p>Ak chcete obísť obmedzenia používania a získať prístup, môžete zadať prístupový token."
 }

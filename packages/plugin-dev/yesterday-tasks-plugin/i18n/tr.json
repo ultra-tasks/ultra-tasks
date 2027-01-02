@@ -1,0 +1,19 @@
+{
+  "PLUGIN": {
+    "NAME": "Dünün Görevleri",
+    "DESCRIPTION": "Dün üzerinde çalıştığınız tüm görevleri, her birine harcanan süreyle birlikte gösterir."
+  },
+  "SHORTCUT": {
+    "SHOW_YESTERDAY_TASKS": "Dünün Görevlerini Göster"
+  },
+  "DATE": {
+    "YESTERDAY": "Dün",
+    "DAYS_AGO": "{{count}} gün önce"
+  },
+  "MESSAGES": {
+    "LOADING_TASKS": "Görevler yükleniyor...",
+    "NO_RECENT_TASKS_FOUND": "Yakın tarihli görev bulunamadı",
+    "NO_TASKS_LAST_30_DAYS": "Son 30 günde izlenen görev yok.",
+    "ERROR_LOADING_TASKS": "Görevler yüklenirken hata oluştu. Lütfen yeniden deneyin."
+  }
+}

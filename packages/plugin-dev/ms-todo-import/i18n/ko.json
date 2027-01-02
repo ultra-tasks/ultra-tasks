@@ -1,0 +1,71 @@
+{
+  "TITLE": {
+    "IMPORT": "Microsoft To Do에서 가져오기",
+    "PREVIEW": "가져오기 미리보기",
+    "IMPORTING": "가져오는 중…",
+    "FINISHED": "가져오기 완료",
+    "INCOMPLETE": "가져오기 미완료"
+  },
+  "SIGN_IN": {
+    "INTRO": "미완료 상태의 Microsoft To Do 목록, 작업, 단계, 노트, 기한, 알림, 반복을 Ultra Tasks로 가져옵니다. 데이터를 추가하기만 하며 Ultra Tasks의 기존 내용은 변경되거나 제거되지 않습니다.",
+    "HELP": "브라우저 창에서 Microsoft로 로그인합니다. 작업을 읽는 권한만 요청하며, 이 권한은 이번 가져오기에만 사용하고 이후 저장하지 않습니다.",
+    "LOADING": "Microsoft To Do 데이터 불러오는 중…",
+    "NO_LISTS": "이 Microsoft 계정에서 목록을 찾지 못했습니다.",
+    "NOT_CONFIGURED": "이 빌드에는 Microsoft 로그인이 설정되어 있지 않습니다.",
+    "LEGAL": "Microsoft 계정에서 해지할 때까지 Microsoft에 권한이 유지됩니다. Microsoft와 제휴하거나 Microsoft의 보증을 받지 않았으며, Microsoft는 이 가져오기에 대해 어떠한 보증도 제공하지 않고 책임도 지지 않습니다.",
+    "PRIVACY_LINK": "개인정보 보호 세부 정보"
+  },
+  "ERROR": {
+    "LOAD_FAILED": "Microsoft To Do에서 데이터를 불러오지 못했습니다: {{error}} — 다시 로그인하고 연결을 확인하세요.",
+    "IMPORT_FAILED": "가져오기 실패: {{error}}",
+    "IMPORT_STOPPED": "“{{project}}”에서 가져오기가 중단되었습니다: {{error}}. 이 프로젝트는 일부만 만들어졌습니다. 다시 실행하기 전에 “{{project}}” 프로젝트를 삭제한 다음, 해당 목록과 나머지 목록을 다시 선택하세요."
+  },
+  "BUTTON": {
+    "SIGN_IN": "Microsoft로 로그인",
+    "IMPORT": "가져오기",
+    "BACK": "뒤로"
+  },
+  "PREVIEW": {
+    "INTRO": "새 프로젝트를 추가하며 기존 작업은 유지됩니다. 같은 목록을 다시 가져오면 중복 항목이 생깁니다.",
+    "CHOOSE_PROJECTS": "가져올 목록",
+    "LISTS": "목록: {{count}}개",
+    "TASKS": "작업: {{count}}개",
+    "STEPS": "단계: {{count}}개",
+    "ALREADY_EXISTS": "같은 이름의 프로젝트가 이미 있습니다. 이전에 가져온 것일 수 있습니다.",
+    "TAG_IMPORTANT": "중요한 작업에 태그 지정",
+    "TAG_IMPORTANT_HELP": "별표 표시된 작업에 “important” 태그가 지정됩니다.",
+    "SELECT_PROJECT": "가져올 목록을 하나 이상 선택하세요."
+  },
+  "LOSS": {
+    "HEADING": "옮겨지지 않는 항목",
+    "RECURRING": "Ultra Tasks에서 표현할 수 없는 반복(규칙은 작업 노트에 기록됨): {{count}}개.",
+    "REMINDERS": "가져오지 않은 알림(지난 알림, 지원되지 않는 시간대, 반복 작업 또는 기한과 다른 날짜): {{count}}개.",
+    "ATTACHMENTS": "첨부된 파일 없이 가져온 작업: {{count}}개.",
+    "TRUNCATED_FIELDS": "안전한 가져오기 한도에 맞게 줄인 매우 긴 값: {{count}}개.",
+    "ALWAYS": "완료된 작업, 나의 하루, 연결된 이메일 또는 파일."
+  },
+  "IMPORT": {
+    "STARTING": "시작하는 중…",
+    "PHASE_PROJECT": "프로젝트 만드는 중",
+    "PHASE_TASKS": "작업 만드는 중",
+    "PHASE_DETAILS": "날짜, 알림, 태그, 반복 적용 중 {{current}}/{{total}}",
+    "PROGRESS": "목록 {{current}}/{{total}}: {{title}} — {{detail}}"
+  },
+  "SUMMARY": {
+    "PROJECTS": "가져온 프로젝트",
+    "TASKS": "작업 {{planned}}개 중 {{landed}}개",
+    "STEPS": "단계 {{planned}}개 중 {{landed}}개",
+    "SHORTFALL": "일부 항목을 가져오지 못했습니다. 이 프로젝트를 확인하세요.",
+    "UNVERIFIED": "가져온 개수를 확인하지 못했습니다. 실제로 가져온 작업도 위의 숫자에는 0으로 표시될 수 있습니다.",
+    "REPEATS_FAILED": "반복을 설정하지 못한 반복 작업(규칙은 작업 노트에 기록됨): {{count}}개.",
+    "CREATED_TAGS": "만든 태그: {{tags}}",
+    "SNACK_FINISHED": "Microsoft To Do 가져오기 완료",
+    "OPEN_PROJECT": "“{{title}}” 열기",
+    "UNDO": "기존 내용은 변경되지 않았습니다. 가져오기를 되돌리려면 가져오면서 만들어진 프로젝트를 삭제하세요."
+  },
+  "PARSE": {
+    "UNTITLED_LIST": "제목 없는 목록",
+    "UNTITLED_TASK": "제목 없는 작업",
+    "REPEATS": "반복: {{rule}}"
+  }
+}

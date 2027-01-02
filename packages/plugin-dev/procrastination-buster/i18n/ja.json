@@ -1,0 +1,108 @@
+{
+  "HOME": {
+    "TITLE": "何が引っかかっていますか？",
+    "SUBTITLE": "今の気持ちに最も近いものを選んでください:",
+    "LEARN_MORE_BUTTON": "先延ばしについて学ぶ →"
+  },
+  "NAVIGATION": {
+    "BACK": "← 戻る"
+  },
+  "STRATEGIES": {
+    "TITLE": "おすすめの対策:",
+    "ACTION_BUTTON": "🎯 フォーカスセッションを開始",
+    "ACTION_BUTTON_TITLE": "フォーカスセッションを開始"
+  },
+  "TYPES": {
+    "OVERWHELM": {
+      "TITLE": "圧倒されている",
+      "EMOTION": "一度に多すぎる",
+      "STRATEGY_1": "極小のタスクに分ける（5 分単位）",
+      "STRATEGY_2": "実行意図を決める（もしXなら、Yする）",
+      "STRATEGY_3": "1 つだけ選ぶ",
+      "STRATEGY_4": "フォーカスセッションを開始"
+    },
+    "PERFECTIONISM": {
+      "TITLE": "完璧主義",
+      "EMOTION": "まだ完璧じゃない",
+      "STRATEGY_1": "最初の下書きに時間制限を設ける（30 分）",
+      "STRATEGY_2": "書き出す: 「十分」とはどの程度？",
+      "STRATEGY_3": "自分をいたわる",
+      "STRATEGY_4": "完璧より前進"
+    },
+    "UNCLEAR": {
+      "TITLE": "はっきりしない",
+      "EMOTION": "何をすればいいかわからない",
+      "STRATEGY_1": "次の具体的な一歩を決める",
+      "STRATEGY_2": "誰かに話してみる",
+      "STRATEGY_3": "マインドマップを作る",
+      "STRATEGY_4": "疑問を書き出す"
+    },
+    "BORING": {
+      "TITLE": "退屈",
+      "EMOTION": "つまらない",
+      "STRATEGY_1": "ゲーム感覚を取り入れる",
+      "STRATEGY_2": "音楽やポッドキャストと組み合わせる",
+      "STRATEGY_3": "ごほうびを用意する",
+      "STRATEGY_4": "小さく分ける"
+    },
+    "FEAR": {
+      "TITLE": "不安",
+      "EMOTION": "失敗するかもしれない",
+      "STRATEGY_1": "最悪の場合を考えてみる",
+      "STRATEGY_2": "小さく試す",
+      "STRATEGY_3": "周りの人に頼る",
+      "STRATEGY_4": "うまくいったことを記録する"
+    },
+    "ENERGY": {
+      "TITLE": "エネルギー不足",
+      "EMOTION": "疲れすぎている",
+      "STRATEGY_1": "5 分間体を動かす",
+      "STRATEGY_2": "水を飲む",
+      "STRATEGY_3": "一番簡単なタスクから始める",
+      "STRATEGY_4": "パワーナップ（20 分）"
+    },
+    "DISTRACTION": {
+      "TITLE": "気が散る",
+      "EMOTION": "ほかのことのほうが面白い",
+      "STRATEGY_1": "気が散るものを遮断する",
+      "STRATEGY_2": "集中作業の時間を確保する",
+      "STRATEGY_3": "作業環境を片付ける",
+      "STRATEGY_4": "集中するための儀式を始める"
+    },
+    "RESISTANCE": {
+      "TITLE": "抵抗感",
+      "EMOTION": "やりたくない",
+      "STRATEGY_1": "なぜ大切なのか？",
+      "STRATEGY_2": "楽しいことと組み合わせる",
+      "STRATEGY_3": "人に任せることを検討する",
+      "STRATEGY_4": "捉え直す: 何を学べるか？"
+    }
+  },
+  "INFO": {
+    "TITLE": "先延ばしを理解する",
+    "INTRO": "先延ばしは時間管理の問題ではなく、感情の調整の問題です。",
+    "CYCLE_TITLE": "先延ばしのサイクル",
+    "CYCLE_INTRO": "不快な感情を引き起こすタスクに直面すると、次のような悪循環に陥ります:",
+    "CYCLE_STEP_1": "失敗への恐れ",
+    "CYCLE_STEP_2": "タスクを避ける",
+    "CYCLE_STEP_3": "一時的な安心",
+    "CYCLE_STEP_4": "不安の増大",
+    "BREAKING_TITLE": "サイクルを断ち切る",
+    "BREAKING_INTRO": "大切なのは、先延ばしを責めるのではなく、好奇心と思いやりを持って向き合うことです。自分に問いかけてみましょう:",
+    "BREAKING_Q1": "このタスクを考えると、どんな感情が湧いてくる？",
+    "BREAKING_Q2": "具体的にどの部分が一番難しく感じる？",
+    "BREAKING_Q3": "始めたら何が起こるのを恐れている？",
+    "STRATEGIES_TITLE": "実践的な対策",
+    "STRATEGY_START_SMALL": "小さく始める:",
+    "STRATEGY_START_SMALL_DESC": "今できる一番小さな最初の一歩は？",
+    "STRATEGY_TIMEBOX": "時間を区切る:",
+    "STRATEGY_TIMEBOX_DESC": "10〜25 分だけ作業して、休憩する",
+    "STRATEGY_REFRAME": "捉え直す:",
+    "STRATEGY_REFRAME_DESC": "完璧さよりも前進を重視する",
+    "STRATEGY_COMPASSION": "自分をいたわる:",
+    "STRATEGY_COMPASSION_DESC": "親友に話すように自分に語りかける",
+    "TRIGGERS_TITLE": "よくあるきっかけ",
+    "TRIGGERS_TEXT": "先延ばしの多くは、完璧主義、失敗への恐れ、圧倒される感覚、不明確な期待、タスクの退屈さがきっかけで起こります。自分のきっかけを知ることが、前に進む第一歩です。",
+    "BACK_TO_WORK": "作業に戻る！"
+  }
+}

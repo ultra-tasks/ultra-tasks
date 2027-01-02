@@ -4,12 +4,15 @@
     "HOST_DESC": "Verwende die vollständige Azure DevOps-URL, z. B. https://dev.azure.com/your-org oder https://server:8080/tfs/DefaultCollection.",
     "PROJECT": "Projekt",
     "TOKEN": "Persönliches Zugriffstoken",
+    "HOW_TO_GET_TOKEN": "So erstellst du ein Token (benötigt Work Items: Read & write)",
     "SCOPE": "Umfang (nur automatischer Import)",
     "SCOPE_ALL": "Alle",
     "SCOPE_CREATED": "Von mir erstellt",
     "SCOPE_ASSIGNED": "Mir zugewiesen",
     "AUTO_IMPORT_LIMIT": "Automatisches Importlimit",
-    "AUTO_IMPORT_LIMIT_DESC": "Maximale Anzahl von Azure DevOps Work Items, die für den automatischen Backlog-Import abgerufen werden. Max. {{max}}."
+    "AUTO_IMPORT_LIMIT_DESC": "Maximale Anzahl von Azure DevOps Work Items, die für den automatischen Backlog-Import abgerufen werden. Max. {{max}}.",
+    "AUTO_IMPORT_WIQL": "WIQL-Abfrage für automatischen Import (nur automatischer Import)",
+    "AUTO_IMPORT_WIQL_DESC": "Optional. Wenn gesetzt, ersetzt diese WIQL-Abfrage die automatische Importabfrage vollständig, sodass du Umfang, Statusfilter und Sortierung bestimmst (der Umfang oben wird ignoriert). Nützlich, um nach Iteration Path, Area Path oder Work-Item-Typ zu filtern oder eigene Namen für erledigte Status zu berücksichtigen. Leer lassen, um die Einstellung „Umfang“ zu verwenden. Verwende eine flache WorkItems-Abfrage, z. B. Select [System.Id] From WorkItems Where [System.TeamProject] = 'MyProject' AND [System.IterationPath] = 'MyProject\\Sprint 1' AND [System.State] <> 'Closed'."
   },
   "DISPLAY": {
     "SUMMARY": "Zusammenfassung",
@@ -17,7 +20,12 @@
     "ASSIGNEE": "Zuständiger",
     "DUE_DATE": "Fälligkeitsdatum",
     "PRIORITY": "Priorität",
-    "DESCRIPTION": "Beschreibung"
+    "DESCRIPTION": "Beschreibung",
+    "ACCEPTANCE_CRITERIA": "Akzeptanzkriterien",
+    "SYSTEM_INFO": "Systeminformationen"
   },
-  "FORM_HELP": "<p>Here you can configure Super Productivity to list Azure DevOps work items for a project in the task creation panel. They are shown as suggestions and link back to the work item.</p><p>In addition, you can automatically import open work items. Provide a Personal Access Token with work-item read access.</p>"
+  "FORM_HELP": "<p>Hier kannst du Ultra Tasks so einrichten, dass Azure-DevOps-Arbeitselemente eines Projekts im Bereich zum Erstellen von Aufgaben angezeigt werden. Sie erscheinen als Vorschläge und verlinken auf das Arbeitselement.</p><p>Zusätzlich kannst du offene Arbeitselemente automatisch importieren. Gib ein persönliches Zugriffstoken mit Lesezugriff auf Arbeitselemente an.</p>",
+  "ERRORS": {
+    "NO_TARGET_STATE": "Der Azure DevOps-Work-Item-Typ „{{type}}“ hat keinen Status, in den er verschoben werden kann."
+  }
 }

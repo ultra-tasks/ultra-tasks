@@ -1,0 +1,18 @@
+{
+  "SETTINGS": {
+    "TITLE": "Paramètres du rappel vocal",
+    "ENABLE": "Activer le rappel vocal",
+    "TEXT_LABEL": "Texte (utilisez ${currentTaskTitle} pour le nom de la tâche)",
+    "INTERVAL_LABEL": "Intervalle (secondes)",
+    "VOLUME_LABEL": "Le volume",
+    "VOICE_LABEL": "Voix",
+    "VOICE_DEFAULT": "-- Par défaut --",
+    "TEST": "Tester",
+    "SAVE": "Enregistrer",
+    "CANCEL": "Annuler",
+    "SAVED_MSG": "Paramètres du rappel vocal enregistrés",
+    "TEST_NO_TEXT": "Aucun texte configuré pour le rappel vocal",
+    "TEST_PLACEHOLDER": "titre de la tâche en cours",
+    "DESCRIPTION": "Répète la phrase configurée à intervalle régulier pendant le suivi du temps d'une tâche."
+  }
+}

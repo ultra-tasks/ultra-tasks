@@ -1,23 +1,28 @@
 {
   "CFG": {
     "REPO": "\"نام کاربری / مخزن نام\" برای مخزن git مورد نظر برای پیگیری",
-    "TOKEN": "توکن دسترسی",
+    "TOKEN": "توکن دسترسی شخصی (برای مخزن‌های خصوصی الزامی / برای مخزن‌های عمومی اختیاری)",
+    "API_BASE_URL": "نشانی پایهٔ API در GitHub (پیش‌فرض: https://api.github.com)",
     "FILTER_USERNAME": "نام کاربری (مثلا برای فیلتر کردن تغییراتی که خودتان انجام دادید)",
-    "BACKLOG_QUERY": "Backlog query (default: \"sort:updated state:open assignee:@me\")",
-    "HOW_TO_GET_TOKEN": "How to get a token"
+    "BACKLOG_QUERY": "پرس‌وجوی بک‌لاگ (پیش‌فرض: \"sort:updated state:open assignee:@me\" با توکن، در غیر این صورت \"sort:updated state:open\" — بدون توکن همهٔ مسائل باز وارد می‌شوند، نه فقط مسائل شما)",
+    "INCLUDE_PULL_REQUESTS": "گنجاندن درخواست‌های ادغام (جستجو و بک‌لاگ، PRها را در کنار مسائل برمی‌گردانند)",
+    "HOW_TO_GET_TOKEN": "نحوهٔ دریافت توکن"
   },
   "DISPLAY": {
     "SUMMARY": "خلاصه",
     "STATE": "وضعیت",
     "ASSIGNEE": "مسئول",
     "LABELS": "برچسب ها",
-    "MILESTONE": "Milestone",
-    "CREATOR": "Created by",
+    "MILESTONE": "نقطهٔ عطف",
+    "CREATOR": "ایجادشده توسط",
     "DESCRIPTION": "توضیحات"
   },
-  "FORM_HELP": "<p>Here you can configure SuperProductivity to list open GitHub issues for a specific repository in the task creation panel in the daily planning view. They will be listed as suggestions and will provide a link to the issue as well as more information about it.</p> <p>In addition you can automatically add and sync all open issues to your task backlog.</p>",
+  "FORM_HELP": "<p>در اینجا می‌توانید Ultra Tasks را طوری تنظیم کنید که مسائل باز GitHub یک مخزن را در پنل ایجاد وظیفهٔ نمای برنامه‌ریزی روزانه نشان دهد. این موارد به‌صورت پیشنهاد، همراه با پیوند به مسئله و اطلاعات بیشتر دربارهٔ آن نمایش داده می‌شوند.</p> <p>همچنین می‌توانید همهٔ مسائل باز را به‌طور خودکار وارد کنید.</p><p>برای عبور از محدودیت‌های استفاده و داشتن دسترسی، می‌توانید یک توکن دسترسی وارد کنید. <a href='https://docs.github.com/en/free-pro-team@latest/developers/apps/scopes-for-oauth-apps'>اطلاعات بیشتر دربارهٔ مجوزهای آن را اینجا ببینید</a>.",
   "ERRORS": {
+    "LABEL_MUST_EXIST": "پیش از همگام‌سازی از Ultra Tasks، برچسب را در مخزن GitHub بسازید.",
     "CONFIG_ERROR": "GitHub: خطا در هنگام نقشه برداری داده ها. آیا نام مخزن شما صحیح است؟",
-    "ERR_UNKNOWN": "GitHub: خطای ناشناخته{{errorMsg}} {{statusCode}} . محدودیت نرخ Api بیش از?"
+    "ERR_UNKNOWN": "GitHub: خطای ناشناخته{{errorMsg}} {{statusCode}} . محدودیت نرخ Api بیش از?",
+    "TOKEN_REQUIRED": "GitHub: برای ساختن یا به‌روزرسانی مسائل به توکن دسترسی شخصی نیاز است. لطفاً در تنظیمات ارائه‌دهندهٔ مسئله یک توکن اضافه کنید.",
+    "INSUFFICIENT_PERMISSIONS": "GitHub: توکن شما احتمالاً مجوز کافی ندارد. توکن‌های کلاسیک به محدودهٔ \"repo\" نیاز دارند؛ توکن‌های دقیق به \"Issues: Read and write\" نیاز دارند. همچنین ممکن است مخزن وجود نداشته باشد یا بخش مسائل آن غیرفعال باشد."
   }
 }

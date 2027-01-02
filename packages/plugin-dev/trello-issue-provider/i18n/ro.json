@@ -1,14 +1,24 @@
 {
   "CFG": {
-    "API_KEY": "Trello API key",
-    "API_KEY_DESC": "Insert the Trello API key here.",
-    "TOKEN": "Trello API token",
-    "TOKEN_DESC": "Insert the Trello API token here.",
-    "BOARD": "Trello board",
-    "BOARD_DESC": "Select the board to search and import cards from. Enter your API key and token first, then the list loads.",
-    "FILTER_USERNAME": "Filter by Trello username",
-    "FILTER_USERNAME_DESC": "If provided, only imports cards assigned to this Trello username.",
-    "HOW_TO_GET_TOKEN": "Cum se obține un jeton?"
+    "API_KEY": "Cheie API Trello",
+    "API_KEY_DESC": "Introdu aici cheia API Trello.",
+    "TOKEN": "Token API Trello",
+    "TOKEN_DESC": "Introdu aici tokenul API Trello.",
+    "BOARD": "Tablă Trello",
+    "BOARD_DESC": "Conectează-te sau introdu o cheie și un token API și încarcă opțiunile, apoi alege panoul din care se caută și se importă carduri.",
+    "FILTER_USERNAME": "Filtrează după numele de utilizator Trello",
+    "FILTER_USERNAME_DESC": "Dacă este completat, se importă doar cardurile atribuite acestui nume de utilizator Trello.",
+    "DEFAULT_LIST_ID": "Lista Trello implicită",
+    "DEFAULT_LIST_ID_DESC": "Selectează lista în care se adaugă cardurile Trello create automat. Dacă nu este setată, se folosește prima listă deschisă de pe tablă. Selectează o tablă și fă clic pe „Reîncarcă opțiunile” pentru a popula această listă derulantă.",
+    "HOW_TO_GET_TOKEN": "Cum se obține un jeton?",
+    "MOVE_TO_DONE_LIST": "Finalizează cardurile mutându-le într-o listă de finalizate",
+    "DONE_LIST": "Listă de finalizate",
+    "COMPLETION_PREVIEW": "Previzualizare: finalizarea unei sarcini îi mută cardul în lista de finalizate fără a-l arhiva. Redeschiderea îl mută în lista implicită și îl dezarhivează. Alege două liste diferite de pe această tablă. Modificările se trimit doar pentru câmpurile a căror direcție de sincronizare permite scrierea la sursă."
+  },
+  "ERRORS": {
+    "DEFAULT_LIST_ID_REQUIRED": "Nu s-a găsit nicio listă deschisă pe tabla Trello selectată pentru a crea carduri.",
+    "COMPLETION_LISTS_REQUIRED": "Alege liste deschise diferite, implicită și de finalizate, de pe tabla selectată înainte de a sincroniza finalizarea.",
+    "WRONG_BOARD": "Acest card aparține altei table Trello. Nu s-a trimis nicio modificare."
   },
   "DISPLAY": {
     "SUMMARY": "Sumar",
@@ -19,5 +29,5 @@
     "ATTACHMENTS": "Atașamente",
     "DESCRIPTION": "Descriere"
   },
-  "FORM_HELP": "<p>Configure Super Productivity to list and import cards from a Trello board in the task creation panel. Generate an API key and token at <a href=\"https://trello.com/power-ups/admin\">trello.com/power-ups/admin</a>, then load and select your board. See the <a href=\"https://developer.atlassian.com/cloud/trello/guides/rest-api/api-introduction/\">Trello REST API docs</a> for details.</p>"
+  "FORM_HELP": "<p>Conectează-te pentru a alege panoul tău Trello sau folosește o cheie și un token API de la <a href=\"https://trello.com/power-ups/admin\">trello.com/power-ups/admin</a>. Încarcă din nou opțiunile după ce alegi un panou, pentru a-i putea selecta listele. Detalii găsești în <a href=\"https://developer.atlassian.com/cloud/trello/guides/rest-api/api-introduction/\">documentația API-ului REST Trello</a>.</p>"
 }

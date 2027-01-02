@@ -1,0 +1,108 @@
+{
+  "HOME": {
+    "TITLE": "Điều gì đang cản trở bạn?",
+    "SUBTITLE": "Chọn điều khớp nhất với cảm giác hiện tại của bạn:",
+    "LEARN_MORE_BUTTON": "Tìm hiểu về sự trì hoãn →"
+  },
+  "NAVIGATION": {
+    "BACK": "← Quay lại"
+  },
+  "STRATEGIES": {
+    "TITLE": "Chiến lược đề xuất:",
+    "ACTION_BUTTON": "🎯 Bắt đầu phiên tập trung",
+    "ACTION_BUTTON_TITLE": "Bắt đầu phiên tập trung"
+  },
+  "TYPES": {
+    "OVERWHELM": {
+      "TITLE": "Quá tải",
+      "EMOTION": "Quá nhiều thứ cùng lúc",
+      "STRATEGY_1": "Tạo công việc siêu nhỏ (bước 5 phút)",
+      "STRATEGY_2": "Lập ý định thực hiện (Nếu X thì Y)",
+      "STRATEGY_3": "Chỉ chọn một việc",
+      "STRATEGY_4": "Bắt đầu phiên tập trung"
+    },
+    "PERFECTIONISM": {
+      "TITLE": "Cầu toàn",
+      "EMOTION": "Vẫn chưa đủ hoàn hảo",
+      "STRATEGY_1": "Giới hạn thời gian cho bản nháp đầu tiên (30 phút)",
+      "STRATEGY_2": "Viết nhật ký: Thế nào là \"đủ tốt\"?",
+      "STRATEGY_3": "Tập bao dung với bản thân",
+      "STRATEGY_4": "Tiến bộ hơn là hoàn hảo"
+    },
+    "UNCLEAR": {
+      "TITLE": "Không rõ ràng",
+      "EMOTION": "Tôi không biết phải làm gì",
+      "STRATEGY_1": "Xác định bước cụ thể tiếp theo",
+      "STRATEGY_2": "Trao đổi với ai đó về việc này",
+      "STRATEGY_3": "Tạo sơ đồ tư duy",
+      "STRATEGY_4": "Viết ra các câu hỏi"
+    },
+    "BORING": {
+      "TITLE": "Buồn chán",
+      "EMOTION": "Việc này thật chán",
+      "STRATEGY_1": "Thêm yếu tố trò chơi",
+      "STRATEGY_2": "Kết hợp với nhạc/podcast",
+      "STRATEGY_3": "Lên kế hoạch tự thưởng",
+      "STRATEGY_4": "Chia thành các phần nhỏ hơn"
+    },
+    "FEAR": {
+      "TITLE": "Sợ hãi",
+      "EMOTION": "Tôi có thể thất bại",
+      "STRATEGY_1": "Nghĩ kỹ về tình huống xấu nhất",
+      "STRATEGY_2": "Thực hiện các thử nghiệm nhỏ",
+      "STRATEGY_3": "Tìm đến những người hỗ trợ bạn",
+      "STRATEGY_4": "Ghi lại những thành công"
+    },
+    "ENERGY": {
+      "TITLE": "Thiếu năng lượng",
+      "EMOTION": "Tôi quá mệt",
+      "STRATEGY_1": "Nghỉ vận động 5 phút",
+      "STRATEGY_2": "Uống nước",
+      "STRATEGY_3": "Làm việc dễ nhất trước",
+      "STRATEGY_4": "Chợp mắt (20 phút)"
+    },
+    "DISTRACTION": {
+      "TITLE": "Xao nhãng",
+      "EMOTION": "Những thứ khác thú vị hơn",
+      "STRATEGY_1": "Chặn các yếu tố gây xao nhãng",
+      "STRATEGY_2": "Lên lịch khoảng thời gian làm việc sâu",
+      "STRATEGY_3": "Dọn gọn nơi làm việc",
+      "STRATEGY_4": "Bắt đầu nghi thức tập trung"
+    },
+    "RESISTANCE": {
+      "TITLE": "Kháng cự",
+      "EMOTION": "Tôi không muốn làm việc này",
+      "STRATEGY_1": "Vì sao việc này quan trọng?",
+      "STRATEGY_2": "Kết hợp với điều gì đó dễ chịu",
+      "STRATEGY_3": "Cân nhắc giao cho người khác",
+      "STRATEGY_4": "Nhìn theo cách khác: Tôi sẽ học được gì?"
+    }
+  },
+  "INFO": {
+    "TITLE": "Hiểu về sự trì hoãn",
+    "INTRO": "Trì hoãn là vấn đề điều tiết cảm xúc, không phải vấn đề quản lý thời gian.",
+    "CYCLE_TITLE": "Vòng lặp trì hoãn",
+    "CYCLE_INTRO": "Khi đối mặt với những công việc gây cảm xúc khó chịu, chúng ta rơi vào một vòng lặp phản hồi:",
+    "CYCLE_STEP_1": "Sợ thất bại",
+    "CYCLE_STEP_2": "Né tránh công việc",
+    "CYCLE_STEP_3": "Nhẹ nhõm tạm thời",
+    "CYCLE_STEP_4": "Lo âu gia tăng",
+    "BREAKING_TITLE": "Phá vỡ vòng lặp",
+    "BREAKING_INTRO": "Điều then chốt là tiếp cận sự trì hoãn với sự tò mò và bao dung, không phán xét. Hãy tự hỏi:",
+    "BREAKING_Q1": "Cảm xúc nào xuất hiện khi tôi nghĩ về công việc này?",
+    "BREAKING_Q2": "Khía cạnh cụ thể nào có vẻ khó khăn nhất?",
+    "BREAKING_Q3": "Tôi sợ điều gì sẽ xảy ra nếu bắt đầu?",
+    "STRATEGIES_TITLE": "Chiến lược thực tế",
+    "STRATEGY_START_SMALL": "Bắt đầu nhỏ:",
+    "STRATEGY_START_SMALL_DESC": "Bước đầu tiên nhỏ nhất bạn có thể làm là gì?",
+    "STRATEGY_TIMEBOX": "Giới hạn thời gian:",
+    "STRATEGY_TIMEBOX_DESC": "Chỉ làm việc 10-25 phút, rồi nghỉ",
+    "STRATEGY_REFRAME": "Đổi góc nhìn:",
+    "STRATEGY_REFRAME_DESC": "Tập trung vào tiến bộ thay vì sự hoàn hảo",
+    "STRATEGY_COMPASSION": "Bao dung với bản thân:",
+    "STRATEGY_COMPASSION_DESC": "Nói với chính mình như nói với một người bạn tốt",
+    "TRIGGERS_TITLE": "Nguyên nhân thường gặp",
+    "TRIGGERS_TEXT": "Sự trì hoãn thường bắt nguồn từ tính cầu toàn, nỗi sợ thất bại, cảm giác quá tải, kỳ vọng không rõ ràng hoặc thấy công việc nhàm chán. Xác định nguyên nhân cụ thể của bạn là bước đầu tiên để tiến về phía trước.",
+    "BACK_TO_WORK": "Quay lại làm việc!"
+  }
+}

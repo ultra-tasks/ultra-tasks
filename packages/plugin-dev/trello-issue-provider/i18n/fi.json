@@ -1,14 +1,24 @@
 {
   "CFG": {
-    "API_KEY": "Trello API key",
-    "API_KEY_DESC": "Insert the Trello API key here.",
-    "TOKEN": "Trello API token",
-    "TOKEN_DESC": "Insert the Trello API token here.",
-    "BOARD": "Trello board",
-    "BOARD_DESC": "Select the board to search and import cards from. Enter your API key and token first, then the list loads.",
-    "FILTER_USERNAME": "Filter by Trello username",
-    "FILTER_USERNAME_DESC": "If provided, only imports cards assigned to this Trello username.",
-    "HOW_TO_GET_TOKEN": "Miten saan tunnuksen?"
+    "API_KEY": "Trellon API-avain",
+    "API_KEY_DESC": "Syötä Trellon API-avain tähän.",
+    "TOKEN": "Trellon API-tunnus",
+    "TOKEN_DESC": "Syötä Trellon API-tunnus tähän.",
+    "BOARD": "Trello-taulu",
+    "BOARD_DESC": "Kirjaudu sisään tai anna API-avain ja tunnus ja lataa vaihtoehdot. Valitse sitten taulu, josta kortteja haetaan ja tuodaan.",
+    "FILTER_USERNAME": "Suodata Trello-käyttäjänimen mukaan",
+    "FILTER_USERNAME_DESC": "Jos tämä on asetettu, tuodaan vain tälle Trello-käyttäjänimelle osoitetut kortit.",
+    "DEFAULT_LIST_ID": "Trellon oletuslista",
+    "DEFAULT_LIST_ID_DESC": "Valitse lista, johon automaattisesti luodut Trello-kortit lisätään. Jos sitä ei ole asetettu, käytetään taulun ensimmäistä avointa listaa. Täytä pudotusvalikko valitsemalla taulu ja napsauttamalla \"Lataa vaihtoehdot uudelleen\".",
+    "HOW_TO_GET_TOKEN": "Miten saan tunnuksen?",
+    "MOVE_TO_DONE_LIST": "Merkitse kortit valmiiksi siirtämällä ne Valmis-listaan",
+    "DONE_LIST": "Valmis-lista",
+    "COMPLETION_PREVIEW": "Esikatselu: Kun tehtävä merkitään valmiiksi, sen kortti siirretään Valmis-listaan arkistoimatta sitä. Uudelleen avaaminen siirtää sen oletuslistaan ja palauttaa arkistosta. Valitse taululta kaksi eri listaa. Muutokset lähetetään vain kentistä, joiden synkronointisuunta sallii takaisinkirjoituksen."
+  },
+  "ERRORS": {
+    "DEFAULT_LIST_ID_REQUIRED": "Valitulta Trello-taululta ei löytynyt avointa listaa korttien luomista varten.",
+    "COMPLETION_LISTS_REQUIRED": "Valitse taululta eri avoimet listat oletukseksi ja Valmis-listaksi ennen valmistumisen synkronointia.",
+    "WRONG_BOARD": "Kortti kuuluu toiselle Trello-taululle. Muutosta ei lähetetty."
   },
   "DISPLAY": {
     "SUMMARY": "Yhteenveto",
@@ -19,5 +29,5 @@
     "ATTACHMENTS": "Liitteet",
     "DESCRIPTION": "Kuvaus"
   },
-  "FORM_HELP": "<p>Configure Super Productivity to list and import cards from a Trello board in the task creation panel. Generate an API key and token at <a href=\"https://trello.com/power-ups/admin\">trello.com/power-ups/admin</a>, then load and select your board. See the <a href=\"https://developer.atlassian.com/cloud/trello/guides/rest-api/api-introduction/\">Trello REST API docs</a> for details.</p>"
+  "FORM_HELP": "<p>Valitse Trello-taulusi kirjautumalla sisään tai käytä osoitteesta <a href=\"https://trello.com/power-ups/admin\">trello.com/power-ups/admin</a> saatavaa API-avainta ja tunnusta. Lataa vaihtoehdot uudelleen taulun valitsemisen jälkeen, niin voit valita sen listat. Lisätietoja on <a href=\"https://developer.atlassian.com/cloud/trello/guides/rest-api/api-introduction/\">Trellon REST-API:n ohjeissa</a>.</p>"
 }

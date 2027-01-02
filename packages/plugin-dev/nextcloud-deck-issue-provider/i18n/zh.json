@@ -3,11 +3,12 @@
     "BASE_URL": "Nextcloud 基础 URL",
     "USERNAME": "您的 Nextcloud 用户名",
     "PASSWORD": "您的 Nextcloud 应用密码",
-    "BOARD": "Board",
-    "IMPORT_STACKS": "Import from stacks (leave empty for all)",
-    "DONE_STACK": "Done stack (cards are moved here on completion)",
-    "STACKS_DESC": "Select a board first, then use the load button to list its stacks.",
-    "NONE": "None",
+    "HOW_TO_GET_TOKEN": "如何创建应用密码（设置 → 安全）",
+    "BOARD": "看板",
+    "IMPORT_STACKS": "从以下堆栈导入（留空则导入全部）",
+    "DONE_STACK": "“已完成”堆栈（卡片完成后会移至此处）",
+    "STACKS_DESC": "请先选择看板，然后使用加载按钮列出其堆栈。",
+    "NONE": "无",
     "FILTER_BY_ASSIGNEE": "仅导入分配给我的卡片",
     "TITLE_TEMPLATE": "任务标题模板",
     "TITLE_TEMPLATE_DESC": "变量：{CARD_TITLE}、{BOARD}、{COLUMN}、{ID}、{LABELS}。示例：[{BOARD}: {COLUMN}] {CARD_TITLE}。留空则仅使用卡片标题。"
@@ -21,8 +22,8 @@
     "LABELS": "标签"
   },
   "ERRORS": {
-    "NO_BOARD": "Nextcloud Deck: No board selected",
-    "CARD_NOT_FOUND": "Nextcloud Deck: Card not found on the selected board"
+    "NO_BOARD": "Nextcloud Deck: 未选择看板",
+    "CARD_NOT_FOUND": "Nextcloud Deck: 在所选看板上未找到卡片"
   },
   "FORM_HELP": "配置您的 Nextcloud Deck 集成以将卡片导入为任务。使用应用密码进行身份验证。"
 }

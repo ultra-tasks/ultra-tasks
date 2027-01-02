@@ -9,6 +9,7 @@
     "SCOPE_ASSIGNED": "Atribuído a mim",
     "FILTER_LABELS": "Filtrar por rótulos (opcional)",
     "EXCLUDE_LABELS": "Excluir rótulos (opcional)",
+    "INCLUDE_PULL_REQUESTS": "Incluir pull requests (a pesquisa e o backlog retornam PRs junto com as issues)",
     "HOW_TO_GET_TOKEN": "Como obter um token?"
   },
   "DISPLAY": {
@@ -18,5 +19,5 @@
     "LABELS": "Etiquetas",
     "DESCRIPTION": "Descrição"
   },
-  "FORM_HELP": "<p>Aqui você pode configurar o Super Productivity para listar issues abertas do Gitea de um repositório específico no painel de criação de tarefas na visualização de planejador. Elas serão listadas como sugestões e fornecerão um link para a issue, bem como mais informações sobre ela.</p><p>Além disso, você pode adicionar e importar automaticamente todas as issues abertas.</p><p>Para contornar limites de uso e para ter acesso, você pode fornecer um token de acesso."
+  "FORM_HELP": "<p>Aqui você pode configurar o Ultra Tasks para listar issues abertas do Gitea de um repositório específico no painel de criação de tarefas na visualização de planejador. Elas serão listadas como sugestões e fornecerão um link para a issue, bem como mais informações sobre ela.</p><p>Além disso, você pode adicionar e importar automaticamente todas as issues abertas.</p><p>Para contornar limites de uso e para ter acesso, você pode fornecer um token de acesso."
 }

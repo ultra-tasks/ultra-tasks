@@ -1,14 +1,24 @@
 {
   "CFG": {
-    "API_KEY": "Trello API key",
-    "API_KEY_DESC": "Insert the Trello API key here.",
-    "TOKEN": "Trello API token",
-    "TOKEN_DESC": "Insert the Trello API token here.",
-    "BOARD": "Trello board",
-    "BOARD_DESC": "Select the board to search and import cards from. Enter your API key and token first, then the list loads.",
-    "FILTER_USERNAME": "Filter by Trello username",
-    "FILTER_USERNAME_DESC": "If provided, only imports cards assigned to this Trello username.",
-    "HOW_TO_GET_TOKEN": "Hvordan får man et token?"
+    "API_KEY": "Trello-API-nøkkel",
+    "API_KEY_DESC": "Sett inn Trello-API-nøkkelen her.",
+    "TOKEN": "Trello-API-token",
+    "TOKEN_DESC": "Sett inn Trello-API-tokenet her.",
+    "BOARD": "Trello-tavle",
+    "BOARD_DESC": "Logg inn, eller skriv inn API-nøkkel og token og last inn valg. Velg deretter tavlen det skal søkes i og importeres kort fra.",
+    "FILTER_USERNAME": "Filtrer etter Trello-brukernavn",
+    "FILTER_USERNAME_DESC": "Hvis angitt importeres bare kort som er tildelt dette Trello-brukernavnet.",
+    "DEFAULT_LIST_ID": "Standardliste i Trello",
+    "DEFAULT_LIST_ID_DESC": "Velg listen der automatisk opprettede Trello-kort legges til. Hvis ikke angitt, brukes den første åpne listen på tavlen. Velg en tavle og klikk «Last inn valg på nytt» for å fylle nedtrekkslisten.",
+    "HOW_TO_GET_TOKEN": "Hvordan får man et token?",
+    "MOVE_TO_DONE_LIST": "Fullfør kort ved å flytte dem til en Ferdig-liste",
+    "DONE_LIST": "Ferdig-liste",
+    "COMPLETION_PREVIEW": "Forhåndsvisning: Når du fullfører en oppgave, flyttes kortet til Ferdig-listen uten å arkiveres. Gjenåpning flytter det til standardlisten og henter det ut av arkivet. Velg to ulike lister på denne tavlen. Endringer sendes bare for felter der synkroniseringsretningen tillater tilbakeskriving."
+  },
+  "ERRORS": {
+    "DEFAULT_LIST_ID_REQUIRED": "Fant ingen åpen liste på den valgte Trello-tavlen å opprette kort i.",
+    "COMPLETION_LISTS_REQUIRED": "Velg ulike åpne lister for standard og Ferdig på den valgte tavlen før du synkroniserer fullføring.",
+    "WRONG_BOARD": "Kortet tilhører en annen Trello-tavle. Ingen endring ble sendt."
   },
   "DISPLAY": {
     "SUMMARY": "Sammendrag",
@@ -19,5 +29,5 @@
     "ATTACHMENTS": "Vedlegg",
     "DESCRIPTION": "Beskrivelse"
   },
-  "FORM_HELP": "<p>Configure Super Productivity to list and import cards from a Trello board in the task creation panel. Generate an API key and token at <a href=\"https://trello.com/power-ups/admin\">trello.com/power-ups/admin</a>, then load and select your board. See the <a href=\"https://developer.atlassian.com/cloud/trello/guides/rest-api/api-introduction/\">Trello REST API docs</a> for details.</p>"
+  "FORM_HELP": "<p>Logg inn for å velge Trello-tavlen din, eller bruk en API-nøkkel og et token fra <a href=\"https://trello.com/power-ups/admin\">trello.com/power-ups/admin</a>. Last inn valg på nytt etter at du har valgt en tavle, for å velge listene på den. Se <a href=\"https://developer.atlassian.com/cloud/trello/guides/rest-api/api-introduction/\">dokumentasjonen for Trello REST API</a> for detaljer.</p>"
 }

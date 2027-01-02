@@ -1,0 +1,108 @@
+{
+  "HOME": {
+    "TITLE": "Sizi ne durduruyor?",
+    "SUBTITLE": "Şu anki duygunuza en uygun olanı seçin:",
+    "LEARN_MORE_BUTTON": "Erteleme hakkında bilgi edinin →"
+  },
+  "NAVIGATION": {
+    "BACK": "← Geri"
+  },
+  "STRATEGIES": {
+    "TITLE": "Önerilen Stratejiler:",
+    "ACTION_BUTTON": "🎯 Odaklanma oturumunu başlat",
+    "ACTION_BUTTON_TITLE": "Bir odaklanma oturumu başlat"
+  },
+  "TYPES": {
+    "OVERWHELM": {
+      "TITLE": "Bunalma",
+      "EMOTION": "Her şey üst üste geldi",
+      "STRATEGY_1": "Mikro görevler oluşturun (5 dakikalık adımlar)",
+      "STRATEGY_2": "Uygulama niyetleri (X olursa Y yaparım)",
+      "STRATEGY_3": "Yalnızca tek bir şey seçin",
+      "STRATEGY_4": "Odaklanma Oturumunu Başlat"
+    },
+    "PERFECTIONISM": {
+      "TITLE": "Mükemmeliyetçilik",
+      "EMOTION": "Yeterince mükemmel değil",
+      "STRATEGY_1": "İlk taslağınıza süre sınırı koyun (30 dk)",
+      "STRATEGY_2": "Günlüğe yazın: \"Yeterince iyi\" nedir?",
+      "STRATEGY_3": "Kendinize şefkat gösterin",
+      "STRATEGY_4": "Mükemmellik değil, ilerleme"
+    },
+    "UNCLEAR": {
+      "TITLE": "Belirsizlik",
+      "EMOTION": "Ne yapacağımı bilmiyorum",
+      "STRATEGY_1": "Bir sonraki somut adımı belirleyin",
+      "STRATEGY_2": "Biriyle bunun hakkında konuşun",
+      "STRATEGY_3": "Zihin haritası oluşturun",
+      "STRATEGY_4": "Sorularınızı yazın"
+    },
+    "BORING": {
+      "TITLE": "Can sıkıntısı",
+      "EMOTION": "Çok sıkıcı",
+      "STRATEGY_1": "Oyunlaştırma ekleyin",
+      "STRATEGY_2": "Müzik veya podcast ile birleştirin",
+      "STRATEGY_3": "Bir ödül planlayın",
+      "STRATEGY_4": "Daha küçük parçalara bölün"
+    },
+    "FEAR": {
+      "TITLE": "Korku",
+      "EMOTION": "Başarısız olabilirim",
+      "STRATEGY_1": "En kötü senaryoyu düşünün",
+      "STRATEGY_2": "Küçük denemeler yapın",
+      "STRATEGY_3": "Destek sisteminizi harekete geçirin",
+      "STRATEGY_4": "Başarılarınızı kaydedin"
+    },
+    "ENERGY": {
+      "TITLE": "Düşük Enerji",
+      "EMOTION": "Çok yorgunum",
+      "STRATEGY_1": "5 dakikalık hareket molası",
+      "STRATEGY_2": "Su için",
+      "STRATEGY_3": "Önce en kolay görev",
+      "STRATEGY_4": "Kısa şekerleme (20 dk)"
+    },
+    "DISTRACTION": {
+      "TITLE": "Dikkat dağınıklığı",
+      "EMOTION": "Başka şeyler daha ilginç",
+      "STRATEGY_1": "Dikkat dağıtıcıları engelleyin",
+      "STRATEGY_2": "Derin çalışma bloğu planlayın",
+      "STRATEGY_3": "Çalışma ortamınızı toparlayın",
+      "STRATEGY_4": "Odaklanma ritüelini başlatın"
+    },
+    "RESISTANCE": {
+      "TITLE": "Direnç",
+      "EMOTION": "Bunu yapmak istemiyorum",
+      "STRATEGY_1": "Bu neden önemli?",
+      "STRATEGY_2": "Keyifli bir şeyle birleştirin",
+      "STRATEGY_3": "Başkasına devretmeyi düşünün",
+      "STRATEGY_4": "Yeniden çerçeveleyin: Ne öğreneceğim?"
+    }
+  },
+  "INFO": {
+    "TITLE": "Ertelemeyi Anlamak",
+    "INTRO": "Erteleme bir zaman yönetimi sorunu değil, duygu düzenleme sorunudur.",
+    "CYCLE_TITLE": "Erteleme Döngüsü",
+    "CYCLE_INTRO": "Rahatsız edici duygular uyandıran görevlerle karşılaştığımızda bir geri bildirim döngüsüne gireriz:",
+    "CYCLE_STEP_1": "Başarısızlık korkusu",
+    "CYCLE_STEP_2": "Görevden kaçınma",
+    "CYCLE_STEP_3": "Geçici rahatlama",
+    "CYCLE_STEP_4": "Artan kaygı",
+    "BREAKING_TITLE": "Döngüyü Kırmak",
+    "BREAKING_INTRO": "Önemli olan, ertelemeye yargıyla değil merak ve şefkatle yaklaşmaktır. Kendinize sorun:",
+    "BREAKING_Q1": "Bu görevi düşündüğümde hangi duygular ortaya çıkıyor?",
+    "BREAKING_Q2": "Hangi yönü en zorlayıcı geliyor?",
+    "BREAKING_Q3": "Başlarsam ne olmasından korkuyorum?",
+    "STRATEGIES_TITLE": "Pratik Stratejiler",
+    "STRATEGY_START_SMALL": "Küçük başlayın:",
+    "STRATEGY_START_SMALL_DESC": "Atabileceğiniz en küçük ilk adım nedir?",
+    "STRATEGY_TIMEBOX": "Süre sınırı koyun:",
+    "STRATEGY_TIMEBOX_DESC": "Yalnızca 10-25 dakika çalışın, ardından mola verin",
+    "STRATEGY_REFRAME": "Yeniden çerçeveleyin:",
+    "STRATEGY_REFRAME_DESC": "Mükemmelliğe değil ilerlemeye odaklanın",
+    "STRATEGY_COMPASSION": "Öz şefkat:",
+    "STRATEGY_COMPASSION_DESC": "Kendinizle iyi bir dostunuzla konuşur gibi konuşun",
+    "TRIGGERS_TITLE": "Yaygın Tetikleyiciler",
+    "TRIGGERS_TEXT": "Ertelemeyi çoğunlukla mükemmeliyetçilik, başarısızlık korkusu, bunalmışlık hissi, belirsiz beklentiler veya görevi sıkıcı bulmak tetikler. Sizi tetikleyen şeyi belirlemek, ilerlemenin ilk adımıdır.",
+    "BACK_TO_WORK": "İşe dönelim!"
+  }
+}

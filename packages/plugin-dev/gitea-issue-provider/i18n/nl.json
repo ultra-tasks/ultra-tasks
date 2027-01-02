@@ -1,7 +1,7 @@
 {
   "CFG": {
     "HOST": "Host (bijv. https://try.gitea.io)",
-    "TOKEN": "Access Token",
+    "TOKEN": "Toegangstoken",
     "REPO_FULL_NAME": "Gebruikersnaam of Organisatie naam/project",
     "SCOPE": "Toepassingsgebied",
     "SCOPE_ALL": "Alle",
@@ -9,6 +9,7 @@
     "SCOPE_ASSIGNED": "Aan mij toegewezen",
     "FILTER_LABELS": "Filteren op labels (optioneel)",
     "EXCLUDE_LABELS": "Labels uitsluiten (optioneel)",
+    "INCLUDE_PULL_REQUESTS": "Pull requests opnemen (zoeken en backlog geven PR's samen met issues terug)",
     "HOW_TO_GET_TOKEN": "Hoe krijg ik een token?"
   },
   "DISPLAY": {
@@ -18,5 +19,5 @@
     "LABELS": "Labels",
     "DESCRIPTION": "Beschrijving"
   },
-  "FORM_HELP": "<p>Hier kun je SuperProductivity configureren om open Gitea kwesties voor een specifieke repository te tonen in het paneel voor het aanmaken van taken in de dagelijkse planningsweergave. Ze worden weergegeven als suggesties en geven een link naar het issue en meer informatie over het issue.</p> <p>Daarnaast kun je automatisch alle openstaande issues toevoegen en importeren.</p><p>Om de gebruikslimieten te omzeilen en toegang te krijgen kun je een toegangstoken geven."
+  "FORM_HELP": "<p>Hier kun je Ultra Tasks configureren om open Gitea-issues voor een specifieke repository te tonen in het paneel voor het aanmaken van taken in de dagelijkse planningsweergave. Ze worden weergegeven als suggesties en bieden een link naar het issue en meer informatie erover.</p><p>Daarnaast kun je automatisch alle openstaande issues toevoegen en importeren.</p><p>Om gebruikslimieten te omzeilen en toegang te krijgen, kun je een toegangstoken opgeven."
 }

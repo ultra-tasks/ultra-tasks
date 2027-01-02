@@ -1,0 +1,6 @@
+{
+  "SUGGEST": "Śledzić „{{title}}”?",
+  "TRACK": "Śledź",
+  "PROBE_ERROR": "App Auto Track nie może odczytać aktywnego okna. W systemie macOS zezwól Ultra Tasks na dostęp w Prywatność i ochrona → Automatyzacja oraz Dostępność.",
+  "UNSUPPORTED": "App Auto Track działa tylko w systemach macOS i Windows."
+}
