@@ -25,6 +25,7 @@ import { selectAllProjects } from '../project/store/project.selectors';
 import { AppFeaturesConfig } from '../config/global-config.model';
 import { getStartPageUrlPath } from '../config/default-start-page.util';
 import { hideFocusOverlay } from '../focus-mode/store/focus-mode.actions';
+import { AppLockService } from '../../core/app-lock/app-lock.service';
 import { LayoutService } from '../../core-ui/layout/layout.service';
 import { TaskFocusService } from '../tasks/task-focus.service';
 import { TaskMultiSelectService } from '../tasks/task-multi-select.service';
@@ -50,6 +51,7 @@ describe('AndroidBackButtonService (#7972)', () => {
   let navigateByUrl: jasmine.Spy;
   let historyBack: jasmine.Spy;
   let minimizeApp: jasmine.Spy;
+  const isAppLocked = signal(false);
   let dispatch: jasmine.Spy;
   let misc: { defaultStartPage?: number | string } | undefined;
   let appFeatures: Record<string, boolean>;
@@ -96,6 +98,7 @@ describe('AndroidBackButtonService (#7972)', () => {
       providers: [
         AndroidBackButtonService,
         provideMockStore(),
+        { provide: AppLockService, useValue: { isLocked: isAppLocked } },
         {
           provide: Router,
           useValue: {
@@ -166,6 +169,16 @@ describe('AndroidBackButtonService (#7972)', () => {
       service as unknown as { _isHistoryOverlayOpen: () => boolean },
       '_isHistoryOverlayOpen',
     ).and.returnValue(false);
+  });
+
+  it('leaves the app and nothing under the lock screen changes', () => {
+    isAppLocked.set(true);
+    isShowAddTaskBar.and.returnValue(true);
+    service.handleBackButton();
+    isAppLocked.set(false);
+    expect(minimizeApp).toHaveBeenCalledTimes(1);
+    expect(hideAddTaskBar).not.toHaveBeenCalled();
+    expect(dispatch).not.toHaveBeenCalled();
   });
 
   describe('multi-selection', () => {

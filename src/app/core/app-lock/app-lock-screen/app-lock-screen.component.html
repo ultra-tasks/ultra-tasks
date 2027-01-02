@@ -1,0 +1,43 @@
+<img
+  alt=""
+  src="assets/ultra-tasks/logo.svg"
+/>
+@if (appLock.isLocked()) {
+  <div
+    class="dialog"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="app-lock-title"
+  >
+    <h1 id="app-lock-title">{{ T.APP_LOCK.LOCKED | translate }}</h1>
+    <button
+      #unlockButton
+      mat-flat-button
+      color="primary"
+      type="button"
+      (click)="appLock.unlock()"
+    >
+      {{ unlockLabel() | translate }}
+    </button>
+    <div
+      class="failure"
+      role="status"
+    >
+      @switch (appLock.failure()) {
+        @case ('canceled') {
+          <p>{{ T.APP_LOCK.NOT_CONFIRMED | translate }}</p>
+        }
+        @case ('error') {
+          <p>{{ T.APP_LOCK.CHECK_FAILED | translate }}</p>
+          <button
+            mat-button
+            type="button"
+            (click)="appLock.openWithoutCheck()"
+          >
+            {{ T.APP_LOCK.OPEN_WITHOUT_CHECK | translate }}
+          </button>
+        }
+      }
+    </div>
+  </div>
+}

@@ -120,6 +120,27 @@
     "UPDATE_WEB_APP": "New version available. Load new version?",
     "LOW_DISK_SPACE": "There is only very little storage space available ({{mib}} MiB). This might affect how the app runs."
   },
+  "APP_LOCK": {
+    "CHECK_FAILED": "This device could not check who you are. Try again, or open the app without the check this time.",
+    "ENABLE_FAILED": "App lock could not be turned on, because this device could not check who you are",
+    "HELP": "Asks who you are when the app starts, and after it was in the background, minimized or in the tray for a minute. Your device's own PIN or password always works too. Saved on this device, and not part of signing in to your account.",
+    "LIMITS": "App lock hides your tasks from someone using this device. It does not encrypt them, and notifications, widgets and the tray can still show task names.",
+    "LOCKED": "Ultra Tasks is locked",
+    "LOCK_NOW": "Lock now",
+    "NOT_CONFIRMED": "Not unlocked. Try again to open your tasks.",
+    "OPENED_WITHOUT_CHECK": "Opened without app lock, because this device has no fingerprint, face, PIN or password set up to check",
+    "OPEN_WITHOUT_CHECK": "Open without the check",
+    "REASON": "Unlock Ultra Tasks",
+    "REASON_MAC": "unlock your tasks",
+    "SEARCH_HINT": "Lock the app with Touch ID, Face ID, fingerprint, Windows Hello or biometrics",
+    "SET_UP_FIRST": "Set up fingerprint or face unlock, or Windows Hello, in your device's settings first.",
+    "TITLE": "App lock",
+    "UNLOCK": "Unlock",
+    "WITH_BIOMETRICS": "Unlock with biometrics",
+    "WITH_FACE_ID": "Unlock with Face ID",
+    "WITH_TOUCH_ID": "Unlock with Touch ID",
+    "WITH_WINDOWS_HELLO": "Unlock with Windows Hello"
+  },
   "BL": {
     "NO_TASKS": "Your backlog is empty. Add tasks here to plan them later."
   },

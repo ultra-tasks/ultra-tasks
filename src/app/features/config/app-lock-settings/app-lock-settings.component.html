@@ -1,0 +1,42 @@
+@if (appLock.support(); as support) {
+  <section class="config-section">
+    <h3>{{ T.APP_LOCK.TITLE | translate }}</h3>
+    <div class="setting-row">
+      <div class="setting-control">
+        <mat-form-field class="app-lock-setting">
+          <mat-slide-toggle
+            color="primary"
+            [checked]="appLock.isEnabled()"
+            [disabled]="!support.isReady && !appLock.isEnabled()"
+            (change)="toggle($event)"
+            >{{ label() ?? '' | translate }}</mat-slide-toggle
+          >
+          <input
+            aria-hidden="true"
+            matInput
+            tabindex="-1"
+            readonly
+            class="toggle-field-input"
+          />
+        </mat-form-field>
+      </div>
+      <setting-help
+        [label]="label() ?? '' | translate"
+        [text]="T.APP_LOCK.HELP | translate"
+      />
+    </div>
+    @if (!support.isReady && !appLock.isEnabled()) {
+      <small>{{ T.APP_LOCK.SET_UP_FIRST | translate }}</small>
+    }
+    @if (appLock.isEnabled()) {
+      <small>{{ T.APP_LOCK.LIMITS | translate }}</small>
+      <button
+        mat-stroked-button
+        type="button"
+        (click)="appLock.lock()"
+      >
+        {{ T.APP_LOCK.LOCK_NOW | translate }}
+      </button>
+    }
+  </section>
+}

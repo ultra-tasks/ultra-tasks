@@ -344,6 +344,8 @@
   // Below cdk-overlay (1000): menus and dialogs cover the hint, not vice versa.
   --z-onboarding-hint: 998;
   --z-dragged-nav-item: 1002;
+  // Above everything, the startup quote (100000) included.
+  --z-app-lock: 100001;
 
   // ===============================
   // COLORS - Theme Independent

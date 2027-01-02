@@ -4,6 +4,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { ExecBeforeCloseService } from '../../core/electron/exec-before-close.service';
+import { AppLockService } from '../../core/app-lock/app-lock.service';
 import { GlobalConfigService } from '../config/global-config.service';
 import {
   concatMap,
@@ -39,6 +40,7 @@ export class FinishDayBeforeCloseEffects {
   private _matDialog = inject(MatDialog);
   private _router = inject(Router);
   private _uiHelperService = inject(UiHelperService);
+  private _appLock = inject(AppLockService);
   private _isPromptOpen = false;
 
   isEnabled$: Observable<boolean> =
@@ -113,7 +115,8 @@ export class FinishDayBeforeCloseEffects {
   async _handleCloseDecision(todayMainTasks: Task[]): Promise<void> {
     // Finish Day archives every done task, won't-do ones too.
     const doneCount = todayMainTasks.filter((t) => t.isDone).length;
-    if (doneCount === 0) {
+    // Behind the lock screen nobody could see or answer the prompt.
+    if (doneCount === 0 || this._appLock.isLocked()) {
       this._execBeforeCloseService.setDone(EXEC_BEFORE_CLOSE_ID);
       return;
     }

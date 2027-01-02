@@ -71,6 +71,7 @@ import { StoreModule, Store } from '@ngrx/store';
 import { META_REDUCERS } from './app/root-store/meta/meta-reducer-registry';
 import { setOperationCaptureService } from './app/root-store/meta/task-shared-meta-reducers';
 import { OperationCaptureService } from './app/op-log/capture/operation-capture.service';
+import { AppLockService } from './app/core/app-lock/app-lock.service';
 import { LocalDraftService } from './app/core/draft/local-draft.service';
 import { EncryptionPasswordDialogOpenerService } from './app/imex/sync/encryption-password-dialog-opener.service';
 import { DataInitService } from './app/core/data-init/data-init.service';
@@ -372,6 +373,8 @@ bootstrapApplication(AppComponent, {
     provideRouter(APP_ROUTES, withHashLocation()),
     PLUGIN_INITIALIZER_PROVIDER,
     provideZonelessChangeDetection(),
+    // First, so that a locked start never renders a task
+    provideAppInitializer(() => inject(AppLockService).init()),
     // Initialize operation capture service for synchronous state change capture
     // This must run before any persistent actions are dispatched
     {

@@ -9,6 +9,7 @@ import {
 } from './ipc-handlers';
 import { initClipboardImageHandlers } from './clipboard-image-handler';
 import { initLocalRestApi } from './local-rest-api';
+import { initAppLock } from './app-lock';
 import { initAccountLoginStore } from './account-login-store';
 
 export const initIpcInterfaces = (): void => {
@@ -28,4 +29,5 @@ export const initIpcInterfaces = (): void => {
   initClipboardImageHandlers();
   initLocalRestApi();
   initAccountLoginStore();
+  initAppLock();
 };

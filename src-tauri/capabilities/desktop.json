@@ -7,6 +7,9 @@
   "permissions": [
     "core:event:allow-listen",
     "core:event:allow-unlisten",
+    "allow-app-lock-is-window-hidden",
+    "allow-app-lock-support",
+    "allow-app-lock-verify",
     "allow-complete-close",
     "allow-desktop-ready",
     "allow-open-external",

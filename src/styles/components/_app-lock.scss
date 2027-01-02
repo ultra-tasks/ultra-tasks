@@ -1,0 +1,7 @@
+// The app lock (AppLockService): hidden, not removed, so that scroll positions and
+// open dialogs are still there afterwards. Nothing hidden can be focused or read out.
+body.isAppLocked > :not(app-lock-screen),
+body.isAppLocked > :not(app-lock-screen) * {
+  visibility: hidden !important;
+  transition: none !important;
+}

@@ -1,4 +1,6 @@
 import { DateTimeFormatService } from '../../core/date-time-format/date-time-format.service';
+import { AppLockService } from '../../core/app-lock/app-lock.service';
+import { AppLockSettingsComponent } from '../../features/config/app-lock-settings/app-lock-settings.component';
 import { GlassSettingsComponent } from '../../features/config/glass-settings/glass-settings.component';
 import {
   afterNextRender,
@@ -180,6 +182,7 @@ const LINKED_SECTION_HIGHLIGHT_MS = 4000;
   imports: [
     ThemeSelectorComponent,
     GlassSettingsComponent,
+    AppLockSettingsComponent,
     ConfigSectionComponent,
     ConfigSoundFormComponent,
     TranslatePipe,
@@ -219,6 +222,7 @@ export class ConfigPageComponent implements OnInit {
   private readonly _translateService = inject(TranslateService);
   private readonly _isAndroidWebView = inject(IS_ANDROID_WEB_VIEW_TOKEN);
   private readonly _updateCheckService = inject(UpdateCheckService);
+  private readonly _appLock = inject(AppLockService);
 
   readonly configService = inject(GlobalConfigService);
   readonly builtInIds = Object.keys(BUILT_IN_FEATURES) as BuiltInFeatureId[];
@@ -759,7 +763,11 @@ export class ConfigPageComponent implements OnInit {
       ),
       this.searchQuery,
       (key) => this._translateService.instant(key),
-      [...this._builtInSearchTargets(), ...this._windowSearchTargets()],
+      [
+        ...this._builtInSearchTargets(),
+        ...this._appLockSearchTargets(),
+        ...this._windowSearchTargets(),
+      ],
     );
   }
 
@@ -775,6 +783,20 @@ export class ConfigPageComponent implements OnInit {
         scrollSelector: '',
         route: link.path,
       }));
+  }
+
+  private _appLockSearchTargets(): SettingsSearchTarget[] {
+    return this._appLock.support()
+      ? [
+          {
+            labelKey: T.APP_LOCK.TITLE,
+            descriptionKey: T.APP_LOCK.SEARCH_HINT,
+            tabLabelKey: T.PS.TABS.GENERAL,
+            tabIndex: GENERAL_CATEGORY_INDEX,
+            scrollSelector: 'app-lock-settings',
+          },
+        ]
+      : [];
   }
 
   private _builtInSearchTargets(): SettingsSearchTarget[] {
