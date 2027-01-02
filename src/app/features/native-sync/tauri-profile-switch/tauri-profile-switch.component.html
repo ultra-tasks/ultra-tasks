@@ -24,13 +24,15 @@
     </button>
   </div>
 } @else {
-  <div class="callout">
-    <mat-icon aria-hidden="true">computer</mat-icon>
-    <div class="text">
-      <p class="title">{{ T.ACCOUNT_STATUS.LOCAL_ONLY | translate }}</p>
-      <p>{{ T.TAURI_PROFILE.LOCAL_DETAIL | translate }}</p>
+  @if (!hasProvider()) {
+    <div class="callout">
+      <mat-icon aria-hidden="true">computer</mat-icon>
+      <div class="text">
+        <p class="title">{{ T.ACCOUNT_STATUS.LOCAL_ONLY | translate }}</p>
+        <p>{{ T.TAURI_PROFILE.LOCAL_DETAIL | translate }}</p>
+      </div>
     </div>
-  </div>
+  }
   @if (hasTasks()) {
     <div class="bring">
       <mat-checkbox
@@ -67,4 +69,35 @@
   >
     {{ T.TAURI_PROFILE.RESTART_HELP | translate }}
   </p>
+  @if (!hasProvider()) {
+    <div class="action-list">
+      <button
+        class="action-row"
+        type="button"
+        aria-labelledby="tauri-profile-other"
+        aria-describedby="tauri-profile-other-help"
+        [disabled]="isSwitching()"
+        (click)="setupRequested.emit()"
+      >
+        <span class="icon-tile"><mat-icon aria-hidden="true">tune</mat-icon></span>
+        <span class="action-row__text">
+          <span
+            class="action-row__title"
+            id="tauri-profile-other"
+            >{{ T.ACCOUNT_STATUS.OTHER_OPTIONS | translate }}</span
+          >
+          <span
+            class="action-row__help"
+            id="tauri-profile-other-help"
+            >{{ T.ACCOUNT_STATUS.OTHER_OPTIONS_HELP | translate }}</span
+          >
+        </span>
+        <mat-icon
+          class="action-row__go"
+          aria-hidden="true"
+          >chevron_right</mat-icon
+        >
+      </button>
+    </div>
+  }
 }

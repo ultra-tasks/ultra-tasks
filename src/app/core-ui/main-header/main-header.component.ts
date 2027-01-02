@@ -22,7 +22,7 @@ import { WorkContextService } from '../../features/work-context/work-context.ser
 import { SimpleCounterService } from '../../features/simple-counter/simple-counter.service';
 import { SimpleCounter } from '../../features/simple-counter/simple-counter.model';
 import { SyncWrapperService } from '../../imex/sync/sync-wrapper.service';
-import { IS_SYNC_AVAILABLE } from '../../app.constants';
+import { IS_ACCOUNT_AVAILABLE } from '../../app.constants';
 import { SnackService } from '../../core/snack/snack.service';
 import { GlobalConfigService } from '../../features/config/global-config.service';
 import { KeyboardConfig, keyboardConfigOrEmpty } from '@sp/keyboard-config';
@@ -260,7 +260,8 @@ export class MainHeaderComponent implements OnDestroy {
     () => this.globalConfigService.appFeatures().isFocusModeEnabled,
   );
   readonly isSyncIconEnabled = computed(
-    () => IS_SYNC_AVAILABLE && this.globalConfigService.appFeatures().isSyncIconEnabled,
+    () =>
+      IS_ACCOUNT_AVAILABLE && this.globalConfigService.appFeatures().isSyncIconEnabled,
   );
   /**
    * The button shows once an account or a provider is configured, locked, offline and signed
@@ -271,7 +272,7 @@ export class MainHeaderComponent implements OnDestroy {
    */
   readonly isSyncButtonShown = computed(
     () =>
-      IS_SYNC_AVAILABLE &&
+      IS_ACCOUNT_AVAILABLE &&
       this.accountStatus().configured &&
       (this.isSyncIconEnabled() || this.needsSyncAttention()),
   );

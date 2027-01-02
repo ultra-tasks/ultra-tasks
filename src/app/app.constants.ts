@@ -5,11 +5,14 @@ import { IS_MAC } from './util/is-mac';
 import { IS_TAURI, IS_TAURI_ACCOUNT_SYNC } from './core/platform/tauri-desktop';
 import { environment } from '../environments/environment';
 
-/** Tauri keeps the tasks without an account in a profile of their own, which never syncs. */
+/** Tauri keeps the tasks without an account in a profile of their own. */
 export const IS_TAURI_LOCAL_PROFILE = IS_TAURI && !IS_TAURI_ACCOUNT_SYNC;
 /** The Account page exists. In Tauri's local profile it leads to the account profile. */
 export const IS_ACCOUNT_AVAILABLE = environment.syncAvailable;
+/** Sync with the account. */
 export const IS_SYNC_AVAILABLE = IS_ACCOUNT_AVAILABLE && !IS_TAURI_LOCAL_PROFILE;
+/** Sync with another provider, such as WebDAV. Tauri's account profile only uses the account. */
+export const IS_PROVIDER_SYNC_AVAILABLE = IS_ACCOUNT_AVAILABLE && !IS_TAURI_ACCOUNT_SYNC;
 
 // Other Electron apps can embed the web app without our preload bridge.
 export const IS_ELECTRON =
@@ -35,8 +38,7 @@ export const IS_TAURI_ACCOUNT_SYNC_TOKEN = new InjectionToken<boolean>(
   'IS_TAURI_ACCOUNT_SYNC',
   { providedIn: 'root', factory: () => IS_TAURI_ACCOUNT_SYNC },
 );
-// Tauri still uses browser transports for Jira and calendar providers.
-export const IS_WEB_BROWSER = !IS_ELECTRON && !IS_ANDROID_WEB_VIEW;
+export const IS_WEB_BROWSER = !IS_DESKTOP && !IS_ANDROID_WEB_VIEW;
 // Only GNOME+Wayland force-disables the custom title bar (the Window-Controls-
 // Overlay won't render there). Mirrors electron/common.const.ts so the renderer
 // and main process agree. See global-theme.service.ts / main-window.ts.

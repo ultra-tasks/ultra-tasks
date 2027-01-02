@@ -3,7 +3,7 @@ import { T } from '../../../../t.const';
 import { IssueProviderCalendar } from '../../issue.model';
 import { CalendarProviderCfg } from './calendar.model';
 import { ISSUE_PROVIDER_COMMON_FORM_FIELDS } from '../../common-issue-form-stuff.const';
-import { IS_ELECTRON } from '../../../../app.constants';
+import { IS_DESKTOP } from '../../../../app.constants';
 import { IssueLog } from '../../../../core/log';
 import {
   CALENDAR_REGEX_FILTER_MAX_LENGTH,
@@ -51,7 +51,7 @@ export const CALENDAR_FORM_CFG_NEW: ConfigFormSection<IssueProviderCalendar> = {
   help: T.GCF.CALENDARS.HELP,
   key: 'ICAL',
   items: [
-    ...(!IS_ELECTRON
+    ...(!IS_DESKTOP
       ? [
           {
             type: 'tpl',

@@ -14,7 +14,8 @@ import { SnackService } from '../../../../core/snack/snack.service';
 import { Log } from '../../../../core/log';
 import { T } from '../../../../t.const';
 import { isOnline } from '../../../../util/is-online';
-import { IS_ELECTRON } from '../../../../app.constants';
+import { IS_ELECTRON, IS_TAURI } from '../../../../app.constants';
+import { tauriDesktop } from '../../../../core/platform/tauri-desktop';
 import { selectPlainspaceProviderForProject } from '../../store/issue-provider.selectors';
 import { PlainspaceAccountService } from '../../../plainspace/plainspace-account.service';
 import {
@@ -157,6 +158,8 @@ export class PlainspaceShareService {
     }
     if (IS_ELECTRON) {
       window.ea.openExternalUrl(url);
+    } else if (IS_TAURI) {
+      void tauriDesktop.openExternal(url);
     } else {
       // Known web-only limitation: this window.open runs after the /me await, so
       // it's outside the click's transient user-activation. Chrome (~5s window)

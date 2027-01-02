@@ -1,4 +1,6 @@
 import type { WebFetchFactory } from '@sp/sync-providers/platform';
+import { IS_TAURI } from '../../../core/platform/tauri-desktop';
+import { tauriFetch } from '../../../core/platform/tauri-fetch';
 
 /**
  * Factory shape (rather than a stored reference) so the lookup happens
@@ -7,4 +9,7 @@ import type { WebFetchFactory } from '@sp/sync-providers/platform';
  * unpatched fetch needed on iOS to bypass URLSession.shared.
  */
 export const APP_WEB_FETCH: WebFetchFactory = () =>
-  ((globalThis as Record<string, unknown>).CapacitorWebFetch as typeof fetch) ?? fetch;
+  IS_TAURI
+    ? tauriFetch
+    : (((globalThis as Record<string, unknown>).CapacitorWebFetch as typeof fetch) ??
+      fetch);

@@ -30,8 +30,8 @@ pub(crate) enum AccountLaunch {
 }
 
 pub(crate) struct AccountWindow {
-    pub(crate) assistant_settings: PathBuf,
-    pub(crate) backups: PathBuf,
+    /// Holds the offline profile's files too, unless it is a custom profile.
+    pub(crate) root: PathBuf,
     #[cfg(not(target_os = "macos"))]
     pub(crate) data_dir: PathBuf,
     #[cfg(target_os = "macos")]
@@ -118,9 +118,7 @@ impl AccountLaunch {
             app.manage(profile_switch::Handover::new(&root));
         }
         Ok(AccountWindow {
-            // The default root also holds the offline profile's settings.
-            assistant_settings: root.join("account-assistant-access.json"),
-            backups: root.join("account-backups"),
+            root,
             #[cfg(not(target_os = "macos"))]
             data_dir,
             #[cfg(target_os = "macos")]

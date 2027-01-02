@@ -6,7 +6,8 @@ import {
   type NextcloudLoginFlowCredentials,
   type NextcloudLoginFlowDeps,
 } from '@sp/sync-providers/webdav';
-import { IS_ELECTRON } from '../../../../app.constants';
+import { IS_ELECTRON, IS_TAURI } from '../../../../app.constants';
+import { tauriDesktop } from '../../../../core/platform/tauri-desktop';
 import { OP_LOG_SYNC_LOGGER } from '../../../core/sync-logger.adapter';
 import { APP_PROVIDER_PLATFORM_INFO } from '../../platform/app-provider-platform-info';
 import { APP_WEB_FETCH } from '../../platform/app-web-fetch';
@@ -33,6 +34,8 @@ const openInSystemBrowser = async (url: string): Promise<void> => {
     await Browser.open({ url });
   } else if (IS_ELECTRON) {
     window.ea.openExternalUrl(url);
+  } else if (IS_TAURI) {
+    await tauriDesktop.openExternal(url);
   } else {
     window.open(url, '_blank', 'noopener,noreferrer');
   }

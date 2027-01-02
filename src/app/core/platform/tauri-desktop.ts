@@ -8,7 +8,7 @@ import { IS_MAC } from '../../util/is-mac';
 interface TauriApi {
   core: {
     isTauri(): boolean;
-    invoke<T>(command: string, args?: Record<string, unknown>): Promise<T>;
+    invoke<T>(command: string, args?: Record<string, unknown> | Uint8Array): Promise<T>;
   };
   event: {
     listen<T>(
@@ -93,6 +93,9 @@ export const tauriDesktop = {
     getTauriApi().core.invoke('complete_close', { requestId, allow }),
   showOrFocus: (): Promise<void> => getTauriApi().core.invoke('show_or_focus'),
   requestAttention: (): Promise<void> => getTauriApi().core.invoke('request_attention'),
+  /** See tauri-fetch.ts for what the bytes hold. */
+  webRequest: (frame: Uint8Array): Promise<ArrayBuffer | number[]> =>
+    getTauriApi().core.invoke('web_request', frame),
   openExternal: (url: string): Promise<void> =>
     getTauriApi().core.invoke('open_external', { url }),
   saveTextFile: (filename: string, data: string): Promise<boolean> =>

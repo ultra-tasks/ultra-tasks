@@ -19,7 +19,8 @@
         "account-vault",
         "assistant-access",
         "profile-switch",
-        "backup-files"
+        "backup-files",
+        "web-requests"
       ],
       "dangerousDisableAssetCspModification": ["script-src", "style-src"],
       "csp": {

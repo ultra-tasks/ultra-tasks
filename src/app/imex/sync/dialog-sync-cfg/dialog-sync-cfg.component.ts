@@ -31,6 +31,7 @@ import {
 } from '@angular/forms';
 import { MatFormField, MatLabel } from '@angular/material/form-field';
 import { MatSelect, MatOption } from '@angular/material/select';
+import { IS_TAURI_LOCAL_PROFILE } from '../../../app.constants';
 import { NativeSyncService } from '../../../features/native-sync/native-sync.service';
 import { AccountSyncSummaryComponent } from '../../../features/native-sync/account-sync-summary/account-sync-summary.component';
 import { IS_ONEDRIVE_SUPPORTED } from '../onedrive-auth-mode.const';
@@ -153,6 +154,8 @@ export class DialogSyncCfgComponent implements AfterViewInit {
   T = T;
   readonly native = inject(NativeSyncService);
   readonly ultraSync = ULTRA_SYNC_SETUP;
+  /** Tauri's local profile signs in from Account settings, by opening the account profile. */
+  readonly accountRoute = IS_TAURI_LOCAL_PROFILE ? '/account' : '/native-sync';
   readonly setupProvider = signal<SyncSetupProvider>(ULTRA_SYNC_SETUP);
   readonly isInitialSettingsLoading = signal(true);
   readonly isInitialSettingsLoadFailed = signal(false);

@@ -28,6 +28,7 @@ fn main() {
             "show_notification",
             "show_or_focus",
             "switch_profile",
+            "web_request",
         ]),
     ))
     .expect("could not prepare the Tauri desktop build");

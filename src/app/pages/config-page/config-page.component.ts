@@ -652,7 +652,7 @@ export class ConfigPageComponent implements OnInit {
   }
 
   async openSyncCfgDialog(): Promise<void> {
-    if (IS_TAURI) {
+    if (IS_TAURI && !IS_TAURI_LOCAL_PROFILE) {
       // An account is the only way to sync there.
       this._matDialog.closeAll();
       await this._router.navigateByUrl(ACCOUNT_PAGE_ROUTE);

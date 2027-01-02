@@ -13,7 +13,7 @@ import { SearchResultItem } from '../../issue.model';
 import { SnackService } from '../../../../core/snack/snack.service';
 import { T } from '../../../../t.const';
 import { catchError } from 'rxjs/operators';
-import { HANDLED_ERROR_PROP_STR } from '../../../../app.constants';
+import { HANDLED_ERROR_PROP_STR, IS_TAURI } from '../../../../app.constants';
 import { throwHandledError } from '../../../../util/throw-handled-error';
 import { IssueLog } from '../../../../core/log';
 import { Capacitor } from '@capacitor/core';
@@ -474,7 +474,7 @@ export class CaldavClientService {
   }
 
   protected get isNativePlatform(): boolean {
-    return Capacitor.isNativePlatform();
+    return Capacitor.isNativePlatform() || IS_TAURI;
   }
 
   protected _webDavRequest(options: {
@@ -526,9 +526,9 @@ export class CaldavClientService {
     return xhrProvider;
   }
 
-  // On native platforms (Android WebView, iOS WKWebView), XHR is blocked by
-  // CORS. We use the native WebDavHttp Capacitor plugin (OkHttp / URLSession)
-  // which bypasses the WebView's CORS restrictions.
+  // On native platforms (Android WebView, iOS WKWebView, Tauri), XHR is blocked by
+  // CORS. We use the native WebDavHttp Capacitor plugin (OkHttp / URLSession, or the
+  // Tauri host through its web implementation), which bypasses the WebView's CORS restrictions.
   private _getNativeXhrProvider(cfg: CaldavCfg): () => XMLHttpRequest {
     return (): XMLHttpRequest => {
       const headers: Record<string, string> = {

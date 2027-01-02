@@ -2,7 +2,9 @@ import {
   ChangeDetectionStrategy,
   Component,
   inject,
+  input,
   OnInit,
+  output,
   signal,
 } from '@angular/core';
 import { MatButton } from '@angular/material/button';
@@ -28,6 +30,10 @@ export class TauriProfileSwitchComponent implements OnInit {
   private readonly _switch = inject(TauriProfileSwitchService);
   private readonly _dataSummary = inject(AccountDataSummaryService);
   private readonly _snack = inject(SnackService);
+
+  /** Another provider already syncs the local profile. */
+  readonly hasProvider = input(false);
+  readonly setupRequested = output<void>();
 
   readonly T = T;
   readonly isAccountProfile = inject(IS_TAURI_ACCOUNT_SYNC_TOKEN);

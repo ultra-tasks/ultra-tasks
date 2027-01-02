@@ -1,7 +1,7 @@
 import { T } from '../../t.const';
 import { LimitedFormlyFieldConfig } from '../config/global-config.model';
 import { IssueProvider } from './issue.model';
-import { IS_ELECTRON } from '../../app.constants';
+import { IS_DESKTOP } from '../../app.constants';
 import { IS_ANDROID_WEB_VIEW } from '../../util/is-android-web-view';
 
 // NOTE: FILE IS REQUIRED TO AVOID CIRCULAR DEPENDENCY ISSUES
@@ -48,7 +48,7 @@ export const ISSUE_PROVIDER_FF_DEFAULT_PROJECT: LimitedFormlyFieldConfig<IssuePr
   } as const;
 
 export const CROSS_ORIGIN_WARNING: LimitedFormlyFieldConfig<IssueProvider>[] =
-  !IS_ELECTRON && !IS_ANDROID_WEB_VIEW
+  !IS_DESKTOP && !IS_ANDROID_WEB_VIEW
     ? [
         {
           type: 'tpl',

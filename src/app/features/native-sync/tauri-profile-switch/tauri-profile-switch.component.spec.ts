@@ -56,6 +56,19 @@ describe('TauriProfileSwitchComponent', () => {
     expect(profiles.openAccountProfile).toHaveBeenCalledWith(false);
   });
 
+  it('offers the other ways to sync until one of them is set up', async () => {
+    await create(false, false);
+    const requested = jasmine.createSpy('setupRequested');
+    fixture.componentInstance.setupRequested.subscribe(requested);
+    element<HTMLButtonElement>('[aria-labelledby="tauri-profile-other"]')!.click();
+    expect(requested).toHaveBeenCalledTimes(1);
+
+    fixture.componentRef.setInput('hasProvider', true);
+    fixture.detectChanges();
+    expect(element('[aria-labelledby="tauri-profile-other"]')).toBeNull();
+    expect(element('.callout')).toBeNull();
+  });
+
   it('leads back to the local profile from the account one', async () => {
     await create(true, true);
     element<HTMLButtonElement>('button')!.click();
