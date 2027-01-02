@@ -90,4 +90,58 @@ describe('ConfigFormComponent', () => {
       'true',
     ]);
   });
+
+  describe('when the saved section comes back after newer, invalid input', () => {
+    let input: HTMLInputElement;
+    const type = async (value: string): Promise<void> => {
+      fixture.componentInstance.form.get('time')?.setValue(value);
+      await settle();
+    };
+    const getInput = (): HTMLInputElement => fixture.nativeElement.querySelector('input');
+
+    beforeEach(async () => {
+      fixture = TestBed.createComponent(ConfigFormComponent);
+      fixture.componentInstance.save.subscribe(({ config }) =>
+        saved.push(config as Record<string, unknown>),
+      );
+      fixture.componentRef.setInput('sectionKey', 'schedule');
+      fixture.componentRef.setInput('cfg', { time: '09:00' });
+      fixture.componentRef.setInput('formCfg', [
+        {
+          key: 'time',
+          type: 'input',
+          validators: {
+            time: (c: { value: string }) => /^\d\d:\d\d$/.test(c.value),
+          },
+        },
+      ]);
+      await settle();
+      input = getInput();
+      input.focus();
+      await type('18:00');
+      await type('18:3');
+      expect(saved).toEqual([{ time: '18:00' }]);
+      fixture.componentRef.setInput('cfg', { time: '18:00' });
+      await settle();
+    });
+
+    it('keeps the field and what was typed', async () => {
+      expect(input.isConnected).toBe(true);
+      expect(document.activeElement).toBe(input);
+      expect(input.value).toBe('18:3');
+
+      await type('18:30');
+      expect(saved[1]).toEqual({ time: '18:30' });
+    });
+
+    it('still shows changes from elsewhere, also back to the saved value', async () => {
+      fixture.componentRef.setInput('cfg', { time: '07:00' });
+      await settle();
+      expect(getInput().value).toBe('07:00');
+
+      fixture.componentRef.setInput('cfg', { time: '18:00' });
+      await settle();
+      expect(getInput().value).toBe('18:00');
+    });
+  });
 });

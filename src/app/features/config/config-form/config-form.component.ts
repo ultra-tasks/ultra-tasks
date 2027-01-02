@@ -47,13 +47,25 @@ export class ConfigFormComponent {
   // formly (`immutable: true`) re-creates every field, dropping focus, unless
   // [model] is the object it last emitted. The store hands a saved section back
   // as a fresh but equal object, so keep the current model then (#8447).
+  // The same goes for the last saved section arriving after newer, not yet valid
+  // input ("18" saved as 18:00, "183" typed): applying it would lose that input.
   model = linkedSignal<Record<string, unknown>, Record<string, unknown>>({
     source: this.cfg,
-    computation: (cfg, previous) =>
-      cfg && previous?.value && isShallowEqual(cfg, previous.value)
-        ? previous.value
-        : cfg,
+    computation: (cfg, previous) => {
+      if (
+        cfg &&
+        previous?.value &&
+        (isShallowEqual(cfg, previous.value) ||
+          (this._lastSavedCfg && isShallowEqual(cfg, this._lastSavedCfg)))
+      ) {
+        return previous.value;
+      }
+      // changed from outside: a later return to the saved value is a real change
+      this._lastSavedCfg = null;
+      return cfg;
+    },
   });
+  private _lastSavedCfg: Record<string, unknown> | null = null;
 
   save = output<{
     sectionKey: GlobalConfigFormSectionKey | ProjectCfgFormKey;
@@ -73,6 +85,7 @@ export class ConfigFormComponent {
     this.form.updateValueAndValidity();
 
     if (this.form.valid) {
+      this._lastSavedCfg = cfg;
       this.save.emit({
         sectionKey: exists(this.sectionKey()),
         config: cfg,

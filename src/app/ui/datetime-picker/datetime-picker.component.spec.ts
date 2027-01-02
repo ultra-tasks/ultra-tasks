@@ -132,6 +132,22 @@ describe('DateTimePickerComponent', () => {
     expect(component.timeChanged.emit).toHaveBeenCalledWith('09:00');
   });
 
+  it('keeps a day picked just before the time field gets focus', () => {
+    const picked: Date[] = [];
+    const times: (string | null)[] = [];
+    component.dateSelected.subscribe((d) => picked.push(d));
+    component.timeChanged.subscribe((t) => times.push(t));
+    const day = new Date();
+    day.setDate(day.getDate() + 2);
+
+    // the host has not handed the picked day back through selectedDate yet
+    component.onDaySelected(day);
+    component.onTimeFocus();
+
+    expect(picked).toEqual([day]);
+    expect(times).toEqual(['09:00']);
+  });
+
   it('should open the native time picker when the time input is tapped', () => {
     const timeInput = fixture.nativeElement.querySelector(
       'input[type="time"]',

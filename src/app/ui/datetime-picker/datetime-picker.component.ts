@@ -165,8 +165,11 @@ export class DateTimePickerComponent implements AfterViewInit {
 
   private _isDayPicked = false;
   private _lastSyncedDate: number | null = null;
+  // The picked day until the host hands it back through selectedDate
+  private _pendingPickedDate: Date | null = null;
   private _syncActiveDateEffect = effect(() => {
     const date = this.selectedDate();
+    this._pendingPickedDate = null;
     const dateMs = date ? new Date(date).getTime() : null;
 
     const cal = this.calendar();
@@ -201,6 +204,7 @@ export class DateTimePickerComponent implements AfterViewInit {
 
   onDaySelected(date: Date): void {
     this._isDayPicked = true;
+    this._pendingPickedDate = date;
     this.dateSelected.emit(date);
   }
 
@@ -248,7 +252,9 @@ export class DateTimePickerComponent implements AfterViewInit {
       const now = new Date();
       const inAnHour = new Date(now);
       inAnHour.setHours(inAnHour.getHours() + 1, 0, 0, 0);
-      const selDate = this.selectedDate();
+      // The time field can get focus before selectedDate has caught up with the
+      // day just picked; defaulting to today then would overwrite that day.
+      const selDate = this._pendingPickedDate ?? this.selectedDate();
       // A picked cell already names a logical day. Shifting its local midnight
       // by the day-start offset would count it as the previous day.
       const targetTime =
