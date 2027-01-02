@@ -9,6 +9,7 @@ import { firstValueFrom, timeout } from 'rxjs';
 import type { NativeHttpExecutor } from '@sp/sync-providers/http';
 import { PluginHttp, PluginHttpOptions } from './plugin-issue-provider.model';
 import { IS_NATIVE_PLATFORM } from '../../util/is-native-platform';
+import { serviceFetch } from '../../core/platform/tauri-fetch';
 // Reuses the app's OkHttp/URLSession-backed native HTTP executor. It lives under
 // the WebDAV sync feature today, but is protocol-agnostic (a thin {url, method,
 // headers, data} → response pipe). A future refactor could lift it to a neutral
@@ -386,7 +387,7 @@ export class PluginHttpService {
     let res: Response;
     let rawText: string;
     try {
-      res = await fetch(finalUrl, {
+      res = await serviceFetch(finalUrl, {
         method,
         headers: outHeaders,
         body: requestBody,

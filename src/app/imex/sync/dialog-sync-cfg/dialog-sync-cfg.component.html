@@ -113,7 +113,7 @@
           mat-flat-button
           color="primary"
           [disabled]="isInitialSettingsUnavailable() || isSaving()"
-          routerLink="/native-sync"
+          [routerLink]="accountRoute"
           (click)="openUltraSync()"
         >
           {{ T.SYNC_SETUP.CONTINUE_ULTRA | translate }}

@@ -5,9 +5,10 @@ import { EMPTY, firstValueFrom, from, interval, merge, Observable } from 'rxjs';
 import { LocalBackupConfig } from '../../features/config/global-config.model';
 import { catchError, debounceTime, exhaustMap, map, switchMap } from 'rxjs/operators';
 import { LOCAL_ACTIONS } from '../../util/local-actions.token';
+import { desktopBackupFiles } from './desktop-backup-files';
 import { LocalBackupMeta } from './local-backup.model';
 import { IS_ANDROID_WEB_VIEW_TOKEN } from '../../util/is-android-web-view';
-import { IS_ELECTRON, IS_ELECTRON_TOKEN } from '../../app.constants';
+import { IS_DESKTOP, IS_ELECTRON_TOKEN, IS_TAURI } from '../../app.constants';
 import { androidInterface } from '../../features/android/android-interface';
 import { StateSnapshotService } from '../../op-log/backup/state-snapshot.service';
 import { BackupService } from '../../op-log/backup/backup.service';
@@ -69,8 +70,8 @@ export class LocalBackupService {
   /** Serialize with automatic writes so an in-flight backup cannot survive Clear all. */
   clearAutomaticBackups(): Promise<void> {
     return this._withBackupLock(async () => {
-      if (this._isElectron) {
-        await window.ea.clearBackups();
+      if (this._isElectron || IS_TAURI) {
+        await desktopBackupFiles().clearBackups();
       } else if (this._isAndroidWebView) {
         for (const key of [ANDROID_DB_KEY, ANDROID_DB_KEY_PREV]) {
           await androidInterface.removeFromDbWrapped(key);
@@ -140,14 +141,14 @@ export class LocalBackupService {
     if (this._platformService.isIOS()) {
       return this._checkBackupAvailableIOS();
     }
-    if (IS_ELECTRON) {
-      return window.ea.checkBackupAvailable();
+    if (IS_DESKTOP) {
+      return desktopBackupFiles().checkBackupAvailable();
     }
     return Promise.resolve(false);
   }
 
-  loadBackupElectron(backupPath: string): Promise<string> {
-    return window.ea.loadBackupData(backupPath) as Promise<string>;
+  loadBackupDesktop(backupPath: string): Promise<string> {
+    return desktopBackupFiles().loadBackupData(backupPath);
   }
 
   async loadBackupAndroid(): Promise<string> {
@@ -265,13 +266,13 @@ export class LocalBackupService {
    * may exist. See #7901.
    */
   async askForFileStoreBackupIfAvailable(): Promise<void> {
-    if (!IS_ELECTRON && !this._isAndroidWebView && !this._platformService.isIOS()) {
+    if (!IS_DESKTOP && !this._isAndroidWebView && !this._platformService.isIOS()) {
       return;
     }
 
-    // ELECTRON — has its own rotated meta (folder + date) in the prompt.
-    if (IS_ELECTRON) {
-      await this._askForElectronBackupRestore();
+    // DESKTOP — has its own rotated meta (folder + date) in the prompt.
+    if (IS_DESKTOP) {
+      await this._askForDesktopBackupRestore();
       return;
     }
 
@@ -374,11 +375,11 @@ export class LocalBackupService {
   }
 
   /**
-   * Electron branch of the startup restore: offer the newest rotated backup.
+   * Desktop branch of the startup restore: offer the newest rotated backup.
    * Split out from askForFileStoreBackupIfAvailable so it is reachable in tests
-   * without faking the module-level IS_ELECTRON.
+   * without faking the module-level IS_DESKTOP.
    */
-  private async _askForElectronBackupRestore(): Promise<void> {
+  private async _askForDesktopBackupRestore(): Promise<void> {
     const backupMeta = await this.checkBackupAvailable();
     if (typeof backupMeta === 'boolean') {
       return;
@@ -389,24 +390,24 @@ export class LocalBackupService {
     // the rotation's newest slot is not by itself evidence of a good backup.
     let backupData: string;
     try {
-      backupData = await this.loadBackupElectron(backupMeta.path);
+      backupData = await this.loadBackupDesktop(backupMeta.path);
     } catch (e) {
       // An unreadable newest backup is nothing to offer; don't prompt for it.
       Log.err('LocalBackupService: could not read newest backup', e);
       return;
     }
-    if (confirmDialog(this._restoreElectronPromptMsg(backupMeta, backupData))) {
-      Log.log('backupData loaded from Electron backup');
+    if (confirmDialog(this._restoreDesktopPromptMsg(backupMeta, backupData))) {
+      Log.log('backupData loaded from desktop backup');
       await this._importBackup(backupData);
     }
   }
 
   /**
-   * Builds the Electron restore prompt. Mirrors the mobile prompt: when the
+   * Builds the desktop restore prompt. Mirrors the mobile prompt: when the
    * backup parses, name the task and project counts so the user can judge what
    * they would restore; otherwise fall back to the count-less prompt (#9945).
    */
-  private _restoreElectronPromptMsg(
+  private _restoreDesktopPromptMsg(
     backupMeta: LocalBackupMeta,
     backupData: string,
   ): string {
@@ -456,11 +457,11 @@ export class LocalBackupService {
     }
 
     let didWrite = false;
-    if (this._isElectron) {
-      // Electron has its own rotated, timestamped chain — no ring or A3 guard
+    if (this._isElectron || IS_TAURI) {
+      // Desktop has its own rotated, timestamped chain — no ring or A3 guard
       // needed (the bug class A3 protects against doesn't apply). A failed write
       // rejects (#10022), skipping the timestamp; the trigger's catchError logs it.
-      await this._backupElectron(data);
+      await this._backupDesktop(data);
       didWrite = true;
     }
     if (this._isAndroidWebView && (await this._backupAndroid(data))) {
@@ -498,10 +499,10 @@ export class LocalBackupService {
     return Number.isFinite(n) ? n : null;
   }
 
-  private async _backupElectron(data: AppDataComplete): Promise<void> {
+  private async _backupDesktop(data: AppDataComplete): Promise<void> {
     const cfg = await firstValueFrom(this._cfg$);
-    await window.ea.backupAppData({
-      // Serialize here, not in the main process: the main process handles input
+    await desktopBackupFiles().backupAppData({
+      // Serialize here, not in Electron's main process: the main process handles input
       // for the whole app, and turning a large snapshot back into objects there
       // froze it for ~0.5 s on every backup.
       data: JSON.stringify(data),

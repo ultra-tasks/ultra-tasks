@@ -14,7 +14,7 @@ import { DataInitStateService } from '../../core/data-init/data-init-state.servi
 import { SyncLog } from '../../core/log';
 import { SnackService } from '../../core/snack/snack.service';
 import { T } from '../../t.const';
-import { IS_SYNC_AVAILABLE, IS_TAURI_ACCOUNT_SYNC } from '../../app.constants';
+import { IS_PROVIDER_SYNC_AVAILABLE } from '../../app.constants';
 import { SyncProviderId, toSyncProviderId } from './provider.const';
 import { SyncProviderBase } from './provider.interface';
 import {
@@ -225,10 +225,10 @@ export class SyncProviderManager {
     // Listen to sync config changes and update active provider
     this._syncConfig$.subscribe((cfg) => {
       try {
-        // The Tauri account pilot uses native account sync exclusively. A legacy
-        // provider config received in a snapshot must stay inert there.
+        // A legacy provider config received in a snapshot must stay inert where only
+        // the account syncs.
         const newProviderId =
-          IS_SYNC_AVAILABLE && !IS_TAURI_ACCOUNT_SYNC && cfg.isEnabled
+          IS_PROVIDER_SYNC_AVAILABLE && cfg.isEnabled
             ? toSyncProviderId(cfg.syncProvider)
             : null;
 

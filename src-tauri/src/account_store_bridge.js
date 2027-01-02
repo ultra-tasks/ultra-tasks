@@ -7,7 +7,7 @@
   const request = (method, value) =>
     invoke('protected_account_session', { __proto__: null, capability, method, value });
 
-  // Consume before loading plugins. Account mode does not run plugin scripts:
+  // Consume before loading plugins. Account mode only runs the built-in ones:
   // the one-shot boundary prevents ambient IPC access, not same-realm interception.
   let store = Object.freeze({
     load: () => request('load'),

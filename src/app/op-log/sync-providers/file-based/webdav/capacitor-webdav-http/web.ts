@@ -1,4 +1,5 @@
 import { WebPlugin } from '@capacitor/core';
+import { serviceFetch } from '../../../../../core/platform/tauri-fetch';
 import type {
   WebDavHttpPlugin,
   WebDavHttpOptions,
@@ -10,7 +11,7 @@ export class WebDavHttpWeb extends WebPlugin implements WebDavHttpPlugin {
     const { url, method, headers, data } = options;
 
     // For web platform, we can use fetch with any HTTP method including WebDAV
-    const response = await fetch(url, {
+    const response = await serviceFetch(url, {
       method,
       headers,
       body: data || undefined,

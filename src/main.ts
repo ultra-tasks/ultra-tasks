@@ -15,7 +15,7 @@ import {
 import { registerLocaleData } from '@angular/common';
 
 import { environment } from './environments/environment';
-import { IS_DESKTOP, IS_SYNC_AVAILABLE } from './app/app.constants';
+import { IS_DESKTOP, IS_SYNC_AVAILABLE, IS_TAURI } from './app/app.constants';
 import { DEFAULT_LANGUAGE, LocaleImportFns } from './app/core/locale.constants';
 import {
   registerDefaultLocale,
@@ -113,6 +113,7 @@ import { DateTimeFormatService } from './app/core/date-time-format/date-time-for
 import { CustomDateAdapter } from './app/core/date-time-format/custom-date-adapter';
 import { TranslateMatDatepickerIntl } from './app/core/date-time-format/translate-mat-datepicker-intl';
 import { suspendAudioContext, unlockAudioContext } from './app/util/audio-context';
+import { TauriHttpInterceptorService } from './app/core/http/tauri-http-interceptor.service';
 import { NetworkRetryInterceptorService } from './app/core/http/network-retry-interceptor.service';
 import { routeCapacitorAppUrl } from './app/core/app-url-open-router';
 import { AppUriQuickActionsService } from './app/core-ui/app-uri-actions/app-uri-quick-actions.service';
@@ -264,6 +265,14 @@ bootstrapApplication(AppComponent, {
       useClass: NetworkRetryInterceptorService,
       multi: true,
     },
+    // After the retry, which then also covers these requests.
+    IS_TAURI
+      ? {
+          provide: HTTP_INTERCEPTORS,
+          useClass: TauriHttpInterceptorService,
+          multi: true,
+        }
+      : [],
     LocaleDatePipe,
     ShortTimeHtmlPipe,
     ShortTimePipe,

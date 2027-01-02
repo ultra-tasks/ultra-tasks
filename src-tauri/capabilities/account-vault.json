@@ -3,6 +3,6 @@
   "identifier": "account-vault",
   "description": "Account vault commands additionally require the private startup capability",
   "webviews": ["main"],
-  "platforms": ["macOS", "windows"],
+  "platforms": ["linux", "macOS", "windows"],
   "permissions": ["allow-protected-account-session"]
 }

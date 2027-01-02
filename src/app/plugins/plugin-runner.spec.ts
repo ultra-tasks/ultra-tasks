@@ -104,6 +104,19 @@ describe('PluginRunner', () => {
     expect(mockSecurityService.analyzePluginCode).not.toHaveBeenCalled();
   });
 
+  it('runs a built-in plugin in the account profile', async () => {
+    TestBed.resetTestingModule();
+    service = buildRunner(true);
+
+    const result = await service.loadPlugin(
+      { ...mockManifest, id: 'github-issue-provider' },
+      '',
+      mockBaseCfg,
+    );
+
+    expect(result.loaded).toBeTrue();
+  });
+
   describe('Plugin variable injection', () => {
     it('should make "plugin" variable available to plugin code', async () => {
       // Plugin code that checks for 'plugin' variable existence

@@ -40,7 +40,7 @@ import {
 import { GlobalConfigService } from '../../features/config/global-config.service';
 import { AppFeaturesConfig } from '../../features/config/global-config.model';
 import { SnackService } from '../../core/snack/snack.service';
-import { IS_DONATION_UI_RESTRICTED, IS_SYNC_AVAILABLE } from '../../app.constants';
+import { IS_DONATION_UI_RESTRICTED, IS_ACCOUNT_AVAILABLE } from '../../app.constants';
 import { resolveTagIcon } from '../../features/tag/resolve-tag-icon.util';
 import { LayoutService } from '../layout/layout.service';
 import { togglePluginPanel } from '../layout/store/layout.actions';
@@ -369,7 +369,7 @@ export class MagicNavConfigService {
         // way to it is marked there (desktop has the Account row itself).
         accountAttention: 'phone',
       },
-      ...(IS_SYNC_AVAILABLE
+      ...(IS_ACCOUNT_AVAILABLE
         ? [
             {
               type: 'route' as const,

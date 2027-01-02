@@ -8,6 +8,7 @@ import { SnackService } from '../core/snack/snack.service';
 import { PluginCleanupService } from './plugin-cleanup.service';
 import { PluginLog } from '../core/log';
 import { IS_TAURI_ACCOUNT_SYNC_TOKEN } from '../app.constants';
+import { BUNDLED_PLUGIN_IDS } from './bundled-plugins.const';
 import { ACCOUNT_PROFILE_PLUGIN_ERROR } from './plugin.const';
 import { withRevocableApi } from './util/revocable-plugin-api.util';
 import { createPluginTimers } from './util/plugin-timers.util';
@@ -43,7 +44,8 @@ export class PluginRunner {
     baseCfg: PluginBaseCfg,
     isEnabled: boolean = true,
   ): Promise<PluginInstance> {
-    if (this._isAccountProfile) {
+    // A plugin shares this page with the account. Uploaded ones cannot use a built-in id.
+    if (this._isAccountProfile && !BUNDLED_PLUGIN_IDS.has(manifest.id)) {
       return {
         manifest,
         loaded: false,

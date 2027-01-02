@@ -3,7 +3,7 @@ import { T } from '../../../t.const';
 import { ConfigFormSection, SyncConfig } from '../global-config.model';
 import { SyncProviderId } from '../../../op-log/sync-providers/provider.const';
 import { IS_ANDROID_WEB_VIEW } from '../../../util/is-android-web-view';
-import { IS_ELECTRON } from '../../../app.constants';
+import { IS_DESKTOP } from '../../../app.constants';
 import {
   loadSyncProviders,
   LocalFileSyncPicker,
@@ -71,8 +71,8 @@ const createWebdavFormFields = (options: {
           },
         ]
       : []),
-    // Hide CORS info for Electron and native mobile apps (iOS/Android) since they handle CORS natively
-    ...(!IS_ELECTRON && !IS_NATIVE_PLATFORM
+    // Hide CORS info for the desktop apps and native mobile apps (iOS/Android) since they handle CORS natively
+    ...(!IS_DESKTOP && !IS_NATIVE_PLATFORM
       ? [
           {
             type: 'tpl',
@@ -301,7 +301,7 @@ export const SYNC_FORM: ConfigFormSection<SyncConfig> = {
       key: 'nextcloud',
       fieldGroup: [
         // CORS info (web only)
-        ...(!IS_ELECTRON && !IS_NATIVE_PLATFORM
+        ...(!IS_DESKTOP && !IS_NATIVE_PLATFORM
           ? [
               {
                 type: 'tpl',

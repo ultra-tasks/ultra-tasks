@@ -1,11 +1,12 @@
 import { inject, Injectable } from '@angular/core';
-import { IS_ELECTRON } from '../../app.constants';
+import { IS_DESKTOP } from '../../app.constants';
 import { LocalDraftService } from '../../core/draft/local-draft.service';
 import { Log } from '../../core/log';
 import { BackupService } from '../../op-log/backup/backup.service';
 import { ImportBackupReason } from '../../op-log/persistence/operation-log-store.service';
 import { T } from '../../t.const';
 import { countAllTasksInBackupStr } from './backup-ring.util';
+import { desktopBackupFiles } from './desktop-backup-files';
 import { LocalBackupService } from './local-backup.service';
 
 export type BackupSourceKind = 'RECOVERY_POINT' | 'BACKUP_FILE' | 'MOBILE_SLOT';
@@ -118,7 +119,7 @@ export class BackupSourcesService {
   private async _loadBlob(entry: BackupListEntry): Promise<string | null> {
     switch (entry.kind) {
       case 'BACKUP_FILE':
-        return this._localBackupService.loadBackupElectron(entry.ref);
+        return this._localBackupService.loadBackupDesktop(entry.ref);
       case 'MOBILE_SLOT':
         return this._mobileBlobs.get(entry.ref) ?? null;
       default:
@@ -138,10 +139,10 @@ export class BackupSourcesService {
   }
 
   private async _listBackupFiles(): Promise<BackupListEntry[]> {
-    if (!IS_ELECTRON) {
+    if (!IS_DESKTOP) {
       return [];
     }
-    return (await window.ea.listBackups()).map((file) => ({
+    return (await desktopBackupFiles().listBackups()).map((file) => ({
       id: `BACKUP_FILE:${file.path}`,
       kind: 'BACKUP_FILE',
       ref: file.path,

@@ -8,7 +8,7 @@ import { IS_MAC } from '../../util/is-mac';
 interface TauriApi {
   core: {
     isTauri(): boolean;
-    invoke<T>(command: string, args?: Record<string, unknown>): Promise<T>;
+    invoke<T>(command: string, args?: Record<string, unknown> | Uint8Array): Promise<T>;
   };
   event: {
     listen<T>(
@@ -39,6 +39,12 @@ export const getTauriApi = (): TauriApi => {
   }
   return tauriApi;
 };
+
+export interface TauriOAuthAnswer {
+  code: string | null;
+  error: string | null;
+  state: string | null;
+}
 
 export interface TauriAssistantRequest {
   requestId: number;
@@ -96,10 +102,42 @@ export const tauriDesktop = {
     getTauriApi().core.invoke('complete_close', { requestId, allow }),
   showOrFocus: (): Promise<void> => getTauriApi().core.invoke('show_or_focus'),
   requestAttention: (): Promise<void> => getTauriApi().core.invoke('request_attention'),
+  /** Waits for the browser on a local port, and returns it. Only one sign-in at a time. */
+  preparePluginOAuth: (port?: number): Promise<number> =>
+    getTauriApi().core.invoke('prepare_plugin_oauth', { port }),
+  listenForPluginOAuth: (
+    callback: (answer: TauriOAuthAnswer) => void,
+  ): Promise<() => void> =>
+    getTauriApi().event.listen<TauriOAuthAnswer>('plugin-oauth:callback', ({ payload }) =>
+      callback(payload),
+    ),
+  /** See tauri-fetch.ts for what the bytes hold. */
+  webRequest: (frame: Uint8Array): Promise<ArrayBuffer | number[]> =>
+    getTauriApi().core.invoke('web_request', frame),
   openExternal: (url: string): Promise<void> =>
     getTauriApi().core.invoke('open_external', { url }),
   saveTextFile: (filename: string, data: string): Promise<boolean> =>
     getTauriApi().core.invoke('save_text_file', { filename, data }),
+  /** Restarts the app into its local or its account profile, which keep separate data. */
+  switchProfile: (profile: 'local' | 'account', handover?: string): Promise<void> =>
+    getTauriApi().core.invoke('switch_profile', { profile, handover }),
+  /** Tasks taken along from the local profile. They stay until they are cleared. */
+  loadAccountHandover: (): Promise<string | null> =>
+    getTauriApi().core.invoke('load_account_handover'),
+  clearAccountHandover: (): Promise<void> =>
+    getTauriApi().core.invoke('clear_account_handover'),
+  /** Automatic backups of the open profile. Files are addressed by name only. */
+  backupFolder: (): Promise<string> => getTauriApi().core.invoke('backup_folder'),
+  openBackupFolder: (): Promise<void> => getTauriApi().core.invoke('open_backup_folder'),
+  /** Newest first. */
+  listBackups: (): Promise<{ name: string; created: number }[]> =>
+    getTauriApi().core.invoke('list_backups'),
+  loadBackup: (name: string): Promise<string> =>
+    getTauriApi().core.invoke('load_backup', { name }),
+  saveBackup: (name: string, data: string): Promise<void> =>
+    getTauriApi().core.invoke('save_backup', { name, data }),
+  removeBackups: (names: string[]): Promise<void> =>
+    getTauriApi().core.invoke('remove_backups', { names }),
   showNotification: (title: string, body: string): Promise<void> =>
     getTauriApi().core.invoke('show_notification', { title, body }),
 };

@@ -215,10 +215,19 @@
               <!-- One summary for every state: the connected account (locked, offline or
                    signed out by the server included), a legacy provider, or local only. -->
               <section class="config-section">
-                <account-sync-summary
-                  [provider]="syncStatus()"
-                  (setupRequested)="openSyncCfgDialog()"
-                />
+                @if (!isTauriLocalProfile || syncStatus()?.providerId) {
+                  <account-sync-summary
+                    [provider]="syncStatus()"
+                    [showOtherOptions]="!isTauri"
+                    (setupRequested)="openSyncCfgDialog()"
+                  />
+                }
+                @if (isTauri) {
+                  <tauri-profile-switch
+                    [hasProvider]="!!syncStatus()?.providerId"
+                    (setupRequested)="openSyncCfgDialog()"
+                  />
+                }
                 @if (isBrowserStorageAtRisk() && !syncStatus()?.providerId) {
                   <p>{{ T.GLOBAL_SNACK.PERSISTENCE_DISALLOWED | translate }}</p>
                 }

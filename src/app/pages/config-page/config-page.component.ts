@@ -57,8 +57,9 @@ import { versions } from '../../../environments/versions';
 import {
   HISTORY_STATE,
   IS_DESKTOP,
-  IS_ELECTRON,
-  IS_SYNC_AVAILABLE,
+  IS_ACCOUNT_AVAILABLE,
+  IS_TAURI,
+  IS_TAURI_LOCAL_PROFILE,
 } from '../../app.constants';
 import { IS_ANDROID_WEB_VIEW_TOKEN } from '../../util/is-android-web-view';
 import { IS_TOUCH_PRIMARY } from '../../util/is-mouse-primary';
@@ -72,6 +73,8 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { SyncProviderManager } from '../../op-log/sync-providers/provider-manager.service';
 import { SyncConfigService } from '../../imex/sync/sync-config.service';
 import { AccountSyncSummaryComponent } from '../../features/native-sync/account-sync-summary/account-sync-summary.component';
+import { TauriProfileSwitchComponent } from '../../features/native-sync/tauri-profile-switch/tauri-profile-switch.component';
+import { ACCOUNT_PAGE_ROUTE } from '../../features/native-sync/account-sync-actions.service';
 import { AccountAttentionBadgeComponent } from '../../features/native-sync/account-attention-badge/account-attention-badge.component';
 import { PluginBridgeService } from '../../plugins/plugin-bridge.service';
 import { BuiltInPluginService } from '../../plugins/built-in-plugin.service';
@@ -100,6 +103,8 @@ import { MatIcon } from '@angular/material/icon';
 import { MatTooltip } from '@angular/material/tooltip';
 import { MatIconButton } from '@angular/material/button';
 import { LocalBackupService } from '../../imex/local-backup/local-backup.service';
+import { desktopBackupFiles } from '../../imex/local-backup/desktop-backup-files';
+import { tauriDesktop } from '../../core/platform/tauri-desktop';
 import { DialogBackupsListComponent } from '../../imex/local-backup/dialog-backups-list/dialog-backups-list.component';
 import { StoragePersistenceService } from '../../imex/storage-persistence/storage-persistence.service';
 import { FormsModule } from '@angular/forms';
@@ -192,6 +197,7 @@ const LINKED_SECTION_HIGHLIGHT_MS = 4000;
     MatOption,
     NgTemplateOutlet,
     AccountSyncSummaryComponent,
+    TauriProfileSwitchComponent,
     AccountAttentionBadgeComponent,
     BuiltInFeaturesComponent,
   ],
@@ -299,6 +305,8 @@ export class ConfigPageComponent implements OnInit {
   private readonly _dialogData = inject<Record<string, string> | null>(MAT_DIALOG_DATA, {
     optional: true,
   });
+  readonly isTauri = IS_TAURI;
+  readonly isTauriLocalProfile = IS_TAURI_LOCAL_PROFILE;
   readonly isAccount = this._dialogData?.['account'] === 'true';
   readonly isPhone = inject(LayoutService).isXs;
   /** A short window on a touch screen: a phone in landscape, or with the keyboard up. */
@@ -376,7 +384,7 @@ export class ConfigPageComponent implements OnInit {
     this.windowLinks.filter(
       (link) =>
         (!link.isPhoneOnly || this.isPhone()) &&
-        (IS_SYNC_AVAILABLE || link.path !== '/account'),
+        (IS_ACCOUNT_AVAILABLE || link.path !== '/account'),
     ),
   );
   private readonly _dateFormat = inject(DateTimeFormatService);
@@ -509,20 +517,31 @@ export class ConfigPageComponent implements OnInit {
           this._lastBackupInfo(),
         ),
       ];
-    } else if (IS_ELECTRON) {
-      window.ea.getBackupPath().then((backupPath) => {
-        this.dataSections = [
-          ...this.dataSections,
-          getAutomaticBackUpFormCfg(backupPath, [
-            {
-              label: T.GCF.AUTO_BACKUPS.D_LIST.CLEAR_ALL,
-              icon: 'delete_sweep',
-              onClick: () => this.clearBackups(),
-            },
-          ]),
-        ];
-        this._cd.detectChanges();
-      });
+    } else if (IS_DESKTOP) {
+      void desktopBackupFiles()
+        .getBackupPath()
+        .then((backupPath) => {
+          this.dataSections = [
+            ...this.dataSections,
+            getAutomaticBackUpFormCfg(backupPath, [
+              ...(IS_TAURI
+                ? [
+                    {
+                      label: T.GLOBAL_SNACK.FILE_DOWNLOADED_BTN,
+                      icon: 'folder_open',
+                      onClick: () => void tauriDesktop.openBackupFolder(),
+                    },
+                  ]
+                : []),
+              {
+                label: T.GCF.AUTO_BACKUPS.D_LIST.CLEAR_ALL,
+                icon: 'delete_sweep',
+                onClick: () => this.clearBackups(),
+              },
+            ]),
+          ];
+          this._cd.detectChanges();
+        });
     }
 
     // Use effect to react to plugin shortcuts changes for live updates
@@ -662,6 +681,12 @@ export class ConfigPageComponent implements OnInit {
   }
 
   async openSyncCfgDialog(): Promise<void> {
+    if (IS_TAURI && !IS_TAURI_LOCAL_PROFILE) {
+      // An account is the only way to sync there.
+      this._matDialog.closeAll();
+      await this._router.navigateByUrl(ACCOUNT_PAGE_ROUTE);
+      return;
+    }
     const { DialogSyncCfgComponent } =
       await import('../../imex/sync/dialog-sync-cfg/dialog-sync-cfg.component');
     this._matDialog.open(DialogSyncCfgComponent);

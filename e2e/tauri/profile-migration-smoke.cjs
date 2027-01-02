@@ -601,12 +601,14 @@ async function runSmoke() {
         page.locator('task').filter({ hasText: tauriOnlyTitle }),
       ).toBeVisible();
       await assertArchive(page);
-      await expect(page.locator('magic-side-nav [href="#/account"]')).toHaveCount(0);
+      await expect(page.locator('magic-side-nav [href="#/account"]')).toHaveCount(1);
       await expect(page.locator('main-header .sync-btn')).toHaveCount(0);
       await page.evaluate(() => {
         window.location.hash = '#/account';
       });
-      await expect(page).not.toHaveURL(/#\/account/);
+      // Without an account the page only offers to sign in, which restarts the app.
+      await expect(page.locator('tauri-profile-switch .sign-in')).toBeVisible();
+      await expect(page.locator('account-sync-summary')).toHaveCount(0);
     });
 
     await withElectron(electron, async (page, main) => {

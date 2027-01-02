@@ -10,6 +10,7 @@ import {
   HostBinding,
   HostListener,
   inject,
+  Injector,
   NgZone,
   OnDestroy,
   RendererFactory2,
@@ -24,7 +25,7 @@ import { GlobalConfigService } from './features/config/global-config.service';
 import { TaskWidgetSettingsService } from './features/config/task-widget-settings.service';
 import { LayoutService } from './core-ui/layout/layout.service';
 import { SnackService } from './core/snack/snack.service';
-import { IS_DESKTOP, IS_ELECTRON } from './app.constants';
+import { IS_DESKTOP, IS_ELECTRON, IS_TAURI_ACCOUNT_SYNC } from './app.constants';
 import { IS_MAC } from './util/is-mac';
 import { handleHomeEndInTextField } from './util/handle-home-end-in-text-field';
 import { handleMenuItemHotkey } from './util/handle-menu-item-hotkey';
@@ -109,6 +110,9 @@ import { BrowserTitleService } from './core/browser-title/browser-title.service'
 import { isAnimationDisabled } from './util/prefers-reduced-motion';
 import { DIALOG_AUTO_FOCUS_TYPING } from './util/dialog-auto-focus';
 
+/** Set by the `define` option of each build configuration in angular.json. */
+declare const ULTRA_TASKS_TAURI_BUILD: boolean;
+
 const ENTRANCE_ANIMATION_DURATION = 1500;
 
 interface BeforeInstallPromptEvent extends Event {
@@ -177,6 +181,7 @@ export class AppComponent implements OnDestroy, AfterViewInit {
   private _document = inject(DOCUMENT, { optional: true });
   private _certTrustService = inject(CertTrustService);
   private _startupService = inject(StartupService);
+  private readonly _injector = inject(Injector);
   // Capture first-run eligibility before the example-task service writes its flag.
   readonly firstRunSetup = inject(FirstRunSetupService);
   // Injected for side-effect: creates example tasks on first run
@@ -258,9 +263,7 @@ export class AppComponent implements OnDestroy, AfterViewInit {
     this._accountLogin.initialize();
     // Trusted desktop devices reopen their account from OS-protected storage.
     this._sessionRestore.initialize();
-    void this._startupService.init(() =>
-      this._shortcutService.showAddTaskBarFromDesktopCommand(),
-    );
+    void this._initStartup();
     this._iosShareService.start();
     this._agentCaptureService.start();
     void this._materialIconsLoaderService.ensureFontReady();
@@ -620,6 +623,17 @@ export class AppComponent implements OnDestroy, AfterViewInit {
   // Drops onto tasks/notes/panels stopPropagation in their own handlers, so this
   // document-level drop only sees links dropped on empty app chrome — mirroring
   // the Android "share a link" flow by creating a "Check <url>" task.
+  private async _initStartup(): Promise<void> {
+    await this._startupService.init(() =>
+      this._shortcutService.showAddTaskBarFromDesktopCommand(),
+    );
+    if (ULTRA_TASKS_TAURI_BUILD && IS_TAURI_ACCOUNT_SYNC) {
+      const { TauriProfileSwitchService } =
+        await import('./features/native-sync/tauri-profile-switch/tauri-profile-switch.service');
+      await this._injector.get(TauriProfileSwitchService).receiveHandover();
+    }
+  }
+
   private _createTaskFromDroppedLink(ev: DragEvent): void {
     if (isEventFromInputElement(ev)) {
       return;

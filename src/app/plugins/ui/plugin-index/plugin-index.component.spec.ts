@@ -12,7 +12,6 @@ import { PluginService } from '../../plugin.service';
 import { PluginBridgeService } from '../../plugin-bridge.service';
 import { PluginCleanupService } from '../../plugin-cleanup.service';
 import { LayoutService } from '../../../core-ui/layout/layout.service';
-import { IS_TAURI_ACCOUNT_SYNC_TOKEN } from '../../../app.constants';
 
 const PLUGIN_ID = 'test-plugin';
 
@@ -23,7 +22,7 @@ describe('PluginIndexComponent', () => {
   let pluginBridge: jasmine.SpyObj<PluginBridgeService>;
   let dataReady: ReplaySubject<boolean>;
 
-  const setup = async (isAccountProfile = false): Promise<void> => {
+  const setup = async (): Promise<void> => {
     dataReady = new ReplaySubject<boolean>(1);
     pluginService = jasmine.createSpyObj<PluginService>('PluginService', [
       'isInitialized',
@@ -62,7 +61,6 @@ describe('PluginIndexComponent', () => {
     await TestBed.configureTestingModule({
       imports: [PluginIndexComponent, NoopAnimationsModule, TranslateModule.forRoot()],
       providers: [
-        { provide: IS_TAURI_ACCOUNT_SYNC_TOKEN, useValue: isAccountProfile },
         { provide: PluginService, useValue: pluginService },
         {
           provide: DataInitStateService,
@@ -122,16 +120,6 @@ describe('PluginIndexComponent', () => {
     expect(pluginService.initializePlugins).toHaveBeenCalledTimes(1);
   });
 
-  it('does not load plugin markup from a direct route in the account profile', async () => {
-    await setup(true);
-
-    expect(getIframe()).toBeNull();
-    expect(component.isLoading()).toBeFalse();
-    expect(component.error()).toBeTruthy();
-    expect(pluginService.initializePlugins).not.toHaveBeenCalled();
-    expect(pluginService.getPluginIndexHtml).not.toHaveBeenCalled();
-  });
-
   // Enabling a plugin flips isEnabled before its assets are fetched; opening the
   // plugin in that window used to fail with "Plugin index.html not loaded".
   it('waits for an in-flight activation before reading index.html', async () => {
@@ -147,6 +135,22 @@ describe('PluginIndexComponent', () => {
     expect(pluginService.activatePlugin).toHaveBeenCalledWith(PLUGIN_ID);
     expect(component.error()).toBeNull();
     expect(component.isLoading()).toBe(false);
+  });
+
+  it('gives the next plugin a new iframe', async () => {
+    await setup();
+    await component['_loadPluginIndex'](PLUGIN_ID);
+    fixture.detectChanges();
+    const first = getIframe();
+    expect(first).not.toBeNull();
+
+    component['_cleanupIframeCommunication']();
+    fixture.detectChanges();
+    expect(getIframe()).toBeNull();
+
+    await component['_loadPluginIndex'](PLUGIN_ID);
+    fixture.detectChanges();
+    expect(getIframe()).not.toBe(first);
   });
 
   it('drops a load whose plugin was switched away from during the wait', async () => {

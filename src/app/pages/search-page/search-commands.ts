@@ -3,7 +3,7 @@ import { AppFeaturesConfig } from '../../features/config/global-config.model';
 import { INBOX_PROJECT } from '../../features/project/project.const';
 import { NAV_SECTION_ICON } from '../../core-ui/magic-side-nav/nav-section-icons.const';
 import { T } from '../../t.const';
-import { IS_SYNC_AVAILABLE } from '../../app.constants';
+import { IS_ACCOUNT_AVAILABLE } from '../../app.constants';
 
 export type SearchCommandId =
   | 'today'
@@ -215,7 +215,7 @@ export const buildSearchCommands = (
       ]
     : []),
   // The standalone web build has no sync at all.
-  ...(IS_SYNC_AVAILABLE ? syncCommands(sync) : []),
+  ...(IS_ACCOUNT_AVAILABLE ? syncCommands(sync) : []),
   // Undo and Redo are offered only while there is something to undo or redo, and
   // are named after what they would change.
   ...(history.undoLabelKey

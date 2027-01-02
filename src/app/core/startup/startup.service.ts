@@ -361,8 +361,8 @@ export class StartupService {
   }
 
   private async _initBackups(): Promise<void> {
-    // Local backups are available on Electron and native mobile (iOS/Android)
-    const hasLocalBackups = IS_ELECTRON || this._platformService.isNative;
+    // Local backups are available on desktop and native mobile (iOS/Android)
+    const hasLocalBackups = IS_DESKTOP || this._platformService.isNative;
     // #7901: only consider a restore on a genuinely blank store (fresh install /
     // evicted storage): an empty op-log AND no state cache. A null state cache
     // alone just means "no snapshot saved yet" — the op-log may still hold real

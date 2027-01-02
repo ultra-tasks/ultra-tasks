@@ -1,0 +1,8 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "web-requests",
+  "description": "Send requests that a service would refuse from a web page",
+  "webviews": ["main"],
+  "platforms": ["linux", "macOS", "windows"],
+  "permissions": ["allow-web-request"]
+}

@@ -23,7 +23,8 @@ import {
 } from './jira-api-responses';
 import { JiraCfg } from './jira.model';
 import { SnackService } from '../../../../core/snack/snack.service';
-import { HANDLED_ERROR_PROP_STR, IS_ELECTRON } from '../../../../app.constants';
+import { HANDLED_ERROR_PROP_STR, IS_ELECTRON, IS_TAURI } from '../../../../app.constants';
+import { serviceFetch } from '../../../../core/platform/tauri-fetch';
 import { from, Observable, of, throwError } from 'rxjs';
 import { SearchResultItem } from '../../issue.model';
 import {
@@ -59,6 +60,8 @@ import {
 import { toBasicAuthHeader } from '../../../../util/to-basic-auth-header';
 
 const BLOCK_ACCESS_KEY = 'SUP_BLOCK_JIRA_ACCESS';
+/** These apps can reach Jira without the browser extension. */
+const IS_DIRECT_FETCH = IS_ANDROID_WEB_VIEW || IS_TAURI;
 const API_VERSION = 'latest';
 
 interface JiraCallbackResponse {
@@ -567,7 +570,7 @@ export class JiraApiService {
   }
 
   private _isInterfacesReadyIfNeeded$(cfg: JiraCfg): Observable<boolean> {
-    if (IS_ELECTRON || IS_ANDROID_WEB_VIEW || cfg.allowFetchFallback) {
+    if (IS_ELECTRON || IS_DIRECT_FETCH || cfg.allowFetchFallback) {
       return of(true);
     }
     return this._extensionReady$;
@@ -579,10 +582,7 @@ export class JiraApiService {
       settings.host &&
       settings.userName &&
       settings.password &&
-      (IS_ELECTRON ||
-        IS_ANDROID_WEB_VIEW ||
-        this._isExtension ||
-        settings.allowFetchFallback)
+      (IS_ELECTRON || IS_DIRECT_FETCH || this._isExtension || settings.allowFetchFallback)
     );
   }
 
@@ -618,7 +618,7 @@ export class JiraApiService {
           this._snackService.open({
             type: 'ERROR',
             msg:
-              !IS_ELECTRON && !this._isExtension && !IS_ANDROID_WEB_VIEW
+              !IS_ELECTRON && !this._isExtension && !IS_DIRECT_FETCH
                 ? T.F.JIRA.S.EXTENSION_NOT_LOADED
                 : T.F.JIRA.S.INSUFFICIENT_SETTINGS,
           });
@@ -678,7 +678,7 @@ export class JiraApiService {
     suppressErrorSnack: boolean,
   ): Observable<any> {
     // direct-fetch path doesn't use _requestsLog / promise plumbing; bail out early
-    if (IS_ANDROID_WEB_VIEW || jiraCfg.allowFetchFallback) {
+    if (IS_DIRECT_FETCH || jiraCfg.allowFetchFallback) {
       return this._directFetch$(url, requestInit, transform, jiraCfg, suppressErrorSnack);
     }
 
@@ -760,7 +760,11 @@ export class JiraApiService {
     this._globalProgressBarService.countUp(url);
 
     return from(
-      fetch(url, { ...requestInit, signal: abortController.signal })
+      serviceFetch(url, {
+        ...requestInit,
+        signal: abortController.signal,
+        isAllowSelfSigned: jiraCfg.isAllowSelfSignedCertificate === true,
+      })
         .then((response) => this._parseFetchResponse(response))
         .then((res) => {
           const resObj = res as Record<string, unknown> | null;

@@ -32,7 +32,7 @@ type LocalBackupServiceWithBackupIos = {
 };
 
 type LocalBackupServiceWithBackupElectron = {
-  _backupElectron: (data: AppDataComplete) => Promise<void>;
+  _backupDesktop: (data: AppDataComplete) => Promise<void>;
 };
 
 type LocalBackupServiceWithPlatformFlags = {
@@ -259,7 +259,7 @@ describe('LocalBackupService', () => {
 
       const backupData =
         (await stateSnapshotServiceSpy.getAllSyncModelDataFromStoreAsync()) as AppDataComplete;
-      await (service as unknown as LocalBackupServiceWithBackupElectron)._backupElectron(
+      await (service as unknown as LocalBackupServiceWithBackupElectron)._backupDesktop(
         backupData,
       );
 
@@ -279,7 +279,7 @@ describe('LocalBackupService', () => {
 
       const backupData =
         (await stateSnapshotServiceSpy.getAllSyncModelDataFromStoreAsync()) as AppDataComplete;
-      await (service as unknown as LocalBackupServiceWithBackupElectron)._backupElectron(
+      await (service as unknown as LocalBackupServiceWithBackupElectron)._backupDesktop(
         backupData,
       );
 
@@ -812,7 +812,7 @@ describe('LocalBackupService', () => {
         backupAppData: electronBackupSpy,
       };
       backupSpy.and.callFake(() =>
-        (service as unknown as LocalBackupServiceWithBackupElectron)._backupElectron(
+        (service as unknown as LocalBackupServiceWithBackupElectron)._backupDesktop(
           {} as AppDataComplete,
         ),
       );
@@ -876,7 +876,7 @@ describe('LocalBackupService', () => {
 
   describe('informed Electron restore prompt (#9945)', () => {
     type LocalBackupServiceWithElectronPrompt = {
-      _restoreElectronPromptMsg: (
+      _restoreDesktopPromptMsg: (
         backupMeta: LocalBackupMeta,
         backupData: string,
       ) => string;
@@ -890,7 +890,7 @@ describe('LocalBackupService', () => {
     const promptMsg = (backupData: string): string =>
       (
         service as unknown as LocalBackupServiceWithElectronPrompt
-      )._restoreElectronPromptMsg(META, backupData);
+      )._restoreDesktopPromptMsg(META, backupData);
 
     it('names the task and project counts when the backup parses', () => {
       translateServiceSpy.instant.and.returnValue('msg');
@@ -924,9 +924,9 @@ describe('LocalBackupService', () => {
       );
     });
 
-    describe('_askForElectronBackupRestore()', () => {
+    describe('_askForDesktopBackupRestore()', () => {
       type LocalBackupServiceWithElectronRestore = {
-        _askForElectronBackupRestore: () => Promise<void>;
+        _askForDesktopBackupRestore: () => Promise<void>;
       };
       const BACKUP_STR = JSON.stringify({
         task: { ids: ['a'], entities: {} },
@@ -935,7 +935,7 @@ describe('LocalBackupService', () => {
       const restore = (): Promise<void> =>
         (
           service as unknown as LocalBackupServiceWithElectronRestore
-        )._askForElectronBackupRestore();
+        )._askForDesktopBackupRestore();
 
       beforeEach(() => {
         translateServiceSpy.instant.and.returnValue('msg');
@@ -945,7 +945,7 @@ describe('LocalBackupService', () => {
 
       it('imports the newest backup when the user confirms', async () => {
         spyOn(service, 'checkBackupAvailable').and.resolveTo(META);
-        spyOn(service, 'loadBackupElectron').and.resolveTo(BACKUP_STR);
+        spyOn(service, 'loadBackupDesktop').and.resolveTo(BACKUP_STR);
         (window.confirm as jasmine.Spy).and.returnValue(true);
 
         await restore();
@@ -964,7 +964,7 @@ describe('LocalBackupService', () => {
 
       it('does not import when the user declines', async () => {
         spyOn(service, 'checkBackupAvailable').and.resolveTo(META);
-        spyOn(service, 'loadBackupElectron').and.resolveTo(BACKUP_STR);
+        spyOn(service, 'loadBackupDesktop').and.resolveTo(BACKUP_STR);
         (window.confirm as jasmine.Spy).and.returnValue(false);
 
         await restore();
@@ -974,7 +974,7 @@ describe('LocalBackupService', () => {
 
       it('does not prompt when no backup is available', async () => {
         spyOn(service, 'checkBackupAvailable').and.resolveTo(false);
-        const loadSpy = spyOn(service, 'loadBackupElectron');
+        const loadSpy = spyOn(service, 'loadBackupDesktop');
 
         await restore();
 
@@ -984,7 +984,7 @@ describe('LocalBackupService', () => {
 
       it('stays silent when the newest backup cannot be read', async () => {
         spyOn(service, 'checkBackupAvailable').and.resolveTo(META);
-        spyOn(service, 'loadBackupElectron').and.rejectWith(new Error('EACCES'));
+        spyOn(service, 'loadBackupDesktop').and.rejectWith(new Error('EACCES'));
 
         await restore();
 
@@ -1411,7 +1411,7 @@ describe('LocalBackupService', () => {
       (service as unknown as LocalBackupServiceWithPlatformFlags)._isElectron = true;
       spyOn(
         service as unknown as LocalBackupServiceWithBackupElectron,
-        '_backupElectron',
+        '_backupDesktop',
       ).and.resolveTo();
 
       await (service as unknown as LocalBackupServiceWithPrivate)._backup();
@@ -1425,7 +1425,7 @@ describe('LocalBackupService', () => {
       const error = new Error('BACKUP failed: Error (code: ENOSPC)');
       spyOn(
         service as unknown as LocalBackupServiceWithBackupElectron,
-        '_backupElectron',
+        '_backupDesktop',
       ).and.rejectWith(error);
 
       // The rejection reaches the trigger pipeline's catchError, which logs it.

@@ -3,20 +3,29 @@
 mod account_store;
 mod assistant_server;
 mod assistant_store;
+mod backup_files;
 mod desktop;
 mod native_services;
+mod oauth_callback;
+mod profile_switch;
+mod web_requests;
 
 use tauri::utils::config::BackgroundThrottlingPolicy;
 use tauri::webview::{NewWindowResponse, PageLoadEvent, PermissionResponse};
 use tauri::{Manager, RunEvent, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 
+use account_store::{AccountLaunch, AccountWindow};
 use assistant_server::AssistantServer;
+use backup_files::BackupFiles;
 use desktop::{close_window, request_close, show_main_window, DesktopState, MAIN_WINDOW};
 use native_services::{is_renderer_url, open_url};
+use oauth_callback::OAuthCallback;
+use profile_switch::Relaunch;
+use web_requests::WebRequests;
 
 fn main() {
-    let account_launch = account_store::AccountLaunch::parse(std::env::args_os().skip(1))
-        .unwrap_or_else(|error| {
+    let account_launch =
+        AccountLaunch::parse(std::env::args_os().skip(1)).unwrap_or_else(|error| {
             eprintln!("{error}");
             std::process::exit(2);
         });
@@ -26,6 +35,8 @@ fn main() {
             let _ = show_main_window(app);
         }))
         .manage(DesktopState::default())
+        .manage(Relaunch::default())
+        .manage(OAuthCallback::default())
         .invoke_handler(tauri::generate_handler![
             assistant_server::assistant_access_create,
             assistant_server::assistant_access_revoke,
@@ -36,6 +47,12 @@ fn main() {
             assistant_server::assistant_bridge_ready,
             assistant_server::assistant_request_allowed,
             assistant_server::assistant_respond,
+            backup_files::backup_folder,
+            backup_files::list_backups,
+            backup_files::load_backup,
+            backup_files::open_backup_folder,
+            backup_files::remove_backups,
+            backup_files::save_backup,
             desktop::complete_close,
             desktop::desktop_ready,
             desktop::set_close_to_tray,
@@ -46,6 +63,11 @@ fn main() {
             native_services::request_attention,
             native_services::save_text_file,
             native_services::show_notification,
+            oauth_callback::prepare_plugin_oauth,
+            profile_switch::clear_account_handover,
+            profile_switch::load_account_handover,
+            profile_switch::switch_profile,
+            web_requests::web_request,
         ])
         .on_window_event(|window, event| {
             if let WindowEvent::CloseRequested { api, .. } = event {
@@ -61,21 +83,41 @@ fn main() {
             };
 
             let account_window = account_launch.configure(app)?;
-            let account_sync = account_window.is_some();
-            // Each profile has its own tasks, so a key for one never opens the other.
-            let assistant_settings = match &account_window {
-                Some(account_window) => account_window.assistant_settings.clone(),
-                None => app
-                    .path()
-                    .app_local_data_dir()?
-                    .join("assistant-access.json"),
+            // Each profile has its own tasks, so a key for one never opens the other, and a
+            // backup of one is never offered in the other.
+            let (assistant_settings, backups, local_servers) = match &account_window {
+                Some(AccountWindow { root, .. }) => (
+                    root.join("account-assistant-access.json"),
+                    root.join("account-backups"),
+                    root.join("account-local-servers.json"),
+                ),
+                None => {
+                    let root = app.path().app_local_data_dir()?;
+                    // Backups stay with the data they belong to.
+                    let data = account_store::webview2_override().unwrap_or_else(|| root.clone());
+                    (
+                        root.join("assistant-access.json"),
+                        data.join("backups"),
+                        root.join("local-servers.json"),
+                    )
+                }
             };
             app.manage(AssistantServer::new(assistant_settings));
+            app.manage(BackupFiles::new(backups));
+            app.manage(WebRequests::new(
+                local_servers,
+                &app.package_info().version.to_string(),
+            )?);
+            // Whoever asks for the account profile wants to sign in or see the account.
+            let page = match account_launch {
+                AccountLaunch::Account { .. } => "#/native-sync",
+                _ => "index.html",
+            };
             let mut window =
-                WebviewWindowBuilder::new(app, MAIN_WINDOW, WebviewUrl::App("index.html".into()));
+                WebviewWindowBuilder::new(app, MAIN_WINDOW, WebviewUrl::App(page.into()));
             if let Some(account_window) = account_window {
                 window = window.initialization_script(account_window.script);
-                #[cfg(windows)]
+                #[cfg(not(target_os = "macos"))]
                 {
                     window = window.data_directory(account_window.data_dir);
                 }
@@ -110,7 +152,7 @@ fn main() {
                     // WebKit reports iframe loads here too. The plugin UI uses
                     // srcdoc and these opaque URLs have no app permissions.
                     url.as_str() == "about:blank"
-                        || (!account_sync && url.as_str() == "about:srcdoc")
+                        || url.as_str() == "about:srcdoc"
                         || is_renderer_url(url, dev_url.as_ref())
                 })
                 .on_new_window(|url, _features| {
@@ -125,6 +167,11 @@ fn main() {
                     }
                 })
                 .build()?;
+
+            // macOS restarts the app in the background when it switches profiles.
+            if !matches!(account_launch, AccountLaunch::Unspecified) {
+                let _ = show_main_window(app.handle());
+            }
 
             assistant_server::start(app.handle());
             if desktop::create_tray(app.handle()).is_err() {
@@ -146,6 +193,7 @@ fn main() {
             RunEvent::Reopen { .. } => {
                 let _ = show_main_window(app);
             }
+            RunEvent::Exit => Relaunch::run(app),
             _ => (),
         });
 }
