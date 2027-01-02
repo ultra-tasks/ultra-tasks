@@ -165,17 +165,23 @@ async function generateAppIcons() {
     `<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="880" android:viewportHeight="880" android:tint="#FFFFFF">\n  <group android:translateX="-184" android:translateY="-186">\n    <path android:fillColor="#ffffff" android:pathData="${path}"/>\n  </group>\n</vector>\n`,
   );
 
-  const splash = await sharp({
-    create: { width: 2732, height: 2732, channels: 3, background: '#fff' },
-  })
-    .composite([{ input: await png(svg, 360), gravity: 'centre' }])
-    .png()
-    .toBuffer();
-  for (const suffix of ['', '-1', '-2']) {
-    write(
-      `ios/App/App/Assets.xcassets/Splash.imageset/splash-2732x2732${suffix}.png`,
-      splash,
-    );
+  // Light and dark launch screens; iOS picks one by the system appearance.
+  for (const [theme, background] of [
+    ['', '#fff'],
+    ['-dark', '#131314'],
+  ]) {
+    const splash = await sharp({
+      create: { width: 2732, height: 2732, channels: 3, background },
+    })
+      .composite([{ input: await png(svg, 360), gravity: 'centre' }])
+      .png()
+      .toBuffer();
+    for (const suffix of ['', '-1', '-2']) {
+      write(
+        `ios/App/App/Assets.xcassets/Splash.imageset/splash-2732x2732${theme}${suffix}.png`,
+        splash,
+      );
+    }
   }
 
   await generateMacIcon();

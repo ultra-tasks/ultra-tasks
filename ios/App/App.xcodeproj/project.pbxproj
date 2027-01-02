@@ -27,6 +27,8 @@
 		B63E17B12C5F3D8A00A1B2C3 /* StoreReviewPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = B63E17B02C5F3D8A00A1B2C3 /* StoreReviewPlugin.swift */; };
 		B63E17B32C5F3D8A00A1B2C3 /* StoreReviewPlugin.m in Sources */ = {isa = PBXBuildFile; fileRef = B63E17B22C5F3D8A00A1B2C3 /* StoreReviewPlugin.m */; };
 		B63E17A52C5F3D8A00A1B2C3 /* CustomViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = B63E17A42C5F3D8A00A1B2C3 /* CustomViewController.swift */; };
+		DD5CE00000000000000000B1 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD5CE00000000000000000A1 /* SceneDelegate.swift */; };
+		DDA7F1C00000000000000002 /* HapticFeedbackPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = DDA7F1C00000000000000001 /* HapticFeedbackPlugin.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -71,7 +73,9 @@
 		B63E17B02C5F3D8A00A1B2C3 /* StoreReviewPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreReviewPlugin.swift; sourceTree = "<group>"; };
 		B63E17B22C5F3D8A00A1B2C3 /* StoreReviewPlugin.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = StoreReviewPlugin.m; sourceTree = "<group>"; };
 		B63E17A42C5F3D8A00A1B2C3 /* CustomViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomViewController.swift; sourceTree = "<group>"; };
+		DD5CE00000000000000000A1 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 		FC68EB0AF532CFC21C3344DD /* Pods-App.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-App.debug.xcconfig"; path = "Pods/Target Support Files/Pods-App/Pods-App.debug.xcconfig"; sourceTree = "<group>"; };
+		DDA7F1C00000000000000001 /* HapticFeedbackPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HapticFeedbackPlugin.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -125,12 +129,14 @@
 			children = (
 				50379B222058CBB4000EE86E /* capacitor.config.json */,
 				504EC3071FED79650016851F /* AppDelegate.swift */,
+				DD5CE00000000000000000A1 /* SceneDelegate.swift */,
 				B63E17A42C5F3D8A00A1B2C3 /* CustomViewController.swift */,
 				B63E17A02C5F3D8A00A1B2C3 /* WebDavHttpPlugin.swift */,
 				F62854E37F274030B4893C10 /* NativeAccountPlugin.swift */,
 				B63E17A22C5F3D8A00A1B2C3 /* WebDavHttpPlugin.m */,
 				B63E17B02C5F3D8A00A1B2C3 /* StoreReviewPlugin.swift */,
 				B63E17B22C5F3D8A00A1B2C3 /* StoreReviewPlugin.m */,
+				DDA7F1C00000000000000001 /* HapticFeedbackPlugin.swift */,
 				504EC30B1FED79650016851F /* Main.storyboard */,
 				504EC30E1FED79650016851F /* Assets.xcassets */,
 				504EC3101FED79650016851F /* LaunchScreen.storyboard */,
@@ -284,12 +290,14 @@
 				504EC3081FED79650016851F /* AppDelegate.swift in Sources */,
 				994800000000000000000001 /* ShareInbox.swift in App */,
 				994800000000000000000003 /* ShareInboxPlugin.swift in Sources */,
+				DD5CE00000000000000000B1 /* SceneDelegate.swift in Sources */,
 				B63E17A52C5F3D8A00A1B2C3 /* CustomViewController.swift in Sources */,
 				B63E17A12C5F3D8A00A1B2C3 /* WebDavHttpPlugin.swift in Sources */,
 				F62854E37F274030B4893C11 /* NativeAccountPlugin.swift in Sources */,
 				B63E17A32C5F3D8A00A1B2C3 /* WebDavHttpPlugin.m in Sources */,
 				B63E17B12C5F3D8A00A1B2C3 /* StoreReviewPlugin.swift in Sources */,
 				B63E17B32C5F3D8A00A1B2C3 /* StoreReviewPlugin.m in Sources */,
+				DDA7F1C00000000000000002 /* HapticFeedbackPlugin.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
