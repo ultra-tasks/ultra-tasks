@@ -1,6 +1,6 @@
 ---
 name: Marketplace release
-about: Submit a desktop plugin release for Marketplace security review
+about: Submit a plugin release for Marketplace security review
 title: 'Marketplace release: '
 ---
 

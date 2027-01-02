@@ -23,7 +23,9 @@
       };
       await PluginAPI.openDialog({
         title: definition.heading,
-        content: definition.columns.map((column) => fields[column]).join('\n'),
+        content: definition.sections[0].columns
+          .map((column) => fields[column])
+          .join('\n'),
         okBtnLabel: 'Close',
       });
     },

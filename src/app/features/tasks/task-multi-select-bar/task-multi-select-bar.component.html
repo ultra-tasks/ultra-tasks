@@ -215,14 +215,14 @@
     </button>
   }
 
-  @if (hasTaskSummaries()) {
+  @if (reportLauncher.hasReports()) {
     <button
-      (click)="openTaskSummaries()"
+      (click)="openReports()"
       mat-menu-item
     >
       <span class="menuItemLeft">
         <mat-icon>summarize</mat-icon>
-        {{ T.PLUGINS.SUBMISSIONS.TASK_SUMMARIES | translate }}
+        {{ T.PLUGINS.REPORTS.MENU | translate }}
       </span>
     </button>
   }

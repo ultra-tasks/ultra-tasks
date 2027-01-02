@@ -20,6 +20,7 @@ import { DialogConfirmComponent } from '../../ui/dialog-confirm/dialog-confirm.c
 import { DialogPromptComponent } from '../../ui/dialog-prompt/dialog-prompt.component';
 import { DateService } from '../../core/date/date.service';
 import { DialogProjectCompleteComponent } from '../../features/project/dialog-project-complete/dialog-project-complete.component';
+import { MarketplaceReportLauncherService } from '../../plugins/marketplace-report-launcher.service';
 import { PlainspaceShareService } from '../../features/issue/providers/plainspace/plainspace-share.service';
 import { INBOX_PROJECT } from '../../features/project/project.const';
 import { TODAY_TAG } from '../../features/tag/tag.const';
@@ -151,6 +152,10 @@ describe('WorkContextMenuComponent', () => {
       imports: [HostComponent, NoopAnimationsModule, TranslateModule.forRoot()],
       providers: [
         provideRouter([]),
+        {
+          provide: MarketplaceReportLauncherService,
+          useValue: { hasReports: signal(false), open: () => {} },
+        },
         { provide: ProjectService, useValue: mockProjectService },
         { provide: WorkContextService, useValue: mockWorkContextService },
         { provide: SnackService, useValue: { open: () => {} } },

@@ -39,6 +39,16 @@
       </button>
     }
 
+    @if (reportLauncher.hasReports()) {
+      <button
+        (click)="openReports()"
+        mat-menu-item
+      >
+        <mat-icon>summarize</mat-icon>
+        <span class="text">{{ T.PLUGINS.REPORTS.MENU | translate }}</span>
+      </button>
+    }
+
     <mat-divider></mat-divider>
 
     @if (isForProject || contextId === TODAY_TAG_ID) {

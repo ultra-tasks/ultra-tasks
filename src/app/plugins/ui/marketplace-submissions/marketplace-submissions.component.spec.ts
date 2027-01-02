@@ -27,8 +27,7 @@ const candidate: MarketplaceSubmissionPreview = {
     ultraTasks: {
       formatVersion: 1,
       apiVersion: 1,
-      platforms: ['desktop'],
-      publicCapability: 'selected-tasks-summary',
+      publicCapability: 'task-report',
     },
   },
   release: {

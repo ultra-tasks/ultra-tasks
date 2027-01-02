@@ -31,6 +31,9 @@ import {
   MarketplaceInstallationsService,
 } from '../../marketplace-installations.service';
 
+import { ALL_TASKS_REPORT_SCOPE } from '../../marketplace-report-data.service';
+import { MarketplaceSummaryDialogComponent } from '../marketplace-summary-dialog/marketplace-summary-dialog.component';
+
 type PluginManifestWithAuthor = PluginManifest & { author?: string };
 
 const reviewedEntry: MarketplaceCatalogEntry = {
@@ -46,7 +49,7 @@ const reviewedEntry: MarketplaceCatalogEntry = {
   issueNumber: 42,
   reviewedAt: '2026-11-18T12:00:00.000Z',
   publishedAt: '2026-11-18T13:00:00.000Z',
-  capability: 'selected-tasks-summary',
+  capability: 'task-report',
   artifactUrl:
     'https://raw.githubusercontent.com/ultra-tasks/ultra-tasks/marketplace-catalog/marketplace/artifacts/' +
     'a'.repeat(64) +
@@ -173,7 +176,6 @@ describe('PluginManagementComponent', () => {
   });
 
   it('opens only the digest selected by a submission in Discover', () => {
-    (component as { supportsRepoLink: boolean }).supportsRepoLink = true;
     const entry = reviewedEntry;
     catalogEntries.set([entry]);
     component.openApprovedMarketplaceListing({ id: entry.id, sha256: 'c'.repeat(64) });
@@ -182,12 +184,9 @@ describe('PluginManagementComponent', () => {
     component.openApprovedMarketplaceListing(entry);
     expect(component.selectedMarketplaceListing()).toBe(entry);
     expect(component.visibleMarketplaceListings()).toContain(entry);
-    component.setTypeFilter('integration');
-    expect(component.visibleMarketplaceListings()).not.toContain(entry);
   });
 
   it('hands the selected reviewed release to installation without using the ZIP importer', async () => {
-    (component as { supportsRepoLink: boolean }).supportsRepoLink = true;
     await component.acceptReviewedRelease(reviewedEntry);
     expect(reviewedInstall).toHaveBeenCalledOnceWith(
       reviewedEntry,
@@ -203,10 +202,11 @@ describe('PluginManagementComponent', () => {
       {
         entry: reviewedEntry,
         definition: {
-          schemaVersion: 1,
+          schemaVersion: 2,
           heading: 'Focus',
-          columns: ['title'],
-          includeTotals: false,
+          period: 'all',
+          format: 'markdown',
+          sections: [],
         },
         enabled: true,
       },
@@ -236,10 +236,11 @@ describe('PluginManagementComponent', () => {
       {
         entry: reviewedEntry,
         definition: {
-          schemaVersion: 1,
+          schemaVersion: 2,
           heading: 'Focus',
-          columns: ['title'],
-          includeTotals: false,
+          period: 'all',
+          format: 'markdown',
+          sections: [],
         },
         enabled: true,
       },
@@ -255,6 +256,30 @@ describe('PluginManagementComponent', () => {
       reviewedEntry.sha256,
       jasmine.any(AbortSignal),
     );
+  });
+
+  it('runs an installed report on all tasks', () => {
+    const open = spyOn(TestBed.inject(MatDialog), 'open');
+    const installation: MarketplaceInstallation = {
+      entry: { ...reviewedEntry, owner: 'ultra-tasks' },
+      definition: {
+        schemaVersion: 2,
+        heading: 'Focus',
+        period: 'all',
+        format: 'markdown',
+        sections: [],
+      },
+      enabled: true,
+    };
+    reviewed.set([installation]);
+    fixture.detectChanges();
+    const text = fixture.nativeElement.textContent;
+    expect(text).toContain(T.PLUGINS.SUBMISSIONS.OFFICIAL);
+    expect(text).not.toContain(T.PLUGINS.SUBMISSIONS.REVIEWED + ' ');
+    component.runReviewedReport(installation);
+    expect(open).toHaveBeenCalledOnceWith(MarketplaceSummaryDialogComponent, {
+      data: { scope: ALL_TASKS_REPORT_SCOPE, reportId: reviewedEntry.id },
+    });
   });
 
   it('honors an explicitly requested Discover filter', () => {
@@ -548,7 +573,7 @@ describe('PluginManagementComponent', () => {
     ).toEqual(['http']);
   });
 
-  it('retires unreviewed Discover listings while keeping the legacy update metadata', () => {
+  it('retires unreviewed Discover listings while keeping the legacy update metadata', async () => {
     component.communityPlugins.set([
       {
         name: 'Legacy fixture',
@@ -558,18 +583,18 @@ describe('PluginManagementComponent', () => {
       },
     ]);
     component.setView('discover');
+    await fixture.whenStable();
     fixture.detectChanges();
 
     expect(fixture.nativeElement.textContent).not.toContain('Legacy fixture');
     expect(fixture.nativeElement.textContent).toContain(
-      T.PLUGINS.SUBMISSIONS.CATALOG_DESKTOP_ONLY,
+      T.PLUGINS.SUBMISSIONS.CATALOG_EMPTY,
     );
     expect(component.communityPluginRows().length).toBe(1);
   });
 
   describe('reviewed catalog browsing at scale', () => {
     beforeEach(() => {
-      (component as { supportsRepoLink: boolean }).supportsRepoLink = true;
       catalogEntries.set(
         Array.from({ length: 500 }, (_, index) => {
           const suffix = String(index).padStart(3, '0');
@@ -609,9 +634,10 @@ describe('PluginManagementComponent', () => {
         'Catalog 499',
       ]);
       component.setSearch('estimate');
-      component.setTypeFilter('plugin');
-      expect(component.resultCount()).toBe(250);
+      // The type filter belongs to Installed; Discover lists reports only.
       component.setTypeFilter('integration');
+      expect(component.resultCount()).toBe(250);
+      component.setSearch('no such report');
       fixture.detectChanges();
       expect(fixture.nativeElement.querySelector('.empty-state')).toBeNull();
       await fixture.whenStable();

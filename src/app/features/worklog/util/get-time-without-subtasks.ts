@@ -4,8 +4,8 @@ import { Task, TimeSpentOnDay, TimeSpentOnDayCopy } from '../../tasks/task.model
 // directly on the parent before a subtask was restored. Subtract only the
 // children accounted for separately, on the days they contributed time.
 export const getTimeWithoutSubtasks = (
-  task: Task,
-  getSubtask: (id: string) => Task | undefined,
+  task: Pick<Task, 'subTaskIds' | 'timeSpentOnDay'>,
+  getSubtask: (id: string) => Pick<Task, 'timeSpentOnDay'> | undefined,
 ): TimeSpentOnDay => {
   if (!task.subTaskIds?.length) return task.timeSpentOnDay;
   const result: TimeSpentOnDayCopy = { ...task.timeSpentOnDay };

@@ -1,0 +1,14 @@
+{
+  "id": "ultra-tasks.daily-standup",
+  "name": "Daily Standup",
+  "description": "Get what you finished, what you worked on, and what is planned today, ready to paste into a chat.",
+  "version": "1.0.0",
+  "manifestVersion": 1,
+  "hooks": [],
+  "permissions": [],
+  "ultraTasks": {
+    "formatVersion": 1,
+    "apiVersion": 1,
+    "publicCapability": "task-report"
+  }
+}

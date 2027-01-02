@@ -1,9 +1,11 @@
 # Focus Snapshot
 
-Focus Snapshot is the Ultra Tasks reference report for the desktop Marketplace. It
-shows the estimate and tracked time for the tasks a user selects. The public
-package contains two JSON files. Ultra Tasks supplies the selected task fields,
-formats the report, and displays it as plain text.
+Focus Snapshot is the Ultra Tasks reference report for the Marketplace. It
+compares the estimate and tracked time of each task. The public package contains
+two JSON files. Ultra Tasks supplies the task fields and builds the report.
+
+The folders next to this one hold the official reports. Build one of them with
+`python pack.py --source ../timesheet`.
 
 ## Create a release
 
@@ -14,10 +16,9 @@ formats the report, and displays it as plain text.
 2. Set the manifest ID to your lowercase GitHub owner followed by a unique
    suffix, such as company.focus-snapshot. Keep that ID when you publish updates.
    Set the release version in manifest.json.
-3. Edit summary.json. Pick the columns title, estimate, and tracked in the order
-   you want. Include title and use each column at most once. includeTotals
-   adds a total for the time columns you choose. Give the report a heading of up
-   to 120 characters.
+3. Edit summary.json. The
+   [publishing guide](../../../../docs/plugin-development.md#get-listed-in-the-app)
+   lists every setting.
 4. Commit the two JSON files, tag the commit with the manifest version, and run
    the build from that commit with Python 3. Use python3 in place of python if
    that is your Python command.
@@ -32,8 +33,8 @@ formats the report, and displays it as plain text.
    plugin.zip. GitHub's automatically generated source ZIP is a separate asset.
 6. In Ultra Tasks desktop, open **Settings → Marketplace → Discover** and choose
    **Submit a release**. Enter the exact GitHub release URL. For your test steps,
-   ask the reviewer to select two tasks with different estimates and tracked times,
-   open the report, and verify the rows and totals.
+   ask the reviewer to track time on two tasks with different estimates, run the
+   report, and verify the rows and totals.
 
 For a later version, add a new tag and submit that release. See the
 [Marketplace publishing guide](../../../../docs/plugin-development.md#get-listed-in-the-app).

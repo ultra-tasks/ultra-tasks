@@ -51,7 +51,7 @@ const indexById = <T extends { id: string }>(items: T[]): Map<string, T> => {
 const CSV_FORMULA_PREFIX_RE = /^[=+\-@\t\r\n]/;
 const CSV_NEEDS_QUOTING_RE = /[;"\r\n]/;
 
-const escapeCsvField = (value: string | number | undefined): string => {
+export const escapeCsvField = (value: string | number | undefined): string => {
   const raw = value === undefined ? '' : String(value);
   // `-` alone is the zero-duration placeholder of msToString/msToClockString and
   // not a formula, so it must stay bare — TIME_CLOCK is a default column, and

@@ -1,4 +1,6 @@
 const assert = require('node:assert/strict');
+const { readFileSync, readdirSync } = require('node:fs');
+const { join } = require('node:path');
 const { test } = require('node:test');
 const {
   CAPABILITY,
@@ -10,6 +12,8 @@ const {
   parseMarker,
   parseSubmission,
   sha256,
+  validateManifest,
+  validateSummary,
   verifySourceRelease,
 } = require('./marketplace-release');
 const { runWorkflow } = require('./marketplace-workflow');
@@ -38,21 +42,31 @@ const manifest = {
   name: 'Focus Snapshot',
   description: 'Create a local summary of selected tasks.',
   manifestVersion: 1,
-  permissions: ['getSelectedTasks'],
+  permissions: [],
   hooks: [],
   ultraTasks: {
     formatVersion: 1,
     apiVersion: 1,
-    platforms: ['desktop'],
     publicCapability: CAPABILITY,
   },
 };
 const summary = {
-  schemaVersion: 1,
+  schemaVersion: 2,
   heading: 'Focus Snapshot',
-  columns: ['title', 'tracked'],
-  includeTotals: true,
+  period: 'all',
+  format: 'markdown',
+  sections: [
+    {
+      title: 'Tasks',
+      tasks: 'all',
+      rows: 'task',
+      columns: ['title', 'tracked'],
+      layout: 'table',
+      totals: true,
+    },
+  ],
 };
+const section = (changes) => ({ sections: [{ ...summary.sections[0], ...changes }] });
 const verified = {
   zip: packageBytes,
   name: manifest.name,
@@ -204,7 +218,7 @@ test('verifies the exact tagged asset then admits the single pilot capability', 
   ]) {
     await assert.rejects(
       verifySourceRelease(submission, sourceFixture({ manifest: restricted })),
-      /desktop pilot/,
+      /task-report format/,
     );
   }
   const withoutLicense = sourceFixture();
@@ -230,10 +244,17 @@ test('requires an inert summary and the exact JSON bytes from the tagged source'
   for (const invalid of [
     { schemaVersion: true },
     { heading: ' whitespace ' },
-    { columns: ['tracked'] },
-    { columns: ['title', 'title'] },
-    { columns: ['title', 'notes'] },
-    { includeTotals: 'yes' },
+    { period: 'nextWeek' },
+    { format: 'html' },
+    { sections: [] },
+    { format: 'csv', sections: [summary.sections[0], summary.sections[0]] },
+    section({ columns: ['tracked'] }),
+    section({ columns: ['title', 'title'] }),
+    section({ columns: ['title', 'notes'] }),
+    section({ columns: ['title', 'date'] }),
+    section({ rows: 'day' }),
+    section({ rows: 'project', columns: ['project', 'title'] }),
+    section({ totals: 'yes' }),
     { network: 'https://example.com' },
   ]) {
     await assert.rejects(
@@ -452,6 +473,42 @@ test('a digest remains revocable by a maintainer if the author closes or edits t
   assert.equal(pilot.phases().at(-1), 'changes');
 });
 
+test('a maintainer may approve an official submission, but nobody else their own', async () => {
+  const official = {
+    ...payload,
+    releaseUrl: 'https://github.com/ultra-tasks/timesheet/releases/tag/v1.0.0',
+    pluginId: 'ultra-tasks.timesheet',
+  };
+  const pilot = issueFixture();
+  pilot.issue.body = encodeMarker(SUBMISSION_MARKER, official);
+  pilot.issue.user = pilot.reviewer;
+  await pilot.preflight();
+  pilot.permission('write');
+  await assert.rejects(pilot.decide(), /maintenance permissions/);
+  pilot.permission('maintain');
+  await pilot.decide();
+  await pilot.requestPublish(pilot.reviewer);
+  assert.equal(pilot.phases().at(-1), 'published');
+
+  const outside = issueFixture();
+  outside.issue.user = outside.reviewer;
+  await outside.preflight();
+  await assert.rejects(outside.decide(), /independent/);
+});
+
+test('every official report in the repository passes the release checks', () => {
+  const root = join(__dirname, '../packages/plugin-dev/marketplace-examples');
+  const names = readdirSync(root);
+  assert(names.length >= 5);
+  for (const name of names) {
+    const read = (file) => JSON.parse(readFileSync(join(root, name, file), 'utf8'));
+    const source = read('manifest.json');
+    assert.equal(source.id, 'ultra-tasks.' + name);
+    validateManifest(source, { pluginId: source.id, version: source.version });
+    validateSummary(read('summary.json'));
+  }
+});
+
 const firstChange = {
   type: 'publish',
   issueNumber: 42,
@@ -459,7 +516,7 @@ const firstChange = {
   reviewedAt: '2026-11-18T00:00:00.000Z',
   publishedAt: '2026-11-19T00:00:00.000Z',
 };
-const emptyCatalog = { schemaVersion: 1, revision: 0, entries: [] };
+const emptyCatalog = { schemaVersion: 2, revision: 0, entries: [] };
 const emptyState = { revoked: [], sources: {} };
 
 test('catalog revisions upgrade the same owner and repository and permanently retire a revoked digest', () => {
@@ -569,7 +626,7 @@ test('the first catalog exposes the index and digest-addressed ZIP in a single r
     ['ref/heads/marketplace-catalog', 'blobs', 'trees', 'commits', 'refs'],
   );
   assert.deepEqual(Buffer.from(changes[1].body.content, 'base64'), packageBytes);
-  assert.equal(changes[2].body.tree[0].path, 'marketplace/catalog.json');
+  assert.equal(changes[2].body.tree[0].path, 'marketplace/catalog-v2.json');
   assert.equal(
     changes[2].body.tree[2].path,
     'marketplace/artifacts/' + payload.sha256 + '.zip',
@@ -594,7 +651,7 @@ test('recovers a completed catalog publish when the reference response fails', a
     if (route.includes('/contents/marketplace/')) {
       assert(published);
       assert(route.endsWith('?ref=' + commit));
-      const data = route.includes('/catalog.json') ? updated.catalog : updated.state;
+      const data = route.includes('/catalog-v2.json') ? updated.catalog : updated.state;
       return {
         type: 'file',
         encoding: 'base64',
@@ -622,7 +679,7 @@ test('revokes published archives using GitHub Contents metadata without requirin
       return { type: 'file', encoding: 'none', content: '' };
     }
     if (route.includes('/contents/marketplace/')) {
-      const data = route.includes('/catalog.json') ? existing.catalog : existing.state;
+      const data = route.includes('/catalog-v2.json') ? existing.catalog : existing.state;
       return {
         type: 'file',
         encoding: 'base64',
@@ -661,7 +718,7 @@ test('a competing initial publication is kept when a non-forced reference change
     const endpoint = route.slice(('/repos/' + REPOSITORY + '/git/').length);
     if (file) {
       assert(route.endsWith('?ref=' + commit));
-      const data = route.includes('/catalog.json')
+      const data = route.includes('/catalog-v2.json')
         ? concurrentlyPublished.catalog
         : concurrentlyPublished.state;
       return {

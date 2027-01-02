@@ -53,6 +53,7 @@ import { openWorkContextSettingsDialog } from '../../features/work-context/dialo
 import { Log } from '../../core/log';
 import { PlainspaceShareService } from '../../features/issue/providers/plainspace/plainspace-share.service';
 import { selectIsProjectSharedOnPlainspace } from '../../features/issue/store/issue-provider.selectors';
+import { MarketplaceReportLauncherService } from '../../plugins/marketplace-report-launcher.service';
 import { DIALOG_AUTO_FOCUS_TYPING } from '../../util/dialog-auto-focus';
 
 @Component({
@@ -89,6 +90,7 @@ export class WorkContextMenuComponent implements OnInit, OnChanges {
   private _store = inject(Store);
   private _dateService = inject(DateService);
   private _plainspaceShareService = inject(PlainspaceShareService);
+  readonly reportLauncher = inject(MarketplaceReportLauncherService);
 
   /** For a trigger: `[matMenuTriggerFor]="workContextMenu.menu()"`. */
   readonly menu = viewChild.required(MatMenu);
@@ -454,6 +456,13 @@ export class WorkContextMenuComponent implements OnInit, OnChanges {
   }
 
   protected readonly INBOX_PROJECT = INBOX_PROJECT;
+
+  openReports(): void {
+    this.reportLauncher.open({
+      contextId: this.contextId,
+      contextType: this.isForProject ? WorkContextType.PROJECT : WorkContextType.TAG,
+    });
+  }
 
   async shareTasksAsMarkdown(): Promise<void> {
     const { status, markdown, contextTitle } =

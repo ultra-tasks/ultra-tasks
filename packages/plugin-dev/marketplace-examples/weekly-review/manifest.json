@@ -1,0 +1,14 @@
+{
+  "id": "ultra-tasks.weekly-review",
+  "name": "Weekly Review",
+  "description": "Look back at a week: time per project, finished tasks, and what is still due.",
+  "version": "1.0.0",
+  "manifestVersion": 1,
+  "hooks": [],
+  "permissions": [],
+  "ultraTasks": {
+    "formatVersion": 1,
+    "apiVersion": 1,
+    "publicCapability": "task-report"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "id": "ultra-tasks.timesheet",
+  "name": "Timesheet",
+  "description": "See the time you tracked each day, by project and task, with a total.",
+  "version": "1.0.0",
+  "manifestVersion": 1,
+  "hooks": [],
+  "permissions": [],
+  "ultraTasks": {
+    "formatVersion": 1,
+    "apiVersion": 1,
+    "publicCapability": "task-report"
+  }
+}

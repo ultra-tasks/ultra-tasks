@@ -1,4 +1,4 @@
-"""Build reproducible Focus Snapshot release archives without package dependencies."""
+"""Build reproducible Marketplace report archives without package dependencies."""
 
 import argparse
 import hashlib
@@ -23,8 +23,8 @@ def reject_constant(value):
     raise ValueError(f"Invalid JSON constant: {value}")
 
 
-def build(personal=False):
-    files = {name: (SOURCE / name).read_bytes() for name in INPUT_FILES}
+def build(personal=False, source_dir=SOURCE):
+    files = {name: (source_dir / name).read_bytes() for name in INPUT_FILES}
     parsed = {}
     for name, data in files.items():
         if not 0 < len(data) <= MAX_JSON_BYTES:
@@ -46,6 +46,7 @@ def build(personal=False):
         manifest["description"] = "Shows an estimate and tracking summary for the open task."
         manifest["permissions"] = ["getSelectedTask", "openDialog", "registerMenuEntry"]
         del manifest["ultraTasks"]["publicCapability"]
+        manifest["ultraTasks"]["platforms"] = ["desktop"]
         source = (SOURCE / "personal.js").read_text(encoding="utf-8")
         files = {
             "manifest.json": (json.dumps(manifest, indent=2) + "\n").encode("utf-8"),
@@ -65,10 +66,11 @@ def build(personal=False):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--personal", action="store_true", help="Build the optional legacy API demo")
+    parser.add_argument("--source", type=Path, default=SOURCE, help="Folder with the two JSON files")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     output = args.output or Path("dist") / ("personal" if args.personal else "public") / "plugin.zip"
-    data = build(args.personal)
+    data = build(args.personal, args.source)
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_bytes(data)
     print(f"{hashlib.sha256(data).hexdigest()}  {output}")

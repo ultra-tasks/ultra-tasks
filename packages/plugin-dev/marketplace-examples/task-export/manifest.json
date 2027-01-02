@@ -1,0 +1,14 @@
+{
+  "id": "ultra-tasks.task-export",
+  "name": "Task Export",
+  "description": "Save your tasks with projects, tags, dates, estimates, and tracked time as a CSV file for a spreadsheet.",
+  "version": "1.0.0",
+  "manifestVersion": 1,
+  "hooks": [],
+  "permissions": [],
+  "ultraTasks": {
+    "formatVersion": 1,
+    "apiVersion": 1,
+    "publicCapability": "task-report"
+  }
+}

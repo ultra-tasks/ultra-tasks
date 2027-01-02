@@ -1,10 +1,12 @@
 import { computed, Injectable, signal } from '@angular/core';
 import { MarketplaceCatalog, MarketplaceCatalogEntry } from './marketplace-catalog.model';
+import { MARKETPLACE_PUBLIC_CAPABILITY } from './marketplace-submissions.model';
 
 const CATALOG_BASE =
   'https://raw.githubusercontent.com/ultra-tasks/ultra-tasks/marketplace-catalog/marketplace';
-export const MARKETPLACE_CATALOG_URL = CATALOG_BASE + '/catalog.json';
-const CACHE_KEY = 'ultra-marketplace-catalog-v1';
+// 0.5.0 reads catalog.json and rejects it whole if it lists a report it doesn't know.
+export const MARKETPLACE_CATALOG_URL = CATALOG_BASE + '/catalog-v2.json';
+const CACHE_KEY = 'ultra-marketplace-catalog-v2';
 const MAX_CATALOG_BYTES = 512 * 1024;
 const FETCH_TIMEOUT_MS = 15_000;
 const EMPTY_ENTRIES: readonly MarketplaceCatalogEntry[] = [];
@@ -75,7 +77,7 @@ export const parseMarketplaceCatalogEntry = (
     !isTimestamp(reviewedAt) ||
     !isTimestamp(publishedAt) ||
     publishedAt < reviewedAt ||
-    capability !== 'selected-tasks-summary' ||
+    capability !== MARKETPLACE_PUBLIC_CAPABILITY ||
     artifactUrl !== marketplaceArtifactUrl(sha256)
   ) {
     return null;
@@ -102,7 +104,7 @@ const parseCatalog = (raw: string): MarketplaceCatalog | null => {
   const data = asRecord(JSON.parse(raw));
   const revision = data?.['revision'];
   const rawEntries: unknown = data?.['entries'];
-  if (data?.['schemaVersion'] !== 1 || !isPositiveInteger(revision)) return null;
+  if (data?.['schemaVersion'] !== 2 || !isPositiveInteger(revision)) return null;
   if (!Array.isArray(rawEntries)) return null;
   const rawRevocations = data['revoked'] === undefined ? [] : data['revoked'];
   if (
@@ -117,6 +119,11 @@ const parseCatalog = (raw: string): MarketplaceCatalog | null => {
   const issues = new Set<number>();
   const entries: MarketplaceCatalogEntry[] = [];
   for (const rawEntry of rawEntries) {
+    // A later app version may add kinds of plugins this one can't show.
+    const capability = asRecord(rawEntry)?.['capability'];
+    if (typeof capability === 'string' && capability !== MARKETPLACE_PUBLIC_CAPABILITY) {
+      continue;
+    }
     const entry = parseMarketplaceCatalogEntry(rawEntry);
     if (
       !entry ||
@@ -131,7 +138,7 @@ const parseCatalog = (raw: string): MarketplaceCatalog | null => {
     entries.push(entry);
   }
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     revision,
     entries: Object.freeze(entries),
     revoked: [...revoked].sort(),

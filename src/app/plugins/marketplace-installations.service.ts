@@ -1,5 +1,4 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
-import { IS_ELECTRON_TOKEN } from '../app.constants';
 import { MarketplaceCatalogEntry } from './marketplace-catalog.model';
 import {
   marketplaceArtifactUrl,
@@ -7,23 +6,24 @@ import {
   parseMarketplaceCatalogEntry,
 } from './marketplace-catalog.service';
 import {
-  MarketplaceSummaryDefinition,
-  MarketplaceSummaryLabels,
-  MarketplaceSummaryTask,
-  parseMarketplaceSummaryDefinition,
-  readMarketplaceSummaryPackage,
-  renderMarketplaceSummary,
-} from './marketplace-summary';
+  MarketplaceReportDefinition,
+  MarketplaceReportOptions,
+  MarketplaceReportResult,
+  MarketplaceReportTask,
+  parseMarketplaceReportDefinition,
+  renderMarketplaceReport,
+} from './marketplace-report';
+import { readMarketplaceSummaryPackage } from './marketplace-summary';
 import { MAX_PLUGIN_ZIP_SIZE } from './plugin.const';
 import { readBoundedRepoResponse } from './repo-plugin-release.service';
 import { compareVersions } from './util/community-plugin.util';
 
-const STORAGE_KEY = 'ultra-marketplace-installations-v1';
+const STORAGE_KEY = 'ultra-marketplace-installations-v2';
 const FETCH_TIMEOUT_MS = 15_000;
 
 export interface MarketplaceInstallation {
   readonly entry: MarketplaceCatalogEntry;
-  readonly definition: MarketplaceSummaryDefinition;
+  readonly definition: MarketplaceReportDefinition;
   readonly enabled: boolean;
 }
 
@@ -34,8 +34,7 @@ type InstallationFailure =
   | 'invalidPackage'
   | 'storage'
   | 'notInstalled'
-  | 'disabled'
-  | 'unsupported';
+  | 'disabled';
 
 export class MarketplaceInstallationError extends Error {
   override readonly name = 'MarketplaceInstallationError';
@@ -55,10 +54,9 @@ const sameRelease = (a: MarketplaceCatalogEntry, b: MarketplaceCatalogEntry): bo
   a.issueNumber === b.issueNumber &&
   a.commit === b.commit;
 
-/** Keeps reviewed desktop reports and their approvals separate from JavaScript plugins. */
+/** Keeps reviewed reports and their approvals separate from JavaScript plugins. */
 @Injectable({ providedIn: 'root' })
 export class MarketplaceInstallationsService {
-  private readonly _desktop = inject(IS_ELECTRON_TOKEN);
   private readonly _catalog = inject(MarketplaceCatalogService);
   private readonly _installed = signal(this._readStorage());
   readonly installations = this._installed.asReadonly();
@@ -87,7 +85,6 @@ export class MarketplaceInstallationsService {
   }
 
   setEnabled(id: string, enabled: boolean): void {
-    this._assertDesktop();
     const previous = this._find(id);
     if (!previous) throw new MarketplaceInstallationError('notInstalled');
     if (enabled) this._assertAllowed(previous.entry.sha256);
@@ -96,21 +93,19 @@ export class MarketplaceInstallationsService {
   }
 
   remove(id: string): void {
-    this._assertDesktop();
     if (this._find(id)) this._replace(id);
   }
 
   render(
     id: string,
-    selectedTasks: readonly MarketplaceSummaryTask[],
-    labels?: MarketplaceSummaryLabels,
-  ): string {
-    this._assertDesktop();
+    tasks: readonly MarketplaceReportTask[],
+    options: MarketplaceReportOptions,
+  ): MarketplaceReportResult {
     const installed = this._find(id);
     if (!installed) throw new MarketplaceInstallationError('notInstalled');
     this._assertAllowed(installed.entry.sha256);
     if (!installed.enabled) throw new MarketplaceInstallationError('disabled');
-    return renderMarketplaceSummary(installed.definition, selectedTasks, labels);
+    return renderMarketplaceReport(installed.definition, tasks, options);
   }
 
   private async _accept(
@@ -118,7 +113,6 @@ export class MarketplaceInstallationsService {
     fromSha256: string | undefined,
     abortSignal?: AbortSignal,
   ): Promise<MarketplaceInstallation> {
-    this._assertDesktop();
     abortSignal?.throwIfAborted();
     const requested = parseMarketplaceCatalogEntry(entry);
     if (!requested) throw new MarketplaceInstallationError('stale');
@@ -133,7 +127,7 @@ export class MarketplaceInstallationsService {
     const reviewed = latest.find((release) => sameRelease(release, requested));
     if (!reviewed) throw new MarketplaceInstallationError('stale');
 
-    const file = await this._download(reviewed.sha256, abortSignal);
+    const file = await this._download(reviewed.sha256);
     let summary: Awaited<ReturnType<typeof readMarketplaceSummaryPackage>>;
     try {
       summary = await readMarketplaceSummaryPackage(file, reviewed.sha256);
@@ -157,31 +151,33 @@ export class MarketplaceInstallationsService {
     const accepted = Object.freeze({
       entry: reviewed,
       definition: summary.definition,
-      enabled: previous?.enabled ?? false,
+      // A report holds no code, so installing it is the opt-in.
+      enabled: previous?.enabled ?? true,
     });
     this._replace(reviewed.id, accepted);
     return accepted;
   }
 
-  private async _download(sha256: string, abortSignal?: AbortSignal): Promise<File> {
+  private async _download(sha256: string): Promise<File> {
     const url = marketplaceArtifactUrl(sha256);
     try {
-      const timeout = AbortSignal.timeout(FETCH_TIMEOUT_MS);
       const response = await fetch(url, {
         credentials: 'omit',
         redirect: 'error',
         referrerPolicy: 'no-referrer',
         cache: 'no-store',
-        signal: abortSignal ? AbortSignal.any([abortSignal, timeout]) : timeout,
+        // No AbortSignal.any(): iOS 16 lacks it. The caller checks `abortSignal`.
+        signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
       });
-      if (!response.ok || (response.url && response.url !== url)) {
+      // Don't compare `response.url`: on phones it is the native proxy's address.
+      // The reviewed digest decides whether the file is accepted.
+      if (!response.ok) {
         void response.body?.cancel().catch(() => undefined);
         throw new MarketplaceInstallationError('unavailable');
       }
       const bytes = await readBoundedRepoResponse(response, MAX_PLUGIN_ZIP_SIZE);
       return new File([bytes], 'plugin.zip', { type: 'application/zip' });
     } catch (cause) {
-      abortSignal?.throwIfAborted();
       if (cause instanceof MarketplaceInstallationError) throw cause;
       throw new MarketplaceInstallationError('unavailable', { cause });
     }
@@ -202,10 +198,6 @@ export class MarketplaceInstallationsService {
       throw new MarketplaceInstallationError('stale');
     }
     return previous;
-  }
-
-  private _assertDesktop(): void {
-    if (!this._desktop) throw new MarketplaceInstallationError('unsupported');
   }
 
   private _assertAllowed(sha256: string): void {
@@ -235,7 +227,6 @@ export class MarketplaceInstallationsService {
   }
 
   private _readStorage(): readonly MarketplaceInstallation[] {
-    if (!this._desktop) return [];
     try {
       const saved: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '[]');
       if (!Array.isArray(saved)) return [];
@@ -247,7 +238,7 @@ export class MarketplaceInstallationsService {
           continue;
         }
         try {
-          const definition = parseMarketplaceSummaryDefinition(item.definition);
+          const definition = parseMarketplaceReportDefinition(item.definition);
           installed.push(Object.freeze({ entry, definition, enabled: item.enabled }));
           knownIds.add(entry.id);
         } catch {

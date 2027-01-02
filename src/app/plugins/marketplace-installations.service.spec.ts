@@ -1,6 +1,5 @@
 import { TestBed } from '@angular/core/testing';
 import { strToU8, zipSync } from 'fflate';
-import { IS_ELECTRON_TOKEN } from '../app.constants';
 import { MarketplaceCatalogEntry } from './marketplace-catalog.model';
 import {
   marketplaceArtifactUrl,
@@ -11,11 +10,42 @@ import {
   MarketplaceInstallationError,
   MarketplaceInstallationsService,
 } from './marketplace-installations.service';
+import { MarketplaceReportOptions, MarketplaceReportTask } from './marketplace-report';
 
-const CACHE_KEY = 'ultra-marketplace-catalog-v1';
-const INSTALLATIONS_KEY = 'ultra-marketplace-installations-v1';
+const CACHE_KEY = 'ultra-marketplace-catalog-v2';
+const INSTALLATIONS_KEY = 'ultra-marketplace-installations-v2';
 const PLUGIN_ID = 'studio-tools.focus-snapshot';
-const SELECTED = [{ title: 'Review design', timeEstimate: 0, timeSpent: 0 }];
+const TASKS: readonly MarketplaceReportTask[] = [
+  {
+    id: 'task',
+    title: 'Review design',
+    project: '',
+    tags: [],
+    subTaskIds: [],
+    isDone: false,
+    timeEstimate: 0,
+    timeSpentOnDay: {},
+  },
+];
+const OPTIONS: MarketplaceReportOptions = {
+  period: 'all',
+  format: 'markdown',
+  today: '2027-01-06',
+  firstDayOfWeek: 1,
+  labels: {
+    date: 'Date',
+    title: 'Task',
+    project: 'Project',
+    tags: 'Tags',
+    due: 'Due',
+    done: 'Done',
+    estimate: 'Estimate',
+    tracked: 'Tracked',
+    total: 'Total',
+    empty: 'Nothing',
+    noProject: 'No project',
+  },
+};
 
 const makePackage = async (
   version: string,
@@ -36,21 +66,30 @@ const makePackage = async (
         version,
         manifestVersion: 1,
         hooks: [],
-        permissions: ['getSelectedTasks'],
+        permissions: [],
         ultraTasks: {
           formatVersion: 1,
           apiVersion: 1,
-          platforms: ['desktop'],
-          publicCapability: 'selected-tasks-summary',
+          publicCapability: 'task-report',
         },
       }),
     ),
     [summaryPath]: strToU8(
       JSON.stringify({
-        schemaVersion: 1,
+        schemaVersion: 2,
         heading,
-        columns: ['title'],
-        includeTotals: false,
+        period: 'all',
+        format: 'markdown',
+        sections: [
+          {
+            title: 'Tasks',
+            tasks: 'all',
+            rows: 'task',
+            columns: ['title'],
+            layout: 'list',
+            totals: false,
+          },
+        ],
       }),
     ),
   });
@@ -74,7 +113,7 @@ const makePackage = async (
       issueNumber,
       reviewedAt: '2026-11-18T12:00:00.000Z',
       publishedAt: '2026-11-18T12:00:01.000Z',
-      capability: 'selected-tasks-summary',
+      capability: 'task-report',
       artifactUrl: marketplaceArtifactUrl(sha256),
     },
     bytes,
@@ -86,7 +125,7 @@ describe('MarketplaceInstallationsService', () => {
   let catalog: MarketplaceCatalogService;
   let fetchSpy: jasmine.Spy<typeof fetch>;
   let index: {
-    readonly schemaVersion: 1;
+    readonly schemaVersion: 2;
     readonly revision: number;
     readonly entries: readonly MarketplaceCatalogEntry[];
     readonly revoked?: readonly string[];
@@ -114,15 +153,12 @@ describe('MarketplaceInstallationsService', () => {
       makePackage('1.0.0', 'First report', 42),
       makePackage('2.0.0', 'Updated report', 43),
     ]);
-    index = { schemaVersion: 1, revision: 1, entries: [first.entry] };
+    index = { schemaVersion: 2, revision: 1, entries: [first.entry] };
     artifacts = new Map([
       [first.entry.artifactUrl, first.bytes],
       [second.entry.artifactUrl, second.bytes],
     ]);
     fetchSpy = spyOn(window, 'fetch').and.callFake(serve);
-    TestBed.configureTestingModule({
-      providers: [{ provide: IS_ELECTRON_TOKEN, useValue: true }],
-    });
     catalog = TestBed.inject(MarketplaceCatalogService);
     service = TestBed.inject(MarketplaceInstallationsService);
   });
@@ -135,15 +171,11 @@ describe('MarketplaceInstallationsService', () => {
       localStorage.setItem(INSTALLATIONS_KEY, savedInstallations);
   });
 
-  it('freshly verifies and installs only the exact approved release, initially disabled', async () => {
+  it('freshly verifies and installs only the exact approved release and turns it on', async () => {
     const installed = await service.install(first.entry);
 
     expect(installed.entry).toEqual(first.entry);
-    expect(installed.enabled).toBeFalse();
-    expect(() => service.render(PLUGIN_ID, SELECTED)).toThrowError(
-      MarketplaceInstallationError,
-      'disabled',
-    );
+    expect(installed.enabled).toBeTrue();
     expect(fetchSpy).toHaveBeenCalledWith(
       first.entry.artifactUrl,
       jasmine.objectContaining({
@@ -152,16 +184,23 @@ describe('MarketplaceInstallationsService', () => {
         referrerPolicy: 'no-referrer',
       }),
     );
-    service.setEnabled(PLUGIN_ID, true);
-    const result = service.render(PLUGIN_ID, SELECTED);
+    const result = service.render(PLUGIN_ID, TASKS, OPTIONS).text;
     expect(result).toContain('First report');
     expect(result).toContain('Review design');
     expect(localStorage.getItem(INSTALLATIONS_KEY)).not.toContain('Review design');
   });
 
+  it('accepts a download served through the native proxy of the phone apps', async () => {
+    fetchSpy.and.callFake(async (input) => {
+      const response = await serve(input);
+      Object.defineProperty(response, 'url', { value: 'https://localhost/_proxy_?u=x' });
+      return response;
+    });
+    expect((await service.install(first.entry)).entry).toEqual(first.entry);
+  });
+
   it('persists the accepted report and local opt-in for offline use after restart', async () => {
     await service.install(first.entry);
-    service.setEnabled(PLUGIN_ID, true);
     fetchSpy.and.rejectWith(new Error('offline'));
     const reloaded = TestBed.runInInjectionContext(
       () => new MarketplaceInstallationsService(),
@@ -169,9 +208,9 @@ describe('MarketplaceInstallationsService', () => {
 
     expect(reloaded.installations()[0].entry.sha256).toBe(first.entry.sha256);
     expect(await catalog.refresh()).toBeNull();
-    expect(reloaded.render(PLUGIN_ID, SELECTED)).toContain('First report');
+    expect(reloaded.render(PLUGIN_ID, TASKS, OPTIONS).text).toContain('First report');
     reloaded.setEnabled(PLUGIN_ID, false);
-    expect(() => reloaded.render(PLUGIN_ID, SELECTED)).toThrowError(
+    expect(() => reloaded.render(PLUGIN_ID, TASKS, OPTIONS)).toThrowError(
       MarketplaceInstallationError,
       'disabled',
     );
@@ -181,21 +220,20 @@ describe('MarketplaceInstallationsService', () => {
 
   it('keeps the accepted report until the user explicitly approves a verified update', async () => {
     await service.install(first.entry);
-    service.setEnabled(PLUGIN_ID, true);
-    index = { schemaVersion: 1, revision: 2, entries: [second.entry] };
+    index = { schemaVersion: 2, revision: 2, entries: [second.entry] };
     await catalog.refresh();
-    expect(service.render(PLUGIN_ID, SELECTED)).toContain('First report');
+    expect(service.render(PLUGIN_ID, TASKS, OPTIONS).text).toContain('First report');
 
     artifacts.set(second.entry.artifactUrl, first.bytes);
     await expectAsync(service.update(second.entry, first.entry.sha256)).toBeRejectedWith(
       jasmine.objectContaining({ reason: 'invalidPackage' }),
     );
-    expect(service.render(PLUGIN_ID, SELECTED)).toContain('First report');
+    expect(service.render(PLUGIN_ID, TASKS, OPTIONS).text).toContain('First report');
 
     artifacts.set(second.entry.artifactUrl, second.bytes);
     const updated = await service.update(second.entry, first.entry.sha256);
     expect(updated.enabled).toBeTrue();
-    expect(service.render(PLUGIN_ID, SELECTED)).toContain('Updated report');
+    expect(service.render(PLUGIN_ID, TASKS, OPTIONS).text).toContain('Updated report');
   });
 
   it('refuses a different source approval or an archive with a mismatched plugin ID', async () => {
@@ -210,7 +248,7 @@ describe('MarketplaceInstallationsService', () => {
       42,
       'studio-tools.other',
     );
-    index = { schemaVersion: 1, revision: 2, entries: [inconsistent.entry] };
+    index = { schemaVersion: 2, revision: 2, entries: [inconsistent.entry] };
     artifacts.set(inconsistent.entry.artifactUrl, inconsistent.bytes);
     await expectAsync(service.install(inconsistent.entry)).toBeRejectedWith(
       jasmine.objectContaining({ reason: 'invalidPackage' }),
@@ -220,8 +258,7 @@ describe('MarketplaceInstallationsService', () => {
 
   it('blocks known revoked builds offline while retaining the opt-in for a separately approved replacement', async () => {
     await service.install(first.entry);
-    service.setEnabled(PLUGIN_ID, true);
-    index = { schemaVersion: 1, revision: 2, entries: [], revoked: [first.entry.sha256] };
+    index = { schemaVersion: 2, revision: 2, entries: [], revoked: [first.entry.sha256] };
     await catalog.refresh();
     fetchSpy.and.rejectWith(new Error('offline'));
     expect(service.installations()[0].enabled).toBeTrue();
@@ -230,20 +267,20 @@ describe('MarketplaceInstallationsService', () => {
       MarketplaceInstallationError,
       'revoked',
     );
-    expect(() => service.render(PLUGIN_ID, SELECTED)).toThrowError(
+    expect(() => service.render(PLUGIN_ID, TASKS, OPTIONS)).toThrowError(
       MarketplaceInstallationError,
       'revoked',
     );
 
     fetchSpy.and.callFake(serve);
     index = {
-      schemaVersion: 1,
+      schemaVersion: 2,
       revision: 3,
       entries: [second.entry],
       revoked: [first.entry.sha256],
     };
     await service.update(second.entry, first.entry.sha256);
-    expect(service.render(PLUGIN_ID, SELECTED)).toContain('Updated report');
+    expect(service.render(PLUGIN_ID, TASKS, OPTIONS).text).toContain('Updated report');
   });
 
   it('does not install a build revoked while its archive is downloading', async () => {
@@ -265,7 +302,7 @@ describe('MarketplaceInstallationsService', () => {
 
     const installing = service.install(first.entry);
     await started;
-    index = { schemaVersion: 1, revision: 2, entries: [], revoked: [first.entry.sha256] };
+    index = { schemaVersion: 2, revision: 2, entries: [], revoked: [first.entry.sha256] };
     await catalog.refresh();
     completeDownload(new Response(first.bytes));
     await expectAsync(installing).toBeRejectedWith(

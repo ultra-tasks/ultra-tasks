@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 2,
+  "heading": "Timesheet",
+  "period": "thisWeek",
+  "format": "markdown",
+  "sections": [
+    {
+      "title": "By project",
+      "tasks": "worked",
+      "rows": "project",
+      "columns": ["project", "tracked"],
+      "layout": "table",
+      "totals": true
+    },
+    {
+      "title": "By day",
+      "tasks": "worked",
+      "rows": "day",
+      "columns": ["date", "project", "title", "tracked"],
+      "layout": "table",
+      "totals": true
+    }
+  ]
+}

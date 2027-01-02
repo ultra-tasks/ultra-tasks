@@ -41,12 +41,11 @@ const manifest = {
   manifestVersion: 1,
   minSupVersion: '1.0.0',
   hooks: [],
-  permissions: ['getSelectedTasks'],
+  permissions: [],
   ultraTasks: {
     formatVersion: 1,
     apiVersion: 1,
-    platforms: ['desktop'],
-    publicCapability: 'selected-tasks-summary',
+    publicCapability: 'task-report',
   },
 };
 const issueNumber = 42;
@@ -60,10 +59,20 @@ const makeArchive = async (
   files['manifest.json'] = strToU8(JSON.stringify(manifest));
   files['summary.json'] = strToU8(
     JSON.stringify({
-      schemaVersion: 1,
+      schemaVersion: 2,
       heading: 'Focus Snapshot',
-      columns: ['title'],
-      includeTotals: false,
+      period: 'all',
+      format: 'markdown',
+      sections: [
+        {
+          title: 'Tasks',
+          tasks: 'all',
+          rows: 'task',
+          columns: ['title'],
+          layout: 'list',
+          totals: false,
+        },
+      ],
     }),
   );
   if (includeScript) files['plugin.js'] = strToU8('throw new Error("never loaded");');
@@ -213,7 +222,7 @@ describe('MarketplaceSubmissionsService', () => {
     issueNumber,
     reviewedAt: createdAt,
     publishedAt: createdAt,
-    capability: 'selected-tasks-summary',
+    capability: 'task-report',
     artifactUrl:
       'https://raw.githubusercontent.com/ultra-tasks/ultra-tasks/marketplace-catalog/marketplace/artifacts/' +
       digest +
