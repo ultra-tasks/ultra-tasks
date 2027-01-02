@@ -11,6 +11,7 @@ import { DefaultStartPage } from '../config/default-start-page.const';
 import { selectIsOverlayShown } from '../focus-mode/store/focus-mode.selectors';
 import { selectAllProjects } from '../project/store/project.selectors';
 import { TODAY_TAG } from '../tag/tag.const';
+import { AppLockService } from '../../core/app-lock/app-lock.service';
 import { LayoutService } from '../../core-ui/layout/layout.service';
 
 /**
@@ -67,6 +68,7 @@ describe('AndroidBackButtonService integration with real Router (#7972)', () => 
           },
         },
         { provide: MatDialog, useValue: { openDialogs: [] } },
+        { provide: AppLockService, useValue: { isLocked: () => false } },
         {
           provide: LayoutService,
           useValue: {

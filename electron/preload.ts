@@ -27,6 +27,7 @@ import {
   createJiraPreloadApiConsumer,
   toPayloadOnlyIpcListener,
 } from './shared-with-frontend/preload-api';
+import { AppLockResult, AppLockSupport } from './shared-with-frontend/app-lock.model';
 import { parseNativeGlassMaterialArg } from './shared-with-frontend/native-glass.model';
 import { createOneShotApiConsumer } from './shared-with-frontend/one-shot-api-consumer';
 import { CertTrustElectronApi } from './shared-with-frontend/cert-trust-hosts';
@@ -245,6 +246,10 @@ const ea: ElectronAPI = {
   updateTitleBarDarkMode: (isDarkMode: boolean, overlayColor?: string) =>
     _send('UPDATE_TITLE_BAR_DARK_MODE', isDarkMode, overlayColor),
   setNativeGlass: (state) => _send('SET_NATIVE_GLASS', state),
+  getAppLockSupport: () =>
+    _invoke('APP_LOCK_GET_SUPPORT') as Promise<AppLockSupport | null>,
+  verifyAppLock: (reason) => _invoke('APP_LOCK_VERIFY', reason) as Promise<AppLockResult>,
+  isAppWindowHidden: () => _invoke('APP_LOCK_IS_WINDOW_HIDDEN') as Promise<boolean>,
   registerGlobalShortcuts: (keyboardCfg) =>
     _send('REGISTER_GLOBAL_SHORTCUTS', keyboardCfg),
   showFullScreenBlocker: (args) => _send('FULL_SCREEN_BLOCKER', args),

@@ -190,6 +190,9 @@
                   </section>
                 }
 
+                @if (selectedTabIndex === category.general) {
+                  <app-lock-settings />
+                }
                 @if (selectedTabIndex === category.features) {
                   <built-in-features
                     class="config-section"

@@ -11,6 +11,7 @@ import { getStartPageUrlPath } from '../config/default-start-page.util';
 import { selectIsOverlayShown } from '../focus-mode/store/focus-mode.selectors';
 import { selectAllProjects } from '../project/store/project.selectors';
 import { hideFocusOverlay } from '../focus-mode/store/focus-mode.actions';
+import { AppLockService } from '../../core/app-lock/app-lock.service';
 import { LayoutService } from '../../core-ui/layout/layout.service';
 import { TaskFocusService } from '../tasks/task-focus.service';
 import { TaskMultiSelectService } from '../tasks/task-multi-select.service';
@@ -40,6 +41,7 @@ export class AndroidBackButtonService {
   private readonly _router = inject(Router);
   private readonly _globalConfigService = inject(GlobalConfigService);
   private readonly _store = inject(Store);
+  private readonly _appLock = inject(AppLockService);
   private readonly _matDialog = inject(MatDialog);
   private readonly _layoutService = inject(LayoutService);
   private readonly _taskFocusService = inject(TaskFocusService);
@@ -51,6 +53,12 @@ export class AndroidBackButtonService {
   private readonly _escapeSentTo = new WeakSet<Element>();
 
   handleBackButton(canGoBack = true): void {
+    // 0. Nothing under the lock screen may react.
+    if (this._appLock.isLocked()) {
+      this._minimizeApp();
+      return;
+    }
+
     // 1. Focus mode is store-based rather than history-backed.
     if (this._isFocusOverlayShown()) {
       this._store.dispatch(hideFocusOverlay());

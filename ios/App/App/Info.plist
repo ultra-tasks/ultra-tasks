@@ -51,6 +51,8 @@
 	<string>Ultra Tasks uses notifications to remind you about tasks and scheduled events.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Ultra Tasks uses your local network to sync with sync servers you host yourself, such as a WebDAV or Super Sync server on your network.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Ultra Tasks uses Face ID to unlock the app when you turn on app lock.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>fetch</string>

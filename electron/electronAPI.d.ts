@@ -25,6 +25,7 @@ import {
   NativeGlassMaterial,
   NativeGlassState,
 } from './shared-with-frontend/native-glass.model';
+import { AppLockResult, AppLockSupport } from './shared-with-frontend/app-lock.model';
 import {
   AssistantAccessConnectionCredentialResult,
   AssistantAccessConnectionInput,
@@ -279,6 +280,14 @@ export interface ElectronAPI {
   getNativeGlassMaterial(): NativeGlassMaterial | null;
 
   setNativeGlass(state: NativeGlassState): void;
+
+  /** Null where the desktop app can't ask for a fingerprint, face or PIN (Linux). */
+  getAppLockSupport(): Promise<AppLockSupport | null>;
+
+  /** Asks the operating system to confirm the person in front of the computer. */
+  verifyAppLock(reason: string): Promise<AppLockResult>;
+
+  isAppWindowHidden(): Promise<boolean>;
 
   registerGlobalShortcuts(keyboardConfig: KeyboardConfig): void;
 

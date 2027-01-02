@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod account_store;
+mod app_lock;
 mod assistant_server;
 mod assistant_store;
 mod desktop;
@@ -26,6 +27,9 @@ fn main() {
         }))
         .manage(DesktopState::default())
         .invoke_handler(tauri::generate_handler![
+            app_lock::app_lock_is_window_hidden,
+            app_lock::app_lock_support,
+            app_lock::app_lock_verify,
             assistant_server::assistant_access_create,
             assistant_server::assistant_access_revoke,
             assistant_server::assistant_access_rotate,

@@ -3,6 +3,10 @@ import type {
   NativeGlassMaterial,
   NativeGlassState,
 } from '../../../../electron/shared-with-frontend/native-glass.model';
+import type {
+  AppLockResult,
+  AppLockSupport,
+} from '../../../../electron/shared-with-frontend/app-lock.model';
 import { IS_MAC } from '../../util/is-mac';
 
 interface TauriApi {
@@ -88,6 +92,12 @@ export const tauriDesktop = {
     const theme = isEnabled && themeSource !== 'system' ? themeSource : null;
     void getTauriApi().core.invoke('set_window_theme', { theme });
   },
+  getAppLockSupport: (): Promise<AppLockSupport | null> =>
+    getTauriApi().core.invoke('app_lock_support'),
+  verifyAppLock: (reason: string): Promise<AppLockResult> =>
+    getTauriApi().core.invoke('app_lock_verify', { reason }),
+  isAppWindowHidden: (): Promise<boolean> =>
+    getTauriApi().core.invoke('app_lock_is_window_hidden'),
   ready: (): Promise<void> => getTauriApi().core.invoke('desktop_ready'),
   completeClose: (requestId: number, allow: boolean): Promise<void> =>
     getTauriApi().core.invoke('complete_close', { requestId, allow }),
