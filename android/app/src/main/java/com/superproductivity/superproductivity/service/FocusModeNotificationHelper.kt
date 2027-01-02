@@ -192,8 +192,11 @@ object FocusModeNotificationHelper {
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
 
-        // The timer already completed. Keep the alarm audible when a new
-        // session starts, but never offer stale actions that would affect it.
+        // No Skip/Complete actions: the native timer already reported this
+        // completion, and the notification now stays up into the next session
+        // (#10794), where either action would freeze that session natively
+        // (NotificationActionReceiver pauses it) while the app ignores it.
+
         try {
             NotificationManagerCompat.from(context).notify(COMPLETION_NOTIFICATION_ID, builder.build())
         } catch (e: SecurityException) {

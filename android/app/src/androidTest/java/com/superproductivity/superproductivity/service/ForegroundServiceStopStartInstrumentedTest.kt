@@ -32,7 +32,7 @@ class ForegroundServiceStopStartInstrumentedTest {
     @After
     fun cleanUp() {
         instrumentation.runOnMainSync {
-            context.stopService(Intent(context, TrackingForegroundService::class.java))
+            TrackingForegroundService.requestStop(context)
             context.stopService(Intent(context, FocusModeForegroundService::class.java))
         }
         waitUntil { !TrackingForegroundService.isTracking && !FocusModeForegroundService.isRunning }
@@ -44,10 +44,7 @@ class ForegroundServiceStopStartInstrumentedTest {
         waitUntil { TrackingForegroundService.currentTaskId == "task-1" }
 
         instrumentation.runOnMainSync {
-            context.startService(
-                Intent(context, TrackingForegroundService::class.java)
-                    .setAction(TrackingForegroundService.ACTION_STOP)
-            )
+            TrackingForegroundService.requestStop(context)
             startTracking("task-2")
         }
         instrumentation.waitForIdleSync()

@@ -73,13 +73,9 @@
       android:theme="@style/AppTheme.NoActionBarLaunch"
       android:windowSoftInputMode="adjustResize">
 
-      <!-- This intent-filter adds the Trusted Web Activity to the Android Launcher -->
       <intent-filter>
         <action android:name="android.intent.action.MAIN" />
         <category android:name="android.intent.category.LAUNCHER" />
-
-        <action android:name="com.superproductivity.superproductivity.DONE" />
-        <action android:name="com.superproductivity.superproductivity.PAUSE" />
       </intent-filter>
 
       <!-- Launcher shortcuts (long-press the app icon). Must sit on the
@@ -254,6 +250,11 @@
       android:exported="false" />
 
     <receiver
+      android:name=".receiver.TimeEstimateAlarmReceiver"
+      android:enabled="true"
+      android:exported="false" />
+
+    <receiver
       android:name=".receiver.BootReceiver"
       android:enabled="true"
       android:exported="true"
@@ -292,6 +293,15 @@
         android:name="android.appwidget.provider"
         android:resource="@xml/appwidget_info" />
     </receiver>
+
+    <activity
+      android:name=".widget.TaskListWidgetConfigureActivity"
+      android:exported="true"
+      android:theme="@style/AppTheme.WidgetConfigure">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+      </intent-filter>
+    </activity>
 
     <service
       android:name=".widget.TaskListWidgetService"

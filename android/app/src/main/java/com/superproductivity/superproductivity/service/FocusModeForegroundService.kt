@@ -340,7 +340,7 @@ class FocusModeForegroundService : Service() {
             ACTION_PAUSE, ACTION_RESUME -> {
                 if (!isRunning) {
                     Log.d(TAG, "Ignoring ${intent.action} - service not running")
-                    stopForegroundAndSelf()
+                    stopForegroundAndSelf(TAG, lastStartId)
                     return START_NOT_STICKY
                 }
                 setPausedFromNotification(intent.action == ACTION_PAUSE)
