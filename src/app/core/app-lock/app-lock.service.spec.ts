@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { TranslateModule } from '@ngx-translate/core';
 import type { AppLockResult } from '../../../../electron/shared-with-frontend/app-lock.model';
 import { T } from '../../t.const';
+import { BannerService } from '../banner/banner.service';
 import { SnackService } from '../snack/snack.service';
 import { APP_LOCK_HOST, AppLockHost } from './app-lock-host';
 import {
@@ -189,9 +190,10 @@ describe('AppLockService', () => {
     await flush();
     expect(service.state()).toBe('open');
     expect(service.isEnabled()).toBeTrue();
-    expect(snackOpen).toHaveBeenCalledWith(
-      jasmine.objectContaining({ msg: T.APP_LOCK.OPENED_WITHOUT_CHECK }),
-    );
+    const banner = TestBed.inject(BannerService);
+    expect(banner.activeBanner()?.msg).toBe(T.APP_LOCK.OPENED_WITHOUT_CHECK);
+    await service.disable();
+    expect(banner.activeBanner()).toBeNull();
   });
 
   it('offers a way in when the check itself breaks', async () => {

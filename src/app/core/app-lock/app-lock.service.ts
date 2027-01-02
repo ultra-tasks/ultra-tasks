@@ -17,6 +17,8 @@ import type {
 import { T } from '../../t.const';
 import { IS_MAC } from '../../util/is-mac';
 import { lsSetItem, readBoolLS } from '../../util/ls-util';
+import { BannerId } from '../banner/banner.model';
+import { BannerService } from '../banner/banner.service';
 import { Log } from '../log';
 import { SnackService } from '../snack/snack.service';
 import { APP_LOCK_HOST } from './app-lock-host';
@@ -53,6 +55,7 @@ export class AppLockService {
   private readonly _envInjector = inject(EnvironmentInjector);
   private readonly _translate = inject(TranslateService);
   private readonly _snackService = inject(SnackService);
+  private readonly _bannerService = inject(BannerService);
 
   private readonly _isEnabled = signal(!!this._host && readBoolLS(APP_LOCK_KEY, false));
   readonly isEnabled = this._isEnabled.asReadonly();
@@ -126,6 +129,7 @@ export class AppLockService {
     }
     this._stopPolling();
     this._setPreviewHidden(false);
+    this._bannerService.dismiss(BannerId.AppLockUnavailable);
   }
 
   /** The switch shows what was saved, so that the next start does not surprise anyone. */
@@ -164,10 +168,11 @@ export class AppLockService {
       this._open();
     } else if (result === 'unavailable') {
       this._open();
-      this._snackService.open({
-        type: 'WARNING',
+      // Not a snack: the first view after a start closes those.
+      this._bannerService.open({
+        id: BannerId.AppLockUnavailable,
+        ico: 'lock_open',
         msg: T.APP_LOCK.OPENED_WITHOUT_CHECK,
-        config: { duration: 0 },
       });
     } else if (attempt === this._attempt) {
       // An older prompt that made way for a newer one has nothing to say.

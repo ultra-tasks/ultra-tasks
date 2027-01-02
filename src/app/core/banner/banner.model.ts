@@ -21,6 +21,7 @@ export enum BannerId {
   LocalRecoveryPoint = 'LocalRecoveryPoint',
   TrackingMovedToOtherDevice = 'TrackingMovedToOtherDevice',
   AccountSyncAttention = 'AccountSyncAttention',
+  AppLockUnavailable = 'AppLockUnavailable',
 }
 
 export const BANNER_SORT_PRIO_MAP = {
@@ -47,6 +48,7 @@ export const BANNER_SORT_PRIO_MAP = {
   // The account needs the user (sign in again, unlock, finish connecting): above the calm
   // notices, below anything with a clock on it.
   [BannerId.AccountSyncAttention]: 2,
+  [BannerId.AppLockUnavailable]: 2,
 } as const;
 
 export interface BannerAction {
