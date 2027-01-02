@@ -458,7 +458,17 @@
   // icon on recurring-config rows) — shared so those rows' titles line up.
   --task-icon-size: var(--ctl-md);
   --task-icon-default-opacity: 0.7;
-  --task-inner-padding-top-bottom: 4px;
+  // Row rhythm of the spacing levels (see SPACING LEVELS below): the padding
+  // above and below a row's content, and the gap between two task cards.
+  --row-pad: var(--s-half);
+  --row-gap: var(--s-half);
+  // Planner and board rows also hold 2px around the title itself.
+  --planner-row-pad: calc(var(--row-pad) - var(--s-quarter));
+  // How far the date, deadline and count chips sit below the centre of their icon
+  // button. 10px leaves them over 40% of the glyph, which turns a flag into a
+  // bracket; on a phone, where glyph and chip are both larger, they sit lower.
+  --task-badge-offset: calc(var(--s) + var(--s-quarter));
+  --task-inner-padding-top-bottom: var(--row-pad);
   --task-is-done-dim-opacity: 0.3;
   --task-border-radius: 0px;
 
@@ -518,6 +528,11 @@
   // reserves nothing and the page starts at the screen edge. Everything that
   // sizes the shell against that padding reads this, never --safe-area-top.
   --body-inset-top: var(--safe-area-top);
+}
+@include media-queries.mq(xs, max) {
+  :root {
+    --task-badge-offset: calc(var(--s1-5) + var(--s-quarter));
+  }
 }
 // Declared on `body`, not `:root`: --bottom-nav-height lives in the body-scoped
 // block below, which `:root` cannot read.
@@ -584,6 +599,66 @@
     --planner-font-size-mobile: var(--font-size-md);
     --planner-font-size-smaller: var(--font-size-sm);
     --planner-font-size-smaller-mobile: var(--font-size-sm);
+  }
+}
+
+// ===============================
+// SPACING LEVELS
+// ===============================
+// Settings → Appearance → Spacing (UltraTasksAppearanceService.density). The
+// attribute sits on <html>, so these outrank the `:root` scale above and its
+// media queries, and everything derived from it follows. Only row heights,
+// control heights and gutters move; text, icons and the 4/8 grid stay. No
+// attribute means Default.
+:root[data-density='comfy'] {
+  --row-pad: var(--s);
+  --row-gap: var(--s);
+  --ctl-sm: 36px;
+  --ctl-md: 44px;
+  --task-first-line-min-height: 44px;
+  --planner-item-height: 52px;
+
+  @include media-queries.mq(xs) {
+    --page-gutter: var(--s3);
+    --dialog-gutter: var(--s4);
+  }
+  @include media-queries.mq(sm) {
+    --page-gutter: var(--s4);
+  }
+}
+:root[data-density='crowded'] {
+  --row-pad: var(--s-quarter);
+  // A shorter row has less room under the icon: keep the chip inside the card.
+  --task-badge-offset: var(--s);
+  --row-gap: var(--s-quarter);
+  --ctl-sm: 28px;
+  --ctl-md: 32px;
+  --planner-item-height: 32px;
+
+  @include media-queries.mq(xs) {
+    --page-gutter: var(--s1-5);
+    --dialog-gutter: var(--s2);
+  }
+  @include media-queries.mq(sm) {
+    --page-gutter: var(--s2);
+  }
+}
+// Touch: a level moves the row padding, and never takes a hit area below 40px.
+@media (pointer: coarse) {
+  :root[data-density='comfy'] {
+    --ctl-sm: 44px;
+    --ctl-lg: 52px;
+    --task-first-line-min-height: 52px;
+    --planner-item-height: 56px;
+  }
+  :root[data-density='crowded'] {
+    --task-badge-offset: var(--s1-5);
+    --ctl-sm: 40px;
+    --ctl-md: 40px;
+    --ctl-lg: 44px;
+    --task-first-line-min-height: 40px;
+    --task-icon-size: 40px;
+    --planner-item-height: 40px;
   }
 }
 

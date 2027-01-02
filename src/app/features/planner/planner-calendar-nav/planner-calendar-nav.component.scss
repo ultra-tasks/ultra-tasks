@@ -46,8 +46,8 @@
   // Own stacking context, so the circle can sit behind the number.
   isolation: isolate;
   box-sizing: border-box;
-  width: min(var(--ctl-md), var(--row-height));
-  height: min(var(--ctl-md), var(--row-height));
+  width: min(var(--s5), var(--row-height));
+  height: min(var(--s5), var(--row-height));
   margin: auto;
   padding: 0;
   border: 0;
@@ -108,7 +108,7 @@
 .strip-footer {
   display: grid;
   // The middle column keeps the chip off the chevron.
-  grid-template-columns: minmax(0, 1fr) var(--ctl-md) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) var(--s5) minmax(0, 1fr);
   align-items: center;
 }
 
@@ -119,7 +119,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: var(--ctl-lg);
+  min-height: var(--s6); // HANDLE_HEIGHT in the component
   padding: 0;
   border: 0;
   border-radius: var(--r-md);

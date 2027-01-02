@@ -22,6 +22,24 @@
     />
   </div>
   <p class="dark-mode-explanation">{{ T.PS.REDESIGN.MODE_HELP | translate }}</p>
+  <div class="density-select">
+    <span>{{ T.PS.REDESIGN.DENSITY | translate }}</span>
+    <mat-button-toggle-group
+      [attr.aria-label]="T.PS.REDESIGN.DENSITY | translate"
+      [value]="appearance.density()"
+      (change)="appearance.setDensity($event.value)"
+    >
+      @for (option of densities; track option.value) {
+        <mat-button-toggle [value]="option.value">{{
+          option.label | translate
+        }}</mat-button-toggle>
+      }
+    </mat-button-toggle-group>
+    <setting-help
+      [label]="T.PS.REDESIGN.DENSITY | translate"
+      [text]="T.PS.REDESIGN.DENSITY_HELP | translate"
+    />
+  </div>
   <section class="theme-select">
     <div class="setting-row palette-heading">
       <h4 class="setting-control">{{ T.GCF.MISC.PALETTE.TITLE | translate }}</h4>
