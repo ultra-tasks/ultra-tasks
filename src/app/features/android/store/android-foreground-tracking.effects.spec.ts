@@ -2078,7 +2078,7 @@ describe('handleAndroidResume - credit-before-reconcile ordering (#8243)', () =>
 
   it('should route a no-current-task resume to recovery without a reconcile call', async () => {
     const nativeData = { taskId: 'task-native', elapsedMs: NATIVE_ELAPSED };
-    const recovered: unknown[] = [];
+    const recoverySpy = jasmine.createSpy('requestRecovery');
     const reconcileSpy = jasmine.createSpy('syncElapsedTimeForTask').and.resolveTo(true);
 
     await handleAndroidResume(
@@ -2088,14 +2088,14 @@ describe('handleAndroidResume - credit-before-reconcile ordering (#8243)', () =>
         taskService,
         syncElapsedTimeForTask: reconcileSpy,
         getNativeTrackingData: () => nativeData,
-        requestRecovery: (data) => recovered.push(data),
+        requestRecovery: recoverySpy,
       },
       null,
     );
 
     expect(globalTracking.triggerWakeUpTick).toHaveBeenCalledTimes(1);
     expect(reconcileSpy).not.toHaveBeenCalled();
-    expect(recovered).toEqual([nativeData]);
+    expect(recoverySpy).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -2230,6 +2230,21 @@ describe('syncNativeElapsedTimeForTask - recovery after process death', () => {
     expect(didSync).toBeFalse();
     expect(addTimeSpentAndSync).not.toHaveBeenCalled();
     expect(showWarning).toHaveBeenCalled();
+  });
+
+  // Deleting the tracked task unsets it as current in the same reducer pass, so
+  // the switch path reconciles a task that is already gone. A warning there
+  // would replace the delete's Undo snack.
+  it('skips a task deleted on the switch path without a warning', async () => {
+    nativeSession = { ...nativeSession, taskId: 'deleted-task' };
+
+    const didSync = await syncNativeElapsedTimeForTask(deps, 'deleted-task', undefined, {
+      isTaskDeletionExpected: true,
+    });
+
+    expect(didSync).toBeFalse();
+    expect(addTimeSpentAndSync).not.toHaveBeenCalled();
+    expect(showWarning).not.toHaveBeenCalled();
   });
 });
 

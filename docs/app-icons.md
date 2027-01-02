@@ -35,8 +35,8 @@ The generator uses the existing pinned Sharp tool installation under
 - **iOS and Apple touch icons:** the square, opaque artwork in `build/icons/sq*`
   fills the background with teal. iOS applies its rounded-square mask. The iOS
   app icon is a 1024-pixel RGB PNG without an alpha channel.
-  The three iOS splash images use the rounded-square artwork centered on their
-  existing white canvas.
+  The iOS splash images use the rounded-square artwork centered on a white canvas,
+  or on a dark one in Dark Mode.
 - **Android:** both legacy launcher resources use the rounded-square artwork.
   Adaptive icons use a teal background and the same comet within the safe
   zone. Android launchers choose their own outer mask, including circular masks;

@@ -162,6 +162,10 @@ jobs:
         run: npm run video:kit-test -- --workers=1
       - run: npm run env # Generate env.generated.ts from environment variables
       - run: npm run int:test # Validate i18n JSON files
+      # Every PR, not only Android ones: the TS reminder function imports ~45
+      # app files, too many for a path filter to track.
+      - name: Check Android repeat-reminder fixtures match the TS function
+        run: node tools/generate-repeat-reminder-fixtures.mjs --check
       - run: npm run test:electron # Node-side unit tests for electron and the hosted MCP relay
       - name: Validate issue-provider plugins
         run: |

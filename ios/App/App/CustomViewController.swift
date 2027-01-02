@@ -8,6 +8,7 @@ class CustomViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(StoreReviewPlugin())
         bridge?.registerPluginInstance(ShareInboxPlugin())
         bridge?.registerPluginInstance(AppLockPlugin())
+        bridge?.registerPluginInstance(HapticFeedbackPlugin())
         let account = NativeAccountPlugin()
         bridge?.registerPluginInstance(account)
         // Only the bundled main frame can claim the Keychain reader, before plugins start.

@@ -1,6 +1,7 @@
-import { TestBed } from '@angular/core/testing';
+import { fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { SyncProviderManager } from '../../../op-log/sync-providers/provider-manager.service';
 import { GlobalConfigService } from '../../config/global-config.service';
+import { provideMockStore } from '@ngrx/store/testing';
 import { BehaviorSubject } from 'rxjs';
 import { distinctUntilChanged, filter, map } from 'rxjs/operators';
 import { SyncProviderId } from '../../../op-log/sync-providers/provider.const';
@@ -10,12 +11,18 @@ import type { DropboxPrivateCfg } from '@sp/sync-providers/dropbox';
 import type { WebdavPrivateCfg } from '@sp/sync-providers/webdav';
 import { ReminderConfig } from '../../config/global-config.model';
 import { DataInitStateService } from '../../../core/data-init/data-init-state.service';
+import { selectAllTaskRepeatCfgs } from '../../task-repeat-cfg/store/task-repeat-cfg.selectors';
+import { selectArchivedProjectIds } from '../../project/store/project.selectors';
 import {
   AndroidSyncBridgeEffects,
   bridgeCommandEqual,
+  getBackgroundReminderBridgeSettings,
   getBackgroundReminderSettings,
   getCapturePublicKeyForNative,
+  getFileSyncCredentialBridgeCommand,
   getSuperSyncCredentialBridgeCommand,
+  isBackgroundFileSyncProvider,
+  BackgroundSyncBridgeCommand,
   SuperSyncCredentialBridgeCommand,
 } from './android-sync-bridge.effects';
 
@@ -184,7 +191,7 @@ describe('AndroidSyncBridgeEffects - credential mirroring logic', () => {
     const setup = (): {
       cfg$: BehaviorSubject<CurrentProviderPrivateCfg | null>;
       sync$: BehaviorSubject<{ isEnabled: boolean }>;
-      emissions: (SuperSyncCredentialBridgeCommand | null)[];
+      emissions: (BackgroundSyncBridgeCommand | null)[];
       markDataLoaded: () => void;
     } => {
       const cfg$ = new BehaviorSubject<CurrentProviderPrivateCfg | null>(null);
@@ -192,6 +199,7 @@ describe('AndroidSyncBridgeEffects - credential mirroring logic', () => {
       TestBed.configureTestingModule({
         providers: [
           AndroidSyncBridgeEffects,
+          provideMockStore(),
           {
             provide: SyncProviderManager,
             useValue: {
@@ -203,7 +211,7 @@ describe('AndroidSyncBridgeEffects - credential mirroring logic', () => {
         ],
       });
       const effects = TestBed.inject(AndroidSyncBridgeEffects);
-      const emissions: (SuperSyncCredentialBridgeCommand | null)[] = [];
+      const emissions: (BackgroundSyncBridgeCommand | null)[] = [];
       effects['_bridgeCommand$'].subscribe((c) => emissions.push(c));
       const dataInit = TestBed.inject(DataInitStateService);
       return {
@@ -253,6 +261,196 @@ describe('AndroidSyncBridgeEffects - credential mirroring logic', () => {
       await flush();
       expect(emissions.filter((c) => c?.type === 'clear')).toEqual([]);
     });
+  });
+
+  describe('file sync command (WebDAV/Nextcloud)', () => {
+    const readRequest = {
+      url: 'https://dav.example.com/sp/sync-data.json',
+      authorization: 'Basic abc',
+    };
+
+    it('only treats WebDAV and Nextcloud as background-readable file providers', () => {
+      expect(isBackgroundFileSyncProvider(SyncProviderId.WebDAV)).toBe(true);
+      expect(isBackgroundFileSyncProvider(SyncProviderId.Nextcloud)).toBe(true);
+      expect(isBackgroundFileSyncProvider(SyncProviderId.Dropbox)).toBe(false);
+      expect(isBackgroundFileSyncProvider(SyncProviderId.OneDrive)).toBe(false);
+      expect(isBackgroundFileSyncProvider(SyncProviderId.LocalFile)).toBe(false);
+      expect(isBackgroundFileSyncProvider(SyncProviderId.SuperSync)).toBe(false);
+    });
+
+    it('carries the read request and the encryption password', () => {
+      expect(
+        getFileSyncCredentialBridgeCommand(
+          { encryptKey: 'pw', isEncryptionEnabled: true },
+          readRequest,
+        ),
+      ).toEqual({
+        type: 'set-file',
+        fileUrl: readRequest.url,
+        authorization: readRequest.authorization,
+        isEncryptionExpected: true,
+        encryptionPassword: 'pw',
+      });
+    });
+
+    it('expects encryption from the key alone on configs without the flag', () => {
+      expect(
+        getFileSyncCredentialBridgeCommand({ encryptKey: 'pw' }, readRequest)
+          .isEncryptionExpected,
+      ).toBe(true);
+      expect(
+        getFileSyncCredentialBridgeCommand({}, readRequest).isEncryptionExpected,
+      ).toBe(false);
+    });
+
+    it('keeps expecting encryption when the flag is set but the key was dropped', () => {
+      const command = getFileSyncCredentialBridgeCommand(
+        { isEncryptionEnabled: true },
+        readRequest,
+      );
+      expect(command.isEncryptionExpected).toBe(true);
+      expect(command.encryptionPassword).toBe('');
+    });
+
+    it('re-emits only when the file target or credentials change', () => {
+      const a = getFileSyncCredentialBridgeCommand({}, readRequest);
+      expect(
+        bridgeCommandEqual(a, getFileSyncCredentialBridgeCommand({}, readRequest)),
+      ).toBe(true);
+      expect(
+        bridgeCommandEqual(
+          a,
+          getFileSyncCredentialBridgeCommand({}, { ...readRequest, authorization: 'x' }),
+        ),
+      ).toBe(false);
+      expect(bridgeCommandEqual(a, cmd(webdavCfg()))).toBe(false);
+    });
+  });
+
+  describe('command from the active provider (_toBridgeCommand)', () => {
+    const readRequest = {
+      url: 'https://dav.example.com/sp/sync-data.json',
+      authorization: 'Basic abc',
+    };
+
+    const toCommand = (
+      provider: unknown,
+      cfg: CurrentProviderPrivateCfg | null,
+    ): ReturnType<AndroidSyncBridgeEffects['_toBridgeCommand']> => {
+      TestBed.configureTestingModule({
+        providers: [
+          AndroidSyncBridgeEffects,
+          provideMockStore(),
+          {
+            provide: SyncProviderManager,
+            useValue: { getProviderById: () => Promise.resolve(provider) },
+          },
+          { provide: GlobalConfigService, useValue: {} },
+        ],
+      });
+      return TestBed.inject(AndroidSyncBridgeEffects)['_toBridgeCommand'](cfg);
+    };
+
+    it('asks the WebDAV provider for the sync-data.json read request', async () => {
+      const getFileReadRequest = jasmine
+        .createSpy('getFileReadRequest')
+        .and.resolveTo(readRequest);
+      const command = await toCommand({ getFileReadRequest }, webdavCfg());
+      expect(getFileReadRequest).toHaveBeenCalledWith('sync-data.json');
+      expect(command).toEqual(getFileSyncCredentialBridgeCommand({}, readRequest));
+    });
+
+    it('clears when the provider cannot build a read request yet', async () => {
+      const getFileReadRequest = (): Promise<never> =>
+        Promise.reject(new Error('WebDAV base URL is not configured'));
+      expect(await toCommand({ getFileReadRequest }, webdavCfg())).toEqual(
+        cmd(webdavCfg()),
+      );
+    });
+
+    it('clears for a provider without a read request', async () => {
+      expect(await toCommand(undefined, webdavCfg())).toEqual(cmd(webdavCfg()));
+    });
+
+    it('keeps the SuperSync path for SuperSync', async () => {
+      expect(await toCommand(undefined, superSyncCfg('tok', 'https://s'))).toEqual(
+        cmd(superSyncCfg('tok', 'https://s')),
+      );
+    });
+  });
+
+  describe('repeat config snapshot', () => {
+    const DEBOUNCE_MS = 2000;
+    const setup = (
+      isSyncEnabled: boolean,
+      providerCfg = superSyncCfg('tok'),
+    ): {
+      sync$: BehaviorSubject<{ isEnabled: boolean }>;
+      syncStatus$: BehaviorSubject<string>;
+      isSyncOffSent: boolean[];
+    } => {
+      const sync$ = new BehaviorSubject({ isEnabled: isSyncEnabled });
+      const syncStatus$ = new BehaviorSubject('UNKNOWN_OR_CHANGED');
+      TestBed.configureTestingModule({
+        providers: [
+          AndroidSyncBridgeEffects,
+          provideMockStore({
+            selectors: [
+              { selector: selectAllTaskRepeatCfgs, value: [] },
+              { selector: selectArchivedProjectIds, value: new Set<string>() },
+            ],
+          }),
+          {
+            provide: SyncProviderManager,
+            useValue: {
+              currentProviderPrivateCfg$: new BehaviorSubject(providerCfg),
+              syncStatus$,
+              getProviderById: () => Promise.resolve(undefined),
+            },
+          },
+          { provide: GlobalConfigService, useValue: { sync$ } },
+        ],
+      });
+      const effects = TestBed.inject(AndroidSyncBridgeEffects);
+      const isSyncOffSent: boolean[] = [];
+      effects['_getRepeatCfgSnapshot$']().subscribe((json) =>
+        isSyncOffSent.push(JSON.parse(json).isSyncOff),
+      );
+      TestBed.inject(DataInitStateService)._neverUpdateOutsideDataInitService$.next(true);
+      return { sync$, syncStatus$, isSyncOffSent };
+    };
+
+    it('is sent without any sync when sync is off', fakeAsync(() => {
+      const { isSyncOffSent } = setup(false);
+      tick(DEBOUNCE_MS);
+      expect(isSyncOffSent).toEqual([true]);
+    }));
+
+    it('waits for the first successful sync when sync is on', fakeAsync(() => {
+      const { syncStatus$, isSyncOffSent } = setup(true);
+      tick(DEBOUNCE_MS);
+      expect(isSyncOffSent).toEqual([]);
+
+      syncStatus$.next('IN_SYNC');
+      tick(DEBOUNCE_MS);
+      expect(isSyncOffSent).toEqual([false]);
+    }));
+
+    it('reports a provider native cannot read without waiting for a sync', fakeAsync(() => {
+      const { sync$, isSyncOffSent } = setup(false, dropboxCfg());
+      tick(DEBOUNCE_MS);
+      sync$.next({ isEnabled: true });
+      tick(DEBOUNCE_MS);
+      expect(isSyncOffSent).toEqual([true, false]);
+    }));
+
+    it('drops a pending local snapshot when sync is turned on', fakeAsync(() => {
+      const { sync$, isSyncOffSent } = setup(false);
+      tick(DEBOUNCE_MS / 2);
+      sync$.next({ isEnabled: true });
+      tick(DEBOUNCE_MS * 2);
+      expect(isSyncOffSent).toEqual([]);
+    }));
   });
 
   describe('integration: observable filtering', () => {
@@ -334,6 +532,23 @@ describe('AndroidSyncBridgeEffects - reminder settings mirroring logic', () => {
       getBackgroundReminderSettings(reminderCfg({ useAlarmStyleReminders: true }))
         .useAlarmStyle,
     ).toBe(true);
+  });
+
+  it('includes a zero start-of-next-day offset when misc is missing', () => {
+    expect(getBackgroundReminderBridgeSettings(undefined)).toEqual({
+      isDisabled: false,
+      useAlarmStyle: false,
+      startOfNextDayDiffMs: 0,
+    });
+  });
+
+  it('mirrors a start-of-next-day time as milliseconds', () => {
+    expect(
+      getBackgroundReminderBridgeSettings({
+        reminder: reminderCfg({}),
+        misc: { startOfNextDayTime: '04:00' } as never,
+      }).startOfNextDayDiffMs,
+    ).toBe(4 * 60 * 60 * 1000);
   });
 });
 

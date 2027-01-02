@@ -14,8 +14,7 @@ ports. Compare before merging any of them on top of this one.
 
 | Group                                                       | Commits |
 | ----------------------------------------------------------- | ------- |
-| Ported or adapted                                           | 462     |
-| Native Android and iOS, not ported yet                      | 33      |
+| Ported or adapted                                           | 495     |
 | Already in the fork                                         | 91      |
 | Small features left for a decision                          | 10      |
 | Not wanted in this fork                                     | 114     |
@@ -33,8 +32,9 @@ keep the upstream message.
   idle dialog appears only while a task is tracked, and Pomodoro overtime is on.
   Existing setups keep their values.
 - **Language:** the app starts in the system language on first launch.
-- **Native Android and iOS code** is not ported, because it could not be compiled
-  where this was done. See the list below.
+- **Android release builds are minified** from 0.6.0 on. Google Play requires it
+  from 15 February 2027. CI launches a minified build of both flavors, but
+  sign-in, sync and reminders need one manual pass on a release build.
 - **Idle preloading of screens** was left out, because the fork loads screens on
   demand on purpose.
 - **Translations:** 27 languages took the upstream strings. About 1,200 strings
@@ -57,7 +57,12 @@ Small features that fit the fork but add settings, synced fields or surface. Non
 
 ## Native Android and iOS
 
-Not ported. They change Kotlin, Java or Swift code, and need the Android SDK or Xcode to build and test. Several fix crashes, so they come first in the next step.
+Ported for 0.6.0. `android/` was merged as a whole with upstream v21.0.0, which also brought in the Android half of commits whose app side was ported earlier. What the fork keeps or leaves out:
+
+- its stricter navigation and bridge checks, account reminders, and credentials that stay in memory when the Keystore is broken
+- its own completion notification without buttons, app name, links and icons
+- no handover of the old online mode (`704f323e0a`) and no pausing of a recurring task until a date (`418fe3b1cb`)
+- no iOS home screen widget (`ba469f8a4a`), so the widget parts of `4b6c827b95` are left out
 
 - [`8901a54dcc`](https://github.com/super-productivity/super-productivity/commit/8901a54dcc) feat(android): keep the widget up to date with other devices while the app is closed (#13036)
 - [`9ea2cd1399`](https://github.com/super-productivity/super-productivity/commit/9ea2cd1399) fix(android-widget): keep task titles readable after a light/dark switch (#13029)

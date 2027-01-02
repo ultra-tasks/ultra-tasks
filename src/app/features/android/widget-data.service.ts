@@ -10,6 +10,40 @@ import {
 import { selectTaskEntities } from '../tasks/store/task.selectors';
 import { TrackingPresenceService } from '../tracking-presence/tracking-presence.service';
 import { DroidLog } from '../../core/log';
+import { SyncProviderManager } from '../../op-log/sync-providers/provider-manager.service';
+import { SyncProviderId } from '../../op-log/sync-providers/provider.const';
+import { SuperSyncProvider } from '@sp/sync-providers/super-sync';
+
+/**
+ * The server sequence number up to which this device has applied Ultra Tasks sync
+ * changes, or null with another or no provider. The widget works without it, so a
+ * failed read must not cost the push. Waits for the provider to load: the first
+ * push after a start would otherwise lack the number.
+ */
+export const getSuperSyncSeq = async (
+  providerManager: Pick<
+    SyncProviderManager,
+    'activeProviderId$' | 'getProviderById' | 'isLocalDataFromOtherTarget'
+  >,
+): Promise<number | null> => {
+  try {
+    if (
+      (await firstValueFrom(providerManager.activeProviderId$)) !==
+      SyncProviderId.SuperSync
+    ) {
+      return null;
+    }
+    const provider = await providerManager.getProviderById(SyncProviderId.SuperSync);
+    // Right after a switch the tasks here are still those of the other account
+    if (!provider || (await providerManager.isLocalDataFromOtherTarget(provider))) {
+      return null;
+    }
+    return await (provider as SuperSyncProvider).getLastServerSeq();
+  } catch (e) {
+    DroidLog.err('Failed to read the sync position for the widget', e);
+    return null;
+  }
+};
 
 /**
  * Pushes the current today-task snapshot to the native KeyValStore for the home
@@ -20,9 +54,22 @@ import { DroidLog } from '../../core/log';
 export class WidgetDataService {
   private _store = inject(Store);
   private _trackingPresence = inject(TrackingPresenceService);
+  private _providerManager = inject(SyncProviderManager);
   private _lastPushedJson: string | null = null;
+  private _pendingPush: Promise<void> = Promise.resolve();
 
-  async pushCurrent(): Promise<void> {
+  /** Runs pushes one after another, so an older state never lands after a newer one. */
+  pushCurrent(): Promise<void> {
+    this._pendingPush = this._pendingPush.then(() =>
+      this._pushCurrentNow().catch((e) => DroidLog.err('Failed to push widget data', e)),
+    );
+    return this._pendingPush;
+  }
+
+  private async _pushCurrentNow(): Promise<void> {
+    // Before the state: sync stores this position only after applying the changes
+    // up to it, so the state read next contains at least those.
+    const syncedSeq = await getSuperSyncSeq(this._providerManager);
     const data = await firstValueFrom(this._store.select(selectAndroidWidgetData));
     // The selector only knows about local tracking; when nothing is tracked here,
     // fall back to the last-known remote tracking-presence session (SuperSync
@@ -35,7 +82,11 @@ export class WidgetDataService {
         taskEntities,
       );
     }
-    const payload: AndroidWidgetData = { ...data, currentTask };
+    const payload: AndroidWidgetData = {
+      ...data,
+      currentTask,
+      ...(syncedSeq !== null && { syncedSeq }),
+    };
     const json = JSON.stringify(payload);
     // Compare the WHOLE blob, not just the tasks: at day rollover the list is often
     // byte-identical and only the staleness stamp moves, and that push is the single
