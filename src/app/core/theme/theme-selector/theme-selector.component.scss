@@ -209,3 +209,16 @@ h4 {
 .palette-heading {
   align-items: center;
 }
+@container (max-width: 400px) {
+  // Help sits on the label's line, so large text leaves the choices a full row.
+  // Its host has no box: the button takes the free cell beside the label.
+  .dark-mode-select,
+  .density-select {
+    > span {
+      grid-area: 1 / 1;
+    }
+    > mat-button-toggle-group {
+      grid-area: 2 / 1 / auto / -1;
+    }
+  }
+}
