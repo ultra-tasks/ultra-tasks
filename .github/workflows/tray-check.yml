@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        runner: [macos-15]
+        runner: [macos-15-intel]
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 40
     env:
@@ -49,7 +49,7 @@ jobs:
           path: tray-check-out
           if-no-files-found: ignore
   tauri-mac:
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 50
     env:
       HUSKY: '0'
