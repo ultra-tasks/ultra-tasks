@@ -58,6 +58,9 @@ test('opens the overview from the repeat dialog without saving a new repeat', as
   await workViewPage.addTask(title);
   await taskPage.openTaskDetail(taskPage.getTaskByText(title).first());
   const repeatDialog = await openRecurDialog(page);
+  // The dialog focuses its first field shortly after it shows; before that, the
+  // focus would move off the link and Enter would go to that field instead.
+  await expect(repeatDialog.locator(':focus')).toBeVisible();
 
   await repeatDialog.getByRole('link', { name: 'All recurring tasks' }).press('Enter');
 
