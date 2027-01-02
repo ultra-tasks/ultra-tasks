@@ -122,6 +122,8 @@ Keep a backup before trying a development build or upgrading. Ultra Tasks instal
 
 Ultra Tasks is independently maintained by [Adrian Chase](https://github.com/ac9492). Early feedback helps decide what deserves attention next.
 
+If you enjoy using it, please give this repository a star. It helps other people find Ultra Tasks.
+
 [Report a bug](https://github.com/ultra-tasks/ultra-tasks/issues/new/choose), [suggest an improvement](https://github.com/ultra-tasks/ultra-tasks/issues/new?template=feature_request.yml), or share how it fits into your day. Include your platform, app version, and what you were trying to do. Please use sample tasks in screenshots and keep personal data out of reports.
 
 Designers, testers, accessibility reviewers, translators, and developers are welcome. Start with the [contribution guide](CONTRIBUTING.md), [development setup](docs/wiki/2.11-Run-the-Development-Server.md), or [desktop build notes](docs/ultra-tasks-builds.md). For private vulnerability reports, follow the [security policy](SECURITY.md).
