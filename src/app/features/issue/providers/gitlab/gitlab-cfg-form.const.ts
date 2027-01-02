@@ -94,7 +94,7 @@ export const GITLAB_CONFIG_FORM: LimitedFormlyFieldConfig<IssueProviderGitlab>[]
   // },
   {
     type: 'collapsible',
-    props: { label: T.G.ADVANCED_CFG },
+    props: { label: T.F.ISSUE.DIALOG.ADVANCED_CONFIG },
     fieldGroup: [
       {
         key: 'scope',

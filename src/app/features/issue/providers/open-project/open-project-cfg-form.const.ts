@@ -66,7 +66,7 @@ export const OPEN_PROJECT_CONFIG_FORM: LimitedFormlyFieldConfig<IssueProviderOpe
     },
     {
       type: 'collapsible',
-      props: { label: T.G.ADVANCED_CFG },
+      props: { label: T.F.ISSUE.DIALOG.ADVANCED_CONFIG },
       fieldGroup: [
         ...ISSUE_PROVIDER_COMMON_FORM_FIELDS,
         {

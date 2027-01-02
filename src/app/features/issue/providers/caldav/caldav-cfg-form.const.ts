@@ -111,7 +111,7 @@ export const CALDAV_CONFIG_FORM: LimitedFormlyFieldConfig<IssueProviderCaldav>[]
 
   {
     type: 'collapsible',
-    props: { label: T.G.ADVANCED_CFG },
+    props: { label: T.F.ISSUE.DIALOG.ADVANCED_CONFIG },
     fieldGroup: [
       ...ISSUE_PROVIDER_COMMON_FORM_FIELDS,
       {
