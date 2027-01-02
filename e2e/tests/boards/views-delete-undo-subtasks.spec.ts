@@ -20,11 +20,11 @@ const openKanban = async (page: Page): Promise<void> => {
   await expect(panel).not.toHaveClass(/mat-tab-body-animating/);
   const createTag = panel.getByRole('button', { name: 'Create Tag', exact: true });
   const todo = panel.locator('[data-board-selection-scope="TODO"]');
-  await expect(createTag.or(todo)).toBeVisible();
-  if (await createTag.isVisible()) {
-    await createTag.click();
-  }
-  await expect(todo).toBeVisible();
+  // A click can miss the button when the tab only starts sliding after the check above.
+  await expect(async () => {
+    if (await createTag.isVisible()) await createTag.click({ timeout: 2000 });
+    await expect(todo).toBeVisible({ timeout: 2000 });
+  }).toPass({ timeout: 20_000 });
 };
 
 /**
