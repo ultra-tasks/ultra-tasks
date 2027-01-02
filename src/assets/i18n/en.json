@@ -4689,7 +4689,7 @@
   "SYNC_SETUP": {
     "ULTRA_OPTION": "Ultra Tasks account",
     "ULTRA_DESCRIPTION": "Your Ultra Tasks account keeps your tasks end-to-end encrypted and in sync across your devices. Use the official server or connect to your own installation.",
-    "PRIVATE_BETA": "This beta supports private account sync. Team collaboration will follow in your Ultra Tasks account.",
+    "PRIVATE_BETA": "Your account syncs your own tasks. Team collaboration will follow in your Ultra Tasks account.",
     "BASIC_DESCRIPTION": "Basic personal sync only. OneDrive and WebDAV do not provide team collaboration, shared projects, or account management.",
     "ONEDRIVE": "OneDrive — personal sync only",
     "WEBDAV": "WebDAV — personal sync only",
