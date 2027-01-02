@@ -285,7 +285,7 @@
 @media (hover: hover) and (pointer: fine) {
   :host(.is-empty) add-task-inline {
     opacity: 0;
-    transition: opacity var(--transition-standard);
+    transition: opacity var(--transition-duration-m) var(--ani-standard-timing);
   }
 
   :host(.is-empty:hover) add-task-inline,

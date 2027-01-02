@@ -87,6 +87,7 @@ import {
   MatMenuTrigger,
 } from '@angular/material/menu';
 import { LayoutService } from '../../../core-ui/layout/layout.service';
+import { isMotionOff } from '../../../util/prefers-reduced-motion';
 
 @Component({
   selector: 'focus-mode-main',
@@ -550,10 +551,10 @@ export class FocusModeMainComponent {
   }
 
   private _launchThenStart(taskId: string): void {
-    // Honor "reduce motion": skip the rocket flourish and its timed delay,
+    // Honor "reduce motion" and the in-app setting: skip the rocket flourish and its timed delay,
     // starting immediately. Otherwise a motion-sensitive user would just wait
     // out an 800ms delay for an animation they never see.
-    if (this._prefersReducedMotion()) {
+    if (isMotionOff()) {
       this._dispatchStartSession(taskId);
       return;
     }
@@ -580,10 +581,6 @@ export class FocusModeMainComponent {
       return;
     }
     this._dispatchStartSession(launch.taskId);
-  }
-
-  private _prefersReducedMotion(): boolean {
-    return !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
   }
 
   private _dispatchStartSession(expectedTaskId?: string): void {

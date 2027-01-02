@@ -926,7 +926,7 @@ export class ConfigPageComponent implements OnInit {
             )
           : null;
         const destination = field ?? section;
-        destination?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        destination?.scrollIntoView({ behavior: getScrollBehavior(), block: 'center' });
         const focusTarget =
           destination?.querySelector<HTMLElement>(
             ':is(input, select, textarea, button, [role="combobox"], [role="switch"]):not(:disabled)',
@@ -942,7 +942,7 @@ export class ConfigPageComponent implements OnInit {
     setTimeout(() =>
       this._elRef.nativeElement
         .querySelector<HTMLElement>(`.section-${sectionKey}`)
-        ?.scrollIntoView({ behavior: 'smooth', block: 'center' }),
+        ?.scrollIntoView({ behavior: getScrollBehavior(), block: 'center' }),
     );
     this.highlightedSection.set(sectionKey);
     // shortcut: an untracked timer, harmless after destroy (it only resets a signal)
@@ -1022,3 +1022,4 @@ export class ConfigPageComponent implements OnInit {
   }
 }
 import { formatTaskDateLabel } from '../../core/date-time-format/task-date-display';
+import { getScrollBehavior } from '../../util/prefers-reduced-motion';

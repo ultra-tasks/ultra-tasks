@@ -19,7 +19,7 @@
 
 // Folder expand/collapse icon animation
 .folder-icon {
-  transition: transform 0.3s ease-in-out;
+  transition: transform var(--transition-duration-m) var(--ani-standard-timing);
 
   &.expanded {
     transform: rotate(90deg);
@@ -274,7 +274,10 @@
   color: var(--sidenav-text);
   text-decoration: none;
   border-radius: var(--r-md);
+  // Colours only: the active row is bolder, and a label that animates its weight
+  // changes width on every frame.
   transition: var(--transition-standard);
+  transition-property: background-color, color;
   cursor: pointer;
   background: transparent;
   border: none;
@@ -402,7 +405,7 @@
 }
 
 .expand-icon {
-  transition: transform 0.2s ease;
+  transition: transform var(--transition-duration-m) var(--ani-standard-timing);
 }
 
 .expanded .expand-icon {

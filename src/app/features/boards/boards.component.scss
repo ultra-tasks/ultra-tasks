@@ -93,5 +93,5 @@
 }
 
 ::ng-deep .boards-drag-preview.cdk-drag-animating {
-  transition: transform 250ms cubic-bezier(0, 0, 0.2, 1);
+  transition: transform var(--transition-duration-m) var(--ani-standard-timing);
 }

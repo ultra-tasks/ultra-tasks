@@ -17,7 +17,7 @@ import { DialogWorklogExportComponent } from '../worklog/dialog-worklog-export/d
 import { ActivatedRoute, Router } from '@angular/router';
 import { WorklogService } from '../worklog/worklog.service';
 import { getDateRangeForMonth } from '../../util/get-date-range-for-month';
-import { fadeInSlowAnimation } from '../../ui/animations/fade.ani';
+import { fadeInAnimation } from '../../ui/animations/fade.ani';
 import { T } from '../../t.const';
 import { WorkContextService } from '../work-context/work-context.service';
 import { SimpleCounterService } from '../simple-counter/simple-counter.service';
@@ -55,7 +55,7 @@ import { BuiltInPluginLauncherService } from '../../plugins/built-in-plugin-laun
   templateUrl: './history.component.html',
   styleUrls: ['./history.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  animations: [expandFadeAnimation, fadeInSlowAnimation],
+  animations: [expandFadeAnimation, fadeInAnimation],
   imports: [
     FullPageSpinnerComponent,
     MatButton,

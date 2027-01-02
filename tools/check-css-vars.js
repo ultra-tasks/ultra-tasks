@@ -107,6 +107,14 @@ const REFERENCE = /var\(\s*(--[A-Za-z0-9_-]+)/g;
 const STYLE_BINDING = /\[style\.(--[A-Za-z0-9_-]+)/g;
 
 /**
+ * `opacity var(--transition-standard)`: the shorthand tokens start with `all`, so
+ * this names two properties and the browser drops the whole declaration. Six of
+ * these had shipped without anything looking broken; the motion was just missing.
+ */
+const DOUBLE_PROPERTY_TRANSITION =
+  /(?:transition:|,)\s*[a-z-]+\s+var\(--transition-(?:standard|enter|leave)\)/;
+
+/**
  * In `.ts`, only template literals can hold CSS (an inline `styles:` block).
  * Harvesting declarations from the whole file would let any ordinary string
  * containing `--x:` — a help text, a log separator — register as a declaration
@@ -218,12 +226,16 @@ const isRuntimeName = (name) =>
   ALLOWED_PREFIXES.some((prefix) => name.startsWith(prefix));
 
 const offenders = [];
+const deadTransitions = [];
 let anyComponentScoped = false;
 for (const file of sourceFiles) {
   const visible = isGlobalStyleFile(file) ? globalDefs : anyDefs;
   read(file)
     .split('\n')
     .forEach((line, idx) => {
+      if (DOUBLE_PROPERTY_TRANSITION.test(line)) {
+        deadTransitions.push(`${toPosix(path.relative(REPO_ROOT, file))}:${idx + 1}`);
+      }
       for (const match of line.matchAll(REFERENCE)) {
         const name = match[1];
         if (visible.has(name) || isRuntimeName(name)) continue;
@@ -238,6 +250,16 @@ for (const file of sourceFiles) {
         });
       }
     });
+}
+
+if (deadTransitions.length) {
+  console.error(
+    `\n❌ ${deadTransitions.length} transition(s) the browser ignores:\n\n  ` +
+      deadTransitions.join('\n  ') +
+      '\n\n--transition-standard, -enter and -leave already contain `all`. Name the' +
+      '\nproperty with a duration and a timing token instead.\n',
+  );
+  process.exitCode = 1;
 }
 
 if (offenders.length) {
@@ -273,4 +295,5 @@ if (offenders.length) {
   process.exit(1);
 }
 
-console.log(`✅ No unresolvable CSS custom properties (${sourceFiles.length} files)`);
+if (!deadTransitions.length)
+  console.log(`✅ No unresolvable CSS custom properties (${sourceFiles.length} files)`);

@@ -14,6 +14,7 @@ import { MatIcon } from '@angular/material/icon';
 import { PanDirective, PanEvent } from '../swipe-gesture/pan.directive';
 import { isTouchActive } from '../../util/input-intent';
 import { performHapticFeedback } from '../../util/haptic-feedback';
+import { isMotionOff } from '../../util/prefers-reduced-motion';
 
 /** Scale factor so the swipe block reaches full width at 50% pan distance */
 const PAN_SCALE_FACTOR = 2;
@@ -262,7 +263,7 @@ export class SwipeBlockComponent implements OnDestroy {
     this._currentPanTimeout = window.setTimeout(() => {
       this.swipeLeft.emit();
       this._resetAfterPan(this._snapBackHideDelayMs);
-    }, 100);
+    }, this._motionMs(100));
   }
 
   private _completeRightSwipe(): void {
@@ -304,7 +305,7 @@ export class SwipeBlockComponent implements OnDestroy {
       // When marking done, keep the gesture strikethrough visible until the
       // CSS isDone styling takes over (setDone dispatches ~200ms after emit).
       this._resetAfterPan(isMarkingDone ? 500 : this._snapBackHideDelayMs, isMarkingDone);
-    }, 200);
+    }, this._motionMs(200));
   }
 
   private _abortSwipe(): void {
@@ -357,6 +358,11 @@ export class SwipeBlockComponent implements OnDestroy {
   }
 
   // --- Helpers ---
+
+  /** How long a swipe waits for its animation: not at all when there is none. */
+  private _motionMs(ms: number): number {
+    return isMotionOff() ? 0 : ms;
+  }
 
   private _calcScale(deltaX: number): number {
     const raw = (Math.abs(deltaX) / (this._cachedWidth || 1)) * PAN_SCALE_FACTOR;

@@ -29,6 +29,7 @@ import { LayoutService } from 'src/app/core-ui/layout/layout.service';
 import { IS_MOBILE } from 'src/app/util/is-mobile';
 import { ActivatedRoute } from '@angular/router';
 import { distinctUntilChanged, map } from 'rxjs/operators';
+import { getScrollBehavior } from '../../../util/prefers-reduced-motion';
 
 @Component({
   selector: 'notes',
@@ -147,7 +148,7 @@ export class NotesComponent implements OnInit {
       }
       const el = document.getElementById(id);
       if (el) {
-        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        el.scrollIntoView({ behavior: getScrollBehavior(), block: 'center' });
         el.classList.add('highlight-searched-item');
         setTimeout(() => {
           el.classList.remove('highlight-searched-item');

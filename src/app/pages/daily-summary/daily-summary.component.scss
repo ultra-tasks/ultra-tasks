@@ -8,6 +8,15 @@ $summary-point-inner-margin: var(--s);
 :host {
   scrollbar-gutter: stable;
 
+  // Headline first, then the day's content, so the page reads top to bottom.
+  .daily-summary-summary,
+  .simple-counter-summary,
+  .day-end-note,
+  mat-tab-group {
+    animation: summary-content-in var(--transition-duration-l) var(--ani-standard-timing)
+      var(--transition-duration-s) backwards;
+  }
+
   evaluation-sheet {
     display: block;
   }
@@ -280,5 +289,11 @@ $summary-point-inner-margin: var(--s);
   // With the keyboard up (the plan tab's composer) it would sit on the field.
   :host-context(body.isKeyboardVisible) .daily-summary-actions {
     position: static;
+  }
+}
+
+@keyframes summary-content-in {
+  from {
+    opacity: 0;
   }
 }

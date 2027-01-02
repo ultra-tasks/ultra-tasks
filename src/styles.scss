@@ -44,7 +44,7 @@ body.isTouchPrimary {
   --transition-duration-m: 175ms;
   --transition-standard: all var(--transition-duration-m) var(--ani-standard-timing);
   --transition-enter: all var(--transition-duration-m) var(--ani-enter-timing);
-  --transition-leave: all var(--transition-duration-m) var(--ani-leave-timing);
+  --transition-leave: all var(--transition-duration-leave) var(--ani-leave-timing);
 }
 
 body.isDisableAnimations {
@@ -53,6 +53,19 @@ body.isDisableAnimations {
   *:before {
     transition: none !important;
     animation: none !important;
+    scroll-behavior: auto !important;
+  }
+
+  // An indeterminate bar rests outside its track, so without its animation it is
+  // an empty bar, which reads as "nothing has happened yet". Show it filled and
+  // faint instead. Material has a still state of its own for the spinner.
+  .mdc-linear-progress--indeterminate .mdc-linear-progress__primary-bar {
+    left: 0;
+    opacity: 0.5;
+
+    .mdc-linear-progress__bar-inner {
+      transform: none;
+    }
   }
 }
 

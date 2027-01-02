@@ -1,7 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 import { select, Store } from '@ngrx/store';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { combineLatest, from, interval, Observable, of, timer } from 'rxjs';
+import { combineLatest, from, Observable, of, timer } from 'rxjs';
 import {
   WorkContext,
   WorkContextAdvancedCfg,
@@ -14,7 +14,6 @@ import { setActiveWorkContext } from './store/work-context.actions';
 import { NavigationEnd, NavigationStart, Router } from '@angular/router';
 import {
   concatMap,
-  delayWhen,
   distinctUntilChanged,
   filter,
   catchError,
@@ -303,9 +302,6 @@ export class WorkContextService {
   isContextChanging$: Observable<boolean> = this.onWorkContextChange$.pipe(
     switchMap(() => timer(50).pipe(mapTo(false), startWith(true))),
     startWith(false),
-  );
-  isContextChangingWithDelay$: Observable<boolean> = this.isContextChanging$.pipe(
-    delayWhen((val) => (val ? of(undefined) : interval(60))),
   );
 
   // NOTES LEVEL

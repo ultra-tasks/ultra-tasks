@@ -421,7 +421,7 @@
   width: 4px;
   cursor: col-resize;
   z-index: 1003; // Above the nav-sidenav
-  transition: background-color 0.2s ease;
+  transition: background-color var(--transition-duration-s) var(--ani-standard-timing);
 
   &.position-left {
     right: -2px;

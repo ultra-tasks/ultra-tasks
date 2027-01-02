@@ -261,3 +261,14 @@ test('skips spec files', () => {
   });
   assert.equal(ok, true, output);
 });
+
+test('flags a transition that names a property before a shorthand with `all`', () => {
+  const { ok, output } = runOn({
+    [TOKENS]: 'body { --transition-standard: all 190ms ease; }',
+    'app/a.component.scss': '.a {\n  transition: opacity var(--transition-standard);\n}',
+    'app/b.component.scss': '.b {\n  transition: var(--transition-standard);\n}',
+  });
+  assert.equal(ok, false, output);
+  assert.match(output, /a\.component\.scss:2/);
+  assert.doesNotMatch(output, /b\.component\.scss/);
+});

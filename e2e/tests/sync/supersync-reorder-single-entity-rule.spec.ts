@@ -316,8 +316,7 @@ const editNote = async (page: Page, id: string, edit: EditName): Promise<void> =
 const openProjectWorkView = async (page: Page): Promise<void> => {
   await page.goto(`/#/project/${PROJECT}/tasks`);
   await waitForAppReady(page, { ensureRoute: false });
-  // The route's warpRoute animation keeps the leaving work view (e.g. Today) in
-  // the DOM next to the entering one until it finishes; wait for it to go.
+  // Wait until only the entered work view is left in the DOM.
   await expect(page.locator('.sections-wrapper')).toHaveCount(1);
   await expect(page.locator('.sections-wrapper')).toBeVisible();
 };

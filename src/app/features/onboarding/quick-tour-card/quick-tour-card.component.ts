@@ -17,6 +17,7 @@ import { NAV_SECTION_ICON } from '../../../core-ui/magic-side-nav/nav-section-ic
 import { isTouchActive } from '../../../util/input-intent';
 import { GlobalConfigService } from '../../config/global-config.service';
 import { QuickTourService } from '../quick-tour.service';
+import { isMotionOff } from '../../../util/prefers-reduced-motion';
 
 /** The chip grows into the card, then the content fades in. */
 const GROW_MS = 400;
@@ -87,9 +88,10 @@ export class QuickTourCardComponent {
       return;
     }
     const from = this.fromRect();
-    const isReducedMotion =
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-    if (!from || isReducedMotion) {
+    if (isMotionOff()) {
+      return;
+    }
+    if (!from) {
       card.animate([{ opacity: 0 }, { opacity: 1 }], { duration: FADE_MS });
       return;
     }

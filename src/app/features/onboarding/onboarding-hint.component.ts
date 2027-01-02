@@ -30,6 +30,7 @@ import { isTouchActive } from '../../util/input-intent';
 import { GlobalConfigService } from '../config/global-config.service';
 import { LayoutService } from '../../core-ui/layout/layout.service';
 import { T } from '../../t.const';
+import { isMotionOff } from '../../util/prefers-reduced-motion';
 
 /** Max retries when target element is not yet in the DOM */
 const MAX_POSITION_RETRIES = 10;
@@ -68,9 +69,6 @@ export const isVisible = (el: HTMLElement): boolean => {
       el.checkVisibility({ opacityProperty: true, visibilityProperty: true }))
   );
 };
-
-const prefersReducedMotion = (): boolean =>
-  window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
 const stripTags = (html: string): string =>
   new DOMParser().parseFromString(html, 'text/html').body.textContent ?? '';
@@ -253,7 +251,7 @@ export class OnboardingHintComponent {
 
   /** The chip stays and slides to the next target instead of popping up anew. */
   private _startStep(step: HintStep): void {
-    const isSlide = this.hintPosition() !== null && !prefersReducedMotion();
+    const isSlide = this.hintPosition() !== null && !isMotionOff();
     if (isSlide) {
       this._clearSlideTimeout();
       this.isSliding.set(true);

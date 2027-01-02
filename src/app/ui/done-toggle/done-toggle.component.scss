@@ -7,24 +7,6 @@ $check-len: 18;
 // the cross is two subpaths, so both draw over the full animation
 $cross-len: 15;
 
-@keyframes draw-check {
-  from {
-    stroke-dashoffset: $check-len;
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-
-@keyframes draw-cross {
-  from {
-    stroke-dashoffset: $cross-len;
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-
 @keyframes pop-in {
   from {
     opacity: 0;
@@ -82,7 +64,11 @@ $cross-len: 15;
     stroke-dasharray: $check-len;
     stroke-dashoffset: $check-len;
     opacity: 0.3;
-    transition: opacity var(--transition-duration-m) var(--ani-standard-timing);
+    // A transition, not a keyframe animation: the check is drawn when a task is
+    // ticked, and a done task that is merely shown again just has its check.
+    transition:
+      stroke-dashoffset var(--transition-duration-s) ease-out,
+      opacity var(--transition-duration-m) var(--ani-standard-timing);
   }
 
   // The cross shares the checkmark's stroke, opacity and hover rules. Only the
@@ -104,17 +90,9 @@ $cross-len: 15;
       opacity: 0.5;
     }
 
-    // The drawn end state is static, so the check also shows when animations
-    // are disabled (`body.isDisableAnimations`); the keyframes start from the
-    // hidden offset when they run.
     .done-check {
       stroke-dashoffset: 0;
       opacity: 0.5;
-      animation: draw-check var(--transition-duration-s) ease-out forwards;
-    }
-
-    .done-check--cross {
-      animation-name: draw-cross;
     }
   }
 

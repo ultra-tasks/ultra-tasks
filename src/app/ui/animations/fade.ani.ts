@@ -3,7 +3,6 @@ import {
   ANI_ENTER_TIMING,
   ANI_ENTER_TIMING_,
   ANI_LEAVE_TIMING,
-  ANI_VERY_LONG_TIMING,
   TRANSITION_DURATION_ENTER,
   TRANSITION_DURATION_LEAVE,
 } from './animation.const';
@@ -74,15 +73,6 @@ export const fadeInAnimation = [
     transition(':enter', [
       style({ opacity: 0 }),
       animate(ANI_ENTER_TIMING, style({ opacity: '*' })),
-    ]), // void => *
-  ]),
-];
-
-export const fadeInSlowAnimation = [
-  trigger('fadeInSlow', [
-    transition(':enter', [
-      style({ opacity: 0 }),
-      animate(ANI_VERY_LONG_TIMING, style({ opacity: '*' })),
     ]), // void => *
   ]),
 ];

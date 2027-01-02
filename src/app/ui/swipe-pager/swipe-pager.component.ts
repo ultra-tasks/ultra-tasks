@@ -29,7 +29,7 @@ import {
   VELOCITY_WINDOW_MS,
 } from './swipe-pager-gesture';
 import { isTouchActive } from '../../util/input-intent';
-import { BodyClass } from '../../app.constants';
+import { isMotionOff } from '../../util/prefers-reduced-motion';
 
 export interface SwipePagerPageContext<T> {
   $implicit: T;
@@ -349,7 +349,7 @@ export class SwipePagerComponent<T> {
       direction === 1 ? this.next() : direction === -1 ? this.prev() : null;
     const width = this._host.clientWidth;
     const target = -direction * width;
-    const duration = this._isMotionReduced()
+    const duration = isMotionOff()
       ? 0
       : getSettleDurationMs(target - this._offsetX, velocityX);
     const finish = (): void => {
@@ -451,13 +451,6 @@ export class SwipePagerComponent<T> {
 
   private _currentPageEl(): HTMLElement | null {
     return this._track().nativeElement.querySelector(':scope > .page:not([inert])');
-  }
-
-  private _isMotionReduced(): boolean {
-    return (
-      !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ||
-      document.body.classList.contains(BodyClass.isDisableAnimations)
-    );
   }
 
   private _addSample(x: number, t: number): void {
