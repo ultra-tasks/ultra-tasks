@@ -4689,7 +4689,7 @@
   "SYNC_SETUP": {
     "ULTRA_OPTION": "Ultra Tasks-account",
     "ULTRA_DESCRIPTION": "Je Ultra Tasks-account houdt je taken end-to-end versleuteld en gesynchroniseerd op al je apparaten. Gebruik de officiële server of verbind met je eigen installatie.",
-    "PRIVATE_BETA": "Deze bèta ondersteunt privésynchronisatie van je account. Samenwerken in teams volgt later in je Ultra Tasks-account.",
+    "PRIVATE_BETA": "Je account synchroniseert je eigen taken. Samenwerken in teams volgt later in je Ultra Tasks-account.",
     "BASIC_DESCRIPTION": "Alleen eenvoudige persoonlijke synchronisatie. OneDrive en WebDAV bieden geen teamsamenwerking, gedeelde projecten of accountbeheer.",
     "ONEDRIVE": "OneDrive — alleen persoonlijke synchronisatie",
     "WEBDAV": "WebDAV — alleen persoonlijke synchronisatie",

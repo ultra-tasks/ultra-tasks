@@ -4690,7 +4690,7 @@
   "SYNC_SETUP": {
     "ULTRA_OPTION": "Cont Ultra Tasks",
     "ULTRA_DESCRIPTION": "Contul tău Ultra Tasks îți păstrează sarcinile criptate capăt-la-capăt și sincronizate pe toate dispozitivele. Folosește serverul oficial sau conectează-te la propria instalare.",
-    "PRIVATE_BETA": "Această versiune beta permite sincronizarea privată a contului. Colaborarea în echipă va urma în contul tău Ultra Tasks.",
+    "PRIVATE_BETA": "Contul tău îți sincronizează propriile sarcini. Colaborarea în echipă va urma în contul tău Ultra Tasks.",
     "BASIC_DESCRIPTION": "Doar sincronizare personală simplă. OneDrive și WebDAV nu oferă colaborare în echipă, proiecte partajate sau gestionarea contului.",
     "ONEDRIVE": "OneDrive — doar sincronizare personală",
     "WEBDAV": "WebDAV — doar sincronizare personală",

@@ -4689,7 +4689,7 @@
   "SYNC_SETUP": {
     "ULTRA_OPTION": "Akun Ultra Tasks",
     "ULTRA_DESCRIPTION": "Akun Ultra Tasks menjaga tugas Anda terenkripsi ujung ke ujung dan tersinkron di semua perangkat Anda. Gunakan server resmi atau hubungkan ke instalasi Anda sendiri.",
-    "PRIVATE_BETA": "Versi beta ini mendukung sinkronisasi akun pribadi. Kolaborasi tim akan menyusul di akun Ultra Tasks Anda.",
+    "PRIVATE_BETA": "Akun Anda menyinkronkan tugas Anda sendiri. Kolaborasi tim akan menyusul di akun Ultra Tasks Anda.",
     "BASIC_DESCRIPTION": "Hanya sinkronisasi pribadi sederhana. OneDrive dan WebDAV tidak menyediakan kolaborasi tim, proyek bersama, atau pengelolaan akun.",
     "ONEDRIVE": "OneDrive — hanya sinkronisasi pribadi",
     "WEBDAV": "WebDAV — hanya sinkronisasi pribadi",

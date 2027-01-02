@@ -4689,7 +4689,7 @@
   "SYNC_SETUP": {
     "ULTRA_OPTION": "Ultra Tasks 账户",
     "ULTRA_DESCRIPTION": "您的 Ultra Tasks 账户可让任务保持端到端加密，并在各设备间同步。您可以使用官方服务器，或连接到自己部署的服务器。",
-    "PRIVATE_BETA": "此测试版支持私人账户同步。团队协作功能之后将在您的 Ultra Tasks 账户中推出。",
+    "PRIVATE_BETA": "您的账户会同步您自己的任务。团队协作功能之后将在您的 Ultra Tasks 账户中推出。",
     "BASIC_DESCRIPTION": "仅提供基本的个人同步。OneDrive 和 WebDAV 不提供团队协作、共享项目或账户管理。",
     "ONEDRIVE": "OneDrive——仅限个人同步",
     "WEBDAV": "WebDAV——仅限个人同步",

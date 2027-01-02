@@ -4689,7 +4689,7 @@
   "SYNC_SETUP": {
     "ULTRA_OPTION": "Ultra Tasks hesabı",
     "ULTRA_DESCRIPTION": "Ultra Tasks hesabınız, görevlerinizi uçtan uca şifreli ve cihazlarınız arasında senkronize tutar. Resmî sunucuyu kullanın veya kendi kurulumunuza bağlanın.",
-    "PRIVATE_BETA": "Bu beta, özel hesap senkronizasyonunu destekler. Ekip iş birliği daha sonra Ultra Tasks hesabınıza eklenecek.",
+    "PRIVATE_BETA": "Hesabınız kendi görevlerinizi senkronize eder. Ekip iş birliği daha sonra Ultra Tasks hesabınıza eklenecek.",
     "BASIC_DESCRIPTION": "Yalnızca temel kişisel senkronizasyon. OneDrive ve WebDAV ekip iş birliği, paylaşılan projeler veya hesap yönetimi sağlamaz.",
     "ONEDRIVE": "OneDrive — yalnızca kişisel senkronizasyon",
     "WEBDAV": "WebDAV — yalnızca kişisel senkronizasyon",

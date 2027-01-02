@@ -4689,7 +4689,7 @@
   "SYNC_SETUP": {
     "ULTRA_OPTION": "Tài khoản Ultra Tasks",
     "ULTRA_DESCRIPTION": "Tài khoản Ultra Tasks giữ công việc của bạn được mã hóa đầu cuối và đồng bộ trên các thiết bị. Dùng máy chủ chính thức hoặc kết nối với bản cài đặt của riêng bạn.",
-    "PRIVATE_BETA": "Bản beta này hỗ trợ đồng bộ tài khoản cá nhân. Cộng tác nhóm sẽ được bổ sung sau vào tài khoản Ultra Tasks của bạn.",
+    "PRIVATE_BETA": "Tài khoản của bạn đồng bộ các công việc của riêng bạn. Cộng tác nhóm sẽ được bổ sung sau vào tài khoản Ultra Tasks của bạn.",
     "BASIC_DESCRIPTION": "Chỉ đồng bộ cá nhân cơ bản. OneDrive và WebDAV không cung cấp cộng tác nhóm, dự án chung hay quản lý tài khoản.",
     "ONEDRIVE": "OneDrive — chỉ đồng bộ cá nhân",
     "WEBDAV": "WebDAV — chỉ đồng bộ cá nhân",

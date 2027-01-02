@@ -4689,7 +4689,7 @@
   "SYNC_SETUP": {
     "ULTRA_OPTION": "Ultra Tasks -tili",
     "ULTRA_DESCRIPTION": "Ultra Tasks -tili pitää tehtäväsi päästä päähän -salattuina ja synkronoituina kaikilla laitteillasi. Käytä virallista palvelinta tai yhdistä omaan asennukseesi.",
-    "PRIVATE_BETA": "Tämä beetaversio tukee yksityistä tilin synkronointia. Tiimityö tulee myöhemmin Ultra Tasks -tilillesi.",
+    "PRIVATE_BETA": "Tilisi synkronoi omat tehtäväsi. Tiimityö tulee myöhemmin Ultra Tasks -tilillesi.",
     "BASIC_DESCRIPTION": "Vain yksinkertainen henkilökohtainen synkronointi. OneDrive ja WebDAV eivät tarjoa tiimityötä, jaettuja projekteja tai tilinhallintaa.",
     "ONEDRIVE": "OneDrive — vain henkilökohtainen synkronointi",
     "WEBDAV": "WebDAV — vain henkilökohtainen synkronointi",

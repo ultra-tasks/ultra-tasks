@@ -4689,7 +4689,7 @@
   "SYNC_SETUP": {
     "ULTRA_OPTION": "Ultra Tasksアカウント",
     "ULTRA_DESCRIPTION": "Ultra Tasksアカウントは、タスクをエンドツーエンドで暗号化し、デバイス間で同期します。公式サーバーを使うことも、自分で構築した環境に接続することもできます。",
-    "PRIVATE_BETA": "このベータ版は個人アカウントの同期に対応しています。チームでの共同作業は、今後Ultra Tasksアカウントに追加されます。",
+    "PRIVATE_BETA": "アカウントでは自分のタスクが同期されます。チームでの共同作業は、今後Ultra Tasksアカウントに追加されます。",
     "BASIC_DESCRIPTION": "個人用の基本的な同期のみです。OneDriveとWebDAVでは、チームでの共同作業、共有プロジェクト、アカウント管理は利用できません。",
     "ONEDRIVE": "OneDrive — 個人用の同期のみ",
     "WEBDAV": "WebDAV — 個人用の同期のみ",

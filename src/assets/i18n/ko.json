@@ -4689,7 +4689,7 @@
   "SYNC_SETUP": {
     "ULTRA_OPTION": "Ultra Tasks 계정",
     "ULTRA_DESCRIPTION": "Ultra Tasks 계정은 작업을 종단 간 암호화하고 모든 기기에서 동기화합니다. 공식 서버를 사용하거나 직접 설치한 서버에 연결하세요.",
-    "PRIVATE_BETA": "이 베타는 개인 계정 동기화를 지원합니다. 팀 협업은 추후 Ultra Tasks 계정에 추가될 예정입니다.",
+    "PRIVATE_BETA": "계정은 내 작업을 동기화합니다. 팀 협업은 추후 Ultra Tasks 계정에 추가될 예정입니다.",
     "BASIC_DESCRIPTION": "기본적인 개인 동기화만 가능합니다. OneDrive와 WebDAV는 팀 협업, 공유 프로젝트, 계정 관리를 제공하지 않습니다.",
     "ONEDRIVE": "OneDrive — 개인 동기화 전용",
     "WEBDAV": "WebDAV — 개인 동기화 전용",

@@ -4689,7 +4689,7 @@
   "SYNC_SETUP": {
     "ULTRA_OPTION": "Račun Ultra Tasks",
     "ULTRA_DESCRIPTION": "Tvoj račun Ultra Tasks čuva tvoje zadatke uz end-to-end šifriranje i sinkronizira ih na svim uređajima. Koristi službeni server ili se poveži s vlastitom instalacijom.",
-    "PRIVATE_BETA": "Ova beta podržava privatnu sinkronizaciju računa. Timska suradnja stići će u tvoj račun Ultra Tasks.",
+    "PRIVATE_BETA": "Tvoj račun sinkronizira tvoje vlastite zadatke. Timska suradnja stići će u tvoj račun Ultra Tasks.",
     "BASIC_DESCRIPTION": "Samo osnovna osobna sinkronizacija. OneDrive i WebDAV ne omogućuju timsku suradnju, dijeljene projekte ni upravljanje računom.",
     "ONEDRIVE": "OneDrive — samo osobna sinkronizacija",
     "WEBDAV": "WebDAV — samo osobna sinkronizacija",

@@ -4690,7 +4690,7 @@
   "SYNC_SETUP": {
     "ULTRA_OPTION": "Účet Ultra Tasks",
     "ULTRA_DESCRIPTION": "Váš účet Ultra Tasks udržiava úlohy chránené koncovým šifrovaním a synchronizované na všetkých zariadeniach. Použite oficiálny server alebo sa pripojte k vlastnej inštalácii.",
-    "PRIVATE_BETA": "Táto beta podporuje súkromnú synchronizáciu účtu. Tímová spolupráca vo vašom účte Ultra Tasks pribudne neskôr.",
+    "PRIVATE_BETA": "Váš účet synchronizuje vaše vlastné úlohy. Tímová spolupráca vo vašom účte Ultra Tasks pribudne neskôr.",
     "BASIC_DESCRIPTION": "Iba základná osobná synchronizácia. OneDrive a WebDAV neponúkajú tímovú spoluprácu, zdieľané projekty ani správu účtu.",
     "ONEDRIVE": "OneDrive — iba osobná synchronizácia",
     "WEBDAV": "WebDAV — iba osobná synchronizácia",
