@@ -26,7 +26,8 @@ test.describe('@ultra first sync after restoring a backup', () => {
   test('keeps syncing without an edit, also after a reload, and reaches a second device', async ({
     browser,
   }) => {
-    const account = firstAccount(5);
+    // Every test needs an account of its own; 5 and up belong to first-sync-discovery-failure.
+    const account = firstAccount(12);
     const restored = await newDevice(browser, 'Restored');
     const second = await newDevice(browser, 'Second');
     try {
