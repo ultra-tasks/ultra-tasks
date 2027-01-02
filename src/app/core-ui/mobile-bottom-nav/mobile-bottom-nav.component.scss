@@ -111,14 +111,15 @@
   }
 }
 
-// Under the floating pill, where the gesture / navigation bar sits, the page would show
-// through: the end of the list peeked out behind the bar. A solid strip of exactly the
-// bar's height (nothing where there is no inset).
+// Under the floating pill, where the home indicator or navigation bar sits, the list
+// fades out instead of peeking out behind the bar. It fades to the content sheet's own
+// tint, so an empty strip looks like the rest of the page and never like a band.
+// Exactly the bar's height (nothing where there is no inset).
 .inset-scrim {
   position: fixed;
   inset: auto 0 0;
   height: var(--safe-area-bottom);
-  background: var(--bg);
+  background: linear-gradient(to bottom, transparent, var(--glass-canvas-bg));
   z-index: calc(var(--z-mobile-bottom-nav) - 1);
   pointer-events: none;
 }

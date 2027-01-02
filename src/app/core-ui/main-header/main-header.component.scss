@@ -25,7 +25,10 @@
   // negated where it is applied: an unregistered custom property substitutes
   // `var()` at computed-value time but does NOT evaluate `calc()`, so a
   // `calc(-1 * ...)` here reads back as an unparseable string.
-  --header-title-actions-inset: var(--s);
+  //
+  // None below 600px: the title's button sits with the actions at the row's end
+  // there, not against the name (see `.page-title` in page-title).
+  --header-title-actions-inset: 0px;
   // How wide the "there is more that way" fade is. Wider than it looks like it
   // needs to be, and that is the point: an icon button is 40px around a 20px
   // glyph, so the transparent gutter between two glyphs is ~24px. A band that
@@ -75,6 +78,7 @@
   @include mq(xs) {
     --header-action-group-gap: var(--s2);
     --header-title-padding-inline-end: var(--s);
+    --header-title-actions-inset: var(--s);
     --header-title-actions-gutter: var(--s2);
     --header-title-text-min: 6ch;
   }

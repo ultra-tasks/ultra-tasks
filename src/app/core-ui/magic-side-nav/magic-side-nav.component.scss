@@ -341,15 +341,15 @@
 }
 
 // Phone drawer: Help and Settings as one row that sticks to the bottom edge (and sits
-// on it when the list is short), carrying the gesture bar inset itself.
+// on it when the list is short), carrying the gesture bar inset itself. Help starts at
+// the left edge, Settings ends at the right one.
 .drawer-footer {
   position: sticky;
   bottom: 0;
   z-index: 2;
   flex: none;
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
+  display: flex;
+  justify-content: space-between;
   gap: var(--s-half);
   margin: auto 0 0;
   padding: var(--s) var(--s) calc(var(--s) + var(--safe-area-bottom));
