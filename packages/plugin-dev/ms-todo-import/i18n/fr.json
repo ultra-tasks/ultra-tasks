@@ -1,0 +1,71 @@
+{
+  "TITLE": {
+    "IMPORT": "Importer depuis Microsoft To Do",
+    "PREVIEW": "Aperçu de l'importation",
+    "IMPORTING": "Importation…",
+    "FINISHED": "Importation terminée",
+    "INCOMPLETE": "Importation incomplète"
+  },
+  "SIGN_IN": {
+    "INTRO": "Importe vos listes, tâches, étapes, notes, dates d'échéance, rappels et répétitions Microsoft To Do ouverts dans Ultra Tasks. L'importation ne fait qu'ajouter des données — rien n'est modifié ni supprimé dans Ultra Tasks.",
+    "HELP": "Vous vous connectez avec Microsoft dans une fenêtre de navigateur. L'importation demande seulement à lire vos tâches ; l'accès sert à cette importation, puis est oublié.",
+    "LOADING": "Chargement de vos données Microsoft To Do…",
+    "NO_LISTS": "Aucune liste trouvée pour ce compte Microsoft.",
+    "NOT_CONFIGURED": "La connexion Microsoft n'est pas configurée dans cette version.",
+    "LEGAL": "Microsoft conserve votre autorisation jusqu'à ce que vous la révoquiez dans votre compte Microsoft. Non affilié à Microsoft ni approuvé par Microsoft ; Microsoft n'offre aucune garantie et décline toute responsabilité pour cette importation.",
+    "PRIVACY_LINK": "Détails sur la confidentialité"
+  },
+  "ERROR": {
+    "LOAD_FAILED": "Impossible de charger les données de Microsoft To Do : {{error}} — reconnectez-vous et vérifiez votre connexion.",
+    "IMPORT_FAILED": "Échec de l'importation : {{error}}",
+    "IMPORT_STOPPED": "Importation arrêtée à « {{project}} » : {{error}}. Ce projet n'a été créé qu'en partie — supprimez « {{project}} » avant de recommencer, puis sélectionnez-le à nouveau avec les listes restantes."
+  },
+  "BUTTON": {
+    "SIGN_IN": "Se connecter avec Microsoft",
+    "IMPORT": "Importer",
+    "BACK": "Retour"
+  },
+  "PREVIEW": {
+    "INTRO": "De nouveaux projets sont ajoutés et vos tâches existantes sont conservées. Importer à nouveau la même liste crée des doublons.",
+    "CHOOSE_PROJECTS": "Listes à importer",
+    "LISTS": "Listes : {{count}}",
+    "TASKS": "Tâches : {{count}}",
+    "STEPS": "Étapes : {{count}}",
+    "ALREADY_EXISTS": "Un projet portant ce nom existe déjà. Il provient peut-être d'une importation précédente.",
+    "TAG_IMPORTANT": "Ajouter une balise aux tâches importantes",
+    "TAG_IMPORTANT_HELP": "Les tâches marquées d'une étoile reçoivent la balise « important ».",
+    "SELECT_PROJECT": "Sélectionnez au moins une liste à importer."
+  },
+  "LOSS": {
+    "HEADING": "Non repris",
+    "RECURRING": "Répétitions qu'Ultra Tasks ne peut pas exprimer (la règle est indiquée dans les notes de la tâche) : {{count}}.",
+    "REMINDERS": "Rappels non importés (passés, fuseau horaire non pris en charge, tâche répétée ou jour différent de la date d'échéance) : {{count}}.",
+    "ATTACHMENTS": "Tâches avec fichiers joints, importées sans les fichiers : {{count}}.",
+    "TRUNCATED_FIELDS": "Valeurs inhabituellement longues raccourcies selon les limites d'importation : {{count}}.",
+    "ALWAYS": "Tâches terminées, Ma journée, et e-mails ou fichiers liés."
+  },
+  "IMPORT": {
+    "STARTING": "Démarrage…",
+    "PHASE_PROJECT": "création du projet",
+    "PHASE_TASKS": "création des tâches",
+    "PHASE_DETAILS": "application des dates, rappels, balises et répétitions {{current}}/{{total}}",
+    "PROGRESS": "Liste {{current}} sur {{total}} : {{title}} — {{detail}}"
+  },
+  "SUMMARY": {
+    "PROJECTS": "Projets importés",
+    "TASKS": "{{landed}} tâches sur {{planned}}",
+    "STEPS": "{{landed}} étapes sur {{planned}}",
+    "SHORTFALL": "Certains éléments ne sont pas arrivés. Vérifiez ce projet.",
+    "UNVERIFIED": "Impossible de vérifier les nombres importés — les chiffres ci-dessus peuvent indiquer 0 même pour des tâches bien arrivées.",
+    "REPEATS_FAILED": "Tâches récurrentes dont la répétition n'a pas pu être définie (la règle est indiquée dans les notes de la tâche) : {{count}}.",
+    "CREATED_TAGS": "Balises créées : {{tags}}",
+    "SNACK_FINISHED": "Importation Microsoft To Do terminée",
+    "OPEN_PROJECT": "Ouvrir « {{title}} »",
+    "UNDO": "Rien de ce qui existait déjà n'a changé. Pour annuler l'importation, supprimez les projets qu'elle a créés."
+  },
+  "PARSE": {
+    "UNTITLED_LIST": "Liste sans titre",
+    "UNTITLED_TASK": "Tâche sans titre",
+    "REPEATS": "Répétition : {{rule}}"
+  }
+}

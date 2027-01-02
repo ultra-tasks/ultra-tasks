@@ -3,11 +3,12 @@
     "BASE_URL": "Nextcloud ベースURL",
     "USERNAME": "Nextcloudユーザー名",
     "PASSWORD": "Nextcloudアプリパスワード",
-    "BOARD": "Board",
-    "IMPORT_STACKS": "Import from stacks (leave empty for all)",
-    "DONE_STACK": "Done stack (cards are moved here on completion)",
-    "STACKS_DESC": "Select a board first, then use the load button to list its stacks.",
-    "NONE": "None",
+    "HOW_TO_GET_TOKEN": "アプリパスワードの作成方法（設定 → セキュリティ）",
+    "BOARD": "ボード",
+    "IMPORT_STACKS": "インポート元のスタック（空欄ですべて）",
+    "DONE_STACK": "完了スタック（完了したカードの移動先）",
+    "STACKS_DESC": "先にボードを選択してから、読み込みボタンでスタックを一覧表示してください。",
+    "NONE": "なし",
     "FILTER_BY_ASSIGNEE": "自分に割り当てられたカードのみインポート",
     "TITLE_TEMPLATE": "タスクタイトルテンプレート",
     "TITLE_TEMPLATE_DESC": "変数: {CARD_TITLE}, {BOARD}, {COLUMN}, {ID}, {LABELS}。例: [{BOARD}: {COLUMN}] {CARD_TITLE}。空にするとカードタイトルのみ使用。"
@@ -21,8 +22,8 @@
     "LABELS": "ラベル"
   },
   "ERRORS": {
-    "NO_BOARD": "Nextcloud Deck: No board selected",
-    "CARD_NOT_FOUND": "Nextcloud Deck: Card not found on the selected board"
+    "NO_BOARD": "Nextcloud Deck: ボードが選択されていません",
+    "CARD_NOT_FOUND": "Nextcloud Deck: 選択したボードにカードが見つかりません"
   },
   "FORM_HELP": "Nextcloud Deck統合を設定して、カードをタスクとしてインポートします。認証にはアプリパスワードを使用してください。"
 }

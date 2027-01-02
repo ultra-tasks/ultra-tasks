@@ -3,11 +3,12 @@
     "BASE_URL": "Nextcloud base-URL",
     "USERNAME": "Ditt Nextcloud-brukernavn",
     "PASSWORD": "Ditt Nextcloud-apppassord",
-    "BOARD": "Board",
-    "IMPORT_STACKS": "Import from stacks (leave empty for all)",
-    "DONE_STACK": "Done stack (cards are moved here on completion)",
-    "STACKS_DESC": "Select a board first, then use the load button to list its stacks.",
-    "NONE": "None",
+    "HOW_TO_GET_TOKEN": "Slik oppretter du et app-passord (Innstillinger → Sikkerhet)",
+    "BOARD": "Tavle",
+    "IMPORT_STACKS": "Importer fra stabler (la stå tomt for alle)",
+    "DONE_STACK": "Ferdig-stabel (kort flyttes hit når de er fullført)",
+    "STACKS_DESC": "Velg en tavle først, og bruk deretter innlastingsknappen for å vise stablene.",
+    "NONE": "Ingen",
     "FILTER_BY_ASSIGNEE": "Importer kun kort tildelt meg",
     "TITLE_TEMPLATE": "Mal for oppgavetittel",
     "TITLE_TEMPLATE_DESC": "Variabler: {CARD_TITLE}, {BOARD}, {COLUMN}, {ID}, {LABELS}. Eksempel: [{BOARD}: {COLUMN}] {CARD_TITLE}. La stå tomt for kun korttittel."
@@ -21,8 +22,8 @@
     "LABELS": "Etiketter"
   },
   "ERRORS": {
-    "NO_BOARD": "Nextcloud Deck: No board selected",
-    "CARD_NOT_FOUND": "Nextcloud Deck: Card not found on the selected board"
+    "NO_BOARD": "Nextcloud Deck: Ingen tavle er valgt",
+    "CARD_NOT_FOUND": "Nextcloud Deck: Fant ikke kortet på den valgte tavlen"
   },
   "FORM_HELP": "Konfigurer Nextcloud Deck-integrasjonen for å importere kort som oppgaver. Bruk et apppassord for autentisering."
 }

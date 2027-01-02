@@ -1,0 +1,108 @@
+{
+  "HOME": {
+    "TITLE": "O que está travando você?",
+    "SUBTITLE": "Escolha o que melhor descreve como você se sente agora:",
+    "LEARN_MORE_BUTTON": "Saiba mais sobre procrastinação →"
+  },
+  "NAVIGATION": {
+    "BACK": "← Voltar"
+  },
+  "STRATEGIES": {
+    "TITLE": "Estratégias recomendadas:",
+    "ACTION_BUTTON": "🎯 Iniciar sessão de foco",
+    "ACTION_BUTTON_TITLE": "Iniciar uma sessão de foco"
+  },
+  "TYPES": {
+    "OVERWHELM": {
+      "TITLE": "Sobrecarga",
+      "EMOTION": "Coisa demais ao mesmo tempo",
+      "STRATEGY_1": "Criar microtarefas (passos de 5 min)",
+      "STRATEGY_2": "Intenções de implementação (se X, então Y)",
+      "STRATEGY_3": "Escolher só uma coisa",
+      "STRATEGY_4": "Iniciar sessão de foco"
+    },
+    "PERFECTIONISM": {
+      "TITLE": "Perfeccionismo",
+      "EMOTION": "Não está perfeito o bastante",
+      "STRATEGY_1": "Limitar o tempo do primeiro rascunho (30 min)",
+      "STRATEGY_2": "Diário: o que é \"bom o suficiente\"?",
+      "STRATEGY_3": "Praticar a autocompaixão",
+      "STRATEGY_4": "Progresso acima da perfeição"
+    },
+    "UNCLEAR": {
+      "TITLE": "Falta de clareza",
+      "EMOTION": "Não sei o que fazer",
+      "STRATEGY_1": "Definir o próximo passo concreto",
+      "STRATEGY_2": "Conversar com alguém sobre isso",
+      "STRATEGY_3": "Criar um mapa mental",
+      "STRATEGY_4": "Anotar perguntas"
+    },
+    "BORING": {
+      "TITLE": "Tédio",
+      "EMOTION": "É chato",
+      "STRATEGY_1": "Adicionar gamificação",
+      "STRATEGY_2": "Combinar com música ou podcast",
+      "STRATEGY_3": "Planejar uma recompensa",
+      "STRATEGY_4": "Dividir em partes menores"
+    },
+    "FEAR": {
+      "TITLE": "Medo",
+      "EMOTION": "Posso fracassar",
+      "STRATEGY_1": "Pensar no pior cenário",
+      "STRATEGY_2": "Fazer pequenos experimentos",
+      "STRATEGY_3": "Acionar sua rede de apoio",
+      "STRATEGY_4": "Registrar conquistas"
+    },
+    "ENERGY": {
+      "TITLE": "Pouca energia",
+      "EMOTION": "Estou cansado demais",
+      "STRATEGY_1": "Pausa de movimento de 5 minutos",
+      "STRATEGY_2": "Beber água",
+      "STRATEGY_3": "A tarefa mais fácil primeiro",
+      "STRATEGY_4": "Cochilo rápido (20 min)"
+    },
+    "DISTRACTION": {
+      "TITLE": "Distração",
+      "EMOTION": "Outras coisas são mais interessantes",
+      "STRATEGY_1": "Bloquear distrações",
+      "STRATEGY_2": "Agendar um bloco de trabalho profundo",
+      "STRATEGY_3": "Organizar o ambiente de trabalho",
+      "STRATEGY_4": "Começar um ritual de foco"
+    },
+    "RESISTANCE": {
+      "TITLE": "Resistência",
+      "EMOTION": "Não quero fazer isso",
+      "STRATEGY_1": "Por que isso é importante?",
+      "STRATEGY_2": "Combinar com algo agradável",
+      "STRATEGY_3": "Considerar delegar",
+      "STRATEGY_4": "Mudar a perspectiva: o que vou aprender?"
+    }
+  },
+  "INFO": {
+    "TITLE": "Entendendo a procrastinação",
+    "INTRO": "A procrastinação é um problema de regulação emocional, não de gestão do tempo.",
+    "CYCLE_TITLE": "O ciclo da procrastinação",
+    "CYCLE_INTRO": "Quando enfrentamos tarefas que despertam emoções desconfortáveis, entramos em um ciclo vicioso:",
+    "CYCLE_STEP_1": "Medo de fracassar",
+    "CYCLE_STEP_2": "Evitar a tarefa",
+    "CYCLE_STEP_3": "Alívio temporário",
+    "CYCLE_STEP_4": "Mais ansiedade",
+    "BREAKING_TITLE": "Quebrando o ciclo",
+    "BREAKING_INTRO": "O segredo é encarar a procrastinação com curiosidade e compaixão, sem julgamento. Pergunte a si mesmo:",
+    "BREAKING_Q1": "Que emoções surgem quando penso nesta tarefa?",
+    "BREAKING_Q2": "Que aspecto específico parece mais difícil?",
+    "BREAKING_Q3": "O que tenho medo de que aconteça se eu começar?",
+    "STRATEGIES_TITLE": "Estratégias práticas",
+    "STRATEGY_START_SMALL": "Comece pequeno:",
+    "STRATEGY_START_SMALL_DESC": "Qual é o menor primeiro passo que você poderia dar?",
+    "STRATEGY_TIMEBOX": "Limite o tempo:",
+    "STRATEGY_TIMEBOX_DESC": "Trabalhe apenas 10 a 25 minutos e faça uma pausa",
+    "STRATEGY_REFRAME": "Mude a perspectiva:",
+    "STRATEGY_REFRAME_DESC": "Foque no progresso, não na perfeição",
+    "STRATEGY_COMPASSION": "Autocompaixão:",
+    "STRATEGY_COMPASSION_DESC": "Fale consigo como falaria com um bom amigo",
+    "TRIGGERS_TITLE": "Gatilhos comuns",
+    "TRIGGERS_TEXT": "A procrastinação costuma ser desencadeada por perfeccionismo, medo de fracassar, sensação de sobrecarga, expectativas pouco claras ou tarefas entediantes. Identificar seu gatilho específico é o primeiro passo para avançar.",
+    "BACK_TO_WORK": "De volta ao trabalho!"
+  }
+}

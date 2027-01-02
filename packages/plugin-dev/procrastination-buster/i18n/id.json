@@ -1,0 +1,108 @@
+{
+  "HOME": {
+    "TITLE": "Apa yang menahan Anda?",
+    "SUBTITLE": "Pilih yang paling sesuai dengan perasaan Anda saat ini:",
+    "LEARN_MORE_BUTTON": "Pelajari tentang prokrastinasi →"
+  },
+  "NAVIGATION": {
+    "BACK": "← Kembali"
+  },
+  "STRATEGIES": {
+    "TITLE": "Strategi yang Disarankan:",
+    "ACTION_BUTTON": "🎯 Mulai sesi fokus",
+    "ACTION_BUTTON_TITLE": "Mulai sesi fokus"
+  },
+  "TYPES": {
+    "OVERWHELM": {
+      "TITLE": "Kewalahan",
+      "EMOTION": "Terlalu banyak sekaligus",
+      "STRATEGY_1": "Buat tugas mikro (langkah 5 menit)",
+      "STRATEGY_2": "Niat Implementasi (Jika X, maka Y)",
+      "STRATEGY_3": "Pilih satu hal saja",
+      "STRATEGY_4": "Mulai Sesi Fokus"
+    },
+    "PERFECTIONISM": {
+      "TITLE": "Perfeksionisme",
+      "EMOTION": "Ini belum cukup sempurna",
+      "STRATEGY_1": "Batasi waktu draf pertama Anda (30 mnt)",
+      "STRATEGY_2": "Jurnal: Apa itu \"cukup baik\"?",
+      "STRATEGY_3": "Latih welas asih pada diri sendiri",
+      "STRATEGY_4": "Kemajuan di atas kesempurnaan"
+    },
+    "UNCLEAR": {
+      "TITLE": "Tidak jelas",
+      "EMOTION": "Saya tidak tahu harus berbuat apa",
+      "STRATEGY_1": "Tentukan langkah konkret berikutnya",
+      "STRATEGY_2": "Bicarakan dengan seseorang",
+      "STRATEGY_3": "Buat peta pikiran",
+      "STRATEGY_4": "Tuliskan pertanyaan"
+    },
+    "BORING": {
+      "TITLE": "Kebosanan",
+      "EMOTION": "Ini membosankan",
+      "STRATEGY_1": "Tambahkan gamifikasi",
+      "STRATEGY_2": "Kombinasikan dengan musik/podcast",
+      "STRATEGY_3": "Rencanakan hadiah",
+      "STRATEGY_4": "Pecah menjadi bagian yang lebih kecil"
+    },
+    "FEAR": {
+      "TITLE": "Ketakutan",
+      "EMOTION": "Saya mungkin gagal",
+      "STRATEGY_1": "Pikirkan skenario terburuk",
+      "STRATEGY_2": "Lakukan eksperimen kecil",
+      "STRATEGY_3": "Aktifkan sistem dukungan",
+      "STRATEGY_4": "Dokumentasikan keberhasilan"
+    },
+    "ENERGY": {
+      "TITLE": "Energi Rendah",
+      "EMOTION": "Saya terlalu lelah",
+      "STRATEGY_1": "Istirahat bergerak 5 menit",
+      "STRATEGY_2": "Minum air",
+      "STRATEGY_3": "Tugas termudah dulu",
+      "STRATEGY_4": "Tidur singkat (20 mnt)"
+    },
+    "DISTRACTION": {
+      "TITLE": "Distraksi",
+      "EMOTION": "Hal lain lebih menarik",
+      "STRATEGY_1": "Blokir distraksi",
+      "STRATEGY_2": "Jadwalkan blok kerja mendalam",
+      "STRATEGY_3": "Rapikan lingkungan kerja",
+      "STRATEGY_4": "Mulai ritual fokus"
+    },
+    "RESISTANCE": {
+      "TITLE": "Penolakan",
+      "EMOTION": "Saya tidak ingin melakukan ini",
+      "STRATEGY_1": "Mengapa ini penting?",
+      "STRATEGY_2": "Padukan dengan sesuatu yang menyenangkan",
+      "STRATEGY_3": "Pertimbangkan untuk mendelegasikan",
+      "STRATEGY_4": "Ubah sudut pandang: Apa yang akan saya pelajari?"
+    }
+  },
+  "INFO": {
+    "TITLE": "Memahami Prokrastinasi",
+    "INTRO": "Prokrastinasi adalah masalah regulasi emosi, bukan masalah manajemen waktu.",
+    "CYCLE_TITLE": "Siklus Prokrastinasi",
+    "CYCLE_INTRO": "Saat menghadapi tugas yang memicu emosi tidak nyaman, kita masuk ke lingkaran umpan balik:",
+    "CYCLE_STEP_1": "Takut gagal",
+    "CYCLE_STEP_2": "Menghindari tugas",
+    "CYCLE_STEP_3": "Kelegaan sementara",
+    "CYCLE_STEP_4": "Kecemasan meningkat",
+    "BREAKING_TITLE": "Memutus Siklus",
+    "BREAKING_INTRO": "Kuncinya adalah menghadapi prokrastinasi dengan rasa ingin tahu dan welas asih, bukan penghakiman. Tanyakan pada diri Anda:",
+    "BREAKING_Q1": "Emosi apa yang muncul saat saya memikirkan tugas ini?",
+    "BREAKING_Q2": "Aspek spesifik apa yang terasa paling menantang?",
+    "BREAKING_Q3": "Apa yang saya takutkan akan terjadi jika saya mulai?",
+    "STRATEGIES_TITLE": "Strategi Praktis",
+    "STRATEGY_START_SMALL": "Mulai dari yang kecil:",
+    "STRATEGY_START_SMALL_DESC": "Apa langkah pertama terkecil yang bisa Anda ambil?",
+    "STRATEGY_TIMEBOX": "Batasi waktu:",
+    "STRATEGY_TIMEBOX_DESC": "Bekerjalah hanya 10-25 menit, lalu beristirahat",
+    "STRATEGY_REFRAME": "Ubah sudut pandang:",
+    "STRATEGY_REFRAME_DESC": "Fokus pada kemajuan, bukan kesempurnaan",
+    "STRATEGY_COMPASSION": "Welas asih pada diri sendiri:",
+    "STRATEGY_COMPASSION_DESC": "Bicaralah pada diri sendiri seperti kepada sahabat baik",
+    "TRIGGERS_TITLE": "Pemicu Umum",
+    "TRIGGERS_TEXT": "Prokrastinasi sering dipicu oleh perfeksionisme, takut gagal, perasaan kewalahan, harapan yang tidak jelas, atau tugas yang terasa membosankan. Mengenali pemicu spesifik Anda adalah langkah pertama untuk maju.",
+    "BACK_TO_WORK": "Kembali bekerja!"
+  }
+}

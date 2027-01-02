@@ -1,0 +1,17 @@
+{
+  "CFG": {
+    "API_KEY": "Cheie API",
+    "TEAM_ID": "Echipă (necesară pentru a crea probleme)",
+    "PROJECT_ID": "Proiect (opțional)",
+    "HOW_TO_GET_TOKEN": "Obține cheia API"
+  },
+  "DISPLAY": {
+    "SUMMARY": "Sumar",
+    "STATE": "Stare",
+    "PRIORITY": "Prioritate",
+    "ASSIGNEE": "Persoană responsabilă",
+    "LABELS": "Etichete",
+    "DESCRIPTION": "Descriere"
+  },
+  "FORM_HELP": "<p>Configurează Ultra Tasks pentru a lista și importa problemele Linear care îți sînt atribuite, în panoul de creare a sarcinilor. Ele vor fi listate ca sugestii, cu un link către problemă și mai multe informații despre ea.</p>"
+}

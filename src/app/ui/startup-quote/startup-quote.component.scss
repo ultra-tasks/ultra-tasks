@@ -1,0 +1,43 @@
+:host {
+  display: block;
+  position: relative;
+  margin: var(--s3) 0;
+
+  &:empty {
+    display: none;
+  }
+}
+
+// The icon, not its larger hit area, sits in the corner.
+button {
+  position: absolute;
+  top: calc(-1 * var(--s));
+  inset-inline-end: calc(-1 * var(--s));
+  color: var(--text-color-muted);
+}
+
+figure {
+  margin: 0;
+  padding-inline: var(--s2) var(--s5);
+  border-inline-start: 2px solid var(--c-primary);
+}
+
+blockquote {
+  max-width: 480px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font:
+    400 var(--font-size-lg) / 1.5 'Iowan Old Style',
+    'Palatino Linotype',
+    Palatino,
+    Georgia,
+    serif;
+  color: var(--text-color);
+}
+
+figcaption {
+  margin-block: var(--s-half);
+  font: var(--type-meta);
+  color: var(--text-color-muted);
+}

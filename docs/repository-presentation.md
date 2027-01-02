@@ -32,7 +32,8 @@ Upload [brand/social-preview.png](brand/social-preview.png) under **Repository S
 For each desktop release:
 
 1. Check the README’s platform links and availability against the latest release. Keep links pointed at the maintained download page and the latest GitHub release rather than versioned installer filenames.
-2. Keep [installation and compatibility notes](ultra-tasks-builds.md) accurate, including signing, updates, and sync limitations.
-3. Refresh screenshots after substantial interface changes with the command in [brand/README.md](brand/README.md). Use sample tasks and visually inspect every capture.
-4. Check README image and documentation links. Leave release availability separate from development-build screenshots.
-5. Coordinate platform and release copy with the separate [website repository](https://github.com/ultra-tasks/website-landing).
+2. Recheck the README’s Tauri section: that the release includes the preview, which features and sync options work, and the download sizes, measured from both apps at the same version.
+3. Keep [installation and compatibility notes](ultra-tasks-builds.md) accurate, including signing, updates, and sync limitations.
+4. Refresh screenshots after substantial interface changes with the command in [brand/README.md](brand/README.md). Use sample tasks and visually inspect every capture.
+5. Check README image and documentation links. Leave release availability separate from development-build screenshots.
+6. Coordinate platform and release copy with the separate [website repository](https://github.com/ultra-tasks/website-landing).

@@ -64,7 +64,7 @@ Separation steps are WCAG contrast ratios. Text targets carry a rounding margin
 | Background ↔ surface                                                             | ≥ 1.06:1; the surface may sit on either side; equal colors lift the surface; with no room left the background gives way                                                | ≥ 1.15:1                                           |
 | Raised surface (menus, dialogs, snackbars)                                       | = surface (shadows separate)                                                                                                                                           | surface lifted to 1.10:1                           |
 | Accent                                                                           | ≥ 3:1 on background, surface, raised, hover and selected; near-greys (chroma ≤ 0.02) need 6:1, ramping to 3:1 at chroma 0.08, so a grey accent never reads as disabled | same                                               |
-| Accent as text                                                                   | accent moved toward the ink until 4.5:1 on all five layers                                                                                                             | same                                               |
+| Accent as text                                                                   | accent moved toward the ink until 4.5:1 on all five layers and the glass canvas                                                                                        | same                                               |
 | Hover                                                                            | 8 % of the accent (chroma capped at 0.12) over the surface, weaker if above 1.20:1, then at least 1.08:1 from the surface                                              | ≥ 1.10:1                                           |
 | Selected                                                                         | 18 % of the accent, capped at 1.60:1, then ≥ 1.22:1 from the surface and ≥ 1.08:1 from hover                                                                           | ≥ 1.30:1 / ≥ 1.10:1                                |
 | Muted text                                                                       | a neutral moved toward the ink until 4.5:1 on background, surface, raised and hover                                                                                    | same                                               |
@@ -83,7 +83,8 @@ target depends on its own chroma, so the normaliser iterates to the fixed point
 (OKLCH hue 27°, window 20–34°, chroma 0.20), warning (66°, 55–78°, 0.16),
 success (147°, 135–158°, 0.15) and upcoming (304°, 292–316°, 0.20) start at
 lightness 0.62 (light) / 0.70 (dark) and move toward the ink until they reach
-4.5:1 as text on background, surface, raised, hover and selected. An accent
+4.5:1 as text on background, surface, raised, hover, selected and the glass
+canvas over its worst backdrop. An accent
 45–100° away pulls a tone up to 8° toward it (20 % of the gap); an accent closer
 than 45° pushes it 8° away; an opposite accent changes nothing. Each tone has a
 fill ink (black or white, ≥ 4.58:1). Default light palette: danger `#c0161b`,

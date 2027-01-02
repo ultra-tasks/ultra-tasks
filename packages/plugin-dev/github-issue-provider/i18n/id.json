@@ -1,10 +1,12 @@
 {
   "CFG": {
     "REPO": "username/repositoryName",
-    "TOKEN": "Akses Token",
+    "TOKEN": "Token akses pribadi (wajib untuk repositori privat, opsional untuk repositori publik)",
+    "API_BASE_URL": "URL dasar API GitHub (default: https://api.github.com)",
     "FILTER_USERNAME": "Nama pengguna (misalnya untuk memfilter perubahan sendiri)",
-    "BACKLOG_QUERY": "Backlog query (default: \"sort:updated state:open assignee:@me\")",
-    "HOW_TO_GET_TOKEN": "How to get a token"
+    "BACKLOG_QUERY": "Kueri backlog (default: \"sort:updated state:open assignee:@me\" dengan token, jika tidak \"sort:updated state:open\" — tanpa token, semua masalah yang terbuka diimpor, bukan hanya milik Anda)",
+    "INCLUDE_PULL_REQUESTS": "Sertakan pull request (pencarian dan backlog menampilkan PR bersama masalah)",
+    "HOW_TO_GET_TOKEN": "Cara mendapatkan token"
   },
   "DISPLAY": {
     "SUMMARY": "Ringkasan",
@@ -12,12 +14,15 @@
     "ASSIGNEE": "Penerima tugas",
     "LABELS": "Label",
     "MILESTONE": "Milestone",
-    "CREATOR": "Created by",
+    "CREATOR": "Dibuat oleh",
     "DESCRIPTION": "Deskripsi"
   },
-  "FORM_HELP": "<p>Di sini Anda dapat mengonfigurasi SuperProductivity untuk membuat daftar open GitHub issues untuk repositori tertentu di panel pembuatan tugas dalam tampilan perencanaan harian. Mereka akan dicantumkan sebagai saran dan akan memberikan tautan ke masalah tersebut serta informasi lebih lanjut tentangnya.</p> <p>Selain itu, Anda dapat secara otomatis menambahkan dan menyinkronkan semua masalah yang terbuka ke backlog tugas Anda.</p><p>Untuk mencapai batas penggunaan dan untuk mengakses, Anda dapat memberikan token akses. <a href='https://docs.github.com/en/free-pro-team@latest/developers/apps/scopes-for-oauth-apps'>Info lebih lanjut tentang cakupannya dapat ditemukan di sini</a>.",
+  "FORM_HELP": "<p>Di sini Anda dapat mengonfigurasi Ultra Tasks untuk menampilkan daftar issue GitHub yang terbuka dari repositori tertentu di panel pembuatan tugas dalam tampilan perencanaan harian. Issue akan dicantumkan sebagai saran, disertai tautan ke issue tersebut dan informasi lebih lanjut tentangnya.</p> <p>Selain itu, Anda dapat secara otomatis mengimpor semua issue yang terbuka.</p><p>Untuk mengatasi batas penggunaan dan mendapatkan akses, Anda dapat memberikan token akses. <a href='https://docs.github.com/en/free-pro-team@latest/developers/apps/scopes-for-oauth-apps'>Info lebih lanjut tentang cakupannya dapat ditemukan di sini</a>.",
   "ERRORS": {
+    "LABEL_MUST_EXIST": "Buat label di repositori GitHub sebelum menyinkronkannya dari Ultra Tasks.",
     "CONFIG_ERROR": "GitHub: Kesalahan saat memetakan data. Apakah nama repositori Anda sudah benar?",
-    "ERR_UNKNOWN": "GitHub: Error tidak diketahui {{statusCode}} {{errorMsg}}. Batas kecepatan API terlampaui?"
+    "ERR_UNKNOWN": "GitHub: Error tidak diketahui {{statusCode}} {{errorMsg}}. Batas kecepatan API terlampaui?",
+    "TOKEN_REQUIRED": "GitHub: Token akses pribadi diperlukan untuk membuat atau memperbarui masalah. Harap tambahkan token di pengaturan penyedia masalah.",
+    "INSUFFICIENT_PERMISSIONS": "GitHub: Token Anda kemungkinan tidak memiliki izin yang cukup. Token klasik memerlukan scope \"repo\"; token fine-grained memerlukan \"Issues: Read and write\". Bisa juga berarti repositori tidak ada atau fitur masalahnya dinonaktifkan."
   }
 }

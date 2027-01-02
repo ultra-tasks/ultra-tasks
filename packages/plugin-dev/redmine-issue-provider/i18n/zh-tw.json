@@ -2,8 +2,9 @@
   "CFG": {
     "HOST": "主機位址（例如：https://redmine.org）",
     "API_KEY": "API 存取金鑰",
+    "HOW_TO_GET_TOKEN": "如何找到您的 API 金鑰（My account → API access key）",
     "PROJECT_ID": "專案識別碼",
-    "PROJECT_ID_DESC": "可在瀏覽器中檢視專案時，從網址中找到。",
+    "PROJECT_ID_DESC": "在瀏覽器中檢視專案時，可從網址中找到。留空則會搜尋整個 Redmine 執行個體。",
     "SCOPE": "範圍",
     "SCOPE_ALL": "全部",
     "SCOPE_CREATED": "由我建立",
@@ -29,5 +30,5 @@
     "TIME_SPENT": "花費時間",
     "DESCRIPTION": "描述"
   },
-  "FORM_HELP": "<p>在此您可以設定 Super Productivity 在每日規劃檢視的工作建立面板中列出特定專案的開放 Redmine（線上版本或自架實例）議題。它們將作為建議列出，並提供議題的連結以及更多相關資訊。</p><p>此外，您可以自動匯入所有開放議題。</p>"
+  "FORM_HELP": "<p>在此您可以設定 Ultra Tasks 在每日規劃檢視的工作建立面板中列出特定專案的開放 Redmine（線上版本或自架實例）議題。它們將作為建議列出，並提供議題的連結以及更多相關資訊。</p><p>此外，您可以自動匯入所有開放議題。</p>"
 }

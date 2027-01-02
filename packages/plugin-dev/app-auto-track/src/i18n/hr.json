@@ -1,0 +1,6 @@
+{
+  "SUGGEST": "Pratiti \"{{title}}\"?",
+  "TRACK": "Prati",
+  "PROBE_ERROR": "App Auto Track ne može očitati aktivni prozor. Na macOS-u dopusti Ultra Tasks pod Privatnost i sigurnost → Automatizacija i Pristupačnost.",
+  "UNSUPPORTED": "App Auto Track radi samo na macOS-u i Windowsima."
+}

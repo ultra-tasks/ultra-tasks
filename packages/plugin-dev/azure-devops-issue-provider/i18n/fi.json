@@ -1,15 +1,18 @@
 {
   "CFG": {
-    "HOST": "Host (organization or collection URL)",
-    "HOST_DESC": "Use the full Azure DevOps URL, for example https://dev.azure.com/your-org or https://server:8080/tfs/DefaultCollection.",
-    "PROJECT": "Project",
-    "TOKEN": "Personal Access Token",
-    "SCOPE": "Scope (Auto Import only)",
-    "SCOPE_ALL": "All",
-    "SCOPE_CREATED": "Created by me",
-    "SCOPE_ASSIGNED": "Assigned to me",
-    "AUTO_IMPORT_LIMIT": "Auto import limit",
-    "AUTO_IMPORT_LIMIT_DESC": "Maximum number of Azure DevOps work items to fetch for automatic backlog import. Max {{max}}."
+    "HOST": "Isäntä (organisaation tai kokoelman osoite)",
+    "HOST_DESC": "Käytä täydellistä Azure DevOps -osoitetta, esimerkiksi https://dev.azure.com/your-org tai https://server:8080/tfs/DefaultCollection.",
+    "PROJECT": "Projekti",
+    "TOKEN": "Henkilökohtainen käyttöoikeustunnus",
+    "HOW_TO_GET_TOKEN": "Näin luot tunnuksen (vaatii Work Items: Read & write)",
+    "SCOPE": "Laajuus (vain automaattinen tuonti)",
+    "SCOPE_ALL": "Kaikki",
+    "SCOPE_CREATED": "Minun luomat",
+    "SCOPE_ASSIGNED": "Minulle osoitetut",
+    "AUTO_IMPORT_LIMIT": "Automaattisen tuonnin raja",
+    "AUTO_IMPORT_LIMIT_DESC": "Automaattisen tuonnin työjonoon hakemien Azure DevOps -työkohteiden enimmäismäärä. Enintään {{max}}.",
+    "AUTO_IMPORT_WIQL": "Automaattisen tuonnin WIQL-kysely (vain automaattinen tuonti)",
+    "AUTO_IMPORT_WIQL_DESC": "Valinnainen. Kun tämä WIQL-kysely on asetettu, se korvaa automaattisen tuonnin kyselyn kokonaan, joten hallitset itse laajuutta, tilasuodatinta ja järjestystä (yllä oleva Laajuus ohitetaan). Hyödyllinen, kun suodatat Iteration Pathin, Area Pathin tai työkohteen tyypin mukaan tai käytät omia valmis-tilojen nimiä. Jätä tyhjäksi, jos haluat käyttää Laajuus-asetusta. Käytä tasomaista WorkItems-kyselyä, esim. Select [System.Id] From WorkItems Where [System.TeamProject] = 'MyProject' AND [System.IterationPath] = 'MyProject\\Sprint 1' AND [System.State] <> 'Closed'."
   },
   "DISPLAY": {
     "SUMMARY": "Yhteenveto",
@@ -17,7 +20,12 @@
     "ASSIGNEE": "Vastuuhenkilö",
     "DUE_DATE": "Määräpäivä",
     "PRIORITY": "Prioriteetti",
-    "DESCRIPTION": "Kuvaus"
+    "DESCRIPTION": "Kuvaus",
+    "ACCEPTANCE_CRITERIA": "Hyväksymiskriteerit",
+    "SYSTEM_INFO": "Järjestelmätiedot"
   },
-  "FORM_HELP": "<p>Here you can configure Super Productivity to list Azure DevOps work items for a project in the task creation panel. They are shown as suggestions and link back to the work item.</p><p>In addition, you can automatically import open work items. Provide a Personal Access Token with work-item read access.</p>"
+  "FORM_HELP": "<p>Täällä voit määrittää Ultra Tasksin näyttämään projektin Azure DevOps -työkohteet tehtävien luontipaneelissa. Ne näkyvät ehdotuksina, joissa on linkki työkohteeseen.</p><p>Lisäksi voit tuoda avoimet työkohteet automaattisesti. Anna henkilökohtainen käyttöoikeustunnus, jolla on työkohteiden lukuoikeus.</p>",
+  "ERRORS": {
+    "NO_TARGET_STATE": "Azure DevOps -työkohteella, jonka tyyppi on \"{{type}}\", ei ole tilaa, johon siirtyä."
+  }
 }

@@ -97,6 +97,14 @@ account server operator installs it with `scripts/install-web.sh` (see the
 server repository's `deploy/README.md`). That is separate from the Pages
 preview. Pages is a preview host only (`ultra-tasks-preview.pages.dev`); the production web app belongs at the root of `https://app.ultratasks.app`, served by the account server's Caddy. Local data is stored per origin, so do not point users at the preview. See the [hosted web app and account origin plan](plans/2026-11-10-hosted-web-app-and-account-origin.md).
 
+## Translations before a stable release
+
+After the last text change, run `npm run i18n -- status`. When texts are pending,
+translate them as described in
+[Keeping translations current](i18n-script-usage.md#the-batch) and commit the
+result before changing the version. The desktop release workflow rejects a stable
+version with pending translations; prereleases may ship with English fallbacks.
+
 ## Release boundaries
 
 ### GitHub-only desktop releases
@@ -154,6 +162,30 @@ checked. It builds, notarizes and verifies only the macOS packages and
 uploads them as the `desktop-mac` artifact; it creates no tag or release.
 `electron-builder.desktop.yaml` keeps ad-hoc macOS signing for local builds, and
 its output carries an `-adhoc` suffix.
+
+#### Building on the maintainer's Mac
+
+GitHub's Macs are the normal route: `macos-15`, or `macos-15-intel` when no Apple
+silicon machine is free. If both are stuck, an Apple silicon Mac can take the Mac
+job of `desktop-release.yml` or the Apple silicon job of
+`tauri-release-candidate.yml`. Run `tools/mac-builder/setup.sh` once, then for
+example:
+
+```bash
+tools/mac-builder/build.sh desktop-release.yml main -f publish_release=false
+```
+
+It needs `gh` signed in as a repository admin, about 40 GB free, and the Mac awake
+with its lid open until the job ends. Each build runs in a fresh macOS virtual
+machine that is deleted afterwards, so it cannot touch the Mac's own files, such as
+an installed app's data. Re-running the job later needs a new build, because the
+machine is gone.
+
+The repository is public, so a pull request can request any machine whose label it
+knows. The script therefore registers a one-job machine only while it runs, with a
+random label that is visible to admins only until our own job claims it. Never
+register a permanent runner for this repository, and never give one a guessable
+label such as `self-hosted`.
 
 The package name (`ultra-tasks`) supplies the independent default data directory;
 existing Super Productivity data is imported explicitly from a backup.
@@ -215,6 +247,12 @@ draft release. Review the draft, then publish it with
 `publish-desktop-artifacts.yml`, the desktop run ID and
 `publish_existing_draft=true`. Keep the notes' table of Tauri platforms and sync
 support in step with the [Tauri evaluation guide](tauri-desktop-evaluation.md).
+
+Once it is public, send the same commit to testers, dispatching from `main`:
+`build-android.yml` with `play_track=beta` and `play_status=completed`, and
+`build-ios.yml` with `distribution=app-store-connect` and `build_only=false`. Do
+not dispatch `build-ios.yml` on a final release tag: that submits the app for App
+Store review.
 
 ## Prepare a version
 

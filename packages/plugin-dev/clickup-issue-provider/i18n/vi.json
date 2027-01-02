@@ -1,0 +1,19 @@
+{
+  "CFG": {
+    "API_KEY": "Khóa API",
+    "API_KEY_LINK": "Lấy khóa API cá nhân của bạn",
+    "TEAM_IDS": "ID không gian làm việc/nhóm (phân tách bằng dấu phẩy, để trống để chọn tất cả)",
+    "USER_ID": "ID người dùng (để lọc theo người được giao)"
+  },
+  "DISPLAY": {
+    "SUMMARY": "Tóm tắt",
+    "STATUS": "Trạng thái",
+    "PRIORITY": "Ưu tiên",
+    "ASSIGNEE": "Người được giao",
+    "LABELS": "Nhãn",
+    "DESCRIPTION": "Mô tả"
+  },
+  "ERRORS": {
+    "ERR_UNKNOWN": "ClickUp: Lỗi không xác định. Hãy kiểm tra khóa API và thử lại."
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "SUGGEST": "\"{{title}}\" 작업의 시간을 추적할까요?",
+  "TRACK": "추적",
+  "PROBE_ERROR": "App Auto Track이 활성 창을 읽을 수 없습니다. macOS에서는 개인정보 보호 및 보안 → 자동화 및 손쉬운 사용에서 Ultra Tasks를 허용하세요.",
+  "UNSUPPORTED": "App Auto Track은 macOS와 Windows에서만 작동합니다."
+}

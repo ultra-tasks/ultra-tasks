@@ -1,0 +1,18 @@
+{
+  "SETTINGS": {
+    "TITLE": "Inställningar för röstpåminnelse",
+    "ENABLE": "Slå på röstpåminnelse",
+    "TEXT_LABEL": "Text (använd ${currentTaskTitle} för uppgiftens namn)",
+    "INTERVAL_LABEL": "Intervall (sekunder)",
+    "VOLUME_LABEL": "Volym",
+    "VOICE_LABEL": "Röst",
+    "VOICE_DEFAULT": "-- Standard --",
+    "TEST": "Testa",
+    "SAVE": "Spara",
+    "CANCEL": "Avbryt",
+    "SAVED_MSG": "Inställningarna för röstpåminnelse har sparats",
+    "TEST_NO_TEXT": "Ingen text är angiven för röstpåminnelsen",
+    "TEST_PLACEHOLDER": "den aktuella uppgiftens titel",
+    "DESCRIPTION": "Upprepar den angivna frasen med jämna mellanrum medan du spårar tid på en uppgift."
+  }
+}

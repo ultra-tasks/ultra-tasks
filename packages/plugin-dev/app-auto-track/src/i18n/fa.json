@@ -1,0 +1,6 @@
+{
+  "SUGGEST": "زمان «{{title}}» ثبت شود؟",
+  "TRACK": "ثبت",
+  "PROBE_ERROR": "App Auto Track نمی‌تواند پنجرهٔ فعال را بخواند. در macOS، به Ultra Tasks در Privacy & Security → Automation و Accessibility اجازه دهید.",
+  "UNSUPPORTED": "App Auto Track فقط در macOS و Windows کار می‌کند."
+}

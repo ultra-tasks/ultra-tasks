@@ -1,14 +1,24 @@
 {
   "CFG": {
-    "API_KEY": "Trello API key",
-    "API_KEY_DESC": "Insert the Trello API key here.",
-    "TOKEN": "Trello API token",
-    "TOKEN_DESC": "Insert the Trello API token here.",
-    "BOARD": "Trello board",
-    "BOARD_DESC": "Select the board to search and import cards from. Enter your API key and token first, then the list loads.",
-    "FILTER_USERNAME": "Filter by Trello username",
-    "FILTER_USERNAME_DESC": "If provided, only imports cards assigned to this Trello username.",
-    "HOW_TO_GET_TOKEN": "Hur får man en token?"
+    "API_KEY": "Trellos API-nyckel",
+    "API_KEY_DESC": "Ange Trellos API-nyckel här.",
+    "TOKEN": "Trellos API-token",
+    "TOKEN_DESC": "Ange Trellos API-token här.",
+    "BOARD": "Trello-tavla",
+    "BOARD_DESC": "Logga in, eller ange API-nyckel och token och läs in alternativ. Välj sedan tavlan som kort ska sökas i och importeras från.",
+    "FILTER_USERNAME": "Filtrera på Trello-användarnamn",
+    "FILTER_USERNAME_DESC": "Om det anges importeras bara kort som är tilldelade det här Trello-användarnamnet.",
+    "DEFAULT_LIST_ID": "Standardlista i Trello",
+    "DEFAULT_LIST_ID_DESC": "Välj listan där automatiskt skapade Trello-kort läggs till. Om ingen anges används tavlans första öppna lista. Välj en tavla och klicka på \"Ladda om alternativ\" för att fylla listrutan.",
+    "HOW_TO_GET_TOKEN": "Hur får man en token?",
+    "MOVE_TO_DONE_LIST": "Slutför kort genom att flytta dem till en Klar-lista",
+    "DONE_LIST": "Klar-lista",
+    "COMPLETION_PREVIEW": "Förhandsvisning: När du slutför en uppgift flyttas dess kort till Klar-listan utan att arkiveras. När den återöppnas flyttas kortet till standardlistan och tas ut ur arkivet. Välj två olika listor på tavlan. Ändringar skickas bara för fält vars synkroniseringsriktning tillåter tillbakaskrivning."
+  },
+  "ERRORS": {
+    "DEFAULT_LIST_ID_REQUIRED": "Ingen öppen lista hittades på den valda Trello-tavlan för att skapa kort.",
+    "COMPLETION_LISTS_REQUIRED": "Välj olika öppna listor för standard och Klar på den valda tavlan innan du synkroniserar slutförande.",
+    "WRONG_BOARD": "Kortet tillhör en annan Trello-tavla. Ingen ändring skickades."
   },
   "DISPLAY": {
     "SUMMARY": "Sammanfattning",
@@ -19,5 +29,5 @@
     "ATTACHMENTS": "Bilagor",
     "DESCRIPTION": "Beskrivning"
   },
-  "FORM_HELP": "<p>Configure Super Productivity to list and import cards from a Trello board in the task creation panel. Generate an API key and token at <a href=\"https://trello.com/power-ups/admin\">trello.com/power-ups/admin</a>, then load and select your board. See the <a href=\"https://developer.atlassian.com/cloud/trello/guides/rest-api/api-introduction/\">Trello REST API docs</a> for details.</p>"
+  "FORM_HELP": "<p>Logga in för att välja din Trello-tavla, eller använd en API-nyckel och token från <a href=\"https://trello.com/power-ups/admin\">trello.com/power-ups/admin</a>. Läs in alternativen igen när du har valt en tavla för att välja dess listor. Mer information finns i <a href=\"https://developer.atlassian.com/cloud/trello/guides/rest-api/api-introduction/\">dokumentationen för Trellos REST-API</a>.</p>"
 }

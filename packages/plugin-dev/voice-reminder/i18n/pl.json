@@ -1,0 +1,18 @@
+{
+  "SETTINGS": {
+    "TITLE": "Ustawienia przypomnienia głosowego",
+    "ENABLE": "Włącz przypomnienie głosowe",
+    "TEXT_LABEL": "Tekst (użyj ${currentTaskTitle} jako nazwy zadania)",
+    "INTERVAL_LABEL": "Odstęp (sekundy)",
+    "VOLUME_LABEL": "Głośność",
+    "VOICE_LABEL": "Głos",
+    "VOICE_DEFAULT": "-- Domyślny --",
+    "TEST": "Testuj",
+    "SAVE": "Zapisz",
+    "CANCEL": "Anuluj",
+    "SAVED_MSG": "Zapisano ustawienia przypomnienia głosowego",
+    "TEST_NO_TEXT": "Nie ustawiono tekstu przypomnienia głosowego",
+    "TEST_PLACEHOLDER": "tytuł bieżącego zadania",
+    "DESCRIPTION": "Powtarza ustawioną frazę w określonych odstępach podczas śledzenia czasu zadania."
+  }
+}

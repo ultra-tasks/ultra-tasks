@@ -1,0 +1,19 @@
+{
+  "PLUGIN": {
+    "NAME": "Jučerašnji zadaci",
+    "DESCRIPTION": "Prikazuje sve jučerašnje zadatke na kojima se radilo, s vremenom utrošenim na svaki."
+  },
+  "SHORTCUT": {
+    "SHOW_YESTERDAY_TASKS": "Prikaži jučerašnje zadatke"
+  },
+  "DATE": {
+    "YESTERDAY": "Jučer",
+    "DAYS_AGO": "prije {{count}} dana"
+  },
+  "MESSAGES": {
+    "LOADING_TASKS": "Učitavanje zadataka...",
+    "NO_RECENT_TASKS_FOUND": "Nema nedavnih zadataka",
+    "NO_TASKS_LAST_30_DAYS": "U zadnjih 30 dana nema praćenih zadataka.",
+    "ERROR_LOADING_TASKS": "Greška pri učitavanju zadataka. Pokušaj ponovno."
+  }
+}

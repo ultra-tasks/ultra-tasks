@@ -14,8 +14,6 @@ import { BannerService } from '../banner/banner.service';
 // eslint-disable-next-line @typescript-eslint/no-restricted-imports -- grandfathered layer-boundary debt
 import { UiHelperService } from '../../features/ui-helper/ui-helper.service';
 import { ChromeExtensionInterfaceService } from '../chrome-extension-interface/chrome-extension-interface.service';
-// eslint-disable-next-line @typescript-eslint/no-restricted-imports -- grandfathered layer-boundary debt
-import { ProjectService } from '../../features/project/project.service';
 import { IS_DESKTOP, IS_ELECTRON, IS_TAURI } from '../../app.constants';
 import { Log } from '../log';
 import { T } from '../../t.const';
@@ -49,6 +47,7 @@ import { DataInitStateService } from '../data-init/data-init-state.service';
 import { LocalRestApiRouterService } from '../electron/local-rest-api-router.service';
 import { PaletteThemeService } from '../theme/palette-theme.service';
 import { UpdateCheckService } from '../update-check/update-check.service';
+import { StartupQuoteService } from '../startup-quote/startup-quote.service';
 // eslint-disable-next-line @typescript-eslint/no-restricted-imports -- grandfathered layer-boundary debt
 import { JiraElectronBridgeService } from '../../features/issue/providers/jira/jira-electron-bridge.service';
 import {
@@ -56,8 +55,6 @@ import {
   DialogConfirmData,
 } from '../../ui/dialog-confirm/dialog-confirm.component';
 import { StoragePersistenceService } from '../../imex/storage-persistence/storage-persistence.service';
-
-const w = window as Window & { productivityTips?: string[][]; randomIndex?: number };
 
 /** Delay before running deferred initialization tasks (plugins, storage checks, etc.) */
 const DEFERRED_INIT_DELAY_MS = 1000;
@@ -87,9 +84,9 @@ export class StartupService {
   private _bannerService = inject(BannerService);
   private _uiHelperService = inject(UiHelperService);
   private _chromeExtensionInterfaceService = inject(ChromeExtensionInterfaceService);
-  private _projectService = inject(ProjectService);
   private _trackingReminderService = inject(TrackingReminderService);
   private _updateCheckService = inject(UpdateCheckService);
+  private _startupQuoteService = inject(StartupQuoteService);
   private _opLogStore = inject(OperationLogStoreService);
   private _operationWriteFlushService = inject(OperationWriteFlushService);
   private _legacyPfDb = inject(LegacyPfDbService);
@@ -198,31 +195,14 @@ export class StartupService {
     window.setTimeout(async () => {
       this._trackingReminderService.init();
       this._updateCheckService.init();
+      void this._startupQuoteService.init();
       this._checkAvailableStorage();
       this._initOfflineBanner();
-
-      const miscCfg = this._globalConfigService.misc();
-
-      if (miscCfg?.isShowProductivityTipLonger && !this._isTourLikelyToBeShown()) {
-        if (w.productivityTips && w.randomIndex !== undefined) {
-          this._snackService.open({
-            ico: 'lightbulb',
-            config: {
-              duration: 16000,
-            },
-            msg:
-              '<strong>' +
-              w.productivityTips[w.randomIndex][0] +
-              ':</strong> ' +
-              w.productivityTips[w.randomIndex][1],
-          });
-        }
-      }
 
       this._ratePromptService.init();
       await this._initPlugins();
       // Last in the deferred body: the snack it may open is persistent and the
-      // single snack slot must not be reclaimed by the productivity tip above.
+      // single snack slot must not be reclaimed by an earlier one.
       await this._offerInterruptedRebuildRecoveryIfNeeded();
     }, DEFERRED_INIT_DELAY_MS);
 
@@ -550,18 +530,6 @@ export class StartupService {
         </div>
       </div>
     `;
-  }
-
-  private _isTourLikelyToBeShown(): boolean {
-    if (localStorage.getItem(LS.IS_SKIP_TOUR)) {
-      return false;
-    }
-    const ua = navigator.userAgent;
-    if (ua === 'NIGHTWATCH' || ua.includes('PLAYWRIGHT')) {
-      return false;
-    }
-    const projectList = this._projectService.list();
-    return !projectList || projectList.length <= 2;
   }
 
   private _initOfflineBanner(): void {

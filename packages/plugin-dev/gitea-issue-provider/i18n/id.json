@@ -9,6 +9,7 @@
     "SCOPE_ASSIGNED": "Ditugaskan kepada saya",
     "FILTER_LABELS": "Filter berdasarkan label (opsional)",
     "EXCLUDE_LABELS": "Kecualikan label (opsional)",
+    "INCLUDE_PULL_REQUESTS": "Sertakan pull request (pencarian dan backlog menampilkan PR bersama masalah)",
     "HOW_TO_GET_TOKEN": "Bagaimana cara mendapatkan token?"
   },
   "DISPLAY": {
@@ -18,5 +19,5 @@
     "LABELS": "Label",
     "DESCRIPTION": "Deskripsi"
   },
-  "FORM_HELP": "<p>Di sini Anda dapat mengonfigurasi SuperProductivity untuk membuat daftar open Gitea issues untuk repositori tertentu di panel pembuatan tugas dalam tampilan perencanaan harian. Mereka akan dicantumkan sebagai saran dan akan memberikan tautan ke masalah tersebut serta informasi lebih lanjut tentangnya.</p> <p>Selain itu, Anda dapat secara otomatis menambahkan dan menyinkronkan semua open issues ke backlog tugas Anda.</p><p>Untuk mencapai batas penggunaan dan untuk mengakses, Anda dapat memberikan token akses.</p>"
+  "FORM_HELP": "<p>Di sini Anda dapat mengonfigurasi Ultra Tasks untuk menampilkan daftar issue Gitea yang terbuka dari repositori tertentu di panel pembuatan tugas dalam tampilan perencanaan harian. Issue akan dicantumkan sebagai saran, disertai tautan ke issue tersebut dan informasi lebih lanjut tentangnya.</p><p>Selain itu, Anda dapat secara otomatis menambahkan dan mengimpor semua issue yang terbuka.</p><p>Untuk mengatasi batas penggunaan dan mendapatkan akses, Anda dapat memberikan token akses."
 }

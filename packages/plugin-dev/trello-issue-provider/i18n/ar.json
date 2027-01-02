@@ -1,14 +1,24 @@
 {
   "CFG": {
-    "API_KEY": "Trello API key",
-    "API_KEY_DESC": "Insert the Trello API key here.",
-    "TOKEN": "Trello API token",
-    "TOKEN_DESC": "Insert the Trello API token here.",
-    "BOARD": "Trello board",
-    "BOARD_DESC": "Select the board to search and import cards from. Enter your API key and token first, then the list loads.",
-    "FILTER_USERNAME": "Filter by Trello username",
-    "FILTER_USERNAME_DESC": "If provided, only imports cards assigned to this Trello username.",
-    "HOW_TO_GET_TOKEN": "كيف تحصل على الرمز المميز؟"
+    "API_KEY": "مفتاح Trello API",
+    "API_KEY_DESC": "أدخل مفتاح Trello API هنا.",
+    "TOKEN": "رمز Trello API",
+    "TOKEN_DESC": "أدخل رمز Trello API هنا.",
+    "BOARD": "لوحة Trello",
+    "BOARD_DESC": "سجّل الدخول، أو أدخل مفتاح API والرمز وحمّل الخيارات، ثم اختر اللوحة التي تريد البحث عن البطاقات فيها واستيرادها منها.",
+    "FILTER_USERNAME": "التصفية حسب اسم مستخدم Trello",
+    "FILTER_USERNAME_DESC": "عند تحديده، تُستورد فقط البطاقات المُسندة إلى اسم مستخدم Trello هذا.",
+    "DEFAULT_LIST_ID": "قائمة Trello الافتراضية",
+    "DEFAULT_LIST_ID_DESC": "حدد القائمة التي تُضاف إليها بطاقات Trello المنشأة تلقائيًا. إذا لم تُحدَّد، تُستخدم أول قائمة مفتوحة في اللوحة. حدد لوحة وانقر على \"إعادة تحميل الخيارات\" لملء هذه القائمة المنسدلة.",
+    "HOW_TO_GET_TOKEN": "كيف تحصل على الرمز المميز؟",
+    "MOVE_TO_DONE_LIST": "إكمال البطاقات بنقلها إلى قائمة المكتملة",
+    "DONE_LIST": "قائمة المكتملة",
+    "COMPLETION_PREVIEW": "معاينة: يؤدي إكمال مهمة إلى نقل بطاقتها إلى قائمة المكتملة دون أرشفتها. وتؤدي إعادة فتحها إلى نقلها إلى القائمة الافتراضية وإلغاء أرشفتها. اختر قائمتين مختلفتين في هذه اللوحة. لا تُرسل التغييرات إلا للحقول التي يسمح اتجاه مزامنتها بالكتابة إلى المصدر."
+  },
+  "ERRORS": {
+    "DEFAULT_LIST_ID_REQUIRED": "لم يُعثر على قائمة مفتوحة في لوحة Trello المحددة لإنشاء البطاقات.",
+    "COMPLETION_LISTS_REQUIRED": "اختر قائمتين مفتوحتين مختلفتين، افتراضية ومكتملة، في اللوحة المحددة قبل مزامنة الإكمال.",
+    "WRONG_BOARD": "تنتمي هذه البطاقة إلى لوحة Trello مختلفة. لم يُرسل أي تغيير."
   },
   "DISPLAY": {
     "SUMMARY": "ملخص",
@@ -19,5 +29,5 @@
     "ATTACHMENTS": "المرفقات",
     "DESCRIPTION": "وصف"
   },
-  "FORM_HELP": "<p>Configure Super Productivity to list and import cards from a Trello board in the task creation panel. Generate an API key and token at <a href=\"https://trello.com/power-ups/admin\">trello.com/power-ups/admin</a>, then load and select your board. See the <a href=\"https://developer.atlassian.com/cloud/trello/guides/rest-api/api-introduction/\">Trello REST API docs</a> for details.</p>"
+  "FORM_HELP": "<p>سجّل الدخول لاختيار لوحة Trello، أو استخدم مفتاح API ورمزًا من <a href=\"https://trello.com/power-ups/admin\">trello.com/power-ups/admin</a>. حمّل الخيارات مرة أخرى بعد اختيار اللوحة لتتمكن من اختيار قوائمها. للتفاصيل راجع <a href=\"https://developer.atlassian.com/cloud/trello/guides/rest-api/api-introduction/\">وثائق واجهة REST API من Trello</a>.</p>"
 }

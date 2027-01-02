@@ -9,6 +9,7 @@
     "SCOPE_ASSIGNED": "Assegnate a me",
     "FILTER_LABELS": "Filtra per etichette (facoltativo)",
     "EXCLUDE_LABELS": "Escludi etichette (facoltativo)",
+    "INCLUDE_PULL_REQUESTS": "Includi pull request (ricerca e backlog restituiscono le PR insieme alle issue)",
     "HOW_TO_GET_TOKEN": "Come ottenere un token?"
   },
   "DISPLAY": {
@@ -18,5 +19,5 @@
     "LABELS": "Etichette",
     "DESCRIPTION": "Descrizione"
   },
-  "FORM_HELP": "<p>Qui è possibile configurare SuperProductivity in modo che elenchi le issue aperte di Gitea per uno specifico repository nel pannello di creazione delle attività nella vista di pianificazione giornaliera. Saranno elencati come suggerimenti e forniranno un link all'issue e ulteriori informazioni su di esso.</p> <p>Inoltre è possibile aggiungere e importare automaticamente tutte le issue aperte.</p><p>Per superare i limiti di utilizzo e accedere è possibile fornire un token di accesso."
+  "FORM_HELP": "<p>Qui puoi configurare Ultra Tasks in modo che elenchi le issue aperte di Gitea per uno specifico repository nel pannello di creazione delle attività nella vista di pianificazione giornaliera. Saranno elencate come suggerimenti e forniranno un link all'issue e ulteriori informazioni su di essa.</p><p>Inoltre puoi aggiungere e importare automaticamente tutte le issue aperte.</p><p>Per superare i limiti di utilizzo e ottenere l'accesso puoi fornire un token di accesso."
 }

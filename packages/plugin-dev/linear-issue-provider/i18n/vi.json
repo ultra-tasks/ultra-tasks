@@ -1,0 +1,17 @@
+{
+  "CFG": {
+    "API_KEY": "Khóa API",
+    "TEAM_ID": "Nhóm (bắt buộc để tạo sự cố)",
+    "PROJECT_ID": "Dự án (không bắt buộc)",
+    "HOW_TO_GET_TOKEN": "Lấy khóa API của bạn"
+  },
+  "DISPLAY": {
+    "SUMMARY": "Tóm tắt",
+    "STATE": "Trạng thái",
+    "PRIORITY": "Ưu tiên",
+    "ASSIGNEE": "Người được giao",
+    "LABELS": "Nhãn",
+    "DESCRIPTION": "Mô tả"
+  },
+  "FORM_HELP": "<p>Cấu hình Ultra Tasks để liệt kê và nhập các sự cố Linear được giao cho bạn trong bảng tạo công việc. Chúng sẽ được liệt kê dưới dạng gợi ý, kèm liên kết đến sự cố và thông tin chi tiết hơn.</p>"
+}

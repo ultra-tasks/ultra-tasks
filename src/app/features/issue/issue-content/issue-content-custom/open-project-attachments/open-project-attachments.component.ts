@@ -14,6 +14,7 @@ import { TaskAttachment } from '../../../../tasks/task-attachment/task-attachmen
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
+import { T } from '../../../../../t.const';
 import { TranslateModule } from '@ngx-translate/core';
 import { TaskService } from '../../../../tasks/task.service';
 import { formatDateTimeForFilename } from '../../../../../util/format-date-time-for-filename';
@@ -85,7 +86,7 @@ export class OpenProjectAttachmentsComponent {
       if (!file && this._snackService && typeof this._snackService.open === 'function') {
         this._snackService.open({
           type: 'ERROR',
-          msg: 'No file selected',
+          msg: T.F.OPEN_PROJECT.S.ERR_NO_FILE,
         });
       }
 
@@ -125,7 +126,7 @@ export class OpenProjectAttachmentsComponent {
       if (this._snackService && typeof this._snackService.open === 'function') {
         this._snackService.open({
           type: 'ERROR',
-          msg: 'Failed to upload attachment',
+          msg: T.F.OPEN_PROJECT.S.ERR_UPLOAD,
         });
       }
     } finally {

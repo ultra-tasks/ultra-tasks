@@ -1,0 +1,18 @@
+{
+  "SETTINGS": {
+    "TITLE": "Ajustes del recordatorio de voz",
+    "ENABLE": "Activar recordatorio de voz",
+    "TEXT_LABEL": "Texto (usa ${currentTaskTitle} para el nombre de la tarea)",
+    "INTERVAL_LABEL": "Intervalo (segundos)",
+    "VOLUME_LABEL": "Volumen",
+    "VOICE_LABEL": "Voz",
+    "VOICE_DEFAULT": "-- Predeterminada --",
+    "TEST": "Probar",
+    "SAVE": "Guardar",
+    "CANCEL": "Cancelar",
+    "SAVED_MSG": "Ajustes del recordatorio de voz guardados",
+    "TEST_NO_TEXT": "No hay texto configurado para el recordatorio de voz",
+    "TEST_PLACEHOLDER": "título de la tarea actual",
+    "DESCRIPTION": "Repite la frase configurada a intervalos regulares mientras registras el tiempo de una tarea."
+  }
+}

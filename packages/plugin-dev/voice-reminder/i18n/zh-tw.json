@@ -1,0 +1,18 @@
+{
+  "SETTINGS": {
+    "TITLE": "語音提醒設定",
+    "ENABLE": "啟用語音提醒",
+    "TEXT_LABEL": "文字（使用 ${currentTaskTitle} 代表任務名稱）",
+    "INTERVAL_LABEL": "間隔（秒）",
+    "VOLUME_LABEL": "音量",
+    "VOICE_LABEL": "語音",
+    "VOICE_DEFAULT": "-- 預設 --",
+    "TEST": "測試",
+    "SAVE": "儲存",
+    "CANCEL": "取消",
+    "SAVED_MSG": "語音提醒設定已儲存",
+    "TEST_NO_TEXT": "未設定語音提醒的文字",
+    "TEST_PLACEHOLDER": "目前任務標題",
+    "DESCRIPTION": "追蹤任務時間時，依設定的間隔重複播放設定的語句。"
+  }
+}

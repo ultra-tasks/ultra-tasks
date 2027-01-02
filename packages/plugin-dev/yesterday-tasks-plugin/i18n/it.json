@@ -1,0 +1,19 @@
+{
+  "PLUGIN": {
+    "NAME": "Attività di ieri",
+    "DESCRIPTION": "Mostra tutte le attività su cui hai lavorato ieri con il tempo dedicato a ciascuna."
+  },
+  "SHORTCUT": {
+    "SHOW_YESTERDAY_TASKS": "Mostra le attività di ieri"
+  },
+  "DATE": {
+    "YESTERDAY": "Ieri",
+    "DAYS_AGO": "{{count}} giorni fa"
+  },
+  "MESSAGES": {
+    "LOADING_TASKS": "Caricamento attività...",
+    "NO_RECENT_TASKS_FOUND": "Nessuna attività recente trovata",
+    "NO_TASKS_LAST_30_DAYS": "Nessuna attività registrata negli ultimi 30 giorni.",
+    "ERROR_LOADING_TASKS": "Errore nel caricamento delle attività. Riprova."
+  }
+}

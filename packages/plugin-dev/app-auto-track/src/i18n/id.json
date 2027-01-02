@@ -1,0 +1,6 @@
+{
+  "SUGGEST": "Lacak \"{{title}}\"?",
+  "TRACK": "Lacak",
+  "PROBE_ERROR": "App Auto Track tidak dapat membaca jendela aktif. Di macOS, izinkan Ultra Tasks pada Privasi & Keamanan → Otomatisasi dan Aksesibilitas.",
+  "UNSUPPORTED": "App Auto Track hanya berfungsi di macOS dan Windows."
+}

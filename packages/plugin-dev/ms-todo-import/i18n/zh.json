@@ -1,0 +1,71 @@
+{
+  "TITLE": {
+    "IMPORT": "从 Microsoft To Do 导入",
+    "PREVIEW": "导入预览",
+    "IMPORTING": "正在导入…",
+    "FINISHED": "导入完成",
+    "INCOMPLETE": "导入未完成"
+  },
+  "SIGN_IN": {
+    "INTRO": "将您未完成的 Microsoft To Do 列表、任务、步骤、备注、到期日期、提醒和重复规则导入 Ultra Tasks。导入只会添加数据——Ultra Tasks 中的任何内容都不会被更改或移除。",
+    "HELP": "您将在浏览器窗口中使用 Microsoft 登录。导入仅请求读取您的任务；该访问权限仅用于本次导入，之后即被清除。",
+    "LOADING": "正在加载您的 Microsoft To Do 数据…",
+    "NO_LISTS": "未找到此 Microsoft 账户的列表。",
+    "NOT_CONFIGURED": "此版本未配置 Microsoft 登录。",
+    "LEGAL": "Microsoft 会保留您的授权，直到您在 Microsoft 账户中撤销。本功能与 Microsoft 无关联，也未获其认可；Microsoft 不对此导入提供任何保证，也不承担任何责任。",
+    "PRIVACY_LINK": "隐私详情"
+  },
+  "ERROR": {
+    "LOAD_FAILED": "无法从 Microsoft To Do 加载数据：{{error}}——请尝试重新登录并检查您的连接。",
+    "IMPORT_FAILED": "导入失败：{{error}}",
+    "IMPORT_STOPPED": "导入在“{{project}}”处停止：{{error}}。该项目仅部分创建——重新运行前请删除“{{project}}”，然后再次选择它和其余列表。"
+  },
+  "BUTTON": {
+    "SIGN_IN": "使用 Microsoft 登录",
+    "IMPORT": "导入",
+    "BACK": "返回"
+  },
+  "PREVIEW": {
+    "INTRO": "这会添加新项目并保留您现有的任务。再次导入同一列表会产生重复内容。",
+    "CHOOSE_PROJECTS": "要导入的列表",
+    "LISTS": "列表：{{count}}",
+    "TASKS": "任务：{{count}}",
+    "STEPS": "步骤：{{count}}",
+    "ALREADY_EXISTS": "已存在同名项目。它可能来自之前的导入。",
+    "TAG_IMPORTANT": "标记重要任务",
+    "TAG_IMPORTANT_HELP": "已加星标的任务会添加“important”标签。",
+    "SELECT_PROJECT": "请至少选择一个要导入的列表。"
+  },
+  "LOSS": {
+    "HEADING": "未导入的内容",
+    "RECURRING": "Ultra Tasks 无法表示的重复规则（规则已记录在任务备注中）：{{count}}。",
+    "REMINDERS": "未导入的提醒（已过期、时区不受支持、重复任务，或与到期日期不在同一天）：{{count}}。",
+    "ATTACHMENTS": "带有文件附件、但未导入文件的任务：{{count}}。",
+    "TRUNCATED_FIELDS": "因过长而缩短至安全导入限制的值：{{count}}。",
+    "ALWAYS": "已完成的任务、“我的一天”以及关联的电子邮件或文件。"
+  },
+  "IMPORT": {
+    "STARTING": "正在开始…",
+    "PHASE_PROJECT": "正在创建项目",
+    "PHASE_TASKS": "正在创建任务",
+    "PHASE_DETAILS": "正在应用日期、提醒、标签和重复规则 {{current}}/{{total}}",
+    "PROGRESS": "列表 {{current}}/{{total}}：{{title}}——{{detail}}"
+  },
+  "SUMMARY": {
+    "PROJECTS": "已导入的项目",
+    "TASKS": "{{landed}}/{{planned}} 个任务",
+    "STEPS": "{{landed}}/{{planned}} 个步骤",
+    "SHORTFALL": "部分内容未能导入。请检查此项目。",
+    "UNVERIFIED": "无法核实导入数量——即使任务已成功导入，上面的数字也可能显示为 0。",
+    "REPEATS_FAILED": "无法设置为重复的重复任务（规则已记录在任务备注中）：{{count}}。",
+    "CREATED_TAGS": "已创建的标签：{{tags}}",
+    "SNACK_FINISHED": "Microsoft To Do 导入完成",
+    "OPEN_PROJECT": "打开“{{title}}”",
+    "UNDO": "原有内容没有任何更改。要撤销导入，请删除其创建的项目。"
+  },
+  "PARSE": {
+    "UNTITLED_LIST": "无标题列表",
+    "UNTITLED_TASK": "无标题任务",
+    "REPEATS": "重复：{{rule}}"
+  }
+}

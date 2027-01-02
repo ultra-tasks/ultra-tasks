@@ -220,6 +220,15 @@ const failingPairs = (r: PaletteRoles): string[] => {
   range('GL1 ink on glass panel', c(r.backgroundInk, r.glass.panelWorst), 4.5);
   range('GL2 muted on glass panel', c(r.glass.inkMuted, r.glass.panelWorst), 4.5);
   range('GL3 ink on glass canvas', c(r.backgroundInk, r.glass.canvasWorst), 4.5);
+  for (const role of [
+    'accentText',
+    'danger',
+    'warning',
+    'success',
+    'upcoming',
+  ] as const) {
+    range(`GL7 ${role} on glass canvas`, c(r[role], r.glass.canvasWorst), 4.5);
+  }
   range('GL4 focus ring on glass panel', c(r.glass.focusRing, r.glass.panelWorst), 3);
   for (const panel of r.glass.panelTypical) {
     // --glass-edge-line is --palette-separator.
