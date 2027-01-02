@@ -138,6 +138,9 @@
                       {{ T.WW.NO_PLANNED_TASKS | translate }}
                     }
                   </p>
+                  @if (isOnTodayList()) {
+                    <startup-quote></startup-quote>
+                  }
                 }
 
                 <!-- Only where the list below has no inline "Add task" row, so the
