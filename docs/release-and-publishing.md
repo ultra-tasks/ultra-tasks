@@ -216,6 +216,12 @@ draft release. Review the draft, then publish it with
 `publish_existing_draft=true`. Keep the notes' table of Tauri platforms and sync
 support in step with the [Tauri evaluation guide](tauri-desktop-evaluation.md).
 
+Once it is public, send the same commit to testers, dispatching from `main`:
+`build-android.yml` with `play_track=beta` and `play_status=completed`, and
+`build-ios.yml` with `distribution=app-store-connect` and `build_only=false`. Do
+not dispatch `build-ios.yml` on a final release tag: that submits the app for App
+Store review.
+
 ## Prepare a version
 
 Start from a clean, current release commit and choose the appropriate semantic
