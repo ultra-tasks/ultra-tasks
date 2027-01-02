@@ -22,6 +22,8 @@ const pretendDesktopApp = (page: Page): Promise<void> =>
               return win.lockAnswer;
             case 'app_lock_is_window_hidden':
               return false;
+            case 'list_backups':
+              return [];
             default:
               return null;
           }
