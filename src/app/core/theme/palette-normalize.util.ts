@@ -394,10 +394,14 @@ export const normalizePalette = (
   const layers = [background, surface, surfaceRaised, hover, selected];
   // Muted text is re-scoped in selected rows (selectedInkMuted).
   const mutedLayers = [background, surface, surfaceRaised, hover];
+  // Coloured text also sits straight on the glass content sheet (section
+  // headings, board and planner rows), so that is one more layer for it.
+  const glassTint = glassTints(mode, background, glassBehind);
+  const textLayers = [...layers, glassTint.canvasWorst];
   const accentText = solveL(
     accent,
     rules.toInk,
-    (a) => minContrast(a, layers) >= TEXT_CONTRAST,
+    (a) => minContrast(a, textLayers) >= TEXT_CONTRAST,
   );
 
   // 4. Neutral ramp from the ink: muted text sits at AA on its worst layer;
@@ -455,7 +459,7 @@ export const normalizePalette = (
     return solveL(
       oklchToHex([rules.toneStartL, c, hue]),
       rules.toInk,
-      (t) => minContrast(t, layers) >= TEXT_CONTRAST,
+      (t) => minContrast(t, textLayers) >= TEXT_CONTRAST,
       c,
     );
   };
@@ -496,7 +500,7 @@ export const normalizePalette = (
     tooltip,
     tooltipInk: contrastingInk(tooltip),
     alphas,
-    glass: glassRoles(mode, background, surface, accent, accentText, glassBehind),
+    glass: glassRoles(mode, background, surface, accent, accentText, glassTint),
     adjusted: {
       background: deltaE(raw.background, background) > ADJUSTED_DELTA_E,
       surface: deltaE(raw.surface, surface) > ADJUSTED_DELTA_E,
@@ -515,16 +519,12 @@ export const normalizePalette = (
  * or gradient, and leaves room for a muted tier (worst composite luminance
  * >= 0.41 in light, <= 0.064 in dark). Muted text on glass gets its own role.
  */
-const glassRoles = (
+const glassTints = (
   mode: PaletteMode,
   background: string,
-  surface: string,
-  accent: string,
-  accentText: string,
   glassBehind: GlassBehind,
-): PaletteGlassRoles => {
-  const rules = PALETTE_RULES[mode];
-  const ink = rules.ink;
+): Pick<PaletteGlassRoles, 'floor' | 'alpha' | 'panelWorst' | 'canvasWorst'> => {
+  const ink = PALETTE_RULES[mode].ink;
   // Room for muted text that is >= 4.5:1 on the composite yet >= 2:1 from the
   // ink, as a luminance bound on the worst composite (light >= 0.42, dark <= 0.061).
   const mutedRoom = (composite: string): boolean =>
@@ -549,7 +549,25 @@ const glassRoles = (
     canvas: Math.max(design.canvas, floor),
     overlay: Math.max(design.overlay, floor),
   };
-  const panelWorst = mixColors(worstBackdrop, background, alpha.panel);
+  return {
+    floor,
+    alpha,
+    panelWorst: mixColors(worstBackdrop, background, alpha.panel),
+    canvasWorst: mixColors(worstBackdrop, background, alpha.canvas),
+  };
+};
+
+/** The text, focus and backdrop roles that build on the glass tints. */
+const glassRoles = (
+  mode: PaletteMode,
+  background: string,
+  surface: string,
+  accent: string,
+  accentText: string,
+  tints: ReturnType<typeof glassTints>,
+): PaletteGlassRoles => {
+  const rules = PALETTE_RULES[mode];
+  const { alpha, panelWorst } = tints;
   const [, bgC, bgH] = hexToOklch(background);
   const inkMuted = solveL(
     neutralAt(hexToOklch(panelWorst)[0], bgC, bgH),
@@ -570,10 +588,7 @@ const glassRoles = (
     (f) => minContrast(f, [panelWorst, ...panelTypical]) >= GRAPHIC_CONTRAST,
   );
   return {
-    floor,
-    alpha,
-    panelWorst,
-    canvasWorst: mixColors(worstBackdrop, background, alpha.canvas),
+    ...tints,
     panelTypical,
     inkMuted,
     focusRing,
