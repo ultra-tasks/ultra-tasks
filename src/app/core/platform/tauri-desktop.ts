@@ -105,6 +105,18 @@ export const tauriDesktop = {
     getTauriApi().core.invoke('load_account_handover'),
   clearAccountHandover: (): Promise<void> =>
     getTauriApi().core.invoke('clear_account_handover'),
+  /** Automatic backups of the open profile. Files are addressed by name only. */
+  backupFolder: (): Promise<string> => getTauriApi().core.invoke('backup_folder'),
+  openBackupFolder: (): Promise<void> => getTauriApi().core.invoke('open_backup_folder'),
+  /** Newest first. */
+  listBackups: (): Promise<{ name: string; created: number }[]> =>
+    getTauriApi().core.invoke('list_backups'),
+  loadBackup: (name: string): Promise<string> =>
+    getTauriApi().core.invoke('load_backup', { name }),
+  saveBackup: (name: string, data: string): Promise<void> =>
+    getTauriApi().core.invoke('save_backup', { name, data }),
+  removeBackups: (names: string[]): Promise<void> =>
+    getTauriApi().core.invoke('remove_backups', { names }),
   showNotification: (title: string, body: string): Promise<void> =>
     getTauriApi().core.invoke('show_notification', { title, body }),
 };

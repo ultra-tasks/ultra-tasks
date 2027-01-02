@@ -26,7 +26,7 @@ describe('BackupSourcesService', () => {
     localBackupService = jasmine.createSpyObj('LocalBackupService', [
       'listMobileBackupSlots',
       'restoreBackupStr',
-      'loadBackupElectron',
+      'loadBackupDesktop',
       'getLastBackupTime',
       'clearAutomaticBackups',
     ]);
@@ -123,7 +123,7 @@ describe('BackupSourcesService', () => {
     });
 
     expect(count).toBe(12);
-    expect(localBackupService.loadBackupElectron).not.toHaveBeenCalled();
+    expect(localBackupService.loadBackupDesktop).not.toHaveBeenCalled();
   });
 
   it('restores a recovery point through the backup service', async () => {

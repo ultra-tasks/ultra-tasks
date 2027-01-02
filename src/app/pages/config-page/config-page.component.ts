@@ -52,7 +52,6 @@ import { versions } from '../../../environments/versions';
 import {
   HISTORY_STATE,
   IS_DESKTOP,
-  IS_ELECTRON,
   IS_ACCOUNT_AVAILABLE,
   IS_TAURI,
   IS_TAURI_LOCAL_PROFILE,
@@ -99,6 +98,8 @@ import { MatIcon } from '@angular/material/icon';
 import { MatTooltip } from '@angular/material/tooltip';
 import { MatIconButton } from '@angular/material/button';
 import { LocalBackupService } from '../../imex/local-backup/local-backup.service';
+import { desktopBackupFiles } from '../../imex/local-backup/desktop-backup-files';
+import { tauriDesktop } from '../../core/platform/tauri-desktop';
 import { DialogBackupsListComponent } from '../../imex/local-backup/dialog-backups-list/dialog-backups-list.component';
 import { StoragePersistenceService } from '../../imex/storage-persistence/storage-persistence.service';
 import { FormsModule } from '@angular/forms';
@@ -452,20 +453,31 @@ export class ConfigPageComponent implements OnInit {
           this._lastBackupInfo(),
         ),
       ];
-    } else if (IS_ELECTRON) {
-      window.ea.getBackupPath().then((backupPath) => {
-        this.globalImexFormCfg = [
-          ...this.globalImexFormCfg,
-          getAutomaticBackUpFormCfg(backupPath, [
-            {
-              label: T.GCF.AUTO_BACKUPS.D_LIST.CLEAR_ALL,
-              icon: 'delete_sweep',
-              onClick: () => this.clearBackups(),
-            },
-          ]),
-        ];
-        this._cd.detectChanges();
-      });
+    } else if (IS_DESKTOP) {
+      void desktopBackupFiles()
+        .getBackupPath()
+        .then((backupPath) => {
+          this.globalImexFormCfg = [
+            ...this.globalImexFormCfg,
+            getAutomaticBackUpFormCfg(backupPath, [
+              ...(IS_TAURI
+                ? [
+                    {
+                      label: T.GLOBAL_SNACK.FILE_DOWNLOADED_BTN,
+                      icon: 'folder_open',
+                      onClick: () => void tauriDesktop.openBackupFolder(),
+                    },
+                  ]
+                : []),
+              {
+                label: T.GCF.AUTO_BACKUPS.D_LIST.CLEAR_ALL,
+                icon: 'delete_sweep',
+                onClick: () => this.clearBackups(),
+              },
+            ]),
+          ];
+          this._cd.detectChanges();
+        });
     }
 
     // Use effect to react to plugin shortcuts changes for live updates

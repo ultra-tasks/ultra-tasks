@@ -4,6 +4,7 @@ import {
   LocalBackupConfig,
 } from '../global-config.model';
 import { T } from '../../../t.const';
+import { IS_ELECTRON } from '../../../app.constants';
 import {
   DEFAULT_MAX_BACKUP_FILES,
   MIN_BACKUP_FILES,
@@ -50,7 +51,10 @@ export const getAutomaticBackUpFormCfg = (
             className: `tpl`,
             templateOptions: {
               tag: 'p',
-              text: `<a href="file://${backupPath}" target="_blank">${backupPath}</a>`,
+              // The Tauri app opens no file links. It has a button for the folder.
+              text: IS_ELECTRON
+                ? `<a href="file://${backupPath}" target="_blank">${backupPath}</a>`
+                : backupPath,
             },
           },
         ]

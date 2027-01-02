@@ -31,6 +31,7 @@ pub(crate) enum AccountLaunch {
 
 pub(crate) struct AccountWindow {
     pub(crate) assistant_settings: PathBuf,
+    pub(crate) backups: PathBuf,
     #[cfg(not(target_os = "macos"))]
     pub(crate) data_dir: PathBuf,
     #[cfg(target_os = "macos")]
@@ -119,6 +120,7 @@ impl AccountLaunch {
         Ok(AccountWindow {
             // The default root also holds the offline profile's settings.
             assistant_settings: root.join("account-assistant-access.json"),
+            backups: root.join("account-backups"),
             #[cfg(not(target_os = "macos"))]
             data_dir,
             #[cfg(target_os = "macos")]

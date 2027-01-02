@@ -3,6 +3,7 @@
 mod account_store;
 mod assistant_server;
 mod assistant_store;
+mod backup_files;
 mod desktop;
 mod native_services;
 mod profile_switch;
@@ -12,6 +13,7 @@ use tauri::{Manager, RunEvent, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 
 use account_store::AccountLaunch;
 use assistant_server::AssistantServer;
+use backup_files::BackupFiles;
 use desktop::{request_close, show_main_window, DesktopState, MAIN_WINDOW};
 use native_services::{is_renderer_url, open_url};
 use profile_switch::Relaunch;
@@ -39,6 +41,12 @@ fn main() {
             assistant_server::assistant_bridge_ready,
             assistant_server::assistant_request_allowed,
             assistant_server::assistant_respond,
+            backup_files::backup_folder,
+            backup_files::list_backups,
+            backup_files::load_backup,
+            backup_files::open_backup_folder,
+            backup_files::remove_backups,
+            backup_files::save_backup,
             desktop::complete_close,
             desktop::desktop_ready,
             desktop::set_window_theme,
@@ -67,15 +75,20 @@ fn main() {
 
             let account_window = account_launch.configure(app)?;
             let account_sync = account_window.is_some();
-            // Each profile has its own tasks, so a key for one never opens the other.
-            let assistant_settings = match &account_window {
-                Some(account_window) => account_window.assistant_settings.clone(),
-                None => app
-                    .path()
-                    .app_local_data_dir()?
-                    .join("assistant-access.json"),
+            // Each profile has its own tasks, so a key for one never opens the other, and a
+            // backup of one is never offered in the other.
+            let (assistant_settings, backups) = match &account_window {
+                Some(account_window) => (
+                    account_window.assistant_settings.clone(),
+                    account_window.backups.clone(),
+                ),
+                None => {
+                    let root = app.path().app_local_data_dir()?;
+                    (root.join("assistant-access.json"), root.join("backups"))
+                }
             };
             app.manage(AssistantServer::new(assistant_settings));
+            app.manage(BackupFiles::new(backups));
             // Whoever asks for the account profile wants to sign in or see the account.
             let page = match account_launch {
                 AccountLaunch::Account { .. } => "#/native-sync",
